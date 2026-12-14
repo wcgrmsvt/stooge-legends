@@ -23655,9 +23655,12 @@ composer: null,
 
           const cookRing = new THREE.Mesh(
             new THREE.RingGeometry(4.02, 4.20, 40).rotateX(-Math.PI / 2),
-            new THREE.MeshBasicMaterial({ color: 0x2dd4bf, transparent: true, opacity: 0.46, side: THREE.DoubleSide })
+            new THREE.MeshBasicMaterial({ color: 0x2dd4bf, transparent: true, opacity: 0.6, side: THREE.DoubleSide })
           );
           cookRing.position.y = 0.04;
+          // PATCH_P1069: a thin dark band either side, so the teal range reads on pale and teal floors too (the Sunken Vault's tiles)
+          [[3.95, 4.02], [4.2, 4.27]].forEach(([a, b]) => cookRing.add(new THREE.Mesh(new THREE.RingGeometry(a, b, 40).rotateX(-Math.PI / 2),
+            new THREE.MeshBasicMaterial({ color: 0x062a30, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }))));
           const hoverRing = new THREE.Mesh(
             new THREE.TorusGeometry(0.72, 0.065, 8, 22).rotateX(Math.PI / 2),
             glowM(0x38bdf8, 1.9)
@@ -150705,9 +150708,13 @@ composer: null,
         else if (t < w + p) { const f = p > 0 ? (t - w) / p : 1; s.fade = 1; s.heat = 1; s.erode = 0; s.k = 0.55 + 0.45 * eBack(f); }
         else { const f = clamp01((t - w - p) / Math.max(0.01, s.d)); s.fade = 1 - f * f; s.heat = Math.max(0, 1 - f * 2.4) * 0.9; s.erode = Math.pow(f, 0.85) * 1.08; s.k = 1 + 0.08 * f; }
       };
+      // PATCH_P1069: a hold (or emitter life) that comes from an effect's game duration (see PATCH_P1069_GAME_TIMED_HOLDS)
+      let GT1069 = 0;
+      const gameTimed1069 = (v) => v >= 2.5 || (GT1069 > 0 && v >= 0.5 * GT1069);
       const setTiming = (s, o, w, p, d) => {
         s.w = Math.max(0, num(o.w, w)); s.p = Math.max(0.02, num(o.p, p)); s.d = Math.max(0.05, num(o.d, d));
         s.dur = s.w + s.p + s.d; s.age = num(o.delay, 0) > 0 ? -o.delay : 0;
+        s.gt = o.gt === true || gameTimed1069(s.p); // PATCH_P1069 (o.gt: a hold sized to a cast or effect timer)
       };
       const col = (u, hex) => { u.value.setHex(typeof hex === 'number' ? hex : 0xffffff); };
       const unitPos = (u, out) => {
@@ -151063,13 +151070,14 @@ composer: null,
         if (!s) return null;
         const oo = o || {};
         s.active = true; s.M = M; s.dur = Math.max(0.05, dur); s.rate = rate; s.acc = 0; s.fn = fn; s.o = oo; s.end = oo.end || null;
+        s.gt = gameTimed1069(s.dur); // PATCH_P1069
         s.age = -Math.max(0, num(oo.delay, 0));
         s.x = num(oo.x, 0); s.z = num(oo.z, 0); s.y = num(oo.y, 0) + floorY(s.x, s.z);
         s.cx = s.x; s.cy = s.y; s.cz = s.z; s.fu = oo.fu || null; s.head = null;
         return s;
       };
-      const updEm = (s, dt) => {
-        s.age += dt;
+      const updEm = (s, dt, dt0) => {
+        s.age += (dt0 != null && s.gt) ? dt0 : dt; // PATCH_P1069: an emitter living as long as its effect runs on game time
         if (s.age < 0) return;
         if (s.fu) { unitPos(s.fu, TMPP); s.cx = TMPP.x; s.cz = TMPP.z; s.cy = s.y - floorY(s.x, s.z) + floorY(TMPP.x, TMPP.z); }
         if (s.age >= s.dur) {
@@ -151893,13 +151901,13 @@ composer: null,
           H.missile(T, num(evt.x1, 0), num(evt.z1, 0), num(evt.x2, 0), num(evt.z2, 0), { style: evt.style || '', dur: num(evt.dur, 0.24), my0: Number.isFinite(evt.y1) ? evt.y1 : undefined });
           return true;
         }
-        if (kind === 'zone') { H.field(T, num(evt.x, 0), num(evt.z, 0), num(evt.radius, 6), Math.min(30, num(evt.dur, 4)), evt); return true; }
+        if (kind === 'zone') { GT1069 = Math.min(30, num(evt.dur, 4)); try { H.field(T, num(evt.x, 0), num(evt.z, 0), num(evt.radius, 6), GT1069, evt); } finally { GT1069 = 0; } return true; } // PATCH_P1069
         if (kind === 'ffxiv_slash_arc') {
           c.mode = evt.mode || 'crescent'; c.tilt = num(evt.tilt, 0); c.dir = rnd() < 0.5 ? -1 : 1;
           H.slash(T, num(evt.x, 0), num(evt.z, 0), num(evt.angle, 0), num(evt.radius, 3.4), c);
           return true;
         }
-        if (kind === 'ffxiv_sanctum_sigil') { H.sanctum(T, num(evt.x, 0), num(evt.z, 0), num(evt.radius, 5.2), Math.min(30, num(evt.dur, 2.4)), evt); return true; }
+        if (kind === 'ffxiv_sanctum_sigil') { GT1069 = Math.min(30, num(evt.dur, 2.4)); try { H.sanctum(T, num(evt.x, 0), num(evt.z, 0), num(evt.radius, 5.2), GT1069, evt); } finally { GT1069 = 0; } return true; } // PATCH_P1069
         return false;
       };
 
@@ -151908,11 +151916,12 @@ composer: null,
       const warnOnce = (e) => { if (warned) return; warned = true; try { console.warn('[P152] VFX error (falling back to legacy visuals for that effect)', e); } catch (_e) {} };
       const UPD = { sig: updSigil, beam: updBeam, vol: updVol, solid: updSolid, slash: updSlash };
       const LISTS = ['sig', 'beam', 'vol', 'solid', 'slash'];
-      const tickList = (list, fn, d) => {
+      const PACE1069 = 2; // PATCH_P1069
+      const tickList = (list, fn, d, d0) => {
         for (let i = 0; i < list.length; i++) {
           const s = list[i];
           if (!s.active) continue;
-          s.age += d;
+          s.age += (s.gt && s.age >= s.w && s.age < s.w + s.p) ? d0 : d; // PATCH_P1069: a hold tied to a game duration runs on game time
           if (s.age < 0) { s.mesh.visible = false; continue; }
           if (s.age >= s.dur) { release(s); continue; }
           fn(s, d);
@@ -151937,16 +151946,25 @@ composer: null,
           H.slash(T, mp.x, mp.z, num(sl.baseAngle, 0), num(sl.radius, 2.5), c);
         }
       };
-      const tick = (dt) => {
+      /* PATCH_P1069_GAME_TIMED_HOLDS
+         Persistent ground rings vanished early (the Woodland Queen's Royal Woods ring gone halfway through its 13 s). Since about
+         P175 every layer here aged at twice game speed: install() runs again on page load, and by then a later wrapper of
+         VFX.update without the __p152 mark (P173's, P175's) was outermost, so this patch wrapped update a second time and tick ran
+         twice per frame. Every effect has been approved at that pace, so it stays (PACE1069 = 2, one tick per frame now), but a
+         layer whose hold comes from its effect's game duration (a zone, aura, deployable or buff ring) and an emitter living that
+         long now age on game time through the hold, so they last exactly as long as the effect. Such a hold is one of 2.5 s or more
+         (no cast layer holds that long), or inside a zone or sanctum route one of at least half the zone's duration. The exported tick (the duel scenes
+         call it on top of the update) keeps its single pace. */
+      const tick = (dt, pace) => {
         if (!P.ready || P.broken) return;
         const R = window.Renderer3D;
         if (!R || !R.scene) return;
         if (P.root.parent !== R.scene) R.scene.add(P.root);
-        const d = Math.min(0.1, Math.max(0, num(dt, 0.016)));
+        const d0 = Math.min(0.1, Math.max(0, num(dt, 0.016))), d = d0 * (pace || PACE1069);
         PERF = isPerf();
         U_TIME.value = (U_TIME.value + d) % 1000;
-        for (let k = 0; k < LISTS.length; k++) tickList(P[LISTS[k]], UPD[LISTS[k]], d);
-        for (let i = 0; i < P.em.length; i++) if (P.em[i].active) updEm(P.em[i], d);
+        for (let k = 0; k < LISTS.length; k++) tickList(P[LISTS[k]], UPD[LISTS[k]], d, d0);
+        for (let i = 0; i < P.em.length; i++) if (P.em[i].active) updEm(P.em[i], d, d0);
         updPSys(P.add, d);
         updPSys(P.alp, d);
         adoptSlashes();
@@ -152003,8 +152021,10 @@ composer: null,
         w.__p152 = true;
         VFX.spawn = w;
       };
+      let upd1069 = false; // PATCH_P1069: wrapped once only (the load-time install() wrapped it a second time, so tick ran twice a frame)
       const wrapUpdate = () => {
-        if (!window.VFX || typeof VFX.update !== 'function' || VFX.update.__p152) return;
+        if (upd1069 || !window.VFX || typeof VFX.update !== 'function' || VFX.update.__p152) return;
+        upd1069 = true;
         const orig = VFX.update;
         const w = function (dt) {
           const out = orig.apply(this, arguments);
@@ -152081,7 +152101,7 @@ composer: null,
         keyForUnit,
         reset: resetAll,
         warm: warmPrograms,
-        tick,
+        tick: (dt) => tick(dt, 1), // PATCH_P1069: one pace, as before (its callers add it on top of the update's own tick)
         // PATCH_P153_SEAM: extension surface for later patches (skin VFX). Everything added here runs through
         // the same pools, envelope and shader programs, so extensions add zero programs and zero per-frame cost.
         ext: {
@@ -154519,7 +154539,7 @@ composer: null,
       // points inside the real danger area, HIT seconds before the resolve so its falling / growing part lands
       // on the damage frame; phase(M, e) is the phase-change set piece.
       const HIT = 0.3;
-      const WT = (o, d, w) => { o.w = w; o.p = Math.max(0.05, d - w - 0.25); o.d = 0.25; return o; };
+      const WT = (o, d, w) => { o.w = w; o.p = Math.max(0.05, d - w - 0.25); o.d = 0.25; o.gt = true; return o; }; // PATCH_P1069: held for the cast on game time
       const pre = (e, t) => Math.max(0, e.d - t);
       const fwd = (e, d) => [e.x + Math.sin(e.a) * d, e.z + Math.cos(e.a) * d];
       const behind = (e, d) => [e.x - Math.sin(e.a) * d, e.z - Math.cos(e.a) * d];
@@ -178353,7 +178373,9 @@ composer: null,
       const FTEST = [
         '  vec2 p15dx = dFdx(p15V.xy), p15dy = dFdy(p15V.xy);',
         '  if (p15V.w > 0.5) {',
-        '    vec3 p15P = vec3(p15V.x, p15Y, p15V.y), p15D = normalize(p15P - cameraPosition);',
+        // PATCH_P1069: the eye from the view matrix (three r128 sends cameraPosition only to shader, phong, toon, standard and
+        // env-mapped materials, so a plain basic-material ring marched from the world origin and lost every pixel on a floor above 0)
+        '    vec3 p15P = vec3(p15V.x, p15Y, p15V.y), p15D = normalize(p15P + transpose(mat3(viewMatrix)) * viewMatrix[3].xyz);',
         '    float p15o = p15Y - p15V.z, p15vd = 0.0, p15T = 0.6 / max(abs(p15D.y), 0.2), p15a = -p15T, p15b = p15T;',
         '    vec3 p15R = p15P + p15D * p15a;',
         '    if (p15R.y - p15o - p15F(p15R.xz, p15vd) <= 0.0) discard;',
