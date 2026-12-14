@@ -38577,16 +38577,19 @@ composer: null,
         if (def.id === 'aurelia') {
           const tier = MYTHIC_TIERS[Game.keystone] || MYTHIC_TIERS[1];
           boss.phaseLocked = true;
-          boss.aureliaDive = { phase: 'ascend', timer: 3.35, total: 3.35, x: 0, z: 0 }; // PATCH_P190: 1.5s faster (was 4.85)
+          /* PATCH_P1077 (the user): 1.5 s more to reach the rim, every keystone, both dives. The landing is the telegraph (3.9 s, was 2.4);
+             the dive's own timer keeps its 0.95 s on the ground after it (4.85, was 3.35); the countdown token, the P944 fall, crack ring
+             and impact all read the telegraph, so they move with it. Damage unchanged. */
+          boss.aureliaDive = { phase: 'ascend', timer: 4.85, total: 4.85, x: 0, z: 0 };
           boss.x = 0; boss.z = 0;
           Game.telegraphs.push({
             id: 'tg_' + (this.nextTgId++), kind: 'outer_safe',
             x: 0, z: 0, innerSafeRadius: 17.2,
-            /* PATCH_P22A_AURELIA_DIVE */ duration: 2.40, remaining: 2.40, dmg: 560 * tier.dmgMult, sourceId: boss.id, isAureliaDive: true /* PATCH_P190: 1.5s less to react (was 3.9s) */
+            /* PATCH_P22A_AURELIA_DIVE */ duration: 3.90, remaining: 3.90, dmg: 560 * tier.dmgMult, sourceId: boss.id, isAureliaDive: true /* PATCH_P1077: 3.9 s again (P190 had cut it to 2.4) */
           });
           UI.spawnSpeechBark(boss, 'Ascend into starlight — fall into oblivion!!');
           Game.broadcastDbm(
-            'Run to the edge! (2.4s)',
+            'Run to the edge! (3.9s)',
             'Aurelia is invulnerable and diving! Stand on the glowing GREEN outer circumference!',
             'soak', 4.8
           );
