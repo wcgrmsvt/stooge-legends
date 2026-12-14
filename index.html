@@ -191403,7 +191403,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     // a transmog skin (runtime): palette keys re-dyed, slots swapped; the base outfit itself is never mutated
     const SK = typeof OPT !== 'undefined' && OPT && OPT.skin;
     if (SK) { o = Object.assign({}, o, SK.slots || {}); o.pal = Object.assign({}, o.pal || {}, SK.pal || {}); }
-    const n = { pal: o.pal || {}, props: o.props || 'none', grip: !!o.grip, gripL: !!o.gripL, ringsR: o.ringsR, ringsL: o.ringsL, ringCol: o.ringCol, thumb: o.thumb, gripThumb: o.gripThumb, gripThumbL: o.gripThumbL, gripCurl: o.gripCurl, gripSpread: o.gripSpread, fistL: o.fistL, fistThumb: o.fistThumb, fistFill: !!o.fistFill, fistSpread: o.fistSpread, fistTwist: o.fistTwist, openL: o.openL, nailCol: o.nailCol, plain, loose: !!o.loose, fem: o.fem || 0, packH: o.packH || 0, noYoke: !!o.noYoke, hideTail: !!o.hideTail, seatEmpty: !!o.seatEmpty };   // P935 thumb: the resting left hand's thumb (aeg_E.js handGeos); grip: right hand closed around a weapon
+    const n = { pal: o.pal || {}, props: o.props || 'none', grip: !!o.grip, gripL: !!o.gripL, ringsR: o.ringsR, ringsL: o.ringsL, ringCol: o.ringCol, thumb: o.thumb, gripThumb: o.gripThumb, gripThumbL: o.gripThumbL, gripCurl: o.gripCurl, gripSpread: o.gripSpread, gripC: o.gripC, fistL: o.fistL, fistThumb: o.fistThumb, fistFill: !!o.fistFill, fistSpread: o.fistSpread, fistTwist: o.fistTwist, openL: o.openL, nailCol: o.nailCol, plain, loose: !!o.loose, fem: o.fem || 0, packH: o.packH || 0, noYoke: !!o.noYoke, hideTail: !!o.hideTail, seatEmpty: !!o.seatEmpty };   // P935 thumb: the resting left hand's thumb (aeg_E.js handGeos); grip: right hand closed around a weapon
     // P310: an off-hand item held by a handle (pistol, dagger, wrench, shield...) always closes the left fist round it; only palm items
     // (orbs, tomes, trays) keep the open hand. A skin that swaps the off hand re-derives this, so no hand is left limp beside a weapon.
     { const oh = o.offhand, ohp = oh && typeof oh === 'object' ? oh.p || {} : {}; if (oh && !ohp.palm && !PALM_ITEM[oh.id || oh]) n.gripL = true; }
@@ -193791,7 +193791,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     // sockets for the runtime: the hole through a fist (grip), or the middle of an open palm and its normal (items rest there)
     const gripSock = (sd, HP, s) => {
       const m = mul(HP.hm, M4(0, 0, 0, 0, 0, 0, s, s, s));
-      if (HP.grip) (OUTFIT.sock = OUTFIT.sock || {})[sd] = { m, c: GRIP_C, r: GRIP_R };
+      if (HP.grip) (OUTFIT.sock = OUTFIT.sock || {})[sd] = { m, c: (sd > 0 && OUTFIT.gripC) || GRIP_C, r: GRIP_R };   // P1080 OUTFIT.gripC: a fist whose hole sits off the default (opt-in)
       else (OUTFIT.palm = OUTFIT.palm || {})[sd] = { m, c: [-0.024, -0.052, 0.004], n: [-1, 0, 0] };
     };
     const shrink = (R, k, dz) => R.map((r) => Object.assign({}, r, { rx: r.rx * k, rzf: r.rzf * k + (dz || 0), rzb: r.rzb * k + (dz || 0) }));
@@ -200904,8 +200904,8 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     if (!GKINDS.crushsilk) GKINDS.crushsilk = { sheen: 0.55, rough: 1, metal: 0, tex: () => texSet(256, 256, (u, v) => {
       const rdg = (x, p) => Math.pow(1 - Math.abs(2 * x - 1), p), w = (fbm(u, v, 3, 2, 731) - 0.5) * 0.9;
       const a = rdg(vnoise(u * 9 + w, v * 2.5, 9, 733, 2.5), 2.6), b = rdg(vnoise(u * 21 + w * 2, v * 5, 21, 735, 5), 3), c = rdg(vnoise(u * 47 + w * 3, v * 9, 47, 737, 9), 3), g = vnoise(u * 128, v * 128, 128, 739, 128);
-      const h = 0.45 * a + 0.33 * b + 0.22 * c, k = 0.82 + 0.16 * h + 0.02 * (g - 0.5);
-      return [k, k, k, h + 0.03 * g, 0.66 - 0.16 * h]; }, 2.6, [1, 1]) };
+      const d = rdg(vnoise(u * 96 + w * 4, v * 22, 96, 741, 22), 3.4), h = 0.38 * a + 0.28 * b + 0.2 * c + 0.14 * d, k = 0.84 + 0.14 * h + 0.02 * (g - 0.5);   // P1080: and a fine crinkle
+      return [k, k, k, h + 0.03 * g, 0.66 - 0.16 * h]; }, 3.4, [1, 1]) };
     if (!GKINDS.embroid) GKINDS.embroid = { sheen: 0.7, rough: 1, metal: 0.25, tex: () => texSet(64, 256, (u, v) => {
       const x = Math.abs(u - 0.5) * 2, y = (v * 6) % 1, dy = Math.abs(y - 0.5) * 2;
       const dia = Math.abs(x + dy * 0.78 - 0.72), inner = Math.abs(x + dy * 0.78 - 0.4), knot = Math.hypot(x * 0.9, (Math.min(y, 1 - y)) * 2.2);
@@ -200981,7 +200981,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     GEARB.saruman_staff = (p, pal, slot) => {
       const P = WPN(slot, p), ir = gmat('metal', pal.wpnMetal || 0x17181c, { rigid: true }), tr = gmat('metal', pal.wpnTrim || 0x3a3d44, { rigid: true }), st = gmat('gem', pal.wpnGem || 0xf2f5f8, { ei: 0.85 });
       const T = 1.06, B = -0.7;
-      add(P, ir, lathe([[0.011, B + 0.03], [0.0135, B + 0.2], [0.0145, -0.1], [0.0145, 0.1], [0.0138, T - 0.25], [0.0152, T - 0.1]], 10));
+      add(P, ir, lathe([[0.011, B + 0.03], [0.0135, B + 0.2], [0.0136, -0.17], [0.0104, -0.1], [0.0104, 0.1], [0.0136, 0.17],   /* P1080: waisted at the grip, so the rig's thickening still fits the fist */ [0.0138, T - 0.25], [0.0152, T - 0.1]], 10));
       add(P, ir, lathe([[0.011, B + 0.03], [0.008, B - 0.03], [0.0012, B - 0.11]], 8));
       // the collar: stacked rings flaring into a cup the blades rise from
       add(P, tr, lathe([[0.0152, T - 0.1], [0.021, T - 0.085], [0.017, T - 0.07], [0.024, T - 0.05], [0.019, T - 0.035], [0.03, T - 0.012], [0.026, T]], 12));
@@ -225400,42 +225400,56 @@ window.EnemyKit206 = (function () {
   const ell = (x, y, z, cx, cy, cz, rx, ry, rz) => { const a = (x - cx) / rx, b = (y - cy) / ry, c = (z - cz) / rz, k0 = Math.sqrt(a * a + b * b + c * c), k1 = Math.sqrt(a * a / (rx * rx) + b * b / (ry * ry) + c * c / (rz * rz)); return k1 < 1e-9 ? -Math.min(rx, ry, rz) : k0 * (k0 - 1) / k1; };
   const cap = (x, y, z, A, B, r0, r1) => { const bx = B[0] - A[0], by = B[1] - A[1], bz = B[2] - A[2], px = x - A[0], py = y - A[1], pz = z - A[2], t = clamp((px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz), 0, 1); return Math.hypot(px - bx * t, py - by * t, pz - bz * t) - lerp(r0, r1, t); };
   const rbox = (x, y, z, cx, cy, cz, hx, hy, hz, r) => { const a = Math.abs(x - cx) - hx, b = Math.abs(y - cy) - hy, c = Math.abs(z - cz) - hz; return Math.hypot(Math.max(a, 0), Math.max(b, 0), Math.max(c, 0)) + Math.min(0, Math.max(a, b, c)) - r; };
-  const EY = [0.0322, 0, 0.069], ER = 0.0125, EW = 0.0112;   // his eyes: centre, ball radius, half the opening
+  // P1080 r2: Lee's face is long and narrow: the front of the head is drawn in from the brow down (15% at the cheeks and jaw), its length kept
+  const KX = (y, z) => 1 + 0.15 * sm(0.02, -0.03, y) * sm(-0.03, 0.03, z);
+  const EY = [0.0322, 0, 0.0675], ER = 0.0125, EW = 0.0112;   // P1080: set deep under the brow (Lee)   // his eyes: centre, ball radius, half the opening
   // the upper lid hangs low over the ball (hooded: it cuts the top of the iris), the lower one is shallow
-  const lidUp = (ex, t) => 0.0034 * (1 - Math.pow(t, 2.2)) - 0.0014 + 0.0006 * ex / EW, lidLo = (ex, t) => -0.0052 * (1 - Math.pow(t, 2.0)) - 0.0003 * ex / EW;   // open and intent, not sleepy
+  const lidUp = (ex, t) => 0.0047 * (1 - Math.pow(t, 2.2)) - 0.0012 + 0.0006 * ex / EW, lidLo = (ex, t) => -0.0063 * (1 - Math.pow(t, 2.0)) - 0.0003 * ex / EW;   // open and intent, not sleepy
   const mouthY = (x, y) => { const q = Math.min(1, Math.abs(x) / 0.023); return y + 0.0024 * q * q; };   // a hard line, its corners turned down
   function sdf(x0, y, z) {
-    const x = Math.abs(x0);
+    const x = Math.abs(x0) * KX(y, z);
     let d = ell(x, y, z, 0, 0.024, -0.012, 0.0705, 0.0905, 0.0965);                                            // a tall, long skull
     d = smin(d, ell(x, y, z, 0, 0.052, 0.018, 0.064, 0.062, 0.07), 0.022);                                       // the high bare forehead
-    d = smin(d, rbox(x * (1 + 1.15 * sm(-0.02, -0.125, y)), y, z, 0, -0.046, 0.021, 0.022, 0.06, 0.03, 0.022), 0.018);   // a long lean face, drawn in to the chin
-    d = smin(d, cap(x, y, z, [0.046, -0.064, -0.008], [0.016, -0.12, 0.067], 0.0118, 0.0098), 0.014);          // the long lean jaw
-    d = smin(d, ell(x, y, z, 0, -0.123, 0.076, 0.02, 0.0152, 0.0152), 0.012);                                    // the chin
+    d = smin(d, rbox(x * (1 + 1.2 * sm(-0.02, -0.132, y)), y, z, 0, -0.05, 0.021, 0.021, 0.065, 0.03, 0.022), 0.034);   // blended wide into the skull: its side wall met the skull in a crease that read as a second profile   // a long lean face, drawn in to the chin
+    d = smin(d, cap(x, y, z, [0.045, -0.066, -0.008], [0.016, -0.128, 0.066], 0.0116, 0.0098), 0.014);          // the long lean jaw
+    d = smin(d, ell(x, y, z, 0, -0.131, 0.075, 0.019, 0.016, 0.015), 0.012);                                    // the chin
     d = smin(d, cap(x, y, z, [0, -0.085, -0.024], [0, -0.25, -0.046], 0.051, 0.057), 0.02);                      // a lean neck
     d = smax(d, -ell(x, y, z, 0.087, 0.03, 0.042, 0.016, 0.034, 0.034), 0.024);                                   // sunken temples
     d = smin(d, cap(x, y, z, [0.042, -0.006, 0.068], [0.058, -0.0, 0.036], 0.0074, 0.006), 0.016);            // high cheekbones, blended in (kept inside the skull's width: no mask edge, no shelf)
-    d = smax(d, -ell(x, y, z, 0.054, -0.05, 0.074, 0.027, 0.032, 0.026), 0.015);                                    // the deep hollows under them
-    d = smin(d, cap(x, y, z, [0.006, 0.0082, 0.0885], [0.055, 0.0215, 0.066], 0.0095, 0.0072), 0.013);           // the heavy brow, low at the nose
-    d = smax(d, -ell(x, y, z, EY[0], 0.0035, 0.093, 0.0225, 0.0135, 0.019), 0.01);                                  // deep sockets under it
-    d = smin(d, ell(x, y, z, 0, -0.037, 0.064, 0.029, 0.027, 0.026), 0.012);                                     // the cheeks, coming up to the nose
-    d = smin(d, ell(x, y, z, 0, -0.074, 0.06, 0.03, 0.023, 0.027), 0.012);                                     // the lips' mound
+    d = smax(d, -ell(x, y, z, 0.057, -0.054, 0.07, 0.02, 0.028, 0.019), 0.022);   // gaunt hollows, a soft plane (a deep dent read as a second contour from the side)                                    // the deep hollows under them
+    d = smin(d, cap(x, y, z, [0.006, 0.0085, 0.0895], [0.051, 0.018, 0.0605], 0.0102, 0.0074), 0.017);   // its outer end turns back round the skull (it stood out as the flat edge of a mask)           // the heavy brow, low at the nose
+    d = smax(d, -ell(x, y, z, EY[0], 0.0035, 0.093, 0.0215, 0.0135, 0.019), 0.014);                                  // deep sockets under it
+    d = smin(d, ell(x, y, z, 0, -0.037, 0.061, 0.041, 0.027, 0.027), 0.02);   // the cheeks, coming up to the nose (full beside it: a recessed strip there left the cheekbone as a second face from the side)
+    d = smin(d, ell(x, y, z, 0.018, -0.068, 0.046, 0.026, 0.03, 0.024), 0.026);   // the upper jaw beside the mouth: the lips no longer stand off a recessed jaw like a snout (the side's second profile)
+    d = smin(d, ell(x, y, z, 0.05, -0.004, 0.03, 0.022, 0.036, 0.035), 0.024);   // the face rolls back round the cheekbone to the temple: no mask edge
+    d = smin(d, ell(x, y, z, 0.04, -0.072, 0.02, 0.02, 0.036, 0.03), 0.024);      // and round the jaw below the hollows
+    // P1080 r2: the sockets and the hollows under the cheekbones carved again after the fills above (they had filled them flat: a mask)
+    d = smax(d, -ell(x, y, z, EY[0], -0.002, 0.088, 0.019, 0.0105, 0.014), 0.008);   // a dark recess round each eye under the brow
+    d = smax(d, -ell(x, y, z, 0.048, -0.05, 0.067, 0.019, 0.022, 0.013), 0.014);    // the hollows under the cheekbones
+    d = smin(d, ell(x, y, z, 0, -0.079, 0.057, 0.027, 0.022, 0.026), 0.012);   // thin lips, set back under the nose: no muzzle                                     // the lips' mound
+    // P1080: the nose's root, wide behind its narrow ridge, so its section is a wedge out of the face (a round tube stuck on undercut
+    // its own sides: rays from inside folded there and the tube read from the side as a second profile glued onto a flat face)
+    d = smin(d, cap(x, y, z, [0, 0.012, 0.0845], [0, -0.04, 0.0925], 0.0076, 0.0088), 0.012);
     // the nose: long and narrow, aquiline but straight and firm (a faint rise at the bridge); its tip ends well above the moustache
-    d = smin(d, cap(x, y, z, [0, 0.013, 0.0895], [0, -0.017, 0.1042], 0.0054, 0.0066), 0.012);
-    d = smin(d, cap(x, y, z, [0, -0.017, 0.1042], [0, -0.0385, 0.1082], 0.0066, 0.0072), 0.01);
-    d = smin(d, ell(x, y, z, 0, -0.0405, 0.105, 0.0072, 0.0072, 0.0078), 0.007);   // (set back a little: standing off the hollow cheeks its side read as a second profile)
-    d = smin(d, ell(x, y, z, 0.0102, -0.0448, 0.0965, 0.0052, 0.006, 0.0082), 0.006);                           // the wings of it
-    d = smin(d, cap(x, y, z, [0, -0.0455, 0.1023], [0, -0.0492, 0.095], 0.0042, 0.0038), 0.005);
-    d = smax(d, -ell(x, y, z, 0.0072, -0.0488, 0.1, 0.0032, 0.0022, 0.0048), 0.002);                          // nostrils
+    d = smin(d, cap(x, y, z, [0, 0.014, 0.0905], [0, -0.019, 0.1048], 0.0052, 0.0064), 0.014);
+    d = smin(d, ell(x, y, z, 0, -0.006, 0.1012, 0.0042, 0.0075, 0.0048), 0.006);   // P1080 r2: aquiline: a slight bump high on the bridge
+    d = smin(d, cap(x, y, z, [0, -0.019, 0.1048], [0, -0.043, 0.1072], 0.0062, 0.0062), 0.011);
+    d = smin(d, ell(x, y, z, 0, -0.047, 0.1045, 0.0052, 0.0068, 0.007), 0.007);   // a narrow tip, turned a little down
+    d = smin(d, cap(x, y, z, [0.0085, 0.004, 0.0825], [0.012, -0.034, 0.0855], 0.0048, 0.0058), 0.011);   // its sides run into the cheeks: one profile   // (set back a little: standing off the hollow cheeks its side read as a second profile)
+    d = smin(d, ell(x, y, z, 0.0088, -0.049, 0.0955, 0.0045, 0.0054, 0.0072), 0.0035);                           // the wings of it, defined
+    d = smax(d, -cap(x, y, z, [0.0128, -0.042, 0.0958], [0.0138, -0.0515, 0.0925], 0.0011, 0.0011), 0.0018);     // the crease round each wing
+    d = smin(d, cap(x, y, z, [0, -0.0515, 0.1008], [0, -0.0545, 0.0945], 0.0042, 0.0038), 0.005);
+    d = smax(d, -ell(x, y, z, 0.0062, -0.0556, 0.0982, 0.0026, 0.0018, 0.0038), 0.002);                          // nostrils
     d = smax(d, -cap(x, y, z, [0.0262, -0.04, 0.0915], [0.0395, -0.078, 0.0765], 0.0022, 0.0018), 0.0045);       // the deep folds down to the mouth
     // the eyes: a hood over each, a bag beneath, the lids cut narrow
     { const ex = x - EY[0], yb = y - EY[1], bd = Math.hypot(ex, yb, z - EY[2]), t = Math.min(1, Math.abs(ex) / EW), up = lidUp(ex, t), lo = lidLo(ex, t);
       d = smin(d, bd - ER - 0.0017, 0.006);
-      d = smin(d, cap(x, y, z, [0.0195, 0.0082, 0.0838], [0.047, 0.0078, 0.0722], 0.0019, 0.0016), 0.003);   // the lid's crease, slight
+      d = smin(d, cap(x, y, z, [0.0185, 0.0074, 0.0842], [0.047, 0.007, 0.0722], 0.0027, 0.0022), 0.003);   // P1080 r2: a heavy upper lid, hooded
       const open = Math.max(yb - up, lo - yb, Math.abs(ex) - EW, EY[2] - z, ER - 0.0011 - bd); d = smax(d, -open, 0.0011); }
     // the frown: two short creases between the brows
     d = smax(d, -cap(x, y, z, [0.0058, 0.006, 0.0948], [0.0048, 0.021, 0.0918], 0.0007, 0.0006), 0.0016);
     // the mouth, shut hard
-    { const yy = mouthY(x, y); d = smax(d, -ell(x, yy, z, 0, -0.0785, 0.0895, 0.0225, 0.0007, 0.0062), 0.0016); }
+    { const yy = mouthY(x, y); d = smax(d, -ell(x, yy, z, 0, -0.082, 0.0865, 0.0215, 0.0006, 0.0062), 0.0016); }
     return d;
   }
   const grad = (x, y, z, o) => { const e = 0.0007; return o.set(sdf(x + e, y, z) - sdf(x - e, y, z), sdf(x, y + e, z) - sdf(x, y - e, z), sdf(x, y, z + e) - sdf(x, y, z - e)).normalize(); };
@@ -225481,6 +225495,17 @@ window.EnemyKit206 = (function () {
         if (Math.abs(dv) > 0.003) N[k] = R[k] - dv * 0.55; }
       for (let j = 0; j <= GV; j++) N[j * W1 + GU] = N[j * W1]; R = N; }
     pts.forEach((p, k) => p.copy(C).addScaledVector(D[k], R[k]));
+    // P1080: where one ray meets the nose and the next the cheek, the cell between them is a long wall with no vertices on it (from the
+    // side it shaded as a step: a second profile). Such vertices (one edge over 3x its shortest and over 4 mm) are relaxed toward their
+    // neighbours and put back on the surface along its gradient, so the nose's sides get vertices of their own; elsewhere nothing moves
+    { const gq = V3(), tg = V3(), half = GU / 2;
+      const put = (p) => { for (let r = 0; r < 4; r++) { const dd = sdf(p.x, p.y, p.z); if (Math.abs(dd) < 2e-5) break; grad(p.x, p.y, p.z, gq); p.addScaledVector(gq, -dd); } };
+      for (let it = 0; it < 12; it++) { const mv = [];
+        for (let j = 2; j < GV - 1; j++) for (let i = 0; i <= half; i++) { const k = at(i, j), p = pts[k], nb = [pts[at(i - 1, j)], pts[at(i + 1, j)], pts[at(i, j - 1)], pts[at(i, j + 1)]], es = nb.map((q) => p.distanceTo(q)), mx = Math.max(...es), mn = Math.min(...es);
+          if (mx < 0.004 || mx < 3 * mn) continue;
+          tg.set(0, 0, 0); nb.forEach((q) => tg.addScaledVector(q, 0.25)); const np = p.clone().addScaledVector(tg.sub(p), 0.5); put(np); if (i === half) np.x = 0; mv.push([k, np]); }
+        if (!mv.length) break; mv.forEach(([k, np]) => pts[k].copy(np));
+        for (let j = 0; j <= GV; j++) for (let i = half + 1; i <= GU; i++) { const m = j * W1 + (GU - i); pts[j * W1 + i].set(-pts[m].x, pts[m].y, pts[m].z); } } }
     const ta = V3(), tb = V3(), tn = V3();
     for (let j = 1; j < GV; j++) for (let i = 0; i <= GU; i++) { const k = j * W1 + i;
       ta.subVectors(pts[at(i + 1, j)], pts[at(i - 1, j)]); tb.subVectors(pts[at(i, j + 1)], pts[at(i, j - 1)]); tn.crossVectors(ta, tb).normalize();
@@ -225488,20 +225513,30 @@ window.EnemyKit206 = (function () {
       const p = pts[k]; let o = 0; [[0.004, 0.4], [0.012, 0.35], [0.028, 0.25]].forEach(([r, w]) => { o += w * clamp(sdf(p.x + tn.x * r, p.y + tn.y * r, p.z + tn.z * r) / r, 0, 1); }); ao[k] = o; }
     return (GRID = { pts, nrm, ao });
   }
+  // P1080: Lee's gauntness painted into the shading (soft hollows under the cheekbones, deep-set sockets, a faint line from the nose's
+  // wing to the mouth): carved into the form these shaded as creases that read from the side as a second profile
+  const gaunt = (p) => { if (p.z < 0.02) return 1; const x = Math.abs(p.x), g = (cx, cy, rx, ry) => Math.exp(-(((x - cx) / rx) ** 2 + ((p.y - cy) / ry) ** 2));
+    return 1 - 0.1 * g(0.044, -0.05, 0.014, 0.018) - 0.2 * g(0.03, 0.006, 0.018, 0.009) - 0.12 * g(0.02, -0.06, 0.005, 0.017); };
+  const warm = (p) => { const x = Math.abs(p.x); return clamp(Math.exp(-((x / 0.013) ** 2 + ((p.y + 0.04) / 0.016) ** 2)) * sm(0.08, 0.098, p.z) + Math.exp(-(((x - 0.072) / 0.012) ** 2 + ((p.y + 0.01) / 0.02) ** 2)), 0, 1); };   // warmth at the nose and ears
   function headGeo(step) {
     const G = grid(), nu = GU / step, nv = GV / step, pos = [], nr = [], uv = [], cl = [], idx = [];
-    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const k = j * step * (GU + 1) + i * step, p = G.pts[k], n = G.nrm[k], a = lerp(0.55, 1, Math.pow(G.ao[k], 0.8)); pos.push(p.x * HS, p.y * HS, p.z * HS); nr.push(n.x, n.y, n.z); uv.push(i / nu, 1 - j / nv); cl.push(a, a, a); }
-    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, e = c + 1; idx.push(a, c, b, b, c, e); }
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const k = j * step * (GU + 1) + i * step, p = G.pts[k], n = G.nrm[k], a = lerp(0.55, 1, Math.pow(G.ao[k], 0.8)) * gaunt(p); pos.push(p.x * HS, p.y * HS, p.z * HS); nr.push(n.x, n.y, n.z); uv.push(i / nu, 1 - j / nv); const w = warm(p); cl.push(a, a * (1 - 0.06 * w), a * (1 - 0.13 * w)); }
+    // a triangle wound against its own normals is turned round: where the rays fan past the side of the nose the grid folds over, and
+    // those faces were culled (a see-through slot beside the nose, and from the side a dark wall that read as a second profile)
+    const tri = (p, q, r) => { const P = (k) => [pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]], A0 = P(p), B0 = P(q), C0 = P(r), u1 = [B0[0] - A0[0], B0[1] - A0[1], B0[2] - A0[2]], u2 = [C0[0] - A0[0], C0[1] - A0[1], C0[2] - A0[2]];
+      const g = [u1[1] * u2[2] - u1[2] * u2[1], u1[2] * u2[0] - u1[0] * u2[2], u1[0] * u2[1] - u1[1] * u2[0]], ndot = [p, q, r].reduce((t, k) => t + g[0] * nr[k * 3] + g[1] * nr[k * 3 + 1] + g[2] * nr[k * 3 + 2], 0);
+      if (ndot < 0) idx.push(p, r, q); else idx.push(p, q, r); };
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, e = c + 1; tri(a, c, b); tri(b, c, e); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nr, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); g.setIndex(idx); return g;
   }
   // the balls, looking a little down and in; the iris a shallow dark cap on each (a separate piece, its own colour)
-  const LOOK = V3(0, -0.06, 1).normalize();
-  function eyeGeos(far) { return [-1, 1].map((s) => { const g = new THREE.SphereGeometry(ER * HS, far ? 10 : 20, far ? 8 : 14); g.translate(s * EY[0] * HS, EY[1] * HS, EY[2] * HS); return g; }); }
-  function irisGeos(far) { return [-1, 1].map((s) => { const g = new THREE.SphereGeometry(ER * HS * 1.012, far ? 10 : 18, far ? 3 : 5, 0, TAU, 0, 0.56); g.rotateX(PI / 2); const q = new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), V3(-s * 0.04, LOOK.y, LOOK.z).normalize()); g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(q)); g.translate(s * EY[0] * HS, EY[1] * HS, EY[2] * HS); return g; }); }
+  const LOOK = V3(0, -0.06, 1).normalize(), EXP = EY[0] / KX(EY[1], EY[2]);   // the balls where the drawn-in sockets are
+  function eyeGeos(far) { return [-1, 1].map((s) => { const g = new THREE.SphereGeometry(ER * HS, far ? 10 : 20, far ? 8 : 14); g.translate(s * EXP * HS, EY[1] * HS, EY[2] * HS); return g; }); }
+  function irisGeos(far) { return [-1, 1].map((s) => { const g = new THREE.SphereGeometry(ER * HS * 1.012, far ? 10 : 18, far ? 3 : 5, 0, TAU, 0, 0.56); g.rotateX(PI / 2); const q = new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), V3(-s * 0.04, LOOK.y, LOOK.z).normalize()); g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(q)); g.translate(s * EXP * HS, EY[1] * HS, EY[2] * HS); return g; }); }
 
   // ---------------------------------------------------------------- the body he wears it over (bind pose, body space): the outer robe's
   // surface by height, so hair and beard lie on it. rx: half width; zf / zb: front / back. ang 0 = his front, + toward his left (+x)
-  const RB = [[1.66, 0.075, 0.07, 0.085], [1.6, 0.135, 0.115, 0.125], [1.53, 0.268, 0.15, 0.16], [1.47, 0.305, 0.168, 0.178], [1.38, 0.268, 0.178, 0.2], [1.22, 0.245, 0.18, 0.215],
+  const RB = [[1.66, 0.075, 0.07, 0.085], [1.6, 0.135, 0.115, 0.125], [1.53, 0.268, 0.15, 0.185], [1.47, 0.305, 0.168, 0.2], [1.38, 0.268, 0.178, 0.2], [1.22, 0.245, 0.18, 0.215],
     [1.06, 0.25, 0.185, 0.235], [0.8, 0.27, 0.2, 0.28], [0.4, 0.32, 0.25, 0.36], [0.0, 0.37, 0.3, 0.42]];   // the back follows the mantle's flare (the hair sank into it at mid-back)
   function hull(y) { let i = 0; while (i < RB.length - 2 && y < RB[i + 1][0]) i++; const a = RB[i], b = RB[i + 1], t = clamp((a[0] - y) / (a[0] - b[0]), 0, 1), k = t * t * (3 - 2 * t) * 0.6 + t * 0.4; return { rx: lerp(a[1], b[1], k), zf: lerp(a[2], b[2], k), zb: lerp(a[3], b[3], k) }; }
   function onHull(ang, y, lift, o) { const H = hull(y), s = Math.sin(ang), c = Math.cos(ang), e = 2 / 2.4, sx = Math.sign(s) * Math.pow(Math.abs(s), e), cz = Math.sign(c) * Math.pow(Math.abs(c), e); return (o || V3()).set(sx * (H.rx + lift), y, cz * ((c > 0 ? H.zf : H.zb) + lift)); }
@@ -225520,15 +225555,15 @@ window.EnemyKit206 = (function () {
   // back ones down his back, the front ones in two long falls beside his face, those between rest on the shoulder.
   const PSI = 124 * D2R;
   const tipY = curve([[0, 0.98], [0.3, 1.0], [0.5, 1.06], [0.6, 1.14], [0.68, 1.16], [0.74, 1.12], [0.8, 1.08], [0.88, 1.04], [1, 1.08]]);
-  const landA = curve([[0, 180], [0.3, 158], [0.5, 132], [0.62, 112], [0.7, 94], [0.78, 76], [0.88, 60], [1, 50]]);   // behind the shoulders, and the front lengths forward over them, down the chest beside the beard (the film)
+  const landA = curve([[0, 180], [0.3, 158], [0.5, 132], [0.62, 112], [0.7, 94], [0.78, 70], [0.88, 50], [1, 38]]);   // behind the shoulders, and the front lengths forward over them, down the chest beside the beard (the film)
   const STR = new Map();
   function strand(u) {
     const key = Math.round(u * 4096); if (STR.has(key)) return STR.get(key);
     const ps = (u * 2 - 1) * PSI, s = ps < 0 ? -1 : 1, a = Math.abs(ps) / PSI;
-    const e0 = lerp(2.2, 0.6, Math.pow(a, 0.9)), d0 = V3(-s * 0.004, Math.sin(e0), Math.cos(e0)).normalize();   // the two sides cross a little at the parting: a shadow, never a line of scalp
-    const azX = lerp(180, 80, Math.pow(a, 1.1)) * D2R, elX = lerp(-0.42, 0.1, sm(0, 1, a)) + 0.05 * sm(0.5, 0.75, a) * (1 - sm(0.85, 1, a)), dX = dirAE(s, azX, elX);
+    const e0 = lerp(2.2, 0.7, Math.pow(a, 0.9))   /* the hairline high off a tall forehead */, d0 = V3(-s * 0.004, Math.sin(e0), Math.cos(e0)).normalize();   // the two sides cross a little at the parting: a shadow, never a line of scalp
+    const azX = lerp(180, 74, Math.pow(a, 1.1)) * D2R, elX = lerp(-0.42, 0.1, sm(0, 1, a)) + 0.05 * sm(0.5, 0.75, a) * (1 - sm(0.85, 1, a)), dX = dirAE(s, azX, elX);
     const pts = [];
-    for (let i = 0; i <= 6; i++) { const f = i / 6, d = slerpV(d0, dX, f); d.y += 0.12 * Math.sin(PI * f) * (1 - a * 0.6); d.normalize(); pts.push(castB(d.x, d.y, d.z, 0.003 + 0.012 * Math.pow(f, 0.8) + 0.011 * Math.sin(PI * f) * (1 - 0.4 * a))); }   // lifted off the skull: volume at the crown
+    for (let i = 0; i <= 6; i++) { const f = i / 6, d = slerpV(d0, dX, f); d.y += 0.12 * Math.sin(PI * f) * (1 - a * 0.6); d.normalize(); pts.push(castB(d.x, d.y, d.z, 0.007 + 0.016 * (1 - sm(0.25, 0.7, a)) * (1 - 0.5 * f) + 0.018 * Math.pow(f, 0.8) + 0.022 * Math.sin(PI * Math.pow(f, 0.7)) * (1 - 0.1 * a))   /* volume at the crown and the temples, never a cap */); }   // lifted off the skull: volume at the crown
     const X = pts[6], jawY = HO.y - 0.118 * HS, out = V3(X.x - HO.x, 0, X.z - HO.z - 0.01).normalize();
     pts.push(V3(X.x + out.x * 0.022, jawY, X.z + out.z * 0.022 - 0.008));
     const ty = tipY(a) + 0.012 * noi(u * 31, 2) + (0.05 * (0.5 + 0.5 * Math.sin(u * 211 + 1.3)) + 0.04 * (0.5 + 0.5 * Math.sin(u * 89))) * (1 - sm(0.6, 0.9, a)),   /* the back lengths ragged at the ends, never a blunt cut */ la = (landA(a) + 4 * noi(u * 17, 5)) * D2R * s, y1 = Math.min(1.49, jawY - 0.05);
@@ -225540,7 +225575,7 @@ window.EnemyKit206 = (function () {
   function hairAt(u, t, lift) {
     const S = strand(u), p = S.cv.getPointAt(clamp(t, 0, 1)), T = S.cv.getTangentAt(clamp(t, 0, 1)), q = (u * 2 - 1) * PSI;
     const out = V3(p.x - HO.x, 0.0, p.z - HO.z).normalize(); out.addScaledVector(T, -out.dot(T)).normalize();
-    const r1 = 1 - Math.abs(Math.sin(q * 15 + 0.6 * noi(q * 4, t * 3))), r2 = 1 - Math.abs(Math.sin(q * 37 + t * 2)), env = sm(0.02, 0.2, t);
+    const r1 = 1 - Math.abs(Math.sin(q * 15 + 0.6 * noi(q * 4, t * 3))), r2 = 1 - Math.abs(Math.sin(q * 37 + t * 2)), env = 0.5 + 0.5 * sm(0.02, 0.2, t);   // P1080 r2: broken up from the parting (a smooth cap)
     p.addScaledVector(out, ((r1 * 0.008 + r2 * 0.003 - 0.004) * env + (lift || 0)));
     return { p, out, k: 0.12 + 0.22 * sm(0, 0.3, t) + 0.16 * r1 * env + 0.1 * r2 * env + 0.32 * sm(0.4, 1, t) };
   }
@@ -225552,12 +225587,12 @@ window.EnemyKit206 = (function () {
   // the mouth and down its middle
   const BEARD_TIP = 1.34;   // mid-chest
   function beardFrame() {
-    const top = toB(front(0, -0.128)), sp = [V3(0, top.y + 0.005, top.z - 0.01), V3(0, top.y - 0.08, top.z + 0.022)];
+    const top = toB(front(0, -0.135)), sp = [V3(0, top.y + 0.005, top.z - 0.01), V3(0, top.y - 0.08, top.z + 0.022)];
     [1.5, 1.45, 1.4, BEARD_TIP + 0.01].forEach((y, i) => sp.push(V3(0, y, hull(y).zf + [0.075, 0.07, 0.062, 0.05][i])));
     const cv = new THREE.CatmullRomCurve3(sp, false, 'centripetal'); cv.arcLengthDivisions = 100; return cv;
   }
   let BF = null, BROOT = null;
-  const bw = curve([[0, 0.085], [0.12, 0.104], [0.3, 0.1], [0.5, 0.082], [0.72, 0.056], [0.88, 0.03], [1, 0.006]]), bd = curve([[0, 0.06], [0.2, 0.055], [0.6, 0.04], [1, 0.012]]);
+  const bw = curve([[0, 0.072], [0.12, 0.09], [0.3, 0.09], [0.5, 0.076], [0.72, 0.052], [0.88, 0.028], [1, 0.006]]), bd = curve([[0, 0.06], [0.2, 0.055], [0.6, 0.04], [1, 0.012]]);
   function beardRoots() {
     if (BROOT) return BROOT;
     // in head metres; a loop from his right sideburn over the cheek, under the lip, to the left sideburn and back under the jaw
@@ -225580,26 +225615,26 @@ window.EnemyKit206 = (function () {
     const root = R.getPointAt(u), k = sm(0, 0.22, v), p = root.lerp(ring, k);
     const out = V3(-Math.cos(a), 0, Math.sin(a) * 0.8).normalize(); p.addScaledVector(out, 0.012 * Math.sin(PI * clamp(v / 0.3, 0, 1)));
     if (p.y > HO.y - 0.24 * HS) pushOut(p, 0.0025 + 0.012 * sm(0, 0.25, v) * (0.6 + 0.4 * r1));
-    const mid = sm(0.12, 0.0, Math.abs(Math.cos(a))) * Math.max(0, Math.sin(a)), dark = mid * (0.45 + 0.4 * sm(0.4, 0.0, v));
-    return { p, out, k: clamp(0.35 + 0.18 * r1 + 0.08 * r2 + 0.22 * sm(0.1, 1, v) - 0.3 * dark + 0.18 * sm(0.5, 1, Math.abs(Math.cos(a))), 0, 1) };
+    const mid = sm(0.12, 0.0, Math.abs(Math.cos(a))) * Math.max(0, Math.sin(a)), dark = mid * (0.3 + 0.5 * sm(0.04, 0.22, v) * sm(0.62, 0.3, v));   // darkest down the chin, under the mouth (the film)
+    return { p, out, k: clamp(0.35 + 0.18 * r1 + 0.08 * r2 + 0.22 * sm(0.1, 1, v) - 0.3 * dark + 0.18 * sm(0.5, 1, Math.abs(Math.cos(a))), 0, 1) };   // darker grey down the chin (the film)
   }
   // the moustache: x across his lip (-1..1), v from under the nose down over the mouth and into the beard
   function tacheAt(s, v, lift) {
-    const a = Math.abs(s), x = s * 0.047, y0 = lerp(-0.0572, -0.064, Math.pow(a, 1.5))   /* below the nose: higher, the straight-in ray met the nose's underside and the sheet hung off its tip like a slab */, y1 = lerp(-0.093, -0.118, Math.pow(a, 1.8)), y = lerp(y0, y1, v), p = front(x * (1 + 0.12 * v), y);
-    const r = 1 - Math.abs(Math.sin(s * 11 + v)), th = 0.003 + 0.0056 * Math.sin(PI * clamp(v * 0.85 + 0.1, 0, 1)) * (1 - 0.3 * a) + 0.0006 * r + (lift || 0);
-    p.z += th; return { p: toB(p), out: V3(s * 0.4, -0.25, 1).normalize(), k: clamp(0.55 + 0.25 * r + 0.2 * Math.pow(a, 2) + 0.1 * v, 0, 1) };   // a full grey moustache over the mouth, a shade darker than the beard: never a bare dark patch at range
+    const a = Math.abs(s), x = s * 0.036, y0 = lerp(-0.0607, -0.068, Math.pow(a, 1.5))   /* below the nose: higher, the straight-in ray met the nose's underside and the sheet hung off its tip like a slab */, y1 = lerp(-0.092, -0.132, Math.pow(a, 1.6)), y = lerp(y0, y1, v), p = front(x * (1 + 0.12 * v), y);
+    const r = 1 - Math.abs(Math.sin(s * 11 + v)), th = (0.0026 + 0.0054 * Math.sin(PI * clamp(v * 0.9 + 0.1, 0, 1)) * (1 - 0.3 * a)) * (0.35 + 0.65 * sm(0.03, 0.22, a)) * (1 - 0.7 * sm(0.75, 1, v)) + 0.0006 * r + (lift || 0);   // P1080 r2: parted under the nose, thinning into the beard
+    p.z += th; return { p: toB(p), out: V3(s * 0.4, -0.25, 1).normalize(), k: clamp(0.36 + 0.2 * r + 0.12 * Math.pow(a, 2) + 0.1 * v, 0, 1) };   // a full grey moustache over the mouth, a shade darker than the beard: never a bare dark patch at range
   }
   // the brows: short dark hairs set low and straight, drawn down hard toward the nose
   const BRY = curve([[0, 0.0062], [0.3, 0.0104], [0.65, 0.0142], [1, 0.0128]]);   // low and hard, angled down to the nose
   function browAt(s, u, v, lift) {   // u along the brow from the nose, v across it from below
-    const x = lerp(0.0075, 0.0545, u), th = BRT(u) * Math.sin(PI * clamp(v, 0, 1)) + (lift || 0), y = BRY(u) + lerp(-0.5, 0.5, v) * BRH(u) + 0.0003 * Math.sin(u * 9 + v * 3), q = front(s * x, y);
+    const x = lerp(0.0105, 0.0545, u), th = BRT(u) * Math.sin(PI * clamp(v, 0, 1)) + (lift || 0), y = BRY(u) + lerp(-0.5, 0.5, v) * BRH(u) + 0.0003 * Math.sin(u * 9 + v * 3), q = front(s * x, y);
     const n = grad(q.x, q.y, q.z, V3()); q.addScaledVector(n, 0.0005 + th); return { p: toB(q), out: n, k: clamp(0.25 + 0.3 * v - 0.15 * u + 0.15 * Math.abs(Math.sin(u * 31 + v * 2)), 0, 1) };
   }
-  const BRH = curve([[0, 0.0056], [0.2, 0.0068], [0.6, 0.006], [1, 0.0032]]), BRT = curve([[0, 0.0036], [0.25, 0.0048], [0.7, 0.004], [1, 0.0018]]);
+  const BRH = curve([[0, 0.0092], [0.2, 0.0118], [0.6, 0.0104], [1, 0.0056]]), BRT = curve([[0, 0.0018], [0.25, 0.0052], [0.7, 0.0048], [1, 0.0024]]);   // bushy, overhanging (Lee)
   function browLocks(HK, put, far) {
     const rnd = rng(4471);
     [-1, 1].forEach((s) => put(HK.sheet(far ? 8 : 18, far ? 3 : 6, (u, v) => browAt(s, s > 0 ? u : 1 - u, v), [2, 0.3], false)));
-    [-1, 1].forEach((s) => { for (let i = 0, n = far ? 0 : 40; i < n; i++) {
+    [-1, 1].forEach((s) => { for (let i = 0, n = far ? 0 : 70; i < n; i++) {
       const t = (i + rnd()) / n, x = lerp(0.008, 0.053, t), y = BRY(t) + (rnd() - 0.5) * 0.0038 * (1 - 0.4 * t), L = lerp(0.008, 0.014, rnd()) * (1 - 0.25 * t), an = lerp(0.9, 0.05, Math.pow(t, 0.6)) + (rnd() - 0.5) * 0.3;
       const pts = [0, 0.5, 1].map((f) => { const q = front(x + s * Math.cos(an) * L * f, y + Math.sin(an) * L * f * 0.7); q.z += 0.0009 + 0.0014 * Math.sin(PI * f * 0.7); return toB(q); });
       put(HK.lock(pts, 0.0019 * HS * (far ? 1.7 : 1), 0.4, V3(0, 0.25, 1), 0.12 + 0.2 * rnd(), 0.15, { n: far ? 2 : 3, r: 3 }));
@@ -225623,16 +225658,21 @@ window.EnemyKit206 = (function () {
   function hairGeos() {
     const out = [];
     [0, 1].forEach((far) => {
-      const HK = make(0x8e959c, 0xcdd2d7, 0xf5f7f9), BK = make(0x7a7d81, 0xb2b6ba, 0xeef0f2), TK = make(0x4c4b47, 0x8c8a86, 0xcfcdc8), RK = make(0x2a2826, 0x4e4b47, 0x85827d);
+      const HK = make(0x8e959c, 0xcdd2d7, 0xf5f7f9), BK = make(0x6f7276, 0xa6aaae, 0xe2e4e6), TK = make(0x6f7276, 0xa6aaae, 0xe2e4e6), RK = make(0x3a3835, 0x66635e, 0xa3a09a);
       const H = [], B = [];
       H.push(HK.sheet(far ? 60 : 112, far ? 16 : 32, (u, v) => hairAt(u, v), [8, 1.6], false));
       const rnd = rng(7193), along = (u0, t0, L, lift, w, flat, k0, o) => { const n = 8, pts = [], ks = []; for (let j = 0; j <= n; j++) { const q = hairAt(clamp(u0 + 0.004 * Math.sin(j * 1.3 + u0 * 40), 0, 1), Math.min(0.995, t0 + L * j / n), lift * sm(0, 0.3, j / n) - 0.002 * (1 - sm(0, 0.2, j / n))); pts.push(q.p); ks.push(q.k + k0); } H.push(HK.lock(pts, w, flat, hairAt(u0, t0 + L * 0.5).out, ks, 0.05, o)); };
-      for (let i = 0, n = far ? 16 : 46; i < n; i++) along(((i + 0.5) / n + (rnd() - 0.5) * 0.012), 0.16 + 0.1 * rnd(), 0.7 + 0.14 * rnd(), 0.003 + 0.004 * rnd(), (far ? 0.016 : 0.011) + 0.008 * rnd(), 0.28, 0.06 * rnd(), { n: far ? 6 : 12, r: far ? 3 : 4, root: 0.3, pow: 0.7 });
+      for (let i = 0, n = far ? 16 : 46; i < n; i++) along(((i + 0.5) / n + (rnd() - 0.5) * 0.012), 0.04 + 0.1 * rnd(), 0.7 + 0.14 * rnd(), 0.003 + 0.004 * rnd(), (far ? 0.016 : 0.011) + 0.008 * rnd(), 0.28, 0.06 * rnd(), { n: far ? 6 : 12, r: far ? 3 : 4, root: 0.3, pow: 0.7 });
       for (let i = 0, n = far ? 14 : 64; i < n; i++) { const u0 = 0.2 + 0.6 * rnd(), cb = 1 - Math.abs(u0 - 0.5) * 1.2;   // the back half, thickest down the middle
         along(u0, 0.3 + 0.25 * rnd(), 0.35 + 0.55 * rnd() * cb, 0.006 + 0.012 * rnd(), (far ? 0.018 : 0.008) + 0.014 * rnd(), 0.28, 0.08 * rnd(), { n: far ? 5 : 10, r: far ? 3 : 4, root: 0.25, pow: 0.6 }); }
       B.push(BK.sheet(far ? 40 : 96, far ? 12 : 30, (u, v) => beardAt(u, v), [7, 1.2], true));
-      for (let i = 0, n = far ? 10 : 34; i < n; i++) { const u0 = rnd(), v0 = 0.05 + 0.15 * rnd(), L = 0.55 + 0.35 * rnd(), pts = [], ks = []; for (let j = 0; j <= 6; j++) { const q = beardAt(u0 + 0.01 * Math.sin(j + i), Math.min(0.99, v0 + L * j / 6), 0.004 + 0.003 * j / 6); pts.push(q.p); ks.push(q.k); } B.push(BK.lock(pts, (far ? 0.014 : 0.0095) + 0.005 * rnd(), 0.3, beardAt(u0, v0 + L / 2).out, ks, 0.05, { n: far ? 4 : 8, r: far ? 3 : 4, root: 0.4, pow: 0.75 })); }
+      for (let i = 0, n = far ? 12 : 58; i < n; i++) { const u0 = rnd(), v0 = 0.0 + 0.2 * rnd(), L = 0.45 + 0.5 * rnd(), pts = [], ks = []; for (let j = 0; j <= 6; j++) { const q = beardAt(u0 + 0.01 * Math.sin(j + i), Math.min(0.99, v0 + L * j / 6), 0.004 + 0.004 * j / 6); pts.push(q.p); ks.push(q.k); } B.push(BK.lock(pts, (far ? 0.013 : 0.008) + 0.005 * rnd(), 0.3, beardAt(u0, v0 + L / 2).out, ks, 0.05, { n: far ? 4 : 8, r: far ? 3 : 4, root: 0.4, pow: 1.15 })); }   // tapering clumps
+      for (let i = 0, n = far ? 0 : 36; i < n; i++) { const sd = i & 1, u0 = (sd ? 0.5 : 0) + (rnd() - 0.5) * 0.3, v0 = 0.1 + 0.4 * rnd(), L = 0.2 + 0.3 * rnd(), pts = [], ks = []; for (let j = 0; j <= 5; j++) { const q = beardAt(u0, Math.min(0.99, v0 + L * j / 5), 0.008 + 0.012 * j / 5); pts.push(q.p); ks.push(Math.min(1, q.k + 0.15)); } B.push(BK.lock(pts, 0.0035 + 0.002 * rnd(), 0.3, beardAt(u0, v0 + L / 2).out, ks, 0.05, { n: 5, r: 3, root: 0.3, pow: 1.3 })); }   // wisps standing off its sides
       B.push(TK.sheet(far ? 12 : 36, far ? 4 : 8, (u, v) => tacheAt(u * 2 - 1, v), [3, 0.4], false));
+      // P1080 r2: the moustache's two wings: locks from under the nose sweeping out and down past the mouth into the beard (forked, the film)
+      for (let i = 0, n = far ? 8 : 40; i < n; i++) { const sd = i & 1 ? 1 : -1, a0 = 0.08 + 0.9 * rnd(), pts = [];
+        for (let j = 0; j <= 5; j++) { const f = j / 5, q = front(sd * (0.004 + 0.04 * a0 + 0.014 * f * f), lerp(lerp(-0.0607, -0.068, Math.pow(a0, 1.5)), lerp(-0.1, -0.15, a0), f)); q.z += 0.004 + 0.005 * Math.sin(PI * Math.min(1, f * 1.15)); pts.push(toB(q)); }
+        B.push(TK.lock(pts, (far ? 0.006 : 0.0042) + 0.002 * rnd(), 0.35, V3(sd * 0.3, -0.2, 1).normalize(), 0.32 + 0.25 * rnd(), 0.05, { n: far ? 3 : 5, r: 3, root: 0.3, pow: 1.2 })); }
       browLocks(RK, (g) => H.push(g), far);
       H.forEach((g) => skinOf(g, W_HAIR)); B.forEach((g) => skinOf(g, W_BEARD));
       out.push(mergeGeos(H.concat(B)));
@@ -225679,9 +225719,9 @@ window.EnemyKit206 = (function () {
   });
 
   // ---------------------------------------------------------------- the def
-  const HEAD_N = /hide_d6c6ae|glaze_cfc6b9|glaze_3a2c22/, HEAD_F = /hide_d6c6af|glaze_cfc6b8|glaze_3a2c23/;
+  const HEAD_N = /hide_d9cdbd|glaze_e0dbd2|glaze_3a2c22/, HEAD_F = /hide_d9cdbe|glaze_e0dbd3|glaze_3a2c23/;
   EH.register(ID, {
-    race: 'human', skin: 0xd6c6ae, crown: 5.36, sRef: 1.95,   // crown: his head top at boss scale, matched to the legacy model's 5.42 (rule 6)
+    race: 'human', skin: 0xd9cdbd,   /* P1080 r2: pale cool ivory (Lee) */ crown: 5.36, sRef: 1.95,   // crown: his head top at boss scale, matched to the legacy model's 5.42 (rule 6)
     motion: 'mage', motionSet: SAR_MOTION,
     noHead: true, face: false, keepFar: /./,
     // his head, eyes and irises come in two detail levels told apart by one digit of their colour (near ...ae / b9 / 22, far ...af / b8 / 23);
@@ -225690,7 +225730,7 @@ window.EnemyKit206 = (function () {
     look: { hair: { style: 'none' } },
     outfit: {
       chest: 'saruman_robe', legs: 'saruman_skirt', belt: 'saruman_belt', feet: 'saruman_shoes', back: 'saruman_mantle',
-      mainhand: 'saruman_staff', grip: true,
+      mainhand: 'saruman_staff', grip: true, gripSpread: 0.22, gripThumb: [1.1, 1.0, 0.7, -0.9, -0.6], gripC: [-0.0246, -0.0687, 0],   /* the socket on the closed fist's hole: measured on his rig, the default ran the shaft 1.4 cm beside the fingers */   // P1080 r2: fingers together, the thumb round the shaft (it read open)
       ringsL: [{ f: 0, at: 0.6 }, { f: 2, at: 0.55, w: 1.3 }],   // the reference: two silver rings on the free hand
       pal: { robe: 0xece8de, edge: 0xd3d3cf, sash: 0xd6d6d2, inner: 0xe9e5db, panel: 0xe1ddd2, knot: 0xd9d5cb, shoe: 0xcdc2aa, trimMetal: 0xbfc4ca, gem: 0xeef2f6 }
     },
@@ -225699,7 +225739,7 @@ window.EnemyKit206 = (function () {
       HO = V3(h.x, h.y + E.y, h.z + E.z - (EY[2] + ER) * HS);
       const off = V3(HO.x - h.x, HO.y - h.y, HO.z - h.z);
       [0, 1].forEach((far) => {
-        const SK = kit.emat('hide', far ? 0xd6c6af : 0xd6c6ae, { rough: 0.62 }), EYM = kit.emat('glaze', far ? 0xcfc6b8 : 0xcfc6b9);
+        const SK = kit.emat('hide', far ? 0xd9cdbe : 0xd9cdbd, { rough: 0.62 }), EYM = kit.emat('glaze', far ? 0xe0dbd3 : 0xe0dbd2);
         const hg = headGeo(far ? 2 : 1); hg.translate(off.x, off.y, off.z); b.add('head', SK, hg);
         eyeGeos(far).forEach((g) => { g.translate(off.x, off.y, off.z); b.add('head', EYM, g); });
         const IRM = kit.emat('glaze', far ? 0x3a2c23 : 0x3a2c22); irisGeos(far).forEach((g) => { g.translate(off.x, off.y, off.z); b.add('head', IRM, g); });
@@ -225841,10 +225881,14 @@ window.EnemyKit206 = (function () {
       B.compose(p, q, rel.s).premultiply(root.matrixWorld).premultiply(A.copy(g.parent.matrixWorld).invert()).decompose(g.position, g.quaternion, g.scale); g.updateMatrixWorld(true);
     };
   }
+  // P1080: his robe's cloth (damask, crushed silk) keeps a third less of the baked AO: under a wing's warm light the full bake left
+  // beige patches on the ivory. Once per template geometry
+  function robeAO(inst) { inst.root.traverse((o) => { const g = o.isMesh && o.geometry, c = g && g.attributes.color; if (!c || g.userData.p1080ao || !/[eg]_(damask|crushsilk)_/.test(o.name)) return;
+    g.userData.p1080ao = 1; for (let i = 0; i < c.count; i++) c.setXYZ(i, 0.34 + 0.66 * c.getX(i), 0.34 + 0.66 * c.getY(i), 0.34 + 0.66 * c.getZ(i)); c.needsUpdate = true; }); }
   const convert = EH.convert;
   EH.convert = function (root, e) {
     const ok = convert.apply(this, arguments);
-    try { const ud = root && root.userData; if (ok && ud && ud.en240 === ID && ud.ng198) { hairOn(ud.ng198); sleevesOn(ud.ng198); headLod(ud.ng198); staffDrop(root, ud.ng198); } } catch (err) { console.warn('[P940 saruman]', err); }
+    try { const ud = root && root.userData; if (ok && ud && ud.en240 === ID && ud.ng198) { hairOn(ud.ng198); sleevesOn(ud.ng198); headLod(ud.ng198); staffDrop(root, ud.ng198); robeAO(ud.ng198); } } catch (err) { console.warn('[P940 saruman]', err); }
     return ok;
   };
 })();
