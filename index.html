@@ -148411,6 +148411,18 @@ composer: null,
       def('ah_rake', 1, 2.4, 'hall', b => { boom(b, 0, 1, 1.2); crackle(b, { t: 0, d: 0.35, rate: 160, amp: 0.45, f: 4200, mode: 'bp', q: 0.8, len: 0.003, tau: 0.15 }); noise(b, { t: 0.005, d: 0.22, color: 'white', f: [5200, 1600], q: 1.2, mode: 'bp', amp: 0.45, a: 0.002, tau: 0.08 }); noise(b, { t: 0.1, d: 0.2, color: 'white', f: [4800, 1500], q: 1.2, mode: 'bp', amp: 0.3, a: 0.002, tau: 0.07 }); stone(b, 0.1, 200, 0.4, 0.8); rumble(b, 0.02, 1.6, 0.6); });
       def('ah_howl', 0.85, 2.8, 'cathedral', b => { howl(b, 0.05, 0.75, 300); growl(b, 0, 0.9, 120, 0.35, ['a', 'a']); });
       def('ah_motes', 0.6, 1.8, 'hall', b => { shimmer(b, 0, 1.5, ['D6', 'A6', 'E7'], 0.3, 0.3); shimmer(b, 0.25, 1.2, ['F#6', 'D7'], 0.2, 0.25); });
+      // Eclipse Hymn (P1055): sun and moon rising off the aspis (a long rising tone over held strings), the hymn (one sung voice that
+      // thins away to nothing), totality (one choir chord in the silence), the diamond ring (a crystal ting), the beam striking (a white
+      // crack over deep low end), the ring of holy fire (a roar with crackle), third contact (a warm swell and bright chirping chimes), and
+      // the fallen hero rising (a harp glissando up)
+      def('eh_rise', 0.7, 2.6, 'hall', b => { strings(b, 0, ['D3', 'A3', 'D4'], 2.2, 0.16, 0.9); osc(b, { t: 0, d: 2.2, f: [220, 660], w: 'sine', amp: 0.18, a: 0.6, tau: 0.6 }); shimmer(b, 0.6, 1.6, ['A5', 'D6'], 0.14, 0.5); });
+      def('eh_hymn', 0.75, 2.4, 'cathedral', b => { choir(b, { t: 0, d: 1.25, notes: ['A4'], n: 1, v: ['a', 'o'], amp: 0.34, a: 0.22, h: 0.55, tau: 0.45, breath: 0.08 }); choir(b, { t: 0.55, d: 0.9, notes: ['D5'], n: 1, v: ['o', 'u'], amp: 0.2, a: 0.2, h: 0.25, tau: 0.5, breath: 0.06 }); });
+      def('eh_chord', 0.9, 2.8, 'cathedral', b => { choir(b, { t: 0, d: 1.7, notes: ['D3', 'A3', 'D4', 'F#4', 'A4', 'D5'], n: 3, v: ['a', 'o'], amp: 0.32, a: 0.035, h: 0.8, tau: 0.6 }); organ(b, 0, ['D2', 'A2'], 1.6, 0.16); bell(b, 0.02, 'D5', 0.18, 0.8); });
+      def('eh_bead', 0.7, 0.9, 'hall', b => { glass(b, 0, 2960, 0.4, 0.8); glass(b, 0.04, 4440, 0.22, 0.6); tick(b, 0, 7000, 0.3, 0.002); });
+      def('eh_beam', 1, 2.4, 'hall', b => { noise(b, { t: 0, d: 0.16, color: 'white', f: [7000, 2200], q: 0.8, mode: 'bp', amp: 0.55, a: 0.0005, tau: 0.05 }); boom(b, 0, 1, 1.3); thud(b, 0, 64, 28, 0.25, 0.7); rumble(b, 0.05, 1.6, 0.4); });
+      def('eh_fire', 0.85, 2.2, 'hall', b => { noise(b, { t: 0, d: 1.8, color: 'brown', f: [260, 900], q: 0.6, mode: 'bp', amp: 0.45, a: 0.05, h: 0.5, tau: 0.5 }); noise(b, { t: 0.02, d: 1.2, color: 'pink', f: [1200, 2600], q: 0.7, mode: 'bp', amp: 0.18, a: 0.08, tau: 0.35 }); crackle(b, { t: 0.05, d: 1.3, rate: 55, amp: 0.3, f: 2600, mode: 'bp', q: 0.8, len: 0.004, tau: 0.45 }); whoosh(b, 0, 0.7, 180, 1400, 0.4, 0.9, 'brown'); });
+      def('eh_dawn', 0.75, 2.6, 'hall', b => { strings(b, 0, ['D3', 'F#3', 'A3', 'D4'], 2.0, 0.18, 0.5); shimmer(b, 0.2, 1.4, ['D6', 'F#6', 'A6'], 0.16, 0.3); for (let k = 0; k < 5; k++) osc(b, { t: 0.35 + k * 0.17 + (k % 2) * 0.04, d: 0.09, f: [3100 + 300 * (k % 3), 3900 + 250 * (k % 2)], w: 'sine', amp: 0.08, a: 0.004, tau: 0.04 }); });
+      def('eh_revive', 0.7, 1.8, 'cathedral', b => { harp(b, 0, ['D5', 'F#5', 'A5', 'D6', 'F#6', 'A6'], 0.05, 0.2, 0.4, 0.996); bell(b, 0.3, 'A5', 0.14, 0.7); });
 /* PATCH_P900_COMBO_SOUNDS_END */
 /* PATCH_P947_BOSS_SOUNDS_BEGIN */
       // Zilean (P1083): his phase change gets a clockwork stinger of his own (it was the shared brass stinger), and his lines,
@@ -259557,7 +259569,8 @@ body.sl-cinematic-active #win-combo900{display:none}
   };
 
   // ---------------------------------------------------------------- P1026: the film grade (Blitzkrieg's newsreel; other pairs only through the lead)
-  /* Styles, each lead-approved: 'film' (gradeSet below: Blitzkrieg, P1026) and 'night' (nightSet after it: Ancestors' Hunt, P1055, the lead 15 Dec). */
+  /* Styles, each lead-approved: 'film' (gradeSet below: Blitzkrieg, P1026), and the graded looks after it (lookSet, P1055): 'night' (Ancestors'
+   Hunt, the lead 15 Dec) and 'eclipse' (Eclipse Hymn, the lead 15 Dec). */
   /* grade(k, at, r): the 3D view only (the HUD and top bar keep their colour) drawn as old film: black and white (k: 0..1), a cached grain,
      scratches and an iris vignette. at (a world point) and r (0..1 of the frame's diagonal): a hole in the grade round that point, the
      colour bleeding out from it. Med and High: an overlay just above the game canvas with a backdrop filter, its mask cut round the hole.
@@ -259610,16 +259623,26 @@ body.sl-cinematic-active #win-combo900{display:none}
     else el.style.webkitMaskImage = el.style.maskImage = '';
   };
   CB.gradeClear = gradeClear;
-  /* P1055 'night': the arena falls to a moonlit dark so the pair's own glows (eyes, veins, embers) and its impact flash carry the frame
+  /* P1055 graded looks: lookSet(name, k), one helper with presets (LOOKS). 'night': the arena falls to a moonlit dark so the pair's own glows (eyes, veins, embers) and its impact flash carry the frame
      (the dark-arena rule). night(k), k 0..1, each frame: every light in the scene dimmed and drawn toward moonlight blue (intensity and colour only: never a light added, removed,
      hidden or a shadow flipped, so nothing recompiles; the exposure slider is never touched), the fog and a flat background colour drawn
      toward a deep blue-black, and on Med and High a cool vignette over the 3D view only (the HUD and top bar above it keep their colour;
      on High the environment light, which no light dims, turned down too: the envMapIntensity of every lit material in the scene, a uniform,
      never a recompile). Another system writing a light, a material's envMapIntensity or the fog mid-scene is
      taken as the new base. Nothing stays: k 0, the scene's end (skip, abort, a death, the run's end) or a scene that vanished put back
-     every value it wrote, on every tier. */
+     every value it wrote, on every tier.
+     'eclipse' (Eclipse Hymn): the same mechanism toward silhouettes: the lights nearly out and drawn toward a cold indigo, the fog and the
+     background toward a deep violet-indigo that stays lighter than the darkened bodies (so near things read as black shapes against it),
+     and on Med and High the view desaturated with a little more contrast. Switching preset mid-scene keeps the same saved bases. */
   const NI = { on: false, L: null, E: null, fog: null, fogW: null, bg: null, bgW: null, el: null };
   const NIGHT = new THREE.Color(0x05080f), MOON = new THREE.Color(0x8fa6ff), nC = new THREE.Color();
+  const LOOKS = {
+    night: { dim: 0.85, tint: MOON, tk: 0.6, sky: NIGHT, fk: 0.8, bk: 0.85, env: 0.8, id: 'cb1055-night',
+      css: (k, hi) => 'saturate(' + (1 - 0.35 * k).toFixed(3) + ') brightness(' + (1 - (hi ? 0.32 : 0.15) * k).toFixed(3) + ') hue-rotate(' + (-8 * k).toFixed(1) + 'deg)',
+      vig: (k) => 'radial-gradient(ellipse at 50% 46%,rgba(4,8,20,0) 38%,rgba(2,4,12,' + (0.62 * k).toFixed(3) + ') 100%)' },
+    eclipse: { dim: 0.8, tint: new THREE.Color(0x6a5cff), tk: 0.75, sky: new THREE.Color(0x1d1846), fk: 0.9, bk: 0.92, env: 0.92, id: 'cb1055-night',
+      css: (k, hi) => 'saturate(' + (1 - 0.6 * k).toFixed(3) + ') contrast(' + (1 + 0.28 * k).toFixed(3) + ') brightness(' + (1 - (hi ? 0.18 : 0.08) * k).toFixed(3) + ')',
+      vig: (k) => 'radial-gradient(ellipse at 50% 44%,rgba(10,6,30,0) 42%,rgba(5,3,16,' + (0.7 * k).toFixed(3) + ') 100%)' } };
   const nightClear = () => {
     if (!NI.on) return; NI.on = false;
     (NI.L || []).forEach((q) => { if (q.l.intensity === q.w) q.l.intensity = q.b; if (q.l.color && q.l.color.getHex() === q.cw) q.l.color.setHex(q.cb); }); NI.L = null;
@@ -259630,24 +259653,48 @@ body.sl-cinematic-active #win-combo900{display:none}
     NI.fog = NI.bg = NI.fogW = NI.bgW = null;
     if (NI.el) { NI.el.style.display = 'none'; NI.el.style.backdropFilter = NI.el.style.webkitBackdropFilter = ''; NI.el.style.background = ''; }
   };
-  const nightSet = (k) => {
+  const lookSet = (name, k) => {
+    const LK = LOOKS[name] || LOOKS.night;
     k = c01(k); if (k <= 0.001) { nightClear(); return; }
     const sc = Renderer3D.scene; if (!sc) return;
     if (!NI.on) { NI.on = true; NI.L = []; NI.E = []; const seen = new Set();
       sc.traverse((o) => { if (o.isLight) NI.L.push({ l: o, b: o.intensity, w: o.intensity, cb: o.color ? o.color.getHex() : 0, cw: o.color ? o.color.getHex() : 0 }); else if (o.isMesh) [].concat(o.material || []).forEach((m) => { if (m && m.isMeshStandardMaterial && !seen.has(m)) { seen.add(m); NI.E.push({ m, b: m.envMapIntensity, w: m.envMapIntensity }); } }); }); }
-    const m = 1 - 0.85 * k;
+    const m = 1 - LK.dim * k;
     NI.L.forEach((q) => { if (q.l.intensity !== q.w) q.b = q.l.intensity; q.w = q.l.intensity = q.b * m;
-      if (q.l.color) { if (q.l.color.getHex() !== q.cw) q.cb = q.l.color.getHex(); q.l.color.setHex(q.cb).lerp(MOON, 0.6 * k); q.cw = q.l.color.getHex(); } });
-    if (sc.environment) NI.E.forEach((q) => { if (q.m.envMapIntensity !== q.w) q.b = q.m.envMapIntensity; q.w = q.m.envMapIntensity = q.b * (1 - 0.8 * k); });
-    if (sc.fog) { const h = sc.fog.color.getHex(); if (NI.fog == null || h !== NI.fogW) NI.fog = h; nC.setHex(NI.fog).lerp(NIGHT, 0.8 * k); sc.fog.color.copy(nC); NI.fogW = sc.fog.color.getHex(); }
-    if (sc.background && sc.background.isColor) { const h = sc.background.getHex(); if (NI.bg == null || h !== NI.bgW) NI.bg = h; nC.setHex(NI.bg).lerp(NIGHT, 0.85 * k); sc.background.copy(nC); NI.bgW = sc.background.getHex(); }
+      if (q.l.color) { if (q.l.color.getHex() !== q.cw) q.cb = q.l.color.getHex(); q.l.color.setHex(q.cb).lerp(LK.tint, LK.tk * k); q.cw = q.l.color.getHex(); } });
+    if (sc.environment) NI.E.forEach((q) => { if (q.m.envMapIntensity !== q.w) q.b = q.m.envMapIntensity; q.w = q.m.envMapIntensity = q.b * (1 - LK.env * k); });
+    if (sc.fog) { const h = sc.fog.color.getHex(); if (NI.fog == null || h !== NI.fogW) NI.fog = h; nC.setHex(NI.fog).lerp(LK.sky, LK.fk * k); sc.fog.color.copy(nC); NI.fogW = sc.fog.color.getHex(); }
+    if (sc.background && sc.background.isColor) { const h = sc.background.getHex(); if (NI.bg == null || h !== NI.bgW) NI.bg = h; nC.setHex(NI.bg).lerp(LK.sky, LK.bk * k); sc.background.copy(nC); NI.bgW = sc.background.getHex(); }
     if (Renderer3D.quality === 'low' || !document.body) return;
     if (!NI.el) { NI.el = document.createElement('div'); NI.el.id = 'cb1055-night'; NI.el.style.cssText = 'position:fixed;inset:0;z-index:2;pointer-events:none;display:none'; document.body.appendChild(NI.el); }
-    const hi = !!(sc.environment), b = 1 - (hi ? 0.32 : 0.15) * k;
+    const hi = !!(sc.environment);
     NI.el.style.display = 'block';
-    NI.el.style.backdropFilter = NI.el.style.webkitBackdropFilter = 'saturate(' + (1 - 0.35 * k).toFixed(3) + ') brightness(' + b.toFixed(3) + ') hue-rotate(' + (-8 * k).toFixed(1) + 'deg)';
-    NI.el.style.background = 'radial-gradient(ellipse at 50% 46%,rgba(4,8,20,0) 38%,rgba(2,4,12,' + (0.62 * k).toFixed(3) + ') 100%)';
+    NI.el.style.backdropFilter = NI.el.style.webkitBackdropFilter = LK.css(k, hi);
+    NI.el.style.background = LK.vig(k);
   };
+  const nightSet = (k) => lookSet('night', k);
+  /* P1055 music duck (Eclipse Hymn's "the sound drops out", the lead 15 Dec): duckSet(k), k 0..1 how far the music falls toward silence.
+     It ramps the music's own stages, never the slider and never Tone.Destination: the MP3 path's shared P263 stage (a raw gain node nothing
+     else writes; its value is saved and put back) and the synth path's P172 stage (owned by its syncMusic, which sets it back to the slider's
+     level). Every change is a short ramp, so nothing clicks; muted music stays muted. Nothing stays: k 0, the scene's end (skip, abort, a
+     death) or a scene that vanished bring the music back. */
+  const DK = { on: false, k: 0, b: 1 };
+  const duckSet = (k) => {
+    k = c01(k); if (k <= 0.001) { duckClear(); return; }
+    if (DK.on && Math.abs(k - DK.k) < 0.01) return;
+    const rt = window.__MP3_MUSIC_LOADER && __MP3_MUSIC_LOADER._route263, sm = window.__PATCH_P172_MUSIC, MB = sm && sm.stage;
+    if (!DK.on) { DK.on = true; DK.b = rt && rt.stage ? rt.stage.gain.value : 1; }
+    DK.k = k;
+    try { if (rt && rt.stage && rt.raw) rt.stage.gain.setTargetAtTime(DK.b * (1 - k), rt.raw.currentTime, 0.05); } catch (_e) {}
+    try { if (MB && MB.mv) { if (!(MB.last >= 0)) sm(); MB.mv.gain.rampTo(Math.max(0.0001, Math.max(0, MB.last) * (1 - k)), 0.1); } } catch (_e) {}
+  };
+  const duckClear = () => {
+    if (!DK.on) return; DK.on = false; DK.k = 0;
+    const rt = window.__MP3_MUSIC_LOADER && __MP3_MUSIC_LOADER._route263, sm = window.__PATCH_P172_MUSIC, MB = sm && sm.stage;
+    try { if (rt && rt.stage && rt.raw) rt.stage.gain.setTargetAtTime(DK.b, rt.raw.currentTime, 0.08); } catch (_e) {}
+    try { if (MB && MB.mv) { MB.last = -1; sm(); } } catch (_e) {}
+  };
+  CB.duckClear = duckClear;
   CB.nightClear = nightClear;
   // before a graded scene can start (a pair's prewarm): the grain tiles drawn and decoded and the overlay in the page, so the scene's
   // first graded frame generates nothing
@@ -259823,6 +259870,10 @@ body.sl-cinematic-active #win-combo900{display:none}
       // P1026: the film grade (see gradeSet); at: the world point the colour bleeds out from, r: how far it has spread (0..1)
       // P1055: the night style (see nightSet)
       night(k) { nightSet(k || 0); },
+      style(name, k) { lookSet(name, k || 0); },   /* P1055: a named graded look ('night', 'eclipse'); x.look is the camera's aim */
+      duck(k) { duckSet(k || 0); },   /* P1055: the music toward silence (see duckSet) */
+      /* P1055: one more hero in the cast (opt-in; Eclipse Hymn's revived hero): shown, posed and placed like the stars, put back at the end */
+      actor(u) { if (!u) return null; const ex = x.extra || (x.extra = []), f = ex.find((a) => a.u === u); if (f) return f; const a = actor(u); if (!a) return null; ex.push(a); if (x.act) x.act.add(u.id); return a; },
       grade(k, at, r) { if (!(k > 0.001) || !at || !(r > 0)) { gradeSet(k || 0, 50, 50, 0); return; } tmpV.copy(at).project(Renderer3D.camera); gradeSet(k, (tmpV.x * 0.5 + 0.5) * 100, (0.5 - tmpV.y * 0.5) * 100, r); },
       title(a, rise) { const e = dom().title; e.style.opacity = a.toFixed(3); document.body.classList.toggle('sl-cin-title-up', a > 0.02); /* as in the boss intros (P111): the party chat steps aside while a title card is up */ e.style.transform = 'scale(' + (1 + 0.12 * (1 - (rise == null ? a : rise))).toFixed(3) + ')'; },
       L: (window.__PATCH_P152 && __PATCH_P152.ext && __PATCH_P152.ext.L) || null, M: null };
@@ -259921,7 +259972,7 @@ body.sl-cinematic-active #win-combo900{display:none}
     const x = S.scene; if (!x) return; S.scene = null; S.stats.ends++;
     try { if (!x.dead && x.pair.scene.end) x.pair.scene.end(x); } catch (e) { warn(e); }
     const q = props[x.pair.id]; if (q) q.g.visible = false;
-    [x.A, x.B].forEach((a) => { try { if (a) a.restore(); } catch (e) { warn(e); } });
+    [x.A, x.B].concat(x.extra || []).forEach((a) => { try { if (a) a.restore(); } catch (e) { warn(e); } });
     if (x.p840hid && x.p840) { x.p840.visible = true; x.p840hid = false; }
     x.hidden.forEach((m) => { m.visible = true; }); (x.hidFx || []).forEach((c) => { c.visible = true; });
     if (x.poolHid) { x.poolHid.forEach((c) => { c.visible = true; }); x.poolHid = null; } (x.sig || []).forEach((c) => { c.layers.mask = c.userData.cb900L; delete c.userData.cb900L; }); x.sig = null; (x.sigS || []).forEach((sl) => { delete sl.cb900A; }); x.sigS = null;
@@ -259929,7 +259980,8 @@ body.sl-cinematic-active #win-combo900{display:none}
     if (x.bm && x.bossBase) { const b = x.bossBase; x.bm.position.set(b.x, b.y, b.z); x.bm.rotation.set(b.rx, b.ry, b.rz, x.bm.rotation.order); }
     const cam = Renderer3D.camera; if (cam.fov !== x.fov0) { cam.fov = x.fov0; cam.updateProjectionMatrix(); }
     gradeClear();   /* P1026: the film grade never outlives its scene */
-    nightClear();   /* P1055: nor the night */
+    nightClear();   /* P1055: nor the night (or any graded look) */
+    duckClear();   /* P1055: and the music comes back */
     window._slCinematicActive = false; document.body.classList.remove('sl-cinematic-active', 'cb900-scene', 'sl-cin-title-up');
     const u = dom(); u.r.classList.remove('on'); u.flash.style.opacity = 0; u.title.style.opacity = 0;
     S.passT = 0; Game._moveDirty = true;
@@ -259995,6 +260047,7 @@ body.sl-cinematic-active #win-combo900{display:none}
         if (isGuest()) S.pend = S.pend.filter((k) => now() - k.at < (k.ready ? T.HOLD + 2 : k.t + 1));
         if (isGuest() && Game.inRun && (S.prefSent = (S.prefSent || 0) - 1) < 0) { S.prefSent = 50; send({ op: 'pref', v: CB.scenesOn() }); }
         if (NI.on && !S.scene) nightClear();   /* P1055: nor a night left without one */
+        if (DK.on && !S.scene) duckClear();   /* P1055: nor a duck */
         if (GR.on && !S.scene) gradeClear();   /* P1026: a grade left without a scene (an abort, a desync) goes at once */
         drawPrompt(); placePrompt(); addSwitch();
       } catch (e) { warn(e); }
@@ -264233,6 +264286,506 @@ body.sl-cinematic-active #win-combo900{display:none}
     effect: "Ancestors' Hunt: healing over time and faster attacks.",
     dur: unwarp(T.dur), hitAt: unwarp(T.hit),
     land: { dmg: 0.08, dur: 10, buff: { haste: 0.12, hot: 0.012 } },
+    build, scene: { start, tick, end }
+  });
+})();
+/* PATCH_P1055_ECLIPSE_HYMN: Equinox + Priest. Near-silence and silhouettes. The Equinox lifts its aspis flat to the sky and the blazon's
+   own sun and crescent peel off it and rise as a sun and a moon; the world drains to silhouettes. The Priest sings the hymn and the song
+   rises as lines of light; the moon bites into the sun and the music falls away to nothing. Totality: a black sun ringed by the corona,
+   the sky (or a roofed hall's vault) gone to night and stars, one choir chord. The diamond ring flares on the rim and fires a razor beam
+   onto the boss, and a ring of holy fire tears up round it. Third contact: daylight sweeps back and the fallen hero stands up in a shaft of
+   light (nobody down: the light falls on the party). Then about ten seconds of healing received and a gentle heal over time.
+   The Equinox aligns sun and moon; the Priest sings, calls down the fire and performs the revive (the user). Core helpers (the lead, 15 Dec):
+   x.style('eclipse', k) the silhouette grade, x.duck(k) the music falling silent, x.actor(u) the revived hero in the cast.
+   Built here: the sun (a limb-darkened, granulated disc with prominences), the moon (a cratered body lit from wherever the sun is, so it
+   goes dark as it crosses), the corona (crisp canvas linework: a thin bright rim, fine streamers and long helmet streamers, pink
+   prominences), the diamond-ring starburst, a night sky dome and a vault cover for roofed halls (stars drawn crisp), the hymn's lines of
+   light. From the P152 kit: the beam, starburst nodes, the flame pillars (Fresnel flame volumes with erosion and a white-hot core), the
+   shaft of light, embers, trails and motes. */
+(function () {
+  'use strict';
+  const CB = window.Combo900; if (!CB || !CB.def) return;
+  const { ease, lerp, cl, c01 } = CB, PI = Math.PI, TAU = 2 * PI;
+  const V = (a, b, c) => new THREE.Vector3(a, b, c);
+  const v1 = V(), v2 = V(), v3 = V();
+  const sm = (a, b, t) => { const k = c01((t - a) / (b - a)); return k * k * (3 - 2 * k); };
+
+  // ---------------------------------------------------------------- the cuts and the moments (scene seconds)
+  // shield up, the bodies peel off the blazon, cut 2 (the hymn), the moon parks beside the sun, cut 3 (totality), totality, cut 4, the
+  // bead, the beam, it strikes, cut 5 (third contact), the revive
+  const T = { ti: 0.1, up: 0.2, peel: 0.55, c2: 1.25, park: 1.75, c3: 2.4, tot: 2.62, c4: 3.25, bead: 3.32, beam: 3.48, hit: 3.6, c5: 4.2, third: 4.25, rise: 4.4, dur: 5.2 };
+  // one hold: totality (TOT_H real seconds at TOT_K speed)
+  const TOT_H = 0.3, TOT_K = 0.25;
+  const warp = (r) => { if (r < T.tot) return r; if (r < T.tot + TOT_H) return T.tot + (r - T.tot) * TOT_K; return r - TOT_H * (1 - TOT_K); };
+  const unwarp = (s) => { if (s <= T.tot) return s; return s < T.tot + TOT_H * TOT_K ? T.tot + (s - T.tot) / TOT_K : s + TOT_H * (1 - TOT_K); };
+
+  // ---------------------------------------------------------------- the heroes (HeroMotion303 clips; R is the weapon side, L the off hand)
+  // the Equinox: the spear planted, the aspis raised over the head with its face flat to the sky (forearm across above the head, rolled up)
+  const SKY = [0.35, 0.8, 0.3, 1.5, 0, 1.5], LOW = [0.35, -0.3, 0.75, 1.2, 0, 0.5];
+  const EQ = { d: 1.0, full: 1, k: [
+    { t: 0, sp: [0.05, 0, 0], nk: [0, 0, 0], aR: [0.25, -0.75, 0.45, 0.9], aL: LOW },
+    { t: 0.3, sp: [-0.15, 0, 0], nk: [-0.3, 0, 0], aR: [0.3, -0.55, 0.6, 1.0], aL: SKY, fL: [0.12, 0, 0.12], fR: [-0.1, 0, -0.1] },
+    { t: 1.0, sp: [-0.18, 0, 0], nk: [-0.42, 0, 0], aR: [0.3, -0.55, 0.6, 1.0], aL: SKY, s: 1 }] };
+  // ...and lowered at the end
+  const EQ_DOWN = { d: 0.6, full: 1, k: [
+    { t: 0, sp: [-0.18, 0, 0], nk: [-0.42, 0, 0], aR: [0.3, -0.55, 0.6, 1.0], aL: SKY },
+    { t: 0.6, sp: [0.05, 0, 0], nk: [0.05, 0, 0], aR: [0.25, -0.75, 0.45, 0.9], aL: LOW }] };
+  // the Priest: the hymn (arms flung wide with staff and tome, head thrown back), the staff thrust to the sky, then driven down
+  const HYMN = { d: 1.0, full: 1, k: [
+    { t: 0, sp: [0, 0, 0], nk: [0, 0, 0], aR: [0.25, -0.8, 0.35, 0.8], aL: [0.3, -0.5, 0.45, 2.2] },
+    { t: 0.35, sp: [-0.42, 0, 0], nk: [-0.7, 0, 0], aR: [0.9, 0.4, 0.15, 0.2], aL: [0.9, 0.4, 0.15, 0.2], fL: [0.04, 0.12, 0], fR: [0.08, 0.16, -0.06] },
+    { t: 1.0, sp: [-0.48, 0, 0], nk: [-0.75, 0, 0], aR: [0.92, 0.45, 0.12, 0.2], aL: [0.92, 0.45, 0.12, 0.2], s: 1 }] };
+  const CALL = { d: 0.5, full: 1, k: [
+    { t: 0, sp: [-0.48, 0, 0], nk: [-0.75, 0, 0], aR: [0.92, 0.45, 0.12, 0.2], aL: [0.92, 0.45, 0.12, 0.2] },
+    { t: 0.14, sp: [-0.35, 0, 0], nk: [-0.6, 0, 0], aR: [0.12, 0.97, 0.2, 0.08], aL: [0.6, 0.2, 0.3, 0.6] },   // the staff thrust straight up
+    { t: 0.26, sp: [0.3, 0, 0], nk: [0.15, 0, 0], aR: [0.25, -0.35, 0.85, 0.5], aL: [0.55, -0.2, 0.4, 0.9], pp: [0, -0.18, 0] },   // and driven down
+    { t: 0.5, sp: [0.25, 0, 0], nk: [0.05, 0, 0], aR: [0.25, -0.4, 0.8, 0.55], aL: [0.55, -0.25, 0.4, 0.9], pp: [0, -0.15, 0], s: 1 }] };
+  // the fallen hero: knelt, head bowed, then up from the kneel, the head lifting into the light, arms opening
+  const RISE = { d: 0.85, full: 1, k: [
+    { t: 0, sp: [0.75, 0, 0], nk: [0.55, 0, 0], pp: [0, -0.52, 0], aR: [0.2, -0.9, 0.3, 0.6], aL: [0.2, -0.9, 0.3, 0.6] },
+    { t: 0.12, sp: [0.7, 0, 0], nk: [0.4, 0, 0], pp: [0, -0.5, 0], aR: [0.2, -0.9, 0.3, 0.6], aL: [0.2, -0.9, 0.3, 0.6] },
+    { t: 0.6, sp: [-0.1, 0, 0], nk: [-0.35, 0, 0], pp: [0, 0, 0], aR: [0.5, -0.5, 0.3, 0.3], aL: [0.5, -0.5, 0.3, 0.3] },
+    { t: 0.85, sp: [-0.15, 0, 0], nk: [-0.45, 0, 0], aR: [0.55, -0.45, 0.25, 0.25], aL: [0.55, -0.45, 0.25, 0.25], s: 1 }] };
+
+  // ---------------------------------------------------------------- who rises: the same pick on every client (a healer first, then a tank)
+  const fallen = (x) => {
+    const st = new Set([x.A && x.A.u, x.B && x.B.u]);
+    const d = (Game.players || []).filter((u) => u && !u.alive && !st.has(u) && !u.isMinion);
+    d.sort((a, b) => (b.role === 'healer') - (a.role === 'healer') || (b.role === 'tank') - (a.role === 'tank') || String(a.id).localeCompare(String(b.id)));
+    return d[0] || null;
+  };
+  // the revive itself (host, as the scene lands): Divine Hymn's own reset, at 60% health
+  const revive = (src, dp) => {
+    dp.alive = true; dp.hp = Math.max(1, Math.round(dp.maxHp * 0.6));
+    dp.stdShield = 0; dp.aegisShield = 0; dp.stunTimer = 0; dp.casting = null; dp.debuffs = [];
+    dp.bladeWaltz = null; dp.untargetable = false; dp.bloodPoolTimer = 0; dp.surfTimer = 0; dp.syringeDash = null; dp.broomTimer = 0; dp.flyHeight = 0; dp.panzerTimer = 0; dp.plumberRepairing = null; dp.repairingToilet = false; dp.radialPush = null; dp.radialPulse = null;
+    dp.res = Math.max(dp.res || 0, Math.round((dp.maxRes || 0) * 0.45));
+    try { Meters.addHeal(src.id, dp.hp); } catch (_e) {}
+    try { UI.spawnFloatText(dp.x, dp.z, 'REVIVED!', '#fef08a', 15); } catch (_e) {}
+    try { Game.broadcastDbm('Battle resurrection!', dp.name + ' rises in the light!', 'info', 3.0); } catch (_e) {}
+  };
+
+  // ---------------------------------------------------------------- cached canvas art (crisp vector strokes; shared, built once)
+  let SEED = 1; const rnd = () => { SEED = (SEED * 16807) % 2147483647; return SEED / 2147483647; };
+  const cvs = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h || w; return [c, c.getContext('2d')]; };
+  const ctex = (c, wrap) => { const t = new THREE.CanvasTexture(c); t.anisotropy = 4; if (wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.userData = { shared: true }; return t; };
+  const TX = {};
+  // the sun: a white-gold photosphere darkening to orange at the limb, granulated, two small spots, prominences standing off the rim
+  // (disc radius 196 of 256: the sprite is 2.61 R across)
+  TX.sun = () => TX._sun || (TX._sun = (() => {
+    SEED = 11; const [c, g] = cvs(512), C = 256, r = 196;
+    const gr = g.createRadialGradient(C, C, 0, C, C, r); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.6, '#fff8de'); gr.addColorStop(0.85, '#ffd98a'); gr.addColorStop(0.95, '#f2902e'); gr.addColorStop(1, '#d4601a');
+    g.fillStyle = gr; g.beginPath(); g.arc(C, C, r, 0, TAU); g.fill();
+    g.save(); g.beginPath(); g.arc(C, C, r, 0, TAU); g.clip();
+    for (let i = 0; i < 3200; i++) { const a = rnd() * TAU, d = Math.sqrt(rnd()) * r, s = 1 + rnd() * 2.4; g.fillStyle = rnd() < 0.5 ? 'rgba(170,90,10,0.035)' : 'rgba(255,255,245,0.05)'; g.beginPath(); g.arc(C + Math.cos(a) * d, C + Math.sin(a) * d, s, 0, TAU); g.fill(); }
+    [[0.35, 0.42, 7], [0.48, 0.38, 4.5]].forEach(([a, d, s]) => { const x = C + Math.cos(a * TAU) * d * r, y = C + Math.sin(a * TAU) * d * r; g.fillStyle = 'rgba(120,52,10,0.55)'; g.beginPath(); g.arc(x, y, s * 1.8, 0, TAU); g.fill(); g.fillStyle = 'rgba(60,20,4,0.8)'; g.beginPath(); g.arc(x, y, s, 0, TAU); g.fill(); });
+    g.restore();
+    return ctex(c); })());
+  TX.halo = () => TX._halo || (TX._halo = (() => { const [c, g] = cvs(256), gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+    gr.addColorStop(0, 'rgba(255,236,180,0.9)'); gr.addColorStop(0.3, 'rgba(255,205,120,0.32)'); gr.addColorStop(0.62, 'rgba(255,170,80,0.08)'); gr.addColorStop(1, 'rgba(255,150,60,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); return ctex(c); })());
+  // the corona round the moon's rim (rim radius 150 of 512: the sprite is 7.1 R across). inner: the thin bright rim with its glow, a fur of
+  // fine short streamers and the pink prominences; outer: the long helmet streamers near the equator and straight polar plumes
+  const R0 = 150;
+  const streak = (g, C, a, r0, len, bend, w0, al, col) => {
+    const N = 14; let px = C + Math.cos(a) * r0, py = C + Math.sin(a) * r0;
+    for (let i = 1; i <= N; i++) { const u = i / N, rr = r0 + len * u, aa = a + bend * u * u, x = C + Math.cos(aa) * rr, y = C + Math.sin(aa) * rr;
+      g.strokeStyle = 'rgba(' + col + ',' + (al * (1 - u) * (1 - u * 0.3)).toFixed(3) + ')'; g.lineWidth = Math.max(0.35, w0 * (1 - 0.85 * u)); g.beginPath(); g.moveTo(px, py); g.lineTo(x, y); g.stroke(); px = x; py = y; }
+  };
+  TX.corIn = () => TX._ci || (TX._ci = (() => {
+    SEED = 23; const [c, g] = cvs(1024), C = 512; g.lineCap = 'butt'; g.globalCompositeOperation = 'lighter';
+    { const gr = g.createRadialGradient(C, C, R0, C, C, R0 + 46); gr.addColorStop(0, 'rgba(250,250,255,0.75)'); gr.addColorStop(0.25, 'rgba(235,240,255,0.3)'); gr.addColorStop(1, 'rgba(220,230,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(C, C, R0 + 46, 0, TAU); g.arc(C, C, R0, 0, TAU, true); g.fill(); }
+    // the fur: denser and longer toward the equatorial streamer roots, sparse and short at the poles
+    for (let i = 0; i < 300; i++) { const a = rnd() * TAU, eq = Math.pow(Math.abs(Math.cos(a - 0.1)), 1.5); if (rnd() > 0.35 + 0.65 * eq) continue; streak(g, C, a, R0 + 1, 6 + Math.pow(rnd(), 2.2) * (20 + 70 * eq), (rnd() - 0.5) * 0.08, 0.9 + rnd() * 1.1, 0.35 + 0.45 * rnd(), '236,242,255'); }
+    g.strokeStyle = 'rgba(255,255,255,1)'; g.lineWidth = 3.4; g.beginPath(); g.arc(C, C, R0 + 1.2, 0, TAU); g.stroke();
+    // prominences: filled flame-pink tongues standing on the limb
+    for (let i = 0; i < 5; i++) { const a = rnd() * TAU, w = 0.035 + rnd() * 0.05, h = 12 + rnd() * 26, lean = (rnd() - 0.5) * 0.06, p = (aa, rr) => [C + Math.cos(aa) * rr, C + Math.sin(aa) * rr];
+      const a0 = p(a - w, R0), a1 = p(a - w * 0.6 + lean, R0 + h), a2 = p(a + lean * 1.4, R0 + h * 1.25), a3 = p(a + w * 0.6 + lean, R0 + h * 0.9), a4 = p(a + w, R0);
+      const gr = g.createRadialGradient(C, C, R0, C, C, R0 + h * 1.3); gr.addColorStop(0, 'rgba(255,90,120,0.95)'); gr.addColorStop(1, 'rgba(255,150,170,0.35)'); g.fillStyle = gr;
+      g.beginPath(); g.moveTo(a0[0], a0[1]); g.quadraticCurveTo(a1[0], a1[1], a2[0], a2[1]); g.quadraticCurveTo(a3[0], a3[1], a4[0], a4[1]); g.closePath(); g.fill(); }
+    return ctex(c); })());
+  TX.corOut = () => TX._co || (TX._co = (() => {
+    SEED = 37; const [c, g] = cvs(1024), C = 512; g.lineCap = 'butt'; g.globalCompositeOperation = 'lighter';
+    const helm = [0.12, -0.18, PI + 0.2, PI - 0.1, 0.55, PI + 0.7];
+    for (let i = 0; i < 150; i++) { const k = i % helm.length, base = helm[k], a = base + (rnd() - 0.5) * (k < 2 ? 0.35 : 0.6), len = (k < 2 ? 200 : k < 4 ? 140 : 90) + Math.pow(rnd(), 0.7) * (k < 2 ? 300 : 180);
+      streak(g, C, a, R0 + 4, len, (rnd() - 0.5) * 0.35 + (Math.sin(base) > 0 ? 0.08 : -0.08), 1.6 + rnd() * 1.4, 0.35 + 0.35 * rnd(), '228,236,255'); }
+    for (let i = 0; i < 70; i++) { const a = (rnd() < 0.5 ? -PI / 2 : PI / 2) + (rnd() - 0.5) * 0.9; streak(g, C, a, R0 + 2, 30 + rnd() * 90, 0, 0.9 + rnd() * 0.6, 0.35 + 0.3 * rnd(), '240,244,255'); }
+    for (let i = 0; i < 40; i++) { const a = rnd() * TAU; streak(g, C, a, R0 + 4, 30 + rnd() * 110, (rnd() - 0.5) * 0.2, 0.7 + rnd() * 0.6, 0.12 + 0.16 * rnd(), '220,230,255'); }
+    return ctex(c); })());
+  // the diamond ring: a crisp starburst (long cross, short diagonals, a fine ring, a hot centre)
+  TX.bead = () => TX._bd || (TX._bd = (() => { const [c, g] = cvs(512), C = 256; g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+    const ray = (a, len, w) => { for (let s = -1; s <= 1; s += 2) { const gr = g.createLinearGradient(C, C, C + Math.cos(a) * len * s, C + Math.sin(a) * len * s); gr.addColorStop(0, 'rgba(255,255,250,1)'); gr.addColorStop(1, 'rgba(255,240,200,0)'); g.strokeStyle = gr; g.lineWidth = w; g.beginPath(); g.moveTo(C, C); g.lineTo(C + Math.cos(a) * len * s, C + Math.sin(a) * len * s); g.stroke(); } };
+    ray(0, 250, 3); ray(PI / 2, 250, 3); ray(PI / 4, 120, 1.8); ray(-PI / 4, 120, 1.8); ray(0.12, 170, 1); ray(PI / 2 + 0.12, 170, 1);
+    g.strokeStyle = 'rgba(255,248,225,0.55)'; g.lineWidth = 1.2; g.beginPath(); g.arc(C, C, 46, 0, TAU); g.stroke();
+    const gr = g.createRadialGradient(C, C, 0, C, C, 60); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,250,230,0.8)'); gr.addColorStop(1, 'rgba(255,230,170,0)'); g.fillStyle = gr; g.fillRect(C - 60, C - 60, 120, 120);
+    return ctex(c); })());
+  // stars: dots of every size and a few crisp four-point sparkles
+  const starsOn = (g, w, h, n, ys, y1) => { for (let i = 0; i < n; i++) { const x = rnd() * w, y = ys + (y1 - ys) * Math.pow(rnd(), 1.4), b = Math.pow(rnd(), 3), s = 0.5 + 1.4 * b;
+    g.fillStyle = 'rgba(' + (rnd() < 0.15 ? '255,236,200' : rnd() < 0.3 ? '200,215,255' : '245,246,255') + ',' + (0.35 + 0.65 * b).toFixed(2) + ')'; g.beginPath(); g.arc(x, y, s, 0, TAU); g.fill(); }
+    for (let i = 0; i < n / 30; i++) { const x = rnd() * w, y = ys + (y1 - ys) * Math.pow(rnd(), 1.4), l = 5 + rnd() * 9; g.strokeStyle = 'rgba(245,248,255,0.9)'; g.lineWidth = 0.9;
+      g.beginPath(); g.moveTo(x - l, y); g.lineTo(x + l, y); g.moveTo(x, y - l); g.lineTo(x, y + l); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 1.6, 0, TAU); g.fill(); } };
+  // the night sky dome (equirect: the top 60% holds the stars, deep indigo to the horizon)
+  TX.sky = () => TX._sky || (TX._sky = (() => { SEED = 51; const [c, g] = cvs(2048, 1024), gr = g.createLinearGradient(0, 0, 0, 1024);
+    gr.addColorStop(0, '#04040d'); gr.addColorStop(0.42, '#08071a'); gr.addColorStop(0.5, '#120f2c'); gr.addColorStop(1, '#0a0918'); g.fillStyle = gr; g.fillRect(0, 0, 2048, 1024);
+    starsOn(g, 2048, 1024, 2200, 0, 520); return ctex(c); })());
+  // a roofed hall's vault, gone to a starry night (a disc under the ceiling)
+  TX.vault = () => TX._vault || (TX._vault = (() => { SEED = 67; const [c, g] = cvs(1024); g.fillStyle = '#070617'; g.fillRect(0, 0, 1024, 1024); starsOn(g, 1024, 1024, 700, 0, 1024);
+    const t = ctex(c, true); t.repeat.set(6, 6); return t; })());
+  // the moon's face: pale grey, darker seas, cratered
+  TX.moon = () => TX._moon || (TX._moon = (() => { SEED = 79; const [c, g] = cvs(512, 256); g.fillStyle = '#b8b8bc'; g.fillRect(0, 0, 512, 256);
+    for (let i = 0; i < 2600; i++) { g.fillStyle = 'rgba(' + (rnd() < 0.5 ? '60,60,66' : '235,235,240') + ',0.06)'; g.fillRect(rnd() * 512, rnd() * 256, 3, 3); }
+    for (let i = 0; i < 7; i++) { const x = 60 + rnd() * 390, y = 60 + rnd() * 130, r = 25 + rnd() * 45, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(70,72,82,0.55)'); gr.addColorStop(1, 'rgba(70,72,82,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+    for (let i = 0; i < 180; i++) { const x = rnd() * 512, y = 20 + rnd() * 216, r = 1.5 + Math.pow(rnd(), 3) * 12;
+      g.fillStyle = 'rgba(60,60,68,0.45)'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.strokeStyle = 'rgba(240,240,246,0.5)'; g.lineWidth = Math.max(0.6, r * 0.22); g.beginPath(); g.arc(x - r * 0.12, y - r * 0.12, r, PI * 0.8, PI * 1.8); g.stroke(); }
+    return ctex(c); })());
+  // the hymn as lines of light: a five-line stave with notes, crisp, repeating along the ribbon
+  TX.notes = () => TX._nt || (TX._nt = (() => { SEED = 91; const [c, g] = cvs(512, 64); g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 1.1;
+    for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(0, 14 + i * 9); g.lineTo(512, 14 + i * 9); g.stroke(); }
+    g.fillStyle = '#fff'; g.strokeStyle = '#fff'; g.lineWidth = 1.6;
+    for (let i = 0; i < 11; i++) { const x = 20 + i * 46 + rnd() * 10, y = 14 + Math.floor(rnd() * 9) * 4.5; g.beginPath(); g.ellipse(x, y, 4.6, 3.3, -0.35, 0, TAU); g.fill(); g.beginPath(); g.moveTo(x + 4.2, y); g.lineTo(x + 4.2, y - 22); g.stroke(); if (i % 3 === 1) { g.beginPath(); g.moveTo(x + 4.2, y - 22); g.quadraticCurveTo(x + 14, y - 16, x + 10, y - 6); g.stroke(); } }
+    return ctex(c, true); })());
+
+  // tileable value noise (three octaves) for the flames and the shafts
+  TX.noise = () => TX._nz || (TX._nz = (() => { SEED = 101; const N = 256, [c, g] = cvs(N), im = g.createImageData(N, N), acc = new Float32Array(N * N);
+    [[16, 0.55], [32, 0.3], [64, 0.15]].forEach(([G, amp]) => { const grid = new Float32Array(G * G).map(() => rnd()), st = N / G, f = (u) => u * u * (3 - 2 * u);
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const gx = x / st, gy = y / st, x0 = Math.floor(gx), y0 = Math.floor(gy), fx = f(gx - x0), fy = f(gy - y0), q = (i, j) => grid[((j + G) % G) * G + ((i + G) % G)];
+        acc[y * N + x] += amp * lerp(lerp(q(x0, y0), q(x0 + 1, y0), fx), lerp(q(x0, y0 + 1), q(x0 + 1, y0 + 1), fx), fy); } });
+    for (let i = 0; i < N * N; i++) { const v = Math.max(0, Math.min(255, acc[i] * 255)); im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255; }
+    g.putImageData(im, 0, 0); return ctex(c, true); })());
+  const BB_V = 'varying vec2 vUv;\nvoid main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+  // a flame: rooted wide at the floor, tapering and swaying with height, its edge and top torn by scrolling noise, the heat ramp running from
+  // white-hot at the root through gold and orange to a deep red tip; it dies by noise erosion from the top down (uE)
+  const FIRE_F = ['uniform sampler2D uN; uniform float uT, uSeed, uE, uA, uHot;', 'varying vec2 vUv;',
+    'vec3 ramp(float h){ vec3 c = mix(vec3(0.5,0.05,0.01), vec3(1.0,0.36,0.04), smoothstep(0.0,0.3,h)); c = mix(c, vec3(1.0,0.7,0.2), smoothstep(0.3,0.62,h)); return mix(c, vec3(1.0,0.96,0.84)*1.7, smoothstep(0.7,1.0,h)); }',
+    'void main(){ float y = vUv.y, x = vUv.x - 0.5;',
+    ' float n1 = texture2D(uN, vec2(vUv.x*0.9 + uSeed, y*0.8 - uT*1.3)).r, n2 = texture2D(uN, vec2(vUv.x*2.1 - uSeed*1.7, y*1.9 - uT*2.7)).r, n = n1*0.62 + n2*0.38;',
+    ' float w = mix(0.42, 0.04, pow(y, 0.8)), d = abs(x + (n1 - 0.5)*0.4*y) / w;',
+    ' float body = (1.0 - smoothstep(0.3, 1.0, d + (n2 - 0.5)*0.7*y)) * (1.0 - smoothstep(0.5, 1.0, y + (n - 0.5)*0.5)) * smoothstep(0.0, 0.05, y);',
+    ' float keep = smoothstep(uE - 0.12, uE + 0.12, n + 0.4*(1.0 - y));',
+    ' float h = clamp(body * (1.08 - 1.15*y) * (0.5 + 0.6*n) * uHot, 0.0, 1.0);',
+    ' float a = clamp(body * keep * uA * 1.15, 0.0, 1.0);',
+    ' gl_FragColor = vec4(ramp(h) * a, a); }'].join('\n');
+  // a shaft of light: a soft gaussian across, a brighter core, slow streaks drifting down it, fading out into the dark above
+  const SHAFT_F = ['uniform sampler2D uN; uniform float uT, uSeed, uA; uniform vec3 uC;', 'varying vec2 vUv;',
+    'void main(){ float x = (vUv.x - 0.5)*2.0, y = vUv.y;',
+    ' float n = texture2D(uN, vec2(vUv.x*1.2 + uSeed, y*0.3 + uT*0.08)).r, st = 0.6 + 0.8*texture2D(uN, vec2(vUv.x*3.0 + uSeed, 0.37)).r;',
+    ' float v = smoothstep(0.0, 0.03, y) * (1.0 - smoothstep(0.45, 1.0, y));',
+    ' float c = exp(-x*x*3.0)*0.5*(0.65 + 0.6*n)*st + exp(-x*x*24.0)*0.75;',
+    ' gl_FragColor = vec4(uC * c * v * uA, 1.0); }'].join('\n');
+  const bbMat = (frag, key, u, pre) => { const m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: BB_V, fragmentShader: frag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, fog: false });
+    if (pre) { m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; }   // premultiplied: flames cover one another
+    m.customProgramCacheKey = () => key; return m; };
+  // the moon: one shared program, lit from the sun's direction (so it darkens as it crosses in front), a faint cold rim
+  const MOON_V = 'varying vec3 vN; varying vec2 vUv; varying vec3 vW;\nvoid main(){ vUv = uv; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
+  const MOON_F = 'uniform sampler2D uMap; uniform vec3 uL; uniform float uA; uniform float uRim;\nvarying vec3 vN; varying vec2 vUv; varying vec3 vW;\nvoid main(){ vec3 n = normalize(vN), v = normalize(cameraPosition - vW); float nl = dot(n, uL), lam = max(nl, 0.0); float alb = mix(0.6, 1.05, texture2D(uMap, vUv).r);\n float sh = smoothstep(-0.15, 0.35, nl), fr = pow(1.0 - max(dot(n, v), 0.0), 2.5), spec = pow(max(dot(n, normalize(uL + v)), 0.0), 40.0);\n vec3 c = vec3(0.8, 0.83, 0.9) * alb * (0.12 + 0.88 * pow(lam, 0.8)) * uA;\n c += vec3(0.95, 0.97, 1.0) * (spec * 0.22 + fr * sh * 0.8) * uA * uRim;\n c += vec3(0.04, 0.05, 0.09) * fr * (1.0 - sh) * uRim + vec3(0.01, 0.011, 0.018);\n gl_FragColor = vec4(c, 1.0); }';
+
+  // ---------------------------------------------------------------- props
+  const build = (kit, grp) => {
+    const out = {};
+    const spr = (map, add, dt) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: 0xffffff, transparent: true, depthWrite: false, depthTest: dt !== false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, toneMapped: false, fog: false })); grp.add(m); return m; };
+    out.flare = spr(TX.bead(), true, false); out.glint = spr(TX.bead(), true, true);
+    const bbG = new THREE.PlaneGeometry(1, 1); bbG.translate(0, 0.5, 0);
+    out.fire = []; for (let i = 0; i < 24; i++) { const m = new THREE.Mesh(bbG, bbMat(FIRE_F, 'eh1055fire', { uN: { value: TX.noise() }, uT: { value: 0 }, uSeed: { value: (i * 0.137) % 1 }, uE: { value: -0.3 }, uA: { value: 1 }, uHot: { value: 1 } }, true)); m.frustumCulled = false; m.renderOrder = 3; out.fire.push(m); grp.add(m); }
+    out.shaft = []; for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(bbG, bbMat(SHAFT_F, 'eh1055shaft', { uN: { value: TX.noise() }, uT: { value: 0 }, uSeed: { value: i * 0.31 }, uA: { value: 1 }, uC: { value: new THREE.Color(1.0, 0.86, 0.6) } })); m.frustumCulled = false; m.renderOrder = 2; out.shaft.push(m); grp.add(m); }
+    out.halo = spr(TX.halo(), true); out.sun = spr(TX.sun(), false); out.corOut = spr(TX.corOut(), true); out.corIn = spr(TX.corIn(), true); out.bead = spr(TX.bead(), true, false);
+    out.moon = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 28), new THREE.ShaderMaterial({ uniforms: { uMap: { value: TX.moon() }, uL: { value: V(1, 0, 0) }, uA: { value: 1 }, uRim: { value: 1 } }, vertexShader: MOON_V, fragmentShader: MOON_F }));
+    out.moon.material.customProgramCacheKey = () => 'eh1055moon'; grp.add(out.moon);
+    out.sky = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.MeshBasicMaterial({ map: TX.sky(), side: THREE.BackSide, transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false }));
+    out.sky.renderOrder = -5; out.sky.frustumCulled = false; grp.add(out.sky);
+    out.vault = new THREE.Mesh(new THREE.CircleGeometry(1, 72), new THREE.MeshBasicMaterial({ map: TX.vault(), side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false }));
+    out.vault.rotation.x = PI / 2; out.vault.renderOrder = -4; grp.add(out.vault);
+    // the hymn's lines of light (their strip is shaped per scene, from the Priest to the sky)
+    out.notesMat = new THREE.MeshBasicMaterial({ map: TX.notes(), color: 0xffe9b0, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, vertexColors: true, fog: false, toneMapped: false });
+    out.rib = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.BufferGeometry(), out.notesMat); m.frustumCulled = false; grp.add(m); return m; });
+    // everything stays visible here so the core's prewarm compiles it (start() hides it all); the ribbons get a small strip to warm with
+    out.rib.forEach((m) => ribbon(m, [V(0, 0, 0), V(0, 1, 0), V(0, 2, 0)], V(0, 0, 1), 0.2, 0.2));
+    return out;
+  };
+  // a ribbon along pts (a quadratic curve's samples), facing nrm, w0..w1 wide; vertex colour fades both ends
+  const RS = 40;
+  function ribbon(mesh, pts, nrm, w0, w1) {
+    const n = RS + 1, pos = new Float32Array(n * 2 * 3), uv = new Float32Array(n * 2 * 2), col = new Float32Array(n * 2 * 3), idx = [];
+    const a = pts[0], b = pts[1], c = pts[2], p = V(), tg = V(), sd = V();
+    for (let i = 0; i < n; i++) {
+      const u = i / RS, q = 1 - u; p.set(q * q * a.x + 2 * q * u * b.x + u * u * c.x, q * q * a.y + 2 * q * u * b.y + u * u * c.y, q * q * a.z + 2 * q * u * b.z + u * u * c.z);
+      tg.set(2 * q * (b.x - a.x) + 2 * u * (c.x - b.x), 2 * q * (b.y - a.y) + 2 * u * (c.y - b.y), 2 * q * (b.z - a.z) + 2 * u * (c.z - b.z)).normalize();
+      sd.crossVectors(tg, nrm).normalize().multiplyScalar(0.5 * lerp(w0, w1, u));
+      pos.set([p.x - sd.x, p.y - sd.y, p.z - sd.z, p.x + sd.x, p.y + sd.y, p.z + sd.z], i * 6);
+      uv.set([u * 6, 0, u * 6, 1], i * 4);
+      const f = Math.pow(Math.sin(PI * u), 0.6); col.set([f, f, f, f, f, f], i * 6);
+      if (i < RS) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+    }
+    const g = mesh.geometry; g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx);
+    g.computeBoundingSphere();
+  }
+
+  // ---------------------------------------------------------------- the stage
+  const RC = new THREE.Raycaster(), UP = V(0, 1, 0);
+  // the roof over a point: the whole scene (the crawl's wing holds Rex's vault), not the units' meshes or the pair's own
+  const ceilAt = (x, p) => { const sc = Renderer3D.scene; if (!sc) return 60; const U = new Set(Renderer3D.meshMap ? Renderer3D.meshMap.values() : []), own = x.P && x.P.g;
+    const unit = (o) => { for (let q = o; q; q = q.parent) { if (U.has(q) || q === own || q === x.bm) return true; } return false; }, lo = Math.max(6, (x.bh || 3) + 2);
+    let best = 60; for (const [dx, dz] of [[0, 0], [2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]]) { RC.set(V(p.x + dx, x.O.y + 1.5, p.z + dz), UP); RC.far = 60; RC.camera = Renderer3D.camera;
+      for (const h of RC.intersectObject(sc, true)) { const o = h.object; if (o.visible && o.isMesh && h.distance + 1.5 > lo && !unit(o) && !(o.material && o.material.transparent)) { best = Math.min(best, h.distance + 1.5); break; } } }
+    return best; };
+  const camIn = (x, f, s, y, lf, ls, ly, fov, roll) => { x.cam(f, s, y, lf, ls, ly, fov, roll); if (Renderer3D.clampToArena) { const c = Renderer3D.clampToArena(x.pos.x, x.pos.z, 1.5); x.pos.x = c.x; x.pos.z = c.z; } };
+  const camW = (x, p, l, fov) => { x.camSet = true; x.pos.copy(p); x.look.copy(l); x.fov = fov || 45; x.roll = 0; if (Renderer3D.clampToArena) { const c = Renderer3D.clampToArena(x.pos.x, x.pos.z, 1.5); x.pos.x = c.x; x.pos.z = c.z; } };
+  const fF = V(), fR = V(), fU = V(), fD = V();
+  const fit = (x, pts, mg) => { if (!x.camSet) return; fF.copy(x.look).sub(x.pos); const L = fF.length(); if (L < 0.1) return; fF.multiplyScalar(1 / L); fR.crossVectors(fF, UP); if (fR.lengthSq() < 1e-6) return; fR.normalize(); fU.crossVectors(fR, fF);
+    const asp = (Renderer3D.camera && Renderer3D.camera.aspect) || 16 / 9; let tv = Math.tan(x.fov * PI / 360);
+    for (const p of pts) { if (!p) continue; fD.copy(p).sub(x.pos); const z = fD.dot(fF); if (z < 0.3) continue; tv = Math.max(tv, Math.abs(fD.dot(fU) / z) / 0.82 * (1 + 0.5 * mg), Math.abs(fD.dot(fR)) / (z * asp) * (1 + mg)); }
+    x.fov = Math.min(80, 2 * Math.atan(tv) * 180 / PI); };
+  const fitC = (x, pts, mg) => { if (!x.camSet) return; fF.copy(x.look).sub(x.pos); const L = fF.length(); if (L < 0.1) return; fF.multiplyScalar(1 / L); fR.crossVectors(fF, UP); if (fR.lengthSq() < 1e-6) return; fR.normalize(); fU.crossVectors(fR, fF);
+    let lo = 1e9, hi = -1e9, l2 = 1e9, h2 = -1e9; for (const p of pts) { if (!p) continue; fD.copy(p).sub(x.pos); const z = fD.dot(fF); if (z < 0.3) continue; const a = fD.dot(fU) / z, b = fD.dot(fR) / z; lo = Math.min(lo, a); hi = Math.max(hi, a); l2 = Math.min(l2, b); h2 = Math.max(h2, b); }
+    if (hi > lo) { x.look.addScaledVector(fU, 0.5 * (lo + hi) * L).addScaledVector(fR, 0.5 * (l2 + h2) * L); } fit(x, pts, mg); };
+  const arc = (a, b, c, t, out) => { const u = 1 - t; return out.set(u * u * a.x + 2 * u * t * b.x + t * t * c.x, u * u * a.y + 2 * u * t * b.y + t * t * c.y, u * u * a.z + 2 * u * t * b.z + t * t * c.z); };
+  // the P152 kit (beam, nodes, flame volumes, particles): a missing kit leaves the scene without them, never broken
+  const C152 = () => (window.__PATCH_P152 && __PATCH_P152.ext && __PATCH_P152.ext.C) || {};
+  const kit = (x, fn) => { try { if (x.L && x.M) fn(x.L, x.M, C152()); } catch (_e) {} };
+  const bu = (x, p, n, o) => kit(x, (L, M) => L.BU && L.BU(M, p.x, p.y - x.O.y, p.z, n, o));
+
+  const hideAll = (P) => { ['sun', 'moon', 'halo', 'corIn', 'corOut', 'bead', 'flare', 'glint', 'sky', 'vault'].forEach((k) => { if (P[k]) P[k].visible = false; }); (P.rib || []).concat(P.fire || [], P.shaft || []).forEach((m) => { m.visible = false; }); };
+  const FN = 12;
+  const flame = (x, i) => { const a = (i / FN) * TAU + 0.15, jit = 0.85 + 0.2 * Math.sin(i * 2.7); return { px: x.O.x + Math.cos(a) * x.ring, pz: x.O.z + Math.sin(a) * x.ring, jit, W: 0.55 * x.fireH * jit, dl: 0.012 * ((i * 5) % FN) }; };
+  const start = (x) => {
+    const P = x.P = CB.stage(x.pair) || CB.props(x.pair); if (!P) return; hideAll(P);
+    const eq = x.A, pr = x.B;
+    [eq, pr].forEach((a) => { if (!a) return; a.joint('neck', v1); a.hH = cl((v1.y - a.m.position.y) * 1.13, 0.6, 3.6); });
+    const hH = x.hH = Math.max(eq ? eq.hH : 1.9, pr ? pr.hH : 1.9);   // the spacing fits the bigger of the two (a gnome beside a minotaur)
+    x.hE = eq ? eq.hH : hH; x.hP = pr ? pr.hH : hH;
+    // the two heroes stand side by side, the boss before them (pulled in where the floor is short)
+    const room = (() => { let lo = 0, hi = 40; for (let i = 0; i < 16; i++) { const m = 0.5 * (lo + hi); x.at(x.br + m, 0, 0, v1); const c = Renderer3D.clampToArena ? Renderer3D.clampToArena(v1.x, v1.z, 1.5) : v1; if (Math.hypot(c.x - v1.x, c.z - v1.z) > 0.05) hi = m; else lo = m; } return lo; })();
+    x.fA = x.br + cl(room - 2.5, 3.2, 3.2 * hH);
+    x.pA = x.at(x.fA, -0.75 * hH, 0); x.pB = x.at(x.fA + 0.35 * hH, 0.8 * hH, 0);
+    // the sky point: above the boss, under the roof; the discs sized to read from the party
+    const e0 = x.at(0.3 * x.br, 0, 0), roof = x.roof = ceilAt(x, e0);
+    x.yE = cl(x.bh + 4, 8, 22);
+    x.E = x.at(0.3 * x.br, 0, x.yE);
+    const dP = x.E.distanceTo(x.at(x.fA, 0, 1.2));
+    x.R = cl(0.11 * dP, 1.2, 4.5);
+    if (x.yE + 2.2 * x.R > roof - 1) { x.yE = Math.max(x.bh + 1.5 + 2.2 * x.R, roof - 1 - 2.2 * x.R); x.E = x.at(0.3 * x.br, 0, x.yE); }   // under a vault: the corona too
+    // a giant leaning over the floor (Kitava) can hide the sky point from the party: walk it out toward the party (and up, where the roof
+    // allows) until the Priest's eye line to the disc and its rim clears the boss's body
+    if (x.bm) {
+      const eyes = [x.at(x.fA + 0.35 * hH, 0.8 * hH, 0.9 * x.hP), x.at(x.fA + 0.35 * hH + 0.9 * x.hP, 0.8 * hH + 0.65 * x.hP, 0.5 * x.hP)], d = V();
+      const hit = (p) => eyes.some((eye) => { d.subVectors(p, eye); const L = d.length(); RC.set(eye, d.normalize()); RC.far = L; RC.camera = Renderer3D.camera;
+        return RC.intersectObject(x.bm, true).some((h) => h.object.isMesh && h.object.visible && !(h.object.material && h.object.material.transparent)); });
+      const clear = (E) => !hit(E) && !hit(V().copy(E).addScaledVector(x.Sd, 1.6 * x.R)) && !hit(V().copy(E).addScaledVector(x.Sd, -1.6 * x.R)) && !hit(V().copy(E).addScaledVector(UP, 1.6 * x.R)) && !hit(V().copy(E).addScaledVector(UP, -1.6 * x.R));
+      let ok = clear(x.E);
+      for (const ff of [0.6, 0.9, 1.2, 1.5]) { if (ok) break; for (const dy of [0, 4, 8]) { const y = Math.min(x.yE + dy, roof - 1 - 2.2 * x.R), f = Math.min(ff * x.br, x.fA - 2.5 * hH), E = x.at(f, 0, y); if (clear(E)) { x.E = E; x.yE = y; ok = true; break; } } }
+    }
+    // the moon sits a little nearer the party than the sun, so it covers it from every shot
+    x.toP = V().subVectors(x.at(x.fA, 0, 1.2), x.E).normalize();
+    x.Em = V().copy(x.E).addScaledVector(x.toP, 0.9 * x.R);
+    x.Mpark = V().copy(x.Em).addScaledVector(x.Sd, 2.3 * x.R).addScaledVector(UP, 0.35 * x.R);
+    x.rim = V().copy(x.E).addScaledVector(x.Sd, -0.98 * x.R).addScaledVector(UP, 0.2 * x.R).addScaledVector(x.toP, 1.25 * x.R);   // the diamond ring's bead
+    // the fallen hero (none: the light falls on the party)
+    x.rev = fallen(x); x.revA = null; x.revSave = null;
+    x.ring = cl(x.br + 0.6, 1.6, 9); x.fireH = cl(0.7 * x.bh, 3, 12);
+    // the night: a dome round the camera (seen only where the sky is) and, under a roof, a starry cover just below the ceiling
+    let skyR = 380; try { const sk = Renderer3D.skyMesh; if (sk && sk.geometry) { if (!sk.geometry.boundingSphere) sk.geometry.computeBoundingSphere(); skyR = Math.min(skyR, 0.9 * sk.geometry.boundingSphere.radius * Math.max(sk.scale.x, sk.scale.y, sk.scale.z)); } } catch (_e) {}
+    try { skyR = Math.min(skyR, 0.9 * Renderer3D.camera.far); } catch (_e) {}
+    P.sky.scale.setScalar(skyR);
+    x.roofed = roof < 50; if (x.roofed) { P.vault.position.set(x.E.x, x.O.y + roof - 1.85, x.E.z); P.vault.scale.setScalar(70); }
+    // the hymn's lines: from the Priest's chest up to the sky point, three strands fanning
+    const ch = x.at(x.fA + 0.35 * hH, 0.8 * hH, 0.75 * x.hP), nrm = V().copy(x.F);
+    P.rib.forEach((m, i) => { const s = i - 1, mid = V().copy(ch).lerp(x.E, 0.5).addScaledVector(x.Sd, s * 0.22 * x.yE + 0.1 * x.yE).addScaledVector(UP, 0.08 * x.yE);
+      ribbon(m, [ch, mid, V().copy(x.E).addScaledVector(x.Sd, s * 0.8 * x.R).addScaledVector(UP, -1.2 * x.R)], nrm, 0.16 * x.hP, 0.55 * x.R); m.geometry.setDrawRange(0, 0); });
+    x.trT = T.peel; x.moT = T.third;
+    // hanging props high in the hall (chandeliers): hidden once the night is up, put back by the core when the scene ends
+    x.hiList = []; x.hiDone = false;
+    try { const U = new Set(Renderer3D.meshMap ? Renderer3D.meshMap.values() : []), lim = x.O.y + Math.max(x.bh + 2, 9), c = V();
+      const ours = (o) => { for (let q = o; q; q = q.parent) { if (U.has(q) || q === P.g || q === x.bm) return true; } return false; };
+      if (x.roofed) Renderer3D.scene.traverse((o) => { if (!o.isMesh || !o.visible || !o.geometry || ours(o)) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const bs = g.boundingSphere; if (!bs) return;
+        c.copy(bs.center).applyMatrix4(o.matrixWorld); const rr = bs.radius * o.matrixWorld.getMaxScaleOnAxis(); if (c.y - rr > lim && rr < 6 && Math.hypot(c.x - x.E.x, c.z - x.E.z) < 24) x.hiList.push(o); });
+    } catch (_e) {}
+  };
+
+  // the fallen hero joins the cast for the last shot, standing: the corpse is put back exactly as it lay when the scene ends
+  const raise = (x) => {
+    const u = x.rev; if (!u || x.revA) return x.revA;
+    const a = x.actor ? x.actor(u) : null; if (!a) { x.rev = null; return null; }
+    const ud = a.m.userData, b = ud.body;
+    x.revSave = { alive: u.alive, hp: u.hp, ds: ud.deathState, wa: ud.wasAlive, ms: a.m.scale.clone(), p4: ud._p486Scale ? ud._p486Scale.clone() : null,
+      b: b ? { p: b.position.clone(), r: b.rotation.clone(), s: b.scale.clone(), v: b.visible } : null };
+    u.alive = true;   // for the picture only (the world is frozen): the renderer stands the body back up; put back in end()
+    // ...and by the actor's own restore too, which the core runs even when a scene error skips end(): a corpse never stays standing
+    const r0 = a.restore; a.restore = function () { try { unraise(x); } catch (_e) {} return r0.apply(this, arguments); };
+    x.revA = a; return a;
+  };
+  const unraise = (x) => {
+    const q = x.revSave, u = x.rev, a = x.revA; if (!q || !u || !a) return;
+    x.revSave = null;
+    // a co-op guest whose scene ends after the host's revive has already arrived (hp came back): the hero stays up
+    if (u.hp > q.hp) return;
+    u.alive = q.alive; const ud = a.m.userData, b = ud.body;
+    ud.deathState = q.ds; ud.wasAlive = q.wa; a.m.scale.copy(q.ms); ud._p486Scale = q.p4;
+    if (b && q.b) { b.position.copy(q.b.p); b.rotation.copy(q.b.r); b.scale.copy(q.b.s); b.visible = q.b.v; }
+  };
+
+  const tick = (x, r) => {
+    const P = x.P; if (!P) return;
+    const t = warp(r), eq = x.A, pr = x.B, hH = x.hH, yaw = x.faceBoss, R = x.R;
+    // ---- the heroes
+    if (eq) { eq.place(V(x.pA.x, 0, x.pA.z), yaw); if (t < T.third) eq.pose(EQ, t - T.up); else eq.pose(EQ_DOWN, t - T.third); }
+    if (pr) {
+      const lift = t < T.c2 ? 0 : t < T.c4 ? 0.22 * x.hP * sm(T.c2, T.c2 + 0.4, t) : 0.22 * x.hP * (1 - sm(T.bead + 0.08, T.beam + 0.05, t));
+      pr.place(V(x.pB.x, lift, x.pB.z), yaw);
+      if (t < T.bead - 0.14) pr.pose(HYMN, t - T.c2 + 0.05); else pr.pose(CALL, t - (T.bead - 0.14));
+    }
+    // ---- the grade, the silence and the night sky
+    const k = t < T.tot ? 0.55 * sm(T.up, T.c2, t) + 0.45 * sm(T.park - 0.2, T.tot, t) : t < T.third ? 1 - 0.22 * sm(T.c4 - 0.05, T.c4 + 0.1, t) - 0.1 * sm(T.hit, T.hit + 0.3, t) : 0.6 * (1 - sm(T.third, T.third + 0.4, t));
+    x.style('eclipse', k);
+    x.duck(t < T.third ? 0.55 * sm(T.up, T.c2 + 0.1, t) + 0.45 * sm(T.park - 0.3, T.tot - 0.1, t) : 1 - sm(T.third, T.dur, t));
+    const nk = sm(T.park - 0.3, T.tot, t) * (1 - sm(T.third, T.third + 0.55, t));
+    P.sky.visible = nk > 0.01; if (P.sky.visible) { P.sky.position.copy(x.camSet ? x.pos : Renderer3D.camera.position); P.sky.material.opacity = 0.97 * nk; }
+    const nv = Math.max(nk, 0.55 * sm(T.peel, T.c2, t) * (1 - sm(T.third, T.third + 0.55, t)));
+    P.vault.visible = x.roofed && nv > 0.01; if (P.vault.visible) P.vault.material.opacity = 0.96 * nv;
+    if (nk > 0.6 && !x.hiDone) { x.hiDone = true; (x.hiList || []).forEach((o) => { if (o.visible) { o.visible = false; x.hidden.push(o); } }); }
+    P.moon.material.uniforms.uRim.value = 1 - nk;
+    // ---- sun and moon off the blazon
+    const bl = eq ? (eq.inst && eq.inst.by && eq.inst.by.shieldL ? eq.inst.by.shieldL.getWorldPosition(v1) : eq.joint('hand_l', v1)) : x.at(x.fA, 0, 2.2);
+    if (!x.bl0 || t < T.peel) x.bl0 = (x.bl0 || V()).copy(bl);
+    const pu = sm(T.peel, T.park, t), show = t >= T.peel && t < T.dur;
+    P.sun.visible = P.moon.visible = P.halo.visible = show;
+    if (show) {
+      const cs = V().copy(x.bl0).lerp(x.E, 0.5).addScaledVector(x.Sd, -0.45 * x.yE).setY(x.E.y + 0.15 * x.yE);
+      const cm = V().copy(x.bl0).lerp(x.Mpark, 0.5).addScaledVector(x.Sd, 0.45 * x.yE).setY(x.E.y + 0.15 * x.yE);
+      arc(x.bl0, cs, x.E, ease.io(pu), P.sun.position);
+      if (t < T.park) arc(x.bl0, cm, x.Mpark, ease.io(pu), P.moon.position);
+      else if (t < T.third) P.moon.position.lerpVectors(x.Mpark, x.Em, sm(T.park, T.tot, t));
+      else P.moon.position.lerpVectors(x.Em, v2.copy(x.Em).addScaledVector(x.Sd, -2.7 * R), sm(T.third, T.third + 0.75, t));   // third contact: the moon slides off the far edge
+      const sz = R * lerp(Math.min(0.12, 0.25 * x.hE / R), 1, ease.in2(pu));   // they grow as they climb (small beside the shield, full size in the sky)
+      P.sun.scale.setScalar(2.61 * sz); P.moon.scale.setScalar(1.04 * sz); P.halo.position.copy(P.sun.position);
+      // how much of the sun is uncovered (from the party's side): the halo and the sun's glow go with it
+      const sep = v2.subVectors(P.moon.position, x.Em).length() / (2.1 * R), open = t < T.park ? 1 : c01(sep);
+      P.halo.scale.setScalar(sz * 6.5 * (0.35 + 0.65 * open)); P.halo.material.opacity = 0.85 * open;
+      P.moon.material.uniforms.uL.value.subVectors(P.sun.position, P.moon.position).normalize();
+      // trails as they rise
+      if (t < T.park) while (x.trT < t) { bu(x, P.sun.position, 2, { cells: [C152().spark4].filter((c) => c != null), c1: 0xffd27a, c2: 0xfff4d0, spd: 0.6, grav: -0.2, drag: 1.2, life: 0.55, size: 0.16 * Math.max(1, R), hot: 1, r0: 0.3 * sz }); bu(x, P.moon.position, 2, { cells: [C152().spark4].filter((c) => c != null), c1: 0xc8d4ff, c2: 0xffffff, spd: 0.6, grav: -0.2, drag: 1.2, life: 0.55, size: 0.14 * Math.max(1, R), hot: 0.8, r0: 0.3 * sz }); x.trT += 0.05; }
+    }
+    const gk = sm(T.peel - 0.12, T.peel, t) * (1 - sm(T.peel + 0.12, T.peel + 0.55, t));
+    P.glint.visible = gk > 0.01; if (P.glint.visible) { P.glint.position.copy(x.bl0).addScaledVector(UP, 0.12 * x.hE); P.glint.scale.setScalar(x.hE * (0.4 + 1.1 * gk)); P.glint.material.opacity = gk; }
+    // ---- the hymn's lines of light: they climb from the Priest to the sky and fade as the song thins
+    const hk = sm(T.c2, T.c2 + 0.5, t) * (1 - sm(T.park + 0.3, T.tot, t));
+    P.rib.forEach((m) => { m.visible = hk > 0.01; if (m.visible) m.geometry.setDrawRange(0, Math.floor(RS * c01((t - T.c2) / 0.7)) * 6); });
+    P.notesMat.opacity = 0.85 * hk; P.notesMat.map.offset.x = -t * 1.1;
+    // ---- totality: the corona grows from the rim, holds, and dissolves outward as the light comes back
+    const ck = t < T.tot ? sm(T.tot - 0.32, T.tot, t) : t < T.hit + 0.2 ? 1 : 1 - sm(T.hit + 0.2, T.third + 0.25, t);
+    const co = t < T.tot ? sm(T.tot - 0.12, T.tot, t) : ck;
+    P.corIn.visible = P.corOut.visible = ck > 0.01;
+    if (P.corIn.visible) {
+      const gr = t < T.tot + 0.25 ? ease.out2(sm(T.tot - 0.14, T.tot + 0.25, t)) : 1, gone = t > T.hit + 0.2 ? sm(T.hit + 0.2, T.third + 0.25, t) : 0;
+      P.corIn.position.copy(x.Em); P.corOut.position.copy(x.Em);
+      P.corIn.scale.setScalar(7.2 * R * (1 + 0.15 * gone)); P.corIn.material.opacity = ck;
+      P.corOut.scale.setScalar(7.2 * R * (0.55 + 0.45 * gr + 0.3 * gone)); P.corOut.material.opacity = co * (0.6 + 0.4 * gr);
+    }
+    // ---- the diamond ring: one bead flares on the rim and fires the beam
+    const bk = sm(T.bead, T.bead + 0.05, t) * (1 - sm(T.hit + 0.05, T.hit + 0.35, t));
+    P.bead.visible = bk > 0.01; if (P.bead.visible) { P.bead.position.copy(x.rim); P.bead.scale.setScalar(R * (1.5 + 4.5 * bk * (1 + 0.15 * Math.sin(r * 40)))); P.bead.material.opacity = bk; }
+    const hitP = x.at(0, 0, 0.45 * x.bh), feet = x.at(0, 0, 0.05);
+    x.cue(unwarp(T.bead), () => kit(x, (L, M) => L.node(M, x.rim.x, x.rim.y, x.rim.z, 1.1 * R, { abs: 1, c1: 0xfff1c8, w: 0.03, p: 0.18, d: 0.3, s0: 0.4, s1: 1.4, spin: 0 })));
+    x.cue(unwarp(T.beam), () => kit(x, (L, M) => L.BM(M, { abs: 1, ax: x.rim.x, ay: x.rim.y, az: x.rim.z, bx: feet.x, by: feet.y, bz: feet.z, width: 0.5 * Math.max(1, x.bh / 5), w: 0.1, p: 0.38, d: 0.32, c1: 0xffcf6a, core: 0xffffff, pat: 0, amp: 0, dash: 0 })));
+    // ---- it strikes: the ring of holy fire erupts round the boss (the ring is read from the pillars themselves), embers, a hot node
+    x.cue(unwarp(T.hit), () => kit(x, (L, M, C) => {
+      for (let i = 0; i < FN; i++) { const f = flame(x, i); L.BU(M, f.px, 0.2, f.pz, 4, { cells: [C.spark4].filter((c) => c != null), spread: 'up', c1: 0xffa040, c2: 0xfff0c0, r0: 0.25 * f.W, spd: 2.5 + x.fireH * 0.45, grav: 1.2, drag: 1, life: 0.9, size: 0.12 * Math.max(1, x.fireH / 5), hot: 1, delay: f.dl }); }
+    }));
+    // the ring of holy fire: our own flames (rooted, noise-torn, white-hot at the root, dying by erosion from the top), each turned to the camera
+    const camP = x.camSet ? x.pos : Renderer3D.camera.position;
+    for (let i = 0; i < FN; i++) { const f = flame(x, i), tt = t - T.hit - f.dl;
+      for (let j = 0; j < 2; j++) { const m = P.fire[i * 2 + j]; m.visible = tt >= 0 && tt < 0.95; if (!m.visible) continue; const u = m.material.uniforms;
+        m.position.set(f.px, x.O.y, f.pz); m.rotation.set(0, Math.atan2(camP.x - f.px, camP.z - f.pz), 0);
+        m.scale.set(f.W * (j ? 0.5 : 1), x.fireH * f.jit * (j ? 0.72 : 1) * (0.25 + 0.75 * ease.out3(c01(tt / 0.13))), 1);
+        u.uT.value = r + i * 0.37; u.uE.value = -0.35 + 1.75 * sm(0.3, 0.9, tt); u.uA.value = c01(tt / 0.04) * (j ? 0.75 : 0.9); u.uHot.value = (j ? 1.2 : 0.95) * (1 + 0.25 * (1 - sm(0, 0.25, tt))); } }
+    // the impact: a white-hot starburst on the boss, in front of its body, gone in a third of a second
+    const fk = c01((t - T.hit) / 0.03) * (1 - sm(T.hit + 0.03, T.hit + 0.35, t));
+    P.flare.visible = t >= T.hit && fk > 0.01; if (P.flare.visible) { P.flare.position.copy(hitP).add(v2.subVectors(camP, hitP).normalize().multiplyScalar(0.45 * Math.max(x.br, 1))); P.flare.scale.setScalar(Math.max(x.bh, 3) * 1.2 * (0.55 + 0.45 * fk)); P.flare.material.opacity = fk; }
+    // ---- third contact: a soft shaft of light on the fallen hero (or the party), motes rising in it, the hero standing up inside it
+    let sp = null;
+    if (t >= T.c5 && x.rev) { const a = raise(x); if (a) { sp = a.m.position; a.place(V(sp.x, 0, sp.z), Math.atan2(x.pB.x - sp.x, x.pB.z - sp.z)); a.pose(RISE, t - T.rise + 0.12); } }
+    const sH = Math.min(x.roofed ? x.roof - 0.5 : 24, x.yE + 4);
+    const shafts = sp ? [[V(sp.x, x.O.y, sp.z), 0.5 * hH]] : [[V(x.pA.x, x.O.y, x.pA.z), 0.42 * x.hE], [V(x.pB.x, x.O.y, x.pB.z), 0.42 * x.hP]];
+    P.shaft.forEach((m, i) => { const q = shafts[i >> 1], j = i & 1; m.visible = !!q && t >= T.third; if (!m.visible) return; const [sc, srad] = q, u = m.material.uniforms;
+      m.position.copy(sc); m.rotation.set(0, Math.atan2(camP.x - sc.x, camP.z - sc.z), 0); m.scale.set((j ? 1.3 : 3.0) * srad, sH, 1);
+      u.uT.value = r; u.uA.value = (j ? 0.5 : 0.45) * sm(T.third, T.third + 0.25, t) * (1 - sm(T.dur - 0.45, T.dur, t)); });
+    if (t >= T.third) while (x.moT < Math.min(t, T.dur - 0.25)) { for (const [sc, srad] of shafts) bu(x, V(sc.x, sc.y + 0.1, sc.z), sp ? 4 : 3, { cells: [C152().spark4].filter((c) => c != null), spread: 'up', r0: 0.9 * srad, c1: 0xfff0c4, c2: 0xffe2a0, spd: 0.9, vyk: 1, grav: -0.5, drag: 0.25, life: 1.7, size: 0.14 * Math.max(1, hH / 1.9), hot: 1 }); x.moT += 0.06; }
+    // ---- sound (P151 synth): rising tone, the hymn, silence, one chord, the bead, the strike, the fire, the dawn, the revive
+    x.sfx(unwarp(T.peel), 'eh_rise', 0.8); x.sfx(T.c2 + 0.05, 'eh_hymn'); x.sfx(T.tot, 'eh_chord');
+    x.sfx(unwarp(T.bead), 'eh_bead'); x.sfx(unwarp(T.hit), 'eh_beam'); x.sfx(unwarp(T.hit) + 0.03, 'eh_fire', 0.85); x.sfx(unwarp(T.third), 'eh_dawn', 0.8);
+    if (x.rev) x.sfx(unwarp(T.rise), 'eh_revive', 0.8);
+    if (pr) CB.skinSfx(x, unwarp(T.hit), pr.u, 4);
+    // ---- title, flash, shake
+    x.title(t < T.ti ? 0 : t < T.c2 - 0.2 ? sm(T.ti, T.ti + 0.25, t) : 1 - sm(T.c2 - 0.2, T.c2, t));
+    if (t >= T.hit && t < T.hit + 0.25) { const a = 1 - (t - T.hit) / 0.25; x.flash(0.45 * a, null, hitP); x.shake(1.4 * a); }
+    else if (t >= T.bead && t < T.bead + 0.12) x.flash(0.5 * (1 - (t - T.bead) / 0.12), null, x.rim);
+    else x.flash(0);
+    x.clean = t < T.c2;
+
+    // ---- the cameras
+    const eqHead = eq ? eq.joint('head', V()) : x.at(x.fA, 0, 1.7);
+    if (t < T.c2) {
+      // 1. above the Equinox's outer shoulder, a little behind: looking down onto the aspis raised flat to the sky, its blazon glints and
+      // the sun and the moon peel off it and climb past us toward the boss's sky
+      const hE = x.hE;
+      const kb = cl(R / (1.2 * hE), 1, 2.4);   // big bosses (big sky bodies): further back and higher
+      camIn(x, x.fA + 0.9 * hE * kb, -0.75 * hH - 1.15 * hE * kb, 1.75 * hE * Math.sqrt(kb), x.fA, -0.75 * hH, 1.6 * hE, 50);
+      const sky = v2.copy(P.sun.position).add(P.moon.position).multiplyScalar(0.5);
+      x.look.copy(bl).lerp(eqHead, 0.25); if (show) x.look.lerp(sky, 0.8 * sm(T.peel + 0.05, T.c2 - 0.15, t));
+      fit(x, [v3.copy(bl).addScaledVector(UP, 0.35 * hE), eqHead, eq ? eq.joint('pelvis', V()) : null].concat(show && t > T.peel + 0.25 ? [P.sun.position, P.moon.position] : []), 0.1);
+    } else if (t < T.c3) {
+      // 2. wide and low behind the two heroes, the boss beyond, the sky above it, the song climbing into it
+      camIn(x, x.fA + Math.max(2.6 * hH, 0.6 * x.yE), 0.2 * hH, 0.6 * hH, 0.4 * x.br, 0, 0.5 * x.yE, 46);
+      fitC(x, [x.at(x.fA, -0.9 * hH, 0), x.at(x.fA, 1.0 * hH, 0), x.at(0, 0, x.bh), x.at(0, -x.br, 0), x.at(0, x.br, 0), V().copy(x.E).addScaledVector(UP, 1.3 * R), V().copy(x.Mpark).addScaledVector(x.Sd, R)], 0.08);
+    } else if (t < T.c4) {
+      // 3. totality: from just behind and below the Priest's head, the eclipse high in frame, the head and staff at the foot
+      const pb = x.pB, ph = pr ? pr.joint('head', V()) : V(pb.x, x.O.y + hH, pb.z), hP = x.hP;
+      const dir = V().subVectors(ph, x.E).setY(0).normalize(), cp = V().copy(ph).addScaledVector(dir, 1.6 * hP).addScaledVector(x.Sd, 0.4 * hP).addScaledVector(UP, -0.25 * hP);
+      camW(x, cp, V().copy(x.E), 34);
+      fitC(x, [V().copy(x.E).addScaledVector(UP, 2.4 * R), V().copy(x.E).addScaledVector(x.Sd, 2.4 * R), V().copy(x.E).addScaledVector(x.Sd, -2.4 * R), V().copy(ph).addScaledVector(UP, 0.3 * hP)], 0.05);
+      x.fov *= lerp(1, 0.94, sm(T.c3, T.c4, t));
+    } else if (t < T.c5) {
+      // 4. wide on the boss: the beam from the bead, the ring of fire, the two heroes small in the foreground
+      camIn(x, x.fA + 3.6 * hH, -2.2 * hH, 2.0 * hH, 0, 0, 0.55 * x.bh, 48);
+      fitC(x, [x.at(0, -x.ring - 0.5, 0), x.at(0, x.ring + 0.5, 0), x.at(0, 0, Math.max(x.bh, x.fireH) * 1.08), x.at(x.fA, -0.75 * hH, 0.6 * hH), V().copy(x.E).addScaledVector(UP, 1.4 * R)], 0.06);
+    } else {
+      // 5. third contact: back over the party, the light sweeping in, the fallen hero standing up in the shaft
+      const tgt = x.revA ? x.revA.m.position : null, mid = V().addVectors(x.pA, x.pB).multiplyScalar(0.5);
+      const far = tgt && Math.hypot(tgt.x - mid.x, tgt.z - mid.z) > 14;
+      const c = tgt ? (far ? V(tgt.x, x.O.y, tgt.z) : V().addVectors(mid, V(tgt.x, x.O.y, tgt.z)).multiplyScalar(0.5)) : mid;
+      // the first spot (boss side first, so the faces are seen) whose view of the heroes is not blocked by the boss's body
+      if (!x.c5) {
+        const tg = [V(c.x, x.O.y + 0.9 * hH, c.z), V(x.pA.x, x.O.y + 0.9 * x.hE, x.pA.z), V(x.pB.x, x.O.y + 0.9 * x.hP, x.pB.z)], d = V();
+        // ...nor any of the heroes in it hidden behind another (each body an upright cylinder across the line to the one behind it)
+        const bods = [[x.pA, x.hE], [x.pB, x.hP]].concat(tgt ? [[tgt, hH]] : []);
+        const behind = (p) => bods.some(([q]) => { const dx = q.x - p.x, dz = q.z - p.z, L2 = dx * dx + dz * dz;
+          return bods.some(([h, hh]) => { if (h === q) return false; const u = ((h.x - p.x) * dx + (h.z - p.z) * dz) / L2; if (u < 0.05 || u > 0.92) return false; return Math.hypot(p.x + u * dx - h.x, p.z + u * dz - h.z) < 0.75 * hh; }); });
+        const blocked = (p) => behind(p) || x.bm && tg.some((q) => { d.subVectors(q, p); const L = d.length(); RC.set(p, d.normalize()); RC.far = L; RC.camera = Renderer3D.camera; return RC.intersectObject(x.bm, true).some((h) => h.object.isMesh && h.object.visible); });
+        for (const [b, sd] of [[-3.6, 1.4], [-3.6, -1.4], [-2.6, 3.2], [-2.6, -3.2], [0, 4], [0, -4], [3.6, 1.4], [3.6, -1.4], [3.6, 3.4], [3.6, -3.4]]) {
+          const p = V().copy(c).addScaledVector(x.F, b * hH).addScaledVector(x.Sd, sd * hH).setY(x.O.y + 1.45 * hH);
+          if (Renderer3D.clampToArena) { const q = Renderer3D.clampToArena(p.x, p.z, 1.5); p.x = q.x; p.z = q.z; }
+          if (!x.c5) x.c5 = p; if (!blocked(p)) { x.c5 = p; x.c5i = [b, sd]; break; }
+        }
+      }
+      camW(x, x.c5, V(c.x, x.O.y + 0.75 * hH, c.z), 44);
+      const pts = [V(c.x, x.O.y + 0.05, c.z), V(c.x, x.O.y + 1.8 * hH, c.z)];
+      if (!far) pts.push(V(x.pA.x, x.O.y + hH, x.pA.z), V(x.pB.x, x.O.y + hH, x.pB.z));
+      if (tgt) pts.push(V(tgt.x, x.O.y + 1.2 * hH, tgt.z));
+      fitC(x, pts, 0.15);
+    }
+    // the billboards face this frame's camera (set just above), so a cut never shows them edge-on for a frame
+    if (x.camSet) (P.fire || []).concat(P.shaft || []).forEach((m) => { if (m.visible) m.rotation.set(0, Math.atan2(x.pos.x - m.position.x, x.pos.z - m.position.z), 0); });
+  };
+
+  const end = (x) => { unraise(x); if (x.P) hideAll(x.P); };
+
+  CB.def({
+    id: 'eclipse_hymn', name: 'Eclipse Hymn', a: 'equinox', b: 'priest', theme: 'priest', color: '#fde68a', emoji: '\u{1F311}',
+    icon: '<circle cx="12" cy="12" r="5.2" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
+    short: 'Sun and moon meet; holy fire burns the boss and a fallen hero rises.',
+    line: "The Equinox raises sun and moon until they meet; in the silence the Priest's hymn calls down a ring of holy fire, and a fallen hero stands up in the light.",
+    effect: 'Eclipse Hymn: a big heal, more healing received, and a fallen hero revived.',
+    dur: unwarp(T.dur), hitAt: unwarp(T.hit),
+    land: { dmg: 0.08, heal: 0.35, dur: 10, buff: { healRec: 0.15, hot: 0.01 },
+      extra: (x) => { const u = x.rev && !x.rev.alive ? x.rev : fallen(x); if (!u) return; revive((x.B && x.B.u) || (x.A && x.A.u) || u, u);
+        try { Combat.addBuff(u, { id: x.pair.buffId, icon: '\u{1F311}', remaining: 10, healRec: 0.15, hotTick: Math.round(u.maxHp * 0.01), _p88HotScaled: true, sourceId: ((x.B && x.B.u) || u).id }); } catch (_e) {} } },
     build, scene: { start, tick, end }
   });
 })();
