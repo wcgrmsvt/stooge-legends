@@ -248624,6 +248624,12 @@ window.EnemyKit206 = (function () {
       const sw2 = (ax, az, bx, bz, y0, y1, nx, nz) => sg.quad(ax, y0, az, bx, y0, bz, bx, y1, bz, ax, y1, az, nx, 0, nz, 0, y0 / 8, Math.hypot(bx - ax, bz - az) / 8, y1 / 8);
       sw2(-46, 92, 46, 92, SB, -7.4, 0, 1); sw2(-46, 168, 46, 168, SB, -11.4, 0, -1); sw2(-46, 92, -46, 168, SB, 14, 1, 0); sw2(46, 92, 46, 168, SB, 14, -1, 0);
       sw2(-46, 168, -36.5, 168, -11.4, 14, 0, -1); sw2(-7.5, 168, 46, 168, -11.4, 14, 0, -1); sw2(-46, 92, -11.5, 92, -7.4, 14, 0, 1); sw2(11.5, 92, 46, 92, -7.4, 14, 0, 1);
+      // PATCH_P1074_SHAFT_FASCIA: the end walls stop where the two room floors' hull bands begin (y-1.4), but those bands face into
+      // the rooms only, so from the bridges the strip under each floor edge was see-through: a slot of open space under the gallery
+      // hall (z 92) and the barracks deck (z 168). A shaft-facing face now closes each opening from the wall top to the floor; the openings were
+      // also 0.25 wider than the floors either side, a sliver of space beside each floor edge: those jambs close to the wall tops.
+      sw2(-11.5, 92, 11.5, 92, -7.4, -6, 0, 1); sw2(-36.5, 168, -7.5, 168, -11.4, -10, 0, -1);
+      [-1, 1].forEach((e) => sw2(e * 11.5, 92, e * 11.0, 92, -6, 14, 0, 1)); sw2(-36.5, 168, -36.0, 168, -10, 14, 0, -1); sw2(-8.0, 168, -7.5, 168, -10, 14, 0, -1);
       bt.gb(deck, { floor: true }).quad(-46, SB, 92, 46, SB, 92, 46, SB, 168, -46, SB, 168, 0, 1, 0, -46 / 6, 92 / 6, 46 / 6, 168 / 6);
       const ch2 = [], sh2 = [], pl = [];
       for (let i = 0; i < 5; i++) ch2.push([-30 + i * 15, SB + 0.06, 130, 0, 0, 0, 1, 0.5, 0.1, 70]);
