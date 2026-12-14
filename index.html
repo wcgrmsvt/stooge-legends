@@ -24489,7 +24489,7 @@ composer: null,
                     ds.recalled = true;
                     if (ds.starsGrp) { mesh.remove(ds.starsGrp); this.disposeObject3D(ds.starsGrp); ds.starsGrp = null; }
                     if (window.VFX) VFX._create({ kind: 'recall_beam', x: mesh.position.x, z: mesh.position.z, dur: 0.65 });
-                    if (window.AudioSys) AudioSys.playPokeSfx('pop');
+                    if (window.AudioSys) AudioSys.playPokeSfx('pop', mesh.position.x, mesh.position.z);
                   }
                   const rp = Math.min(1, (ds.age - (ds.dur + ds.persist)) / 0.55);
                   const s = Math.max(0.01, 1 - rp);
@@ -26504,9 +26504,9 @@ composer: null,
 
       spawnFromNet(evt) {
         if (evt && evt.kind === 'millennium_flash') { UI.triggerMillenniumFlash(); return; }
-        if (evt && evt.kind === 'sw_sfx') { AudioSys.playSwSfx(evt.sfx); return; }
-        if (evt && evt.kind === 'poke_sfx') { AudioSys.playPokeSfx(evt.sfx); return; }
-        if (evt && evt.kind === 'frieren_sfx') { AudioSys.playFrierenSfx(evt.sfx); return; }
+        if (evt && evt.kind === 'sw_sfx') { AudioSys.playSwSfx(evt.sfx, evt.x, evt.z); return; }
+        if (evt && evt.kind === 'poke_sfx') { AudioSys.playPokeSfx(evt.sfx, evt.x, evt.z); return; }
+        if (evt && evt.kind === 'frieren_sfx') { AudioSys.playFrierenSfx(evt.sfx, evt.x, evt.z); return; }
         if (evt && evt.kind === 'carto_sfx') { AudioSys.playCartoSummonSfx(evt.cardId, !!evt.mega, !!evt.ult, { remote: true, x: evt.x, z: evt.z }); return; }
         if (evt && evt.kind === 'chef_sfx') { AudioSys.playChefServeSfx(!!evt.banq, { remote: true, x: evt.x, z: evt.z }); return; }
         if (evt && evt.kind === 'sfx') {
@@ -32916,7 +32916,7 @@ composer: null,
           while (diff < -Math.PI) diff += Math.PI * 2;
           if (Math.abs(diff) <= 1.05) {
             UI.spawnFloatText(target.x, target.z, '🛡️ HEX SHIELD — FLANK!', '#38bdf8', 11);
-            AudioSys.playFrierenSfx('hex_block');
+            AudioSys.playFrierenSfx('hex_block', target.x, target.z);
             VFX.spawn({ kind: 'ring', x: target.x + Math.sin(target.hexShieldFacing || 0) * 1.4, z: target.z + Math.cos(target.hexShieldFacing || 0) * 1.4, radius: 1.6, color: 0x7dd3fc, dur: 0.25 });
             return 0;
           }
@@ -33178,8 +33178,8 @@ composer: null,
             target.hexShieldTimer = 0;
             const ptn = (target.isFrierenDuo && target.partnerId) ? Game.findEntityById(target.partnerId) : null;
             if (ptn) { ptn.bossMana = 0; ptn.manaBarrierTimer = 0; ptn.hexShieldTimer = 0; }
-            AudioSys.playFrierenSfx('mana_break');
-            if (Net.connected && Net.isHost) Net.queueVfx({ kind: 'frieren_sfx', sfx: 'mana_break' });
+            AudioSys.playFrierenSfx('mana_break', target.x, target.z);
+            if (Net.connected && Net.isHost) Net.queueVfx({ kind: 'frieren_sfx', sfx: 'mana_break', x: target.x, z: target.z });
             VFX.spawn({ kind: 'ring', x: target.x, z: target.z, radius: 6.2, color: 0x38bdf8, dur: 0.72 });
             UI.spawnSpeechBark(target, 'My mana is spent... my Defensive Barrier shattered!');
             Game.broadcastDbm(
@@ -37646,8 +37646,8 @@ composer: null,
         partner.mechTimer = 2.8;
         partner.tagTransition = { mode: 'descend', timer: 1.5, total: 1.5, sx: partner.x, sz: partner.z, tx: 0, tz: -6.2 };
 
-        AudioSys.playFrierenSfx('tag_swap');
-        if (Net.connected && Net.isHost) Net.queueVfx({ kind: 'frieren_sfx', sfx: 'tag_swap' });
+        AudioSys.playFrierenSfx('tag_swap', partner.x, partner.z);
+        if (Net.connected && Net.isHost) Net.queueVfx({ kind: 'frieren_sfx', sfx: 'tag_swap', x: partner.x, z: partner.z });
         VFX.spawn({ kind: 'ring', x: activeMage.x, z: activeMage.z, radius: 3.6, color: 0x7dd3fc, dur: 0.55 });
         VFX.spawn({ kind: 'ring', x: 0, z: -6.2, radius: 4.2, color: partner.shape === 'fern' ? 0xa855f7 : 0x38bdf8, dur: 0.65 });
         UI.spawnSpeechBark(activeMage, activeMage.shape === 'frieren' ? 'Fern, take the lead for a moment.' : 'Mistress Frieren, switching in!');
@@ -38302,8 +38302,8 @@ composer: null,
 
       triggerAshPokeballWave(boss, ballCount, pokeCount, tier) {
         Renderer3D.triggerSwing(boss.id);
-        AudioSys.playPokeSfx('throw');
-        if (Net.connected && Net.isHost) Net.queueVfx({ kind: 'poke_sfx', sfx: 'throw' });
+        AudioSys.playPokeSfx('throw', boss.x, boss.z);
+        if (Net.connected && Net.isHost) Net.queueVfx({ kind: 'poke_sfx', sfx: 'throw', x: boss.x, z: boss.z });
         if (!Game.pendingPokeballs) Game.pendingPokeballs = [];
         const perBallBase = Math.floor(pokeCount / ballCount);
         let remainder = pokeCount % ballCount;
@@ -38335,8 +38335,8 @@ composer: null,
       },
 
       popPokeballBatch(pb, tier) {
-        AudioSys.playPokeSfx('pop');
-        if (Net.connected && Net.isHost) Net.queueVfx({ kind: 'poke_sfx', sfx: 'pop' });
+        AudioSys.playPokeSfx('pop', pb.x, pb.z);
+        if (Net.connected && Net.isHost) Net.queueVfx({ kind: 'poke_sfx', sfx: 'pop', x: pb.x, z: pb.z });
         VFX.spawn({ kind: 'pokeball_burst', x: pb.x, z: pb.z });
         const pokeIds = ['poke_pikachu', 'poke_charizard', 'poke_squirtle', 'poke_bulbasaur', 'poke_gengar', 'poke_snorlax', 'poke_jigglypuff'];
         const waveMult = pb.waveTotal >= 8 ? 0.26 : (pb.waveTotal >= 6 ? 0.32 : (pb.waveTotal >= 4 ? 0.36 : 0.44));
@@ -38440,7 +38440,7 @@ composer: null,
           VFX.spawn({ kind: 'ring', x: mon.x, z: mon.z, radius: 3.2, color: 0xc084fc, dur: 0.55 });
           UI.spawnFloatText(mon.x, mon.z, '🦆 MIGRAINE PSYCHIC CROSS!', '#e879f9', 11);
         } else if (act === 'jigglypuff_sing') {
-          AudioSys.playPokeSfx('sing');
+          AudioSys.playPokeSfx('sing', mon.x, mon.z);
           Game.telegraphs.push({
             id: 'tg_' + (this.nextTgId++), kind: 'circle', fromPoke: true,
             x: mon.x, z: mon.z, radius: 4.8, duration: 3.4, remaining: 3.4,
@@ -38766,8 +38766,8 @@ composer: null,
             Game.broadcastDbm('Dodge fire lanes! (3.4s)', 'Sidestep Denken’s three blazing whirlwind fire lanes!', 'move', 3.4);
           } else if (pat === 'mana_barrier' && (e.bossMana || 0) > 0) {
             e.manaBarrierTimer = 8.0;
-            AudioSys.playFrierenSfx('mana_barrier');
-            if (Net.connected && Net.isHost) Net.queueVfx({ kind: 'frieren_sfx', sfx: 'mana_barrier' });
+            AudioSys.playFrierenSfx('mana_barrier', e.x, e.z);
+            if (Net.connected && Net.isHost) Net.queueVfx({ kind: 'frieren_sfx', sfx: 'mana_barrier', x: e.x, z: e.z });
             VFX.spawn({ kind: 'ring', x: e.x, z: e.z, radius: 4.0, color: 0xf97316, dur: 0.50 });
             UI.spawnSpeechBark(e, 'Imperial Defensive Barrier raised.');
             Game.broadcastDbm('Burn his mana!', 'Burn through his Non-Regenerating Mana to shatter his shield permanently!', 'kill', 4.0);
@@ -38802,14 +38802,14 @@ composer: null,
                 sourceId: e.id
               });
             });
-            AudioSys.playFrierenSfx('water_pool');
-            if (Net.connected && Net.isHost) Net.queueVfx({ kind: 'frieren_sfx', sfx: 'water_pool' });
+            AudioSys.playFrierenSfx('water_pool', e.x, e.z);
+            if (Net.connected && Net.isHost) Net.queueVfx({ kind: 'frieren_sfx', sfx: 'water_pool', x: e.x, z: e.z });
             UI.spawnSpeechBark(e, 'Water magic — Lawine, freeze these pools!');
             Game.broadcastDbm('Avoid the pools!', 'Stay alert — Lawine will freeze these water pools into deadly Ice Spires!', 'move', 3.8);
           } else if (pat === 'mana_barrier' && (e.bossMana || 0) > 0) {
             e.manaBarrierTimer = 7.5;
-            AudioSys.playFrierenSfx('mana_barrier');
-            if (Net.connected && Net.isHost) Net.queueVfx({ kind: 'frieren_sfx', sfx: 'mana_barrier' });
+            AudioSys.playFrierenSfx('mana_barrier', e.x, e.z);
+            if (Net.connected && Net.isHost) Net.queueVfx({ kind: 'frieren_sfx', sfx: 'mana_barrier', x: e.x, z: e.z });
             VFX.spawn({ kind: 'ring', x: e.x, z: e.z, radius: 3.6, color: 0x38bdf8, dur: 0.45 });
             UI.spawnSpeechBark(e, 'Defensive Barrier up!');
           } else {
@@ -38821,7 +38821,7 @@ composer: null,
                 duration: 3.1, remaining: 3.1, dmg: 310 * tier.dmgMult, sourceId: e.id
               });
             });
-            AudioSys.playFrierenSfx('water_pool');
+            AudioSys.playFrierenSfx('water_pool', e.x, e.z);
             Game.broadcastDbm('Dodge water jets! (3.1s)', 'Sidestep Kanne’s twin rushing water jets!', 'move', 3.0);
           }
           return;
@@ -38840,13 +38840,13 @@ composer: null,
               wp.freezeDmg = 405 * tier.dmgMult;
               wp.freezeSourceId = e.id;
             });
-            AudioSys.playFrierenSfx('hex_cast');
+            AudioSys.playFrierenSfx('hex_cast', e.x, e.z);
             UI.spawnSpeechBark(e, 'Nephtear — freeze those water pools into Ice Spires!');
             Game.broadcastDbm('Off the pools! (3.2s)', 'Get OUT of Kanne’s freezing pools before jagged Ice Spires erupt!', 'move', 3.4);
           } else if (step % 3 === 2 && (e.bossMana || 0) > 0) {
             e.manaBarrierTimer = 7.5;
-            AudioSys.playFrierenSfx('mana_barrier');
-            if (Net.connected && Net.isHost) Net.queueVfx({ kind: 'frieren_sfx', sfx: 'mana_barrier' });
+            AudioSys.playFrierenSfx('mana_barrier', e.x, e.z);
+            if (Net.connected && Net.isHost) Net.queueVfx({ kind: 'frieren_sfx', sfx: 'mana_barrier', x: e.x, z: e.z });
             VFX.spawn({ kind: 'ring', x: e.x, z: e.z, radius: 3.6, color: 0x7dd3fc, dur: 0.45 });
             UI.spawnSpeechBark(e, 'Defensive Barrier!');
           } else {
@@ -39338,8 +39338,8 @@ composer: null,
             x: boss.x, z: boss.z, angle: boss.facing, length: R * 2 + 4, halfWidth,
             duration: dur, remaining: dur, dmg: 560 * tier.dmgMult, sourceId: boss.id
           });
-          AudioSys.playFrierenSfx('zoltraak_charge');
-          if (Net.connected && Net.isHost) Net.queueVfx({ kind: 'frieren_sfx', sfx: 'zoltraak_charge' });
+          AudioSys.playFrierenSfx('zoltraak_charge', boss.x, boss.z);
+          if (Net.connected && Net.isHost) Net.queueVfx({ kind: 'frieren_sfx', sfx: 'zoltraak_charge', x: boss.x, z: boss.z });
           VFX.spawn({ kind: 'ring', x: boss.x, z: boss.z, radius: 4.0, color: 0x7dd3fc, dur: 0.65 });
           UI.spawnSpeechBark(boss, boss.shape === 'frieren' ? 'Zoltraak — Ordinary Offensive Magic.' : 'Zoltraak! Clear the center!');
           Game.broadcastDbm(
@@ -39362,8 +39362,8 @@ composer: null,
             boss.bossMana = Math.max(0, boss.bossMana - Math.round((boss.bossMaxMana || 5000) * 0.04));
             const ptn = boss.partnerId ? Game.findEntityById(boss.partnerId) : null;
             if (ptn) ptn.bossMana = boss.bossMana;
-            AudioSys.playFrierenSfx('hex_cast');
-            if (Net.connected && Net.isHost) Net.queueVfx({ kind: 'frieren_sfx', sfx: 'hex_cast' });
+            AudioSys.playFrierenSfx('hex_cast', boss.x, boss.z);
+            if (Net.connected && Net.isHost) Net.queueVfx({ kind: 'frieren_sfx', sfx: 'hex_cast', x: boss.x, z: boss.z });
             VFX.spawn({ kind: 'ring', x: boss.x, z: boss.z, radius: 3.4, color: 0x38bdf8, dur: 0.45 });
             UI.spawnSpeechBark(boss, 'Defensive Magic.');
             Game.broadcastDbm(
@@ -39380,8 +39380,8 @@ composer: null,
             UI.spawnSpeechBark(boss, 'My barrier is spent — take this!');
           } else {
             boss.manaBarrierTimer = 9.0;
-            AudioSys.playFrierenSfx('mana_barrier');
-            if (Net.connected && Net.isHost) Net.queueVfx({ kind: 'frieren_sfx', sfx: 'mana_barrier' });
+            AudioSys.playFrierenSfx('mana_barrier', boss.x, boss.z);
+            if (Net.connected && Net.isHost) Net.queueVfx({ kind: 'frieren_sfx', sfx: 'mana_barrier', x: boss.x, z: boss.z });
             VFX.spawn({ kind: 'ring', x: boss.x, z: boss.z, radius: 4.5, color: 0x60a5fa, dur: 0.55 });
             UI.spawnSpeechBark(boss, 'Full-body Defensive Barrier active.');
             Game.broadcastDbm(
@@ -39502,8 +39502,8 @@ composer: null,
           aliveAllies.forEach(a => Combat.dealDamage(enemy, a, dmg));
           VFX.spawn({ kind: 'ring', x: enemy.x, z: enemy.z, radius: 20.0, color: 0xff1e42, dur: 0.7 });
         } else if (cast.effect === 'dooku_tempest') {
-          AudioSys.playSwSfx('lightning');
-          if (Net.connected && Net.isHost) Net.send('VFX_EVENT', { kind: 'sw_sfx', sfx: 'lightning' });
+          AudioSys.playSwSfx('lightning', 'wide');
+          if (Net.connected && Net.isHost) Net.send('VFX_EVENT', { kind: 'sw_sfx', sfx: 'lightning', x: 'wide' });
           const dmg = 165 * tier.dmgMult;
           aliveAllies.forEach(a => {
             Combat.dealDamage(enemy, a, dmg, { noCrit: true, maxHpPctCap: 0.48 });
@@ -39512,7 +39512,7 @@ composer: null,
           });
           VFX.spawn({ kind: 'ring', x: enemy.x, z: enemy.z, radius: 20.0, color: 0xc084fc, dur: 0.75 });
         } else if (cast.effect === 'dooku_choke') {
-          AudioSys.playSwSfx('saber');
+          AudioSys.playSwSfx('saber', 'wide');
           const primary = Game.findEntityById(cast.targetId) || aliveAllies[0];
           const others = Game.players.filter(p => p.alive && primary && p.id !== primary.id && p.role !== 'tank');
           const secondary = others.length ? others[Math.floor(Math.random() * others.length)] : null;
@@ -39525,7 +39525,7 @@ composer: null,
           // Accompanied by a smaller raid-wide dark ripple (capped so it can never one-shot)
           aliveAllies.forEach(a => { if (!choked.includes(a)) Combat.dealDamage(enemy, a, 95 * tier.dmgMult, { noCrit: true, maxHpPctCap: 0.34 }); });
         } else if (cast.effect === 'ash_zmove') {
-          AudioSys.playSwSfx('lightning');
+          AudioSys.playSwSfx('lightning', 'wide');
           const dmg = 165 * tier.dmgMult;
           aliveAllies.forEach(a => {
             Combat.dealDamage(enemy, a, dmg, { noCrit: true, maxHpPctCap: 0.48 });
@@ -40097,8 +40097,8 @@ composer: null,
                   if (!a.isMinion) anyHit = true;
                 }
               });
-              AudioSys.playFrierenSfx('zoltraak_fire');
-              if (Net.connected && Net.isHost) Net.queueVfx({ kind: 'frieren_sfx', sfx: 'zoltraak_fire' });
+              AudioSys.playFrierenSfx('zoltraak_fire', 'wide');
+              if (Net.connected && Net.isHost) Net.queueVfx({ kind: 'frieren_sfx', sfx: 'zoltraak_fire', x: 'wide' });
               VFX.spawn({ kind: 'zoltraak_fire', x: tg.x, z: tg.z, angle: tg.angle || 0, length: tg.length || 46.0, halfWidth: hw, dur: 1.15 });
               if (anyHit) this.applyM8FailPunish(true);
             } else if (tg.kind === 'line') {
@@ -40112,8 +40112,8 @@ composer: null,
                 }
               });
               if (tg.starkStrike) {
-                AudioSys.playFrierenSfx('stark_cleave');
-                if (Net.connected && Net.isHost) Net.queueVfx({ kind: 'frieren_sfx', sfx: 'stark_cleave' });
+                AudioSys.playFrierenSfx('stark_cleave', tg.x, tg.z);
+                if (Net.connected && Net.isHost) Net.queueVfx({ kind: 'frieren_sfx', sfx: 'stark_cleave', x: tg.x, z: tg.z });
                 VFX.spawn({ kind: 'stark_axe_cleave', x: tg.x, z: tg.z, angle: tg.angle || 0, length: tg.length || 22, width: tg.width || 4.8, dur: 0.78 });
               }
             } else if (tg.kind === 'water_pool' && tg.freezing) {
@@ -40124,8 +40124,8 @@ composer: null,
                   Combat.addDebuff(a, { id: 'lawine_frost', icon: '❄️', slow: 0.35, remaining: 3.5, cleansable: true, sourceId: fSrc ? fSrc.id : tg.sourceId });
                 }
               });
-              AudioSys.playFrierenSfx('ice_shatter');
-              if (Net.connected && Net.isHost) Net.queueVfx({ kind: 'frieren_sfx', sfx: 'ice_shatter' });
+              AudioSys.playFrierenSfx('ice_shatter', tg.x, tg.z);
+              if (Net.connected && Net.isHost) Net.queueVfx({ kind: 'frieren_sfx', sfx: 'ice_shatter', x: tg.x, z: tg.z });
               VFX.spawn({ kind: 'ice_spire_burst', x: tg.x, z: tg.z, radius: tg.radius || 4.5, dur: 1.30 });
             } else if (tg.kind === 'soak') {
               const inside = alivePlayers.filter(p => Math.hypot(p.x - tg.x, p.z - tg.z) <= tg.radius + 0.5);
@@ -40179,8 +40179,8 @@ composer: null,
               const srcE = Game.findEntityById(tg.sourceId);
               const vic = Game.findEntityById(tg.targetId);
               if (srcE) srcE.dookuLightningActive = false;
-              AudioSys.playSwSfx('lightning');
-              if (Net.connected && Net.isHost) Net.send('VFX_EVENT', { kind: 'sw_sfx', sfx: 'lightning' });
+              AudioSys.playSwSfx('lightning', vic ? vic.x : undefined, vic ? vic.z : undefined);
+              if (Net.connected && Net.isHost) Net.send('VFX_EVENT', { kind: 'sw_sfx', sfx: 'lightning', x: vic ? vic.x : undefined, z: vic ? vic.z : undefined });
               const blocker = tg.blockerId ? Game.findEntityById(tg.blockerId) : null;
               if (tg.tankBlocked && blocker && blocker.alive) {
                 // Tank intercepted Force Lightning cleanly!
@@ -58643,7 +58643,7 @@ composer: null,
                 const sz = (target.z || 0) + Math.cos(wf) * 2.4;
                 VFX.spawn({ kind: 'ring', x: sx, z: sz, radius: 1.8, color: 0x38bdf8, dur: 0.28 });
                 UI.spawnFloatText(sx, sz, '🛡️ BLOCKED — FLANK BEHIND!', '#7dd3fc', 12);
-                if (window.AudioSys && AudioSys.playFrierenSfx) AudioSys.playFrierenSfx('hex_cast');
+                if (window.AudioSys && AudioSys.playFrierenSfx) AudioSys.playFrierenSfx('hex_cast', sx, sz);
               }
               // Drain a tiny sliver of mana from deflecting and negate frontal damage
               if (target.bossMaxMana > 0 && target.bossMana > 0) {
@@ -58686,7 +58686,7 @@ composer: null,
               target.manaBarrierTimer = 0;
               target.hexShieldTimer = 0;
               UI.spawnFloatText(target.x, target.z, '💔 MANA EXHAUSTED!', '#f43f5e', 14);
-              if (window.AudioSys && AudioSys.playFrierenSfx) AudioSys.playFrierenSfx('ice_shatter');
+              if (window.AudioSys && AudioSys.playFrierenSfx) AudioSys.playFrierenSfx('ice_shatter', target.x, target.z);
             }
             const savedMb = target.manaBarrierTimer;
             target.manaBarrierTimer = 0;
@@ -58945,7 +58945,7 @@ composer: null,
           VFX.spawn({ kind: 'ring', x: e.x, z: e.z, radius: 4.0, color: 0x38bdf8, dur: 0.55 });
           UI.spawnFloatText(e.x, e.z, '💎 MANA BARRIER!', '#7dd3fc', 13);
           UI.spawnSpeechBark(e, label || 'Defensive Mana Barrier!');
-          if (window.AudioSys && AudioSys.playFrierenSfx) AudioSys.playFrierenSfx('mana_barrier');
+          if (window.AudioSys && AudioSys.playFrierenSfx) AudioSys.playFrierenSfx('mana_barrier', e.x, e.z);
           return true;
         };
 
@@ -59006,7 +59006,7 @@ composer: null,
                       spawnLine(e, e.x, e.z, ang, 26.0, 3.4, 1.45 + idx * 0.35, 340 * dMult);
                     });
                     UI.spawnSpeechBark(e, 'Zoltraak — rapid succession!');
-                    if (window.AudioSys && AudioSys.playFrierenSfx) AudioSys.playFrierenSfx('zoltraak_charge');
+                    if (window.AudioSys && AudioSys.playFrierenSfx) AudioSys.playFrierenSfx('zoltraak_charge', e.x, e.z);
                   } else if (e._p49Cycle === 1) {
                     // 5 Staggered Mana Burst Circles (4.4m radius) across party positions!
                     alivePlayers.forEach((pl, idx) => {
@@ -59163,7 +59163,7 @@ composer: null,
                       spawnCircle(e, e.x + Math.sin(ang) * dist, e.z + Math.cos(ang) * dist, 4.2, 2.9 + idx * 0.35, 310 * dMult);
                     });
                     UI.spawnSpeechBark(e, '⚡ Lightning Strike — watch the shockwaves!');
-                    if (window.AudioSys && AudioSys.playFrierenSfx) AudioSys.playFrierenSfx('stark_cleave');
+                    if (window.AudioSys && AudioSys.playFrierenSfx) AudioSys.playFrierenSfx('stark_cleave', e.x, e.z);
                   } else if (e._p49MbStep === 1) {
                     // Wide 120° Frontal Battleaxe Cleave (10.5m) + Heavy 3-Player Stack Soak Tower!
                     const tk = pickTank();
@@ -59467,15 +59467,15 @@ composer: null,
         const sfx = (lore && lore.sfx) || 'metal';
         if (kind === 'trap' || kind === 'parry') {
           if (AudioSys.playInterruptShatter37B) AudioSys.playInterruptShatter37B(x, z);
-          if (sfx === 'ygo' && AudioSys.playYgoSfx) AudioSys.playYgoSfx('card_lock');
-          else if (sfx === 'frieren' && AudioSys.playFrierenSfx) AudioSys.playFrierenSfx('ice_shatter');
-          else if (sfx === 'poke' && AudioSys.playPokeSfx) AudioSys.playPokeSfx('pop');
+          if (sfx === 'ygo' && AudioSys.playYgoSfx) AudioSys.playYgoSfx('card_lock', x, z);
+          else if (sfx === 'frieren' && AudioSys.playFrierenSfx) AudioSys.playFrierenSfx('ice_shatter', x, z);
+          else if (sfx === 'poke' && AudioSys.playPokeSfx) AudioSys.playPokeSfx('pop', x, z);
           return;
         }
-        if (sfx === 'saber' && AudioSys.playSwSfx) { AudioSys.playSwSfx(kind === 'tether' ? 'lightning' : 'saber'); return; }
-        if (sfx === 'ygo' && AudioSys.playYgoSfx) { AudioSys.playYgoSfx(kind === 'trap_spawn' ? 'card_lock' : 'toon'); return; }
-        if (sfx === 'frieren' && AudioSys.playFrierenSfx) { AudioSys.playFrierenSfx(kind === 'tb' ? 'zoltraak_charge' : 'hex_cast'); return; }
-        if (sfx === 'poke' && AudioSys.playPokeSfx) { AudioSys.playPokeSfx(kind === 'tower' ? 'throw' : 'pop'); return; }
+        if (sfx === 'saber' && AudioSys.playSwSfx) { AudioSys.playSwSfx(kind === 'tether' ? 'lightning' : 'saber', x, z); return; }
+        if (sfx === 'ygo' && AudioSys.playYgoSfx) { AudioSys.playYgoSfx(kind === 'trap_spawn' ? 'card_lock' : 'toon', x, z); return; }
+        if (sfx === 'frieren' && AudioSys.playFrierenSfx) { AudioSys.playFrierenSfx(kind === 'tb' ? 'zoltraak_charge' : 'hex_cast', x, z); return; }
+        if (sfx === 'poke' && AudioSys.playPokeSfx) { AudioSys.playPokeSfx(kind === 'tower' ? 'throw' : 'pop', x, z); return; }
         if (AudioSys.playBossCue) {
           // PATCH_P1087: no shared alert here. Each warning kind (tankbuster, tower, tether, charge, trap spawn) shows its own banner right
           // after, and the banner plays the alert for its type when it comes on screen; this used to sound the interrupt alarm for every
@@ -149536,10 +149536,14 @@ composer: null,
       const BOSS_REF = 6, BOSS_ROLL = 24, BOSS_FLOOR = 0.4;
       const bossFall = (d) => Math.max(BOSS_FLOOR, 1 / (1 + Math.max(0, d - BOSS_REF) / BOSS_ROLL));
       P.bossFall = bossFall;
+      P.listener = () => { const F = window.Renderer3D && Renderer3D._smoothCamFocus, me = window.Game && Game.getLocalUnit ? Game.getLocalUnit() : null; return { fx: F ? +F.x.toFixed(2) : null, fz: F ? +F.z.toFixed(2) : null, hx: me ? +(me.renderX ?? me.x).toFixed(2) : null, hz: me ? +(me.renderZ ?? me.z).toFixed(2) : null, alive: !!(me && me.alive) }; }; // PATCH_P1091 (proof)
       const spatial = (x, z, remote, minFall, boss) => {
         const me = (window.Game && Game.inRun && Game.getLocalUnit) ? Game.getLocalUnit() : null;
         if (!me || !Number.isFinite(x) || !Number.isFinite(z)) return { g: 1, pan: 0, d: -1 };
-        const mx = me.renderX !== undefined ? me.renderX : (me.x || 0), mz = me.renderZ !== undefined ? me.renderZ : (me.z || 0);
+        // PATCH_P1091: the listener is the camera's follow focus, which is the local hero while alive and stays on the corpse when the hero is
+        // dead (there is no spectator camera); the hero itself is the fallback. During a cinematic the focus stays on the hero while the shot moves.
+        const F = window.Renderer3D && Renderer3D._smoothCamFocus, useF = !!(F && Number.isFinite(F.x) && Number.isFinite(F.z));
+        const mx = useF ? F.x : (me.renderX !== undefined ? me.renderX : (me.x || 0)), mz = useF ? F.z : (me.renderZ !== undefined ? me.renderZ : (me.z || 0));
         const dx = x - mx, dz = z - mz, dist = Math.hypot(dx, dz);
         const yaw = (window.Game && Number.isFinite(Game.camYaw)) ? Game.camYaw : 0;
         const right = dx * Math.cos(yaw) - dz * Math.sin(yaw);
@@ -149557,7 +149561,7 @@ composer: null,
           ent.used = performance.now();
           const meta = SYN.meta(k) || { lvl: 0.6, tonal: false };
           const sp = (o.x != null || o.z != null) ? spatial(o.x, o.z, !!o.remote, o.minFall, !!o.boss) : { g: 1, pan: 0, d: -1 };
-          if (P.slog && (o.boss || ALERT_KEY[k])) { P.slog.push({ k, d: +(sp.d == null ? -1 : sp.d).toFixed(1), g: +sp.g.toFixed(2), pan: +(sp.pan || 0).toFixed(2), gain: +(meta.lvl * (o.gain == null ? 1 : o.gain) * sp.g).toFixed(3) }); if (P.slog.length > 400) P.slog.shift(); } // PATCH_P1089: opt-in placement log
+          if (P.slog && (o.boss || o.wide || ALERT_KEY[k])) { P.slog.push({ k, d: +(sp.d == null ? -1 : sp.d).toFixed(1), g: +sp.g.toFixed(2), pan: +(sp.pan || 0).toFixed(2), gain: +(meta.lvl * (o.gain == null ? 1 : o.gain) * sp.g).toFixed(3) }); if (P.slog.length > 400) P.slog.shift(); } // PATCH_P1089: opt-in placement log
           const bossPan = !!(o.boss && sp.d >= 0); // PATCH_P1089: a placed boss sound always goes through the panner, with +3 dB so its loudness matches an unpanned voice at every pan
           const gain = meta.lvl * (o.gain == null ? 1 : o.gain) * sp.g * (bossPan ? Math.SQRT2 : 1);
           if (gain < 0.02) return true;
@@ -149756,15 +149760,34 @@ composer: null,
         if (typeof prev !== 'function') return;
         A[name] = function () { try { if (fn.apply(this, arguments)) return; } catch (_e) {} return prev.apply(this, arguments); };
       };
-      wrapSimple('playPokeSfx', (kind) => play('poke_' + kind, { gain: 0.9, gap: 80 }));
-      wrapSimple('playSwSfx', (kind) => play('sw_' + kind, { gain: 0.9, gap: 90 }));
-      wrapSimple('playFrierenSfx', (kind) => play('fr_' + kind, { gain: 0.9, gap: 90 }));
+      // PATCH_P1091: the legacy per-boss wrappers place their sounds too. A spot given -> placed there; 'wide' or a raid-wide kind -> centred
+      // and full (raid-scale moments keep their weight); no spot -> at the boss nearest the listener, the caster in nearly every call.
+      const LEGACY_WIDE = { sw_orbital: 1, fr_catastravia: 1 };
+      const nearBoss = () => {
+        const me = window.Game && Game.getLocalUnit ? Game.getLocalUnit() : null, E = (window.Game && Game.enemies) || [];
+        let best = null, bd = 1e9;
+        for (let i = 0; i < E.length; i++) { const e = E[i]; if (!e || !e.isBoss || !e.alive || e.tagReserve || e.dormant85 || e.sarumanInvisible) continue; const d = me ? Math.hypot(e.x - me.x, e.z - me.z) : 0; if (d < bd) { bd = d; best = e; } }
+        return best;
+      };
+      const legacy = (k, gap, x, z) => {
+        if (x === 'wide' || LEGACY_WIDE[k]) return play(k, { gain: 0.9, gap, wide: true });
+        if (Number.isFinite(x) && Number.isFinite(z)) return play(k, { gain: 0.9, gap, x, z, boss: true });
+        const b = nearBoss();
+        return b ? play(k, { gain: 0.9, gap, x: b.x, z: b.z, boss: true }) : play(k, { gain: 0.9, gap, wide: true });
+      };
+      wrapSimple('playPokeSfx', (kind, x, z) => legacy('poke_' + kind, 80, x, z));
+      wrapSimple('playSwSfx', (kind, x, z) => legacy('sw_' + kind, 90, x, z));
+      wrapSimple('playFrierenSfx', (kind, x, z) => legacy('fr_' + kind, 90, x, z));
       const YGO = { roulette_tick: 'ygo_tick', card_lock: 'ygo_lock', millennium: 'ygo_millennium', toon: 'ygo_toon' };
-      wrapSimple('playYgoSfx', (kind) => {
+      wrapSimple('playYgoSfx', (kind, x, z) => {
         const k = YGO[kind] || 'ygo_summon';
-        const ok = play(k, { gain: 0.9, gap: kind === 'roulette_tick' ? 40 : 90 });
-        // Pegasus' roulette runs on the host only: send it to co-op clients as a boss cue.
-        if (ok && P.hostBoss > 0 && window.Net && Net.connected && Net.isHost) Net.queueVfx({ kind: 'boss_sfx', cue: k });
+        // PATCH_P1091: a spot given -> placed there; the roulette (a party-wide stun and time freeze on the centred Duel Stage) and Millennium
+        // are raid-wide -> centred and full; anything else sounds from Pegasus himself
+        const wide = kind === 'millennium' || kind === 'roulette_tick' || kind === 'card_lock', spot = Number.isFinite(x) && Number.isFinite(z);
+        const b = spot ? { x, z } : (wide ? null : nearBoss());
+        const ok = b ? play(k, { gain: 0.9, gap: kind === 'roulette_tick' ? 40 : 90, x: b.x, z: b.z, boss: true }) : play(k, { gain: 0.9, gap: kind === 'roulette_tick' ? 40 : 90, wide: true });
+        // Pegasus' roulette runs on the host only: send it to co-op clients as a boss cue (with his spot, P1091).
+        if (ok && P.hostBoss > 0 && window.Net && Net.connected && Net.isHost) Net.queueVfx(b ? { kind: 'boss_sfx', cue: k, x: Math.round(b.x * 10) / 10, z: Math.round(b.z * 10) / 10 } : { kind: 'boss_sfx', cue: k });
         return ok;
       });
       wrapSimple('playCartoSummonSfx', (cardId, mega, ult, opts) => {
@@ -149828,7 +149851,7 @@ composer: null,
         else if (cue === 'tether_ok') k = 'bc_soak_ok';
         else if (cue) k = 'bc_' + cue;
         if (!k || !SYN.meta(k)) return false;
-        if (BOSS_WIDE[k]) return play(k, { gain: 0.95, tk: 'bc:' + k, gap: 140 }); // PATCH_P1089: boss-wide moments (party stun siren, phase change) stay centred and full
+        if (BOSS_WIDE[k]) return play(k, { gain: 0.95, tk: 'bc:' + k, gap: 140, wide: true }); // PATCH_P1089: boss-wide moments (party stun siren, phase change) stay centred and full
         return play(k, { x, z, remote: true, boss: true, gain: 0.95, minFall: 0.6, tk: 'bc:' + k, gap: /^ygo_tick/.test(k) ? 40 : 140 });
       });
       const ATK = [
@@ -149844,7 +149867,7 @@ composer: null,
         const prevAtk = A.playEnemyAttackSfx;
         A.playEnemyAttackSfx = function (e) {
           let mine = false;
-          try { const sh = String((e && e.shape) || ''); mine = !!(e && P.ok && getCtx()); if (mine) { let k = 'atk_melee'; for (let i = 0; i < ATK.length; i++) if (ATK[i][0].test(sh)) { k = ATK[i][1]; break; } if (e.isBoss && k === 'atk_melee') k = 'atk_heavy'; mine = play(k, { x: e.x, z: e.z, remote: true, gain: e.isBoss ? 0.85 : 0.5, tk: 'atk:' + sh, gap: 110 }); } } catch (_e) { mine = false; }
+          try { const sh = String((e && e.shape) || ''); mine = !!(e && P.ok && getCtx()); if (mine) { let k = 'atk_melee'; for (let i = 0; i < ATK.length; i++) if (ATK[i][0].test(sh)) { k = ATK[i][1]; break; } if (e.isBoss && k === 'atk_melee') k = 'atk_heavy'; mine = play(k, { x: e.x, z: e.z, remote: true, boss: !!e.isBoss, gain: e.isBoss ? 0.85 : 0.5, tk: 'atk:' + sh, gap: 110 }); } } catch (_e) { mine = false; }
           return mine ? silentCall(prevAtk, [e]) : prevAtk.call(this, e);
         };
       }
@@ -150010,6 +150033,7 @@ composer: null,
         render: (k) => SYN.render(k),
         klog: (on) => { if (on) { P.klog = P.klog || []; P.slog = P.slog || []; } return P.klog ? P.klog.slice() : null; },
         slog: () => (P.slog ? P.slog.slice() : null), // PATCH_P1089: where each boss sound and alert was placed (distance, fall, pan), while klog is on
+        listener: () => P.listener(), // PATCH_P1091: the listener (camera focus) and the local hero, for headless proof
         bossFall: (d) => P.bossFall(d), // PATCH_P1083: every key asked to play, for headless sound checks
         stats: () => ({ cached: P.bufs.size, mb: +(P.bytes / 1048576).toFixed(1), voices: P.voices.length, worker: !!P.worker, queue: P.queue.length,
           live: isLive(), ctx: (window.Tone && Tone.context) ? Tone.context.state : 'none', out: !!P.out, isHost: !!(window.Net && Net.isHost),
@@ -243852,7 +243876,7 @@ window.EnemyKit206 = (function () {
   };
   const ensureTex = () => { const x = X(); if (!x || !x.SIGILS) return false; Object.keys(TEX).forEach((id) => { if (!x.SIGILS[id]) x.SIGILS[id] = TEX[id]; }); return true; };
   const theme = () => { try { const T = __PATCH_P152.themeOf('b:' + KEY); return T && T.M; } catch (_e) { return null; } };
-  const sfx = (id, g) => { if (window.__PATCH_P151 && __PATCH_P151.play && !(window.AudioSys && AudioSys.muted)) { try { __PATCH_P151.play(id, { gain: g }); } catch (_e) {} } };
+  const sfx = (id, g, x, z) => { if (window.__PATCH_P151 && __PATCH_P151.play && !(window.AudioSys && AudioSys.muted)) { try { __PATCH_P151.play(id, Number.isFinite(x) ? { gain: g, x, z, boss: true } : { gain: g }); } catch (_e) {} } }; // P1091: placed when given a spot
   const warm = (x0, z0) => {
     const x = X(); if (!x || st.warmed || !ensureTex()) return false;
     const M = theme(); if (!M) return false;
@@ -243866,7 +243890,7 @@ window.EnemyKit206 = (function () {
     if (!st.warmed) warm(evt.x, evt.z);
     const L = x.L, C = x.C, lo = low(), bx = +evt.x || 0, bz = +evt.z || 0, P = PAL; st.played++;
     if (evt.sub === 'brand') {
-      sfx('p943_brand', 0.7);
+      { const q0 = (evt.ids && evt.ids.length) ? pos(evt.ids[0], 0, evt) : null; sfx('p943_brand', 0.7, q0 ? q0.x : undefined, q0 ? q0.z : undefined); } // P1091: at the branded tank
       (evt.ids || []).forEach((id, i) => { const q = pos(id, i, evt);
         // (gate d r9, the lead: Brand must read) a red sunburst brand sears the floor under the tank (red = it hurts) and holds a beat, a gold beam
         // stabs down onto it from above and a big flare burns on its chest
@@ -243877,8 +243901,8 @@ window.EnemyKit206 = (function () {
         L.BU(M, q.x, 0.3, q.z, 8, { spread: 'up', spd: 3, grav: -1.2, size: 0.18, life: 0.7, cells: [C.ember, C.sun], c1: P.c1, c2: P.c2 });
       });
     } else if (evt.sub === 'sear') {
-      sfx('p943_sear', 0.65);
       const b = bossNear(bx, bz), f = b ? (b.facing || 0) : +evt.f || 0, wx = bx + Math.cos(f) * 1.5, wz = bz - Math.sin(f) * 1.5; // the sun wing's edge
+      sfx('p943_sear', 0.65, wx, wz); // P1091: from the sun wing's edge
       (evt.ids || []).forEach((id, i) => { const q = pos(id, i, evt);
         L.BM(M, { ax: wx, ay: 3.3, az: wz, bx: q.x, by: 1.1, bz: q.z, pat: 4, amp: -1.4, width: 0.5, c1: P.c1, core: P.core, w: 0.08, p: 0.16, d: 0.3 });
         L.node(M, q.x, 1.1, q.z, 1.1, { c1: P.c1, c2: P.c2, core: P.core, w: 0.06, p: 0.12, d: 0.24 });
@@ -246003,7 +246027,7 @@ window.EnemyKit206 = (function () {
   (function () {
     const RAD = 3.2, N = 6, FIRE = 4.4, LANES = 8, STEP = 0.17, OUT = 1.6, END = FIRE + LANES * STEP;
     const ease = (v) => { const k = clamp01(v); return k * k * (3 - 2 * k); };
-    const sfx = (k) => { try { AudioSys.playFrierenSfx(k); } catch (_e) {} };
+    const sfx = (k, x, z) => { try { AudioSys.playFrierenSfx(k, x, z); } catch (_e) {} }; // P1091: a spot or 'wide', else at the caster
     // lane i runs along pub.a, offset o across it; (px, pz) is the lane's middle, len its half length
     const lane = (pub, i) => { const w = (R() * 2) / LANES, o = (i + 0.5) * w - R(), sx = Math.sin(pub.a), sz = Math.cos(pub.a); return { w, o, sx, sz, px: sz * o, pz: -sx * o, len: Math.sqrt(Math.max(1, R() * R() - o * o)) }; };
     // the stretches of a beam that run over bare floor: Zoltraak parts around the flowers
@@ -246127,7 +246151,7 @@ window.EnemyKit206 = (function () {
           pub.f.forEach((q, i) => play('emit', m, 2.6, 7, X().G && X().G.MOTES, { x: q.x, z: q.z, r: RAD * 0.9, rise: 0.8, cells: petals(), size: 0.24, life: 1.4, delay: 0.14 * i }));
           for (let i = 0; i < LANES; i++) { const l = lane(pub, i); play('SG', m, { x: l.px - l.sx * l.len, z: l.pz - l.sz * l.len, y: 2.3, orient: 2, yaw: pub.a, r: 2.0, tex: circleTex(), spin: i % 2 ? -0.8 : 0.8, motion: 1, w: 0.8, p: FIRE + i * STEP - 1.6 - i * 0.1, d: 0.35, delay: 0.8 + i * 0.1 }); }
         },
-        snd() { P.release(); sfx('zoltraak_fire'); shake(0.1, 0.5); },
+        snd() { P.release(); sfx('zoltraak_fire', 'wide'); /* P1091: the barrage release is raid-wide */ shake(0.1, 0.5); },
         fin(_d, live) { P.cleared(live); },
         bite(ids, live) { P.bitten(ids, live); const m = M('frieren_fern'); P.byId(ids).forEach((p) => { play('VL', m, { geo: 'pillar', x: px(p), z: pz(p), fu: p, sx: 1.3, sy: 4, fres: 1.4, a: 0.9, c1: 0x60a5fa, w: 0.03, p: 0.14, d: 0.4 }); play('node', m, px(p), 1.2, pz(p), 2); P.sfx('fr_mana_break', { x: px(p), z: pz(p), gain: 0.8, tk: 'p840b', gap: 250 }); }); },
         lane(i, live) {
@@ -246590,7 +246614,7 @@ window.EnemyKit206 = (function () {
     const run = (kind, dur, fn) => { runs.push({ t: 0, dur, fn, kind }); };
     const later = (s, fn) => run('later', s, (a, quit) => { if (a >= 1 && !quit) fn(); });
     const slot = (kind, n) => { const k = slots[kind] = ((slots[kind] == null ? -1 : slots[kind]) + 1) % n; return k; };
-    const impactSfx = (k, x, z, g) => k.startsWith('zoltraak') ? (() => { try { AudioSys.playFrierenSfx(k); } catch (_e) {} })() : P.sfx(k, { x, z, gain: g || 0.8, tk: 'p840a' + k, gap: 120 });
+    const impactSfx = (k, x, z, g) => k.startsWith('zoltraak') ? (() => { try { AudioSys.playFrierenSfx(k, x, z); } catch (_e) {} })() /* P1091: at the impact */ : P.sfx(k, { x, z, gain: g || 0.8, tk: 'p840a' + k, gap: 120 });
     const sigil = () => { try { return X().getSigilTex('q_fri_sig'); } catch (_e) { return undefined; } };
     const hand = (b) => { const a = b.facing || 0; return { x: px(b) + Math.sin(a) * 1.1, y: 2.9 + (b.flyHeight || 0), z: pz(b) + Math.cos(a) * 1.1 }; };
     const VA = new THREE.Vector3(), VB = new THREE.Vector3();
@@ -247150,7 +247174,7 @@ window.EnemyKit206 = (function () {
         A.visible = up > 0.02; A.position.set(x, y > 1 ? y - 1.5 : 0.1, z); const b0 = 1 + Math.sin(t * 17) * 0.03; A.scale.set((1.5 + 1.5 * up) * big * b0, (2.5 + 8 * up * up) * big, (1.5 + 1.5 * up) * big * b0); uA.uA.value = 0.35 + 0.65 * up;
         r.visible = t < W + 0.15; r.position.set(x, 0.17, z); r.rotation.y = t * 0.7; r.scale.setScalar(Math.max(0.1, (2 + 3.4 * ease(t / W)) * big)); r.material.opacity = Math.min(1, t * 2) * (t < W ? 1 : 1 - (t - W) / 0.15);
         if (t < W && (q -= 0.016) <= 0) { q = 0.12; play('BU', m, x, y + 2, z, 7, { spread: 'sphere', r0: 6 * big, spd: -7, grav: 0, drag: 0.2, size: 0.22, life: 0.7, c1: 0xbfdbfe }); }
-        if (t >= W && !popped) { popped = true; K.swing(f); K.impactSfx('zoltraak_fire', f.x, f.z); P.sfx('fr_mana_break', { gain: 0.9, tk: 'p880m' }); shake(0.12 + 0.04 * d.n, 0.55); play('node', m, x, y + 2.4, z, 4 * big); play('BU', m, x, y + 2, z, 26, { spread: 'sphere', spd: 15, grav: 2, size: 0.34, c1: 0xdbeafe }); }
+        if (t >= W && !popped) { popped = true; K.swing(f); K.impactSfx('zoltraak_fire', f.x, f.z); P.sfx('fr_mana_break', { gain: 0.9, tk: 'p880m', x: f.x, z: f.z }); shake(0.12 + 0.04 * d.n, 0.55); play('node', m, x, y + 2.4, z, 4 * big); play('BU', m, x, y + 2, z, 26, { spread: 'sphere', spd: 15, grav: 2, size: 0.34, c1: 0xdbeafe }); }
         const s = (t - W) / 0.95; V.visible = s > 0 && s < 1; if (V.visible) { const rad = 1 + 33 * Math.min(1.1, s); V.position.set(x, 0.1, z); V.scale.set(rad, (6.5 * big) * (1 - 0.6 * s), rad); uV.uA.value = 1 - ease((s - 0.55) / 0.45) * 0.9; }
       });
     };
@@ -247194,7 +247218,7 @@ window.EnemyKit206 = (function () {
       try { __P790.activeList().forEach((i) => { if (/break the shield/i.test(i.text)) i.endAt = performance.now(); }); } catch (_e) {} // the call is over
       const e = byId(d.b), m = M(KEY); if (SV) { SV.end = -1; SV.ok = d.ok; SV.l0 = SV.l; } shieldBar(null); if (!e || d.ok === 2) return;
       if (!d.ok) { on.mana({ b: d.b, n: d.n, w: d.w }); return; }
-      const x = px(e), z = pz(e), c = isFern(e) ? 0x8a4dff : 0xffc23a; P.sfx('fr_mana_break', { gain: 1, tk: 'p880m' }); shake(0.12, 0.35); play('node', m, x, 2.2, z, 5, { c1: c }); play('BU', m, x, 2, z, 26, { spread: 'sphere', r0: 1.8, spd: 12, grav: 5, size: 0.28, life: 0.5, c1: c, c2: c, hot: 0.5 });
+      const x = px(e), z = pz(e), c = isFern(e) ? 0x8a4dff : 0xffc23a; P.sfx('fr_mana_break', { gain: 1, tk: 'p880m', x, z }); shake(0.12, 0.35); play('node', m, x, 2.2, z, 5, { c1: c }); play('BU', m, x, 2, z, 26, { spread: 'sphere', r0: 1.8, spd: 12, grav: 5, size: 0.28, life: 0.5, c1: c, c2: c, hot: 0.5 });
       for (let i = 0; i < 14; i++) { const q = i / 14 * TAU; play('SO', m, { geo: 'shard', x: x + Math.cos(q) * 2.2, y: 1.2 + (i % 3) * 1.0, z: z + Math.sin(q) * 2.2, vx: Math.cos(q) * 8, vy: 3, vz: Math.sin(q) * 8, grav: 11, scale: 0.34, sy: 1.2, w: 0.02, p: 0.35, d: 0.3, wx: 6, wz: 5, c1: c }); }
     };
     on.barrage = (d) => {
@@ -248086,7 +248110,7 @@ window.EnemyKit206 = (function () {
         },
         call(l) { const m = mot(); MBK.sfx('mk_hum', 0.9); l.forEach((q) => { play('BU', m, q.x, 0.2, q.z, 10, { spread: 'up', spd: 5, grav: 12, size: 0.18, c1: 0xffb070 }); play('SM', m, q.x, 0.1, q.z, 3, { r: 0.5, size: 0.9, rise: 0.8, life: 0.8, a: 0.3, tint: 0x3a2a28, glow: 0 }); }); },
         catch(q) {
-          const m = mot(); MBK.sfx('mk_swing'); MBK.sfx('mk_force', 0.8); (q.n || []).forEach((w) => play('BM', m, { ax: w.x, az: w.z, ay: 1.5, bx: q.x, bz: q.z, by: 1.5, width: 0.22, w: 0.02, p: 0.12, d: 0.2 }));
+          const m = mot(); MBK.sfx('mk_swing', 1, q.x, q.z); MBK.sfx('mk_force', 0.8, q.x, q.z); (q.n || []).forEach((w) => play('BM', m, { ax: w.x, az: w.z, ay: 1.5, bx: q.x, bz: q.z, by: 1.5, width: 0.22, w: 0.02, p: 0.12, d: 0.2 }));
           play('node', m, q.x, 1.7, q.z, 2.4); MBK.ripple(m, q.x, q.z, 4.2);
           shake(0.16, 0.2);
         }
@@ -248143,7 +248167,7 @@ window.EnemyKit206 = (function () {
           qB.setFromAxisAngle(vB, sp); o.quaternion.copy(qB).multiply(qA); o.userData.on(1);
           const at = dart * dart * (len - 1.6), y = PH + (PIV - PH) * e * e * (3 - 2 * e);
           o.position.set(q.x + vA.x * at, y, q.z + vA.z * at);
-          if (dart > 0 && !mem.g[i]) { mem.g[i] = 1; MBK.groove(q.x, q.z, Math.atan2(vA.x, vA.z), Math.max(1, len - 1.6), 0.6, 0.24); if (!mem.th) { mem.th = 1; MBK.sfx('mk_throw', 0.9); } }
+          if (dart > 0 && !mem.g[i]) { mem.g[i] = 1; MBK.groove(q.x, q.z, Math.atan2(vA.x, vA.z), Math.max(1, len - 1.6), 0.6, 0.24); if (!mem.th) { mem.th = 1; MBK.sfx('mk_throw', 0.9, q.x, q.z); } }
         });
         ['msab', 'vrock'].forEach((k) => hideProps(k, pub.sw.length)); hideDecals('vcrack', pub.sw.length); hideDecals('vmolt', pub.sw.length);
       }
@@ -248279,15 +248303,15 @@ window.EnemyKit206 = (function () {
         return dist(p, a) > 1.8 ? { x: a.x, z: a.z } : true;
       },
       on: {
-        lift(q) { const m = mot(); MBK.sfx('sig_cocoon'); if (S.live) S.live.mem.sel = !Game.selectedTargetId || Game.selectedTargetId === S.bossId; play('SM', m, q.x, 0.2, q.z, 8, { r: 2, size: 1.6, rise: 0.4, out: 1.4, life: 1, a: 0.4 }); play('BU', m, q.x, 1, q.z, 14, { spread: 'up', spd: 8, grav: 6 }); },
+        lift(q) { const m = mot(); MBK.sfx('sig_cocoon', 1, q.x, q.z); if (S.live) S.live.mem.sel = !Game.selectedTargetId || Game.selectedTargetId === S.bossId; play('SM', m, q.x, 0.2, q.z, 8, { r: 2, size: 1.6, rise: 0.4, out: 1.4, life: 1, a: 0.4 }); play('BU', m, q.x, 1, q.z, 14, { spread: 'up', spd: 8, grav: 6 }); },
         safe() { MBK.sfx('bc_soak_ok', 0.8); },
         drop() { MBK.sfx('bc_danger_dodge'); },
         web(q) {
-          const m = mot(); MBK.sfx('ag_snare'); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; play('BM', m, { ax: q.x + Math.cos(a) * 1.2, az: q.z + Math.sin(a) * 1.2, ay: 7, bx: q.x, bz: q.z, by: 0.8, width: 0.14, w: 0.08, p: 0.14, d: 0.4, delay: i * 0.03 }); }
+          const m = mot(); MBK.sfx('ag_snare', 1, q.x, q.z); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; play('BM', m, { ax: q.x + Math.cos(a) * 1.2, az: q.z + Math.sin(a) * 1.2, ay: 7, bx: q.x, bz: q.z, by: 0.8, width: 0.14, w: 0.08, p: 0.14, d: 0.4, delay: i * 0.03 }); }
           if (S.live) { S.live.mem.web = [q.x, q.z, q.id]; S.live.mem.webT = S.t; }
         },
         land(q) {
-          const m = mot(); MBK.sfx('tg_boom'); MBK.sfx('die_crumble'); play('glow', m, q.x, q.z, 5); play('node', m, q.x, 1, q.z, 3); play('SM', m, q.x, 0.2, q.z, 14, { r: 3.4, size: 2, rise: 0.5, out: 3, life: 1, a: 0.42 }); play('BU', m, q.x, 0.4, q.z, 26, { spread: 'up', spd: 10, grav: 16, size: 0.26 });
+          const m = mot(); MBK.sfx('tg_boom', 1, q.x, q.z); MBK.sfx('die_crumble', 1, q.x, q.z); play('glow', m, q.x, q.z, 5); play('node', m, q.x, 1, q.z, 3); play('SM', m, q.x, 0.2, q.z, 14, { r: 3.4, size: 2, rise: 0.5, out: 3, life: 1, a: 0.42 }); play('BU', m, q.x, 0.4, q.z, 26, { spread: 'up', spd: 10, grav: 16, size: 0.26 });
           for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + rnd() * 0.3; play('BM', m, { ax: q.x, az: q.z, ay: 0.3, bx: q.x + Math.cos(a) * 6, bz: q.z + Math.sin(a) * 6, by: 0.12, width: 0.16, w: 0.03, p: 0.14, d: 0.4 }); }
           shake(0.3, 0.3); if (S.live && S.live.mem.sel && !Game.selectedTargetId) Game.selectedTargetId = S.bossId; // give the target back
         }
@@ -255790,7 +255814,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
         const now = Game.enemies.filter((e) => e && e.isB1Droid && e.alive); if (!A.dr) A.dr = new Set(now.map((e) => e.id));
         const fresh = now.filter((e) => !A.dr.has(e.id)); fresh.forEach((e) => A.dr.add(e.id));
         if (fresh.length > 4) {
-          const f = new V3(); Renderer3D.camera.getWorldDirection(f); A.land = { t: 0, l: fresh, a: Math.atan2(f.x, f.z), dn: {} }; sfx('dk_land', 0.85); if (!isClient()) fresh.forEach((e) => { e.atkTimer = Math.max(e.atkTimer || 0, 2.4) + rnd(); });
+          const f = new V3(); Renderer3D.camera.getWorldDirection(f); A.land = { t: 0, l: fresh, a: Math.atan2(f.x, f.z), dn: {} }; sfx('dk_land', 0.85); /* P1091: centred: the carriers fly in ahead of every player's camera, so it is raid-wide */ if (!isClient()) fresh.forEach((e) => { e.atkTimer = Math.max(e.atkTimer || 0, 2.4) + rnd(); });
         }
         const l = A.land; if (!l) { hideProps('dookuLander'); return; } l.t += dt; const t = l.t, m = M('dooku'); if (t > 3.2) { A.land = null; hideProps('dookuLander'); return; }
         const L = (Game.getLocalUnit && Game.getLocalUnit()) || { x: 0, z: 0 }, pos = [-1, 1].map((s, i) => {
@@ -256091,11 +256115,11 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
         const d = Math.hypot(x - q.x, z - q.z) - (RAD - 0.8); return d > 0 ? 1600 + d * 140 : 0;
       },
       on: {
-        call(d) { bark(T[d.k].bark); sfx(['ash_call_fire', 'ash_call_water', 'ash_call_grass'][d.k], 0.7); }, // an event, so guests hear it too
+        call(d) { bark(T[d.k].bark); sfx(['ash_call_fire', 'ash_call_water', 'ash_call_grass'][d.k], 0.7, S.boss ? px(S.boss) : undefined, S.boss ? pz(S.boss) : undefined); /* P1091: from Ash */ }, // an event, so guests hear it too
         clash(d, live) {
           const pub = live && live.pub, m = M('ash'), b = S.boss; if (!pub || !pub.p) return;
           const A = pub.atk, q = pub.p[pub.ans], A0 = COL(A), L0 = COL(pub.ans);
-          if (b) { ST().blast = { k: A, t: 0, o: { x: px(b), z: pz(b) }, p: q }; play('node', m, px(b), 3, pz(b), 3.4, { c1: A0.c1 }); sfx(['ash_blast_fire', 'ash_blast_water', 'ash_blast_grass'][A] || 'ash_blast_fire', 0.85); }
+          if (b) { ST().blast = { k: A, t: 0, o: { x: px(b), z: pz(b) }, p: q }; play('node', m, px(b), 3, pz(b), 3.4, { c1: A0.c1 }); sfx(['ash_blast_fire', 'ash_blast_water', 'ash_blast_grass'][A] || 'ash_blast_fire', 0.85, px(b), pz(b)); }
           { const me = P.me && P.me(); if (me && me.alive && !(d.hit || []).includes(me.id)) P.sfx('bc_soak_ok', { gain: 0.7, tk: 'p840ok', gap: 2000 }); }
           (d.hit || []).forEach((id) => {
             const p = Game.players.find((u) => u && u.id === id); if (!p) return; const x = px(p), z = pz(p);
