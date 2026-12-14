@@ -170843,6 +170843,10 @@ composer: null,
 
       // PATCH_P730: rotunda column angles (deg from +z) and radius: each pair flanks a doorway, clear of its opening
       const ROT_COLS_P730 = [37.5, 65.9, 114.1, 139.5, 220.5, 245.9, 294.1, 322.5], ROT_COL_R_P730 = 12.0;
+      /* PATCH_P1082: line of sight and camera in the chess wing (P1042 row 16). The Pawn Colonnade's twelve pawn-columns stood in the fight
+         floor at x 6.6; they now stand at the wall line (x 9.0, the aisle pieces between them), so the nave is one 18u open floor. The
+         rotunda's centre knight is two smaller knights, ebony and ivory, in the wall bays flanking the south door (128.25 and 231.65 deg). */
+      const COL_X_P1082 = 9.0, KNIGHTS_P1082 = [128.25, 231.65].map((d) => [+(Math.sin(d * Math.PI / 180) * 10.6).toFixed(2), +(134 + Math.cos(d * Math.PI / 180) * 10.6).toFixed(2)]);
       // ---- 7b. Layout: loggia -> Pawn Colonnade -> Knight's Rotunda (+ Bishops' Gallery, Queen's Conservatory) -> Hall of Kings -> antechamber ----
       const specChess = (N) => {
         const st = { stair: true };
@@ -170864,16 +170868,16 @@ composer: null,
         for (let k = 0; k < 6; k++) { const a = (15 + k * 30) * D2R; addHoleCircle(N, 32 + Math.sin(a) * 7.6, 134 + Math.cos(a) * 7.6, 1.2); } // PATCH_P190: topiary lines the far wall (the r6.2 ring flanked the doorway and penned packs against the glass)
         buildGrid(N);
         const pillars = [];
-        for (let z = 165; z <= 200; z += 7) { pillars.push({ x: -6.6, z, r: 0.95, noLos: true }); pillars.push({ x: 6.6, z, r: 0.95, noLos: true }); } // PATCH_P730: slender shafts never hide a target
+        for (let z = 165; z <= 200; z += 7) { pillars.push({ x: -COL_X_P1082, z, r: 0.95, noLos: true }); pillars.push({ x: COL_X_P1082, z, r: 0.95, noLos: true }); } // PATCH_P1082: at the wall line (was 6.6, in the fight floor) // PATCH_P730: slender shafts never hide a target
         pillars.push({ x: -9.5, z: 216, r: 2.6 }, { x: 9.5, z: 216, r: 2.6 });
         // PATCH_P730: the knight is a smaller, see-through centrepiece and the bishop-columns stand against the wall, flanking the doors
-        pillars.push({ x: 0, z: 134, r: 2.4, noLos: true });
+        KNIGHTS_P1082.forEach(([x, z]) => pillars.push({ x, z, r: 1.75, noLos: true })); // PATCH_P1082: the knights flank the south door (the centre one stood in the fight floor)
         ROT_COLS_P730.forEach((d) => { const a = d * D2R; pillars.push({ x: +(Math.sin(a) * ROT_COL_R_P730).toFixed(2), z: +(134 + Math.cos(a) * ROT_COL_R_P730).toFixed(2), r: 1.0, noLos: true }); });
         [[-38, 129.5], [-26, 129.5], [-38, 138.5], [-26, 138.5]].forEach(([x, z]) => pillars.push({ x, z, r: 1.6 }));
         [66, 76, 86, 96].forEach((z) => { pillars.push({ x: -7.9, z, r: 2.1 }); pillars.push({ x: 7.9, z, r: 2.1 }); });
         pillars.push({ x: -6.3, z: 29, r: 2.3 }, { x: 6.3, z: 29, r: 2.3 });
         const ring = [];
-        for (let k = 0; k < 8; k++) { const a = k * 45 * D2R; ring.push({ x: +(Math.sin(a) * 10).toFixed(2), z: +(134 + Math.cos(a) * 10).toFixed(2) }); } // PATCH_P730: inside the wall-side columns
+        for (let k = 0; k < 8; k++) { const a = k * 45 * D2R; ring.push({ x: +(Math.sin(a) * 8).toFixed(2), z: +(134 + Math.cos(a) * 8).toFixed(2) }); } // PATCH_P730: inside the wall-side columns; PATCH_P1082: r8 (was 10), clear of the knights' plinths
         return {
           spawnPos: { x: 0, z: 217 }, entryDir: 1, sideDir: -1, bypassDir: 1,
           alcoveCenter: { x: 32, z: 134 }, bypassMidPos: { x: -31, z: 134 },
@@ -171000,19 +171004,22 @@ composer: null,
 
         // --- Pawn Colonnade: ivory / ebony pawn-columns under a gilt architrave, chess-piece busts between
         for (let z = 165, i = 0; z <= 200; z += 7, i++) {
-          [-6.6, 6.6].forEach((x, s) => part(T, latheGeo('p180pcol', PROF.pcol, 28), ((i + s) & 1) ? ebony : ivory, x, -12, z));
+          [-COL_X_P1082, COL_X_P1082].forEach((x, s) => part(T, latheGeo('p180pcol', PROF.pcol, 28), ((i + s) & 1) ? ebony : ivory, x, -12, z)); // PATCH_P1082
         }
-        [-6.6, 6.6].forEach((x) => {
-          part(T, UNIT(), marbleW, x, -0.55, 182.5, 2.3, 0.9, 41);
-          part(T, UNIT(), gold, x, -0.03, 182.5, 2.4, 0.14, 41.2);
-          part(T, UNIT(), marbleW, x, 0.42, 182.5, 2.7, 0.8, 41.4);
+        // PATCH_P1082: the architrave and cross beams take the P730 cut-out (the same material as the rotunda's cornice ring): a lens pulled in
+        //   against the side wall looked straight through them at the party
+        const archM = cutV730(mkMat('p730marbleWCut', { tex: 'p180_marbleW', metal: 0.04, env: 0.4, envHi: 0.8, clearcoat: 0.2, ns: 0.5 }));
+        [-COL_X_P1082, COL_X_P1082].forEach((x) => { // PATCH_P1082: the architrave follows the columns to the wall line (narrower: clear of the pilasters)
+          part(T, UNIT(), archM, x, -0.55, 182.5, 1.25, 0.9, 41); // P1082 review: no wider than the capitals, so it hides less of the aisle edge
+          part(T, UNIT(), goldCut, x, -0.03, 182.5, 1.35, 0.14, 41.2);
+          part(T, UNIT(), archM, x, 0.42, 182.5, 1.45, 0.8, 41.4);
         });
         // cross beams over the nave (high, thin: they never pull the camera in)
-        for (let z = 165; z <= 200; z += 7) part(T, UNIT(), gold, 0, 0.95, z, 13.2, 0.26, 0.36);
+        for (let z = 165; z <= 200; z += 7) part(T, UNIT(), goldCut, 0, 0.95, z, COL_X_P1082 * 2, 0.26, 0.36); // PATCH_P1082: spans the wider nave, cut-out gilt
         // small pieces on pedestals in the side aisles
         const types = ['bishop', 'knight', 'queen', 'rook', 'pawn', 'king'];
         for (let z = 168.5, i = 0; z <= 197; z += 7, i++) {
-          [-9.3, 9.3].forEach((x, s) => {
+          [-COL_X_P1082, COL_X_P1082].forEach((x, s) => { // PATCH_P1082: in line with the columns (was 9.3)
             plinth(T, x, -12, z, 0.7, 1.5, marbleW, gold);
             pc(T, types[(i + s * 3) % 6], x, -10.5, z, 0.9, ((i + s) & 1) ? ebony : ivory, gold, s ? -Math.PI / 2 : Math.PI / 2);
           });
@@ -171022,8 +171029,10 @@ composer: null,
         // PATCH_P730: a lower knight (7u, was 10.3u) on a smaller plinth; it never holds the camera arm (the cut-out opens it
         // instead), and the bishop-columns are engaged against the wall, carrying the entablature as a wall cornice ring
         const TK = new THREE.Group();
-        plinth(TK, 0, -8, 134, 2.2, 0.9, marbleW, gold);
-        pc(TK, 'knight', 0, -7.1, 134, 2.5, ebony, gold, -Math.PI / 2);
+        KNIGHTS_P1082.forEach(([x, z], i) => { // PATCH_P1082: a pair in the wall bays either side of the south door, facing each other across it
+          plinth(TK, x, -8, z, 1.55, 0.8, marbleW, gold);
+          pc(TK, 'knight', x, -7.2, z, 1.7, i ? ivory : ebony, gold, i ? Math.PI / 2 : -Math.PI / 2); // P1082 review: smaller, less of the door camera
+        });
         ROT_COLS_P730.forEach((d, k) => {
           const a = d * D2R;
           part(T, latheGeo('p180bcol', PROF.bcol, 28), (k & 1) ? ebony : ivory, Math.sin(a) * ROT_COL_R_P730, -8, 134 + Math.cos(a) * ROT_COL_R_P730);
@@ -249571,16 +249580,22 @@ window.EnemyKit206 = (function () {
       const chs = chains(N, { step: 1.5 });
       const inShaft = (p) => p.z > 92.4 && p.z < 167.6, mouth = (p) => p.z > 215.6 && p.x > 15.5 && p.x < 44.5, look = (p) => p.z > 57.5 && p.z < 90.5 && Math.abs(p.x) > 10.2;
       const split = (keep2) => { const out = []; chs.forEach((ch) => { let cur = null; ch.forEach((p) => { if (keep2(p)) { if (!cur) { cur = []; out.push(cur); } cur.push(p); } else cur = null; }); }); return out.filter((c) => c.length > 1); };
-      const roomChs = split((p) => !inShaft(p) && !mouth(p) && !look(p)), shaftChs = split(inShaft), topAbs = (p) => (p.z < 92.5 ? 14 : 8);
+      // PATCH_P1082: the barracks court's west side filled half the game camera: an 18u hull wall 3u from the party, seen along its length,
+      // and beyond it the partition to the armoury (x -42..-36, a 6u-thick double wall pierced by a 7u door tunnel) hid the party around
+      // the door. The whole west side is now a 1.2u parapet (top y -8.8) - the partition capped, with full-height end frames and the ceiling
+      // run across it - and the court's outer stretches carry a window wall above it, as the gallery hall does (space seen low).
+      const lowP1082 = (p) => p.x != null && ((p.x > -43.5 && p.x < -34.5 && p.z > 182.6 && p.z < 201.4) || (p.x > -37 && p.x < -35 && p.z > 168.6 && p.z < 207.4));
+      const roomChs = split((p) => !inShaft(p) && !mouth(p) && !look(p)), shaftChs = split(inShaft), topAbs = (p) => (p.z < 92.5 ? 14 : (lowP1082(p) ? -8.8 : 8));
       const wallRuns = split((p) => !inShaft(p) && !mouth(p));
       band(bt.gb(hullM), roomChs, -1.4, (p) => topAbs(p) - p.y, { tile: 4 });
       ledge(bt.gb(rib), roomChs, 0.5, 0.5, 0.25);
       ledge(bt.gb(rib), wallRuns, (p) => topAbs(p) - p.y - 2.6, 0.7, 0.8);
-      ledge(bt.gb(red), roomChs, (p) => topAbs(p) - p.y - 3.4, 0.07, 0.06);
+      ledge(bt.gb(red), roomChs, (p) => (lowP1082(p) ? 0.55 : topAbs(p) - p.y - 3.4), 0.07, 0.06); // PATCH_P1082: on the divider the strip runs at its middle
       // frames: a raked rib, a foot and a bracket under the ledge, every bay; a cool light in the middle of every second bay
       const fr = [], ft = [], br = [], li = []; let bay = 0;
       along(roomChs, 4.2, (x, y, z, nx, nz) => {
-        const ry = Math.atan2(nx, nz), h = topAbs({ z }) - y - 2.8;
+        if (lowP1082({ x, z })) return; // PATCH_P1082: no wall frames on the parapet
+        const ry = Math.atan2(nx, nz), h = topAbs({ x, z }) - y - 2.8;
         fr.push([x + nx * 0.28, y + h / 2, z + nz * 0.28, ry, 0, 0, 1, 0.6, h, 0.6]); ft.push([x + nx * 0.4, y + 0.5, z + nz * 0.4, ry, 0, 0, 1, 0.95, 1.0, 0.75]);
         br.push([x + nx * 0.55, y + h - 0.7, z + nz * 0.55, ry, -0.6, 0, 1, 0.5, 1.7, 0.45]);
         if (bay++ % 2) li.push([x + nx * 0.62, y + 2.6, z + nz * 0.62, ry, 0, 0, 1, 0.1, 2.6, 0.05]);
@@ -249603,7 +249618,40 @@ window.EnemyKit206 = (function () {
       skin(bt.gb(plateSkin), shaftChs, -2.8, 1.1, 0.32, true, 3);
       ledge(bt.gb(steel), shaftChs, 1.1, 0.1, 0.35, { off: -0.1 }); ledge(bt.gb(cool), shaftChs, 0.5, 0.05, 0.05);
       const cg = bt.gb(hullM, { noRecv: true });
-      [[15.3, 191.3, 44.7, 216.7, 8], [-9.2, 190.3, 16.8, 207.7, 8], [-36.7, 167.3, -7.3, 208.7, 8], [-62.7, 181.3, -41.3, 202.7, 8], [-43.3, 188.1, -34.7, 195.9, 8], [-11.7, 35.3, 11.7, 92.7, 14]].forEach(([x0, z0, x1, z1, y]) => cg.quad(x0, y, z0, x1, y, z0, x1, y, z1, x0, y, z1, 0, -1, 0, x0 / 6, z0 / 6, x1 / 6, z1 / 6));
+      [[15.3, 191.3, 44.7, 216.7, 8], [-9.2, 190.3, 16.8, 207.7, 8], [-36.7, 167.3, -7.3, 208.7, 8], [-62.7, 181.3, -41.3, 202.7, 8], [-43.3, 181.3, -34.7, 202.7, 8], [-11.7, 35.3, 11.7, 92.7, 14]].forEach(([x0, z0, x1, z1, y]) => cg.quad(x0, y, z0, x1, y, z0, x1, y, z1, x0, y, z1, 0, -1, 0, x0 / 6, z0 / 6, x1 / 6, z1 / 6));
+      { // PATCH_P1082: the bulkhead's cap either side of the door, and its full-height end frames (they hide where the wall steps down)
+        const lid = bt.gb(hullM); // hull plates, so the walkway top carries the same seams and rivets as the hull
+        [[182.4, 188.8], [195.2, 201.6]].forEach(([z0, z1]) => lid.quad(-42, -8.8, z1, -36, -8.8, z1, -36, -8.8, z0, -42, -8.8, z0, 0, 1, 0, 0, 0, 1.5, (z1 - z0) / 4));
+        // the gaps over the bulkhead between the armoury's end walls and the court are glazed too; slim posts at their corners hide where
+        // the armoury's end walls step down
+        // coping along the bulkhead's top, and the court's window wall on the outer stretches (glass from the coping to the ceiling,
+        // camera-solid like the gallery hall's, so the arm stays inside; mullions every bay, corner posts hide where the wall steps up)
+        // the coping: a hull-plate cap with a dark drip lip under it and a rivet row along its face, as the hull's own plates
+        const lowChs = split((p) => lowP1082(p) && !inShaft(p)), rv = [], rivet = () => shareGeo('p1082rivet', () => new THREE.CylinderGeometry(0.075, 0.09, 0.07, 8).rotateX(Math.PI / 2));
+        ledge(bt.gb(hullM), lowChs, (p) => -8.8 - p.y - 0.34, 0.34, 0.62);
+        ledge(bt.gb(rib), lowChs, (p) => -8.8 - p.y - 0.46, 0.12, 0.7);
+        along(lowChs, 0.9, (x, y, z, nx, nz) => rv.push([x + nx * 0.66, -8.97, z + nz * 0.66, Math.atan2(nx, nz)]), false, 0.45, 0.45);
+        // a mullion: a hull-plate post, a dark flange down its face, riveted brackets at foot and head (ry: which way its face looks)
+        // slim dark posts (no stretched hull texture), a plated flange down the face, riveted steel collars every ~3.4u and
+        // riveted brackets at foot and head; sx: the post's face looks along x (court glass) rather than z (end glass)
+        const mull = (x, z, ry) => { const fx = Math.round(Math.sin(ry)), fz = Math.round(Math.cos(ry)), sx = fx !== 0, W = (a, b) => (sx ? [a, b] : [b, a]);
+          const [w0, d0] = W(0.36, 0.4); part(TP, UNIT(), rib, x, -0.4, z, w0, 16.8, d0);
+          const [w1, d1] = W(0.07, 0.56); part(TP, UNIT(), plate, x + fx * 0.22, -0.4, z + fz * 0.22, w1, 16.8, d1);
+          for (let y = -5.4; y < 7.5; y += 3.4) { const [w2, d2] = W(0.56, 0.62); part(TP, UNIT(), steel, x + fx * 0.04, y, z + fz * 0.04, w2, 0.24, d2);
+            rv.push([x + fx * 0.33 + Math.abs(fz) * 0.18, y, z + fz * 0.33 + Math.abs(fx) * 0.18, ry], [x + fx * 0.33 - Math.abs(fz) * 0.18, y, z + fz * 0.33 - Math.abs(fx) * 0.18, ry]); }
+          [-8.25, 7.45].forEach((y) => { const [w3, d3] = W(0.5, 1.05); part(TP, UNIT(), rib, x + fx * 0.25, y, z + fz * 0.25, w3, 0.9, d3);
+            [-0.3, 0.3].forEach((o) => rv.push([x + fx * 0.52 + Math.abs(fz) * o, y, z + fz * 0.52 + Math.abs(fx) * o, ry])); }); };
+        const wg = GB();
+        [182.4, 201.6].forEach((z, e) => { wg.quad(-42, -8.8, z, -36, -8.8, z, -36, 8, z, -42, 8, z, 0, 0, e ? -1 : 1, 0, 0, 1, 1); part(wingG, UNIT(), rib, -42.2, -1, z, 0.9, 18, 0.9); mull(-39, z, e ? Math.PI : 0); });
+        [[168.4, 181.6], [202.4, 207.6]].forEach(([z0, z1]) => {
+          const n = Math.max(1, Math.round((z1 - z0) / 4.4)), dz = (z1 - z0) / n;
+          for (let i = 0; i < n; i++) wg.quad(-36.1, -8.8, z0 + i * dz, -36.1, -8.8, z0 + (i + 1) * dz, -36.1, 8, z0 + (i + 1) * dz, -36.1, 8, z0 + i * dz, 1, 0, 0, 0, 0, 1, 1);
+          for (let i = 0; i <= n; i++) mull(-36.05, z0 + i * dz, Math.PI / 2);
+        });
+        [168.3, 207.7].forEach((z) => part(wingG, UNIT(), rib, -36.2, -1, z, 0.9, 18, 0.9));
+        instanced(TP, rivet(), steel, rv);
+        const wm = addGlass(wingG, wg, 'p843_glassHall'); if (wm) { wm.userData.noCamCollide = false; wm.userData.camSolid = true; }
+      }
       const coff = [], cl = [];
       [[30, 204, 13, 11], [-22, 188, 13, 19], [-52, 192, 9, 9], [0, 74, 10, 17]].forEach(([cx, cz, hx, hz], i) => {
         const y = i === 3 ? 14 : 8;
@@ -249717,7 +249765,7 @@ window.EnemyKit206 = (function () {
       [-59, -51, -45].forEach((x) => { rackAt(x, -10, 201.4, Math.PI, 6); rackAt(x, -10, 182.6, 0, 6); });
       part(T, latheGeo('p182dais', [[0.01, 0], [1.9, 0], [1.9, 0.4], [1.5, 0.5], [1.4, 0.9], [0.01, 0.9]], 8), rib, -59.2, -10, 192);
       blade(T, -59.2, -8.2, 192, Math.PI, 0, 0.0, 0.01, 3.2, B); blade(T, -59.2, -7.4, 192, 0, 0, 0, 4.2, 3.0, B);
-      bannerAt(-61.7, -3.2, 192, Math.PI / 2, 3.2, 8.4); [178, 198].forEach((z) => bannerAt(-35.7, -3.9, z, Math.PI / 2, 2.6, 7.4));
+      bannerAt(-61.7, -3.2, 192, Math.PI / 2, 3.2, 8.4); // PATCH_P1082: the two court banners on the west wall (z 178, 198) went with the wall: it is a parapet divider under glass now
 
       // --- the reactor shaft: hull plating down to the pits, two reactor columns in their cages, conduits across the floor
       const SB = -52, sg = bt.gb(hullM);
