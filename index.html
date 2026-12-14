@@ -149529,14 +149529,22 @@ composer: null,
       };
 
       // ---- spatial & voices ----
-      const spatial = (x, z, remote, minFall) => {
+      // PATCH_P1089: boss sounds (o.boss: P840 mechanics, pattern starts, ground impacts) are placed around the listener's own hero,
+      // panned by the camera's yaw, and fade with distance on a soft inverse curve: full within 6u, about -4 dB at 20u, -6 dB at 30u,
+      // never below -8 dB, so the far side of any arena still hears them (no cut-off). Each co-op player hears from their own hero.
+      // A boss sound with no position is boss-wide: centred, full level.
+      const BOSS_REF = 6, BOSS_ROLL = 24, BOSS_FLOOR = 0.4;
+      const bossFall = (d) => Math.max(BOSS_FLOOR, 1 / (1 + Math.max(0, d - BOSS_REF) / BOSS_ROLL));
+      P.bossFall = bossFall;
+      const spatial = (x, z, remote, minFall, boss) => {
         const me = (window.Game && Game.inRun && Game.getLocalUnit) ? Game.getLocalUnit() : null;
-        if (!me || !Number.isFinite(x) || !Number.isFinite(z)) return { g: 1, pan: 0 };
+        if (!me || !Number.isFinite(x) || !Number.isFinite(z)) return { g: 1, pan: 0, d: -1 };
         const mx = me.renderX !== undefined ? me.renderX : (me.x || 0), mz = me.renderZ !== undefined ? me.renderZ : (me.z || 0);
         const dx = x - mx, dz = z - mz, dist = Math.hypot(dx, dz);
         const yaw = (window.Game && Number.isFinite(Game.camYaw)) ? Game.camYaw : 0;
         const right = dx * Math.cos(yaw) - dz * Math.sin(yaw);
         const pan = Math.max(-0.7, Math.min(0.7, right / Math.max(6, dist + 3.5)));
+        if (boss) return { g: bossFall(dist), pan, d: dist }; // PATCH_P1089
         if (!remote) return { g: 1, pan: pan * 0.5 };
         const fall = Math.max(Math.max(0.55, minFall || 0), Math.min(1, 1 - Math.max(0, dist - 8) / 60)); // PATCH_P194: gentler fade
         return { g: fall, pan };
@@ -149548,8 +149556,10 @@ composer: null,
         try {
           ent.used = performance.now();
           const meta = SYN.meta(k) || { lvl: 0.6, tonal: false };
-          const sp = (o.x != null || o.z != null) ? spatial(o.x, o.z, !!o.remote, o.minFall) : { g: 1, pan: 0 };
-          const gain = meta.lvl * (o.gain == null ? 1 : o.gain) * sp.g;
+          const sp = (o.x != null || o.z != null) ? spatial(o.x, o.z, !!o.remote, o.minFall, !!o.boss) : { g: 1, pan: 0, d: -1 };
+          if (P.slog && (o.boss || ALERT_KEY[k])) { P.slog.push({ k, d: +(sp.d == null ? -1 : sp.d).toFixed(1), g: +sp.g.toFixed(2), pan: +(sp.pan || 0).toFixed(2), gain: +(meta.lvl * (o.gain == null ? 1 : o.gain) * sp.g).toFixed(3) }); if (P.slog.length > 400) P.slog.shift(); } // PATCH_P1089: opt-in placement log
+          const bossPan = !!(o.boss && sp.d >= 0); // PATCH_P1089: a placed boss sound always goes through the panner, with +3 dB so its loudness matches an unpanned voice at every pan
+          const gain = meta.lvl * (o.gain == null ? 1 : o.gain) * sp.g * (bossPan ? Math.SQRT2 : 1);
           if (gain < 0.02) return true;
           const src = raw.createBufferSource();
           src.buffer = ent.buf;
@@ -149558,7 +149568,7 @@ composer: null,
           g.gain.value = gain;
           src.connect(g);
           let tail = g;
-          if (raw.createStereoPanner && sp.pan) { const pn = raw.createStereoPanner(); pn.pan.value = sp.pan; g.connect(pn); tail = pn; }
+          if (raw.createStereoPanner && (sp.pan || bossPan)) { const pn = raw.createStereoPanner(); pn.pan.value = sp.pan; g.connect(pn); tail = pn; }
           tail.connect(out);
           const v = { src, g, tail, k, t: raw.currentTime };
           src.onended = () => { const i = P.voices.indexOf(v); if (i >= 0) P.voices.splice(i, 1); try { tail.disconnect(); if (tail !== g) g.disconnect(); } catch (_e) {} };
@@ -149573,9 +149583,11 @@ composer: null,
       };
       // Returns true when the engine owns this sound (played now or queued for the moment it finishes rendering).
       P.dbg = { sent: 0, recv: 0, rPlayed: 0, rQueued: 0, rLate: 0, rNotLive: 0, rNoKey: 0, rTierMute: 0 }; // PATCH_P193
+      const ALERT_KEY = { bc_interrupt_alarm: 'interrupt', bc_danger_dodge: 'move', bc_soak_pulse: 'soak', bc_spread_call: 'spread', bc_tether_link: 'tether', bc_lethal_horn: 'lethal' }; // PATCH_P1089: the P1087 alert keys
       const play = (k, o) => {
         o = o || {};
         if (!P.ok || !k || !SYN.meta(k)) return false;
+        if (ALERT_KEY[k] && !o._alert && P.alert) return P.alert(ALERT_KEY[k], 'cue'); // PATCH_P1089: Morvath's drop, Zilean's lock and any other direct call
         if (P.klog) { P.klog.push(k); if (P.klog.length > 600) P.klog.shift(); } // PATCH_P1083: opt-in key log for sound checks (klog(true))
         if (!getCtx()) return false;
         if (!isLive()) {
@@ -149788,13 +149800,17 @@ composer: null,
       const alertLog = (s) => { AL.log.push(Math.round(performance.now()) + ' ' + s); if (AL.log.length > 80) AL.log.shift(); };
       const alertPlay = (type, x, z) => {
         AL.last = performance.now(); AL.type = type; AL.pri = ALERT_PRI[type]; AL.byType[type] = (AL.byType[type] || 0) + 1;
-        return play(ALERT[type], { x, z, remote: x != null, gain: 0.9, minFall: 0.6, tk: 'bc_alert', gap: 1 });
+        return play(ALERT[type], { gain: 0.9, tk: 'bc_alert', gap: 1, _alert: true }); // PATCH_P1089: centred, full level (a cue's alert was panned and up to 4 dB quieter)
       };
       P.alert = (type, from, x, z) => {
         if (!ALERT[type] || !P.ok) return false;
         const t = performance.now();
         if (from === 'banner') {
-          if (t - AL.last < 800 && (AL.type === type || (t - AL.last < 350 && ALERT_PRI[type] <= AL.pri))) { AL.bannerDropped++; alertLog('banner ' + type + ' dropped'); return 'dropped'; }
+          // PATCH_P1089: a banner is held back by any alert of its own type within 0.8 s, but by a different type only if that was another
+          // banner's (equal or more urgent, within 0.35 s): a mechanic cue that spoke first no longer silences the warning on screen, at the
+          // cost of the two overlapping for a moment (direct alert-key calls are cues now too)
+          if ((t - AL.last < 800 && AL.type === type) || (t - (AL.bannerAt || -1e9) < 350 && ALERT_PRI[type] <= (AL.bannerPri || 0))) { AL.bannerDropped++; alertLog('banner ' + type + ' dropped'); return 'dropped'; }
+          AL.bannerAt = t; AL.bannerPri = ALERT_PRI[type];
           AL.banner++; alertLog('banner ' + type); alertPlay(type); return true;
         }
         setTimeout(() => { try {
@@ -149803,6 +149819,7 @@ composer: null,
         } catch (_e) {} }, 150);
         return true;
       };
+      const BOSS_WIDE = { bc_enrage_siren: 1, bc_phase_stinger: 1 };
       wrapSimple('playBossCue', (cue, x, z, urgent) => {
         A._lastBossCueAt = performance.now();
         if (ALERT_OF['bc_' + cue]) return P.alert(ALERT_OF['bc_' + cue], 'cue', x, z); // PATCH_P1087
@@ -149811,7 +149828,8 @@ composer: null,
         else if (cue === 'tether_ok') k = 'bc_soak_ok';
         else if (cue) k = 'bc_' + cue;
         if (!k || !SYN.meta(k)) return false;
-        return play(k, { x, z, remote: true, gain: 0.95, minFall: 0.6, tk: 'bc:' + k, gap: /^ygo_tick/.test(k) ? 40 : 140 });
+        if (BOSS_WIDE[k]) return play(k, { gain: 0.95, tk: 'bc:' + k, gap: 140 }); // PATCH_P1089: boss-wide moments (party stun siren, phase change) stay centred and full
+        return play(k, { x, z, remote: true, boss: true, gain: 0.95, minFall: 0.6, tk: 'bc:' + k, gap: /^ygo_tick/.test(k) ? 40 : 140 });
       });
       const ATK = [
         [/droid|droideka|commando|geonosian/, 'atk_blaster'], [/dooku/, 'atk_saber'], [/archer/, 'atk_arrow'],
@@ -149914,7 +149932,7 @@ composer: null,
             if (!s) {
               s = { kind: tg.kind, x: tg.x, z: tg.z, src: tg.sourceId, bolt: !!tg.boltColor, mech: !!tg.p840 || String(tg.id).indexOf('tg_p840') === 0 }; tgSeen.set(tg.id, s);
               // PATCH_P1083: the boss's own wind-up as its telegraph appears (one per boss per 0.4 s, however many land together); a mechanic's own markers sound through the mechanic
-              if (TG_KINDS[s.kind] && !s.mech && Number(rem) > 0.6) { const wb = bossIdOf(unitById(s.src)), wk = wb && 'tgb_' + wb + '_wind'; if (wk && SYN.meta(wk)) play(wk, { x: s.x, z: s.z, remote: true, gain: 0.55, minFall: 0.5, tk: wk, gap: 400 }); }
+              if (TG_KINDS[s.kind] && !s.mech && Number(rem) > 0.6) { const wb = bossIdOf(unitById(s.src)), wk = wb && 'tgb_' + wb + '_wind'; if (wk && SYN.meta(wk)) play(wk, { x: s.x, z: s.z, remote: true, boss: true, gain: 0.55, minFall: 0.5, tk: wk, gap: 400 }); }
             }
             if (Number.isFinite(rem)) s.end = now + rem * 1000;
             if (tg._sndOwn) s.own = 1; // PATCH_P1083: a mechanic played this marker's own impact: no shared one on top
@@ -149927,11 +149945,11 @@ composer: null,
             if (!TG_KINDS[s.kind] || s.own) return;
             let k = 'tg_boom';
             const sb = bossIdOf(unitById(s.src)), own = (n) => { const q = sb && 'tgb_' + sb + '_' + n; return q && SYN.meta(q) ? q : null; }; // PATCH_P1083: the boss's own line, donut and circle
-            if (s.mech && own('wind')) { const mk = own('m' + s.kind); if (!mk) return; if (play(mk, { x: s.x, z: s.z, remote: true, gain: 0.7, minFall: 0.4, tk: 'tg:' + mk, gap: 120 })) fired++; return; } // a boss with its own set: its mechanics' markers sound through the mechanic, or its own tgb_<boss>_m<kind>
+            if (s.mech && own('wind')) { const mk = own('m' + s.kind); if (!mk) return; if (play(mk, { x: s.x, z: s.z, remote: true, boss: true, gain: 0.7, minFall: 0.4, tk: 'tg:' + mk, gap: 120 })) fired++; return; } // a boss with its own set: its mechanics' markers sound through the mechanic, or its own tgb_<boss>_m<kind>
             if (s.kind === 'line') k = own('line') || 'tg_blade';
             else if (s.kind === 'donut' || s.kind === 'outer_safe') k = own('donut') || 'tg_ring';
             else k = s.bolt ? 'tg_thunder' : (own('circle') || TG_THEME[sb] || 'tg_boom');
-            if (play(k, { x: s.x, z: s.z, remote: true, gain: 0.7, minFall: 0.4, tk: 'tg:' + k, gap: 120 })) fired++;
+            if (play(k, { x: s.x, z: s.z, remote: true, boss: true, gain: 0.7, minFall: 0.4, tk: 'tg:' + k, gap: 120 })) fired++;
           });
         } catch (_e) {}
       }, 50);
@@ -149990,7 +150008,9 @@ composer: null,
         alertStats: () => ({ banner: P.alerts.banner, cue: P.alerts.cue, bannerDropped: P.alerts.bannerDropped, cueDropped: P.alerts.cueDropped, byType: Object.assign({}, P.alerts.byType), log: P.alerts.log.slice() }),
         keys: () => SYN.keys(),
         render: (k) => SYN.render(k),
-        klog: (on) => { if (on) P.klog = P.klog || []; return P.klog ? P.klog.slice() : null; }, // PATCH_P1083: every key asked to play, for headless sound checks
+        klog: (on) => { if (on) { P.klog = P.klog || []; P.slog = P.slog || []; } return P.klog ? P.klog.slice() : null; },
+        slog: () => (P.slog ? P.slog.slice() : null), // PATCH_P1089: where each boss sound and alert was placed (distance, fall, pan), while klog is on
+        bossFall: (d) => P.bossFall(d), // PATCH_P1083: every key asked to play, for headless sound checks
         stats: () => ({ cached: P.bufs.size, mb: +(P.bytes / 1048576).toFixed(1), voices: P.voices.length, worker: !!P.worker, queue: P.queue.length,
           live: isLive(), ctx: (window.Tone && Tone.context) ? Tone.context.state : 'none', out: !!P.out, isHost: !!(window.Net && Net.isHost),
           remote: Object.assign({}, P.dbg) }), // PATCH_P193: window.__PATCH_P151.stats() in the console for co-op sound reports
@@ -245428,7 +245448,7 @@ window.EnemyKit206 = (function () {
     P.release = () => { try { if (S.bossId) Renderer3D.triggerSwing(S.bossId); } catch (_e) {} }; // run from an event, so guests see it too
     // room to breathe: no pattern, tankbuster or tank mechanic for a few seconds after a signature
     P.rest = (b, secs) => { if (!b) return; b.mechTimer = Math.max(b.mechTimer || 0, secs); ['_p49bTbCd', '_p49bTrapCd', '_p49bHeroicCd'].forEach((k) => { if (b[k] != null) b[k] = Math.max(b[k], secs - 1); }); };
-    P.sfx = (key, o) => { try { window.__PATCH_P151.play(key, o || {}); } catch (_e) {} };
+    P.sfx = (key, o) => { try { window.__PATCH_P151.play(key, Object.assign({ boss: true }, o || {})); } catch (_e) {} }; // P1089: a boss sound, placed by distance when it has a spot
     P.me = () => { try { return Game.getLocalUnit(); } catch (_e) { return null; } };
     P.byId = (ids) => (ids || []).map((id) => Game.players.find((p) => p && p.id === id)).filter(Boolean);
     // the end of a signature on each screen: a clear tone if you were never touched by it
@@ -247803,7 +247823,7 @@ window.EnemyKit206 = (function () {
   })();
   // ---------------------------------------------------------------- shared by the mechanics below: foley, boss poses, broken floor
   const MBK = {
-    sfx: (k, gain, x, z) => { try { const A = window.__PATCH_P151; if (A && A.play && !(window.AudioSys && AudioSys.muted)) A.play(k, x == null ? { gain: gain || 1 } : { gain: gain || 1, x, z }); } catch (_e) {} },
+    sfx: (k, gain, x, z) => { try { const A = window.__PATCH_P151; if (A && A.play && !(window.AudioSys && AudioSys.muted)) A.play(k, x == null ? { gain: gain || 1 } : { gain: gain || 1, x, z, boss: true }); /* P1089 */ } catch (_e) {} },
     // hold a hero-rigged boss in a clip at time t (seconds); a swing of its own can't take the pose away while this is called
     pose: (def, t, ent) => {
       const b = ent || S.boss, m = b && b.alive && Renderer3D.meshMap.get(b.id), inst = m && m.userData.ng198, h = inst && inst.h3, Q = inst && inst.h3P, HM = window.HeroMotion303;
@@ -252907,7 +252927,7 @@ window.EnemyKit206 = (function () {
       }
       return g;
     };
-    const sfx = (k, g) => { try { __PATCH_P151.play(k, { gain: g || 0.85, gap: 150 }); } catch (_e) {} };
+    const sfx = (k, g, x, z) => { try { const o = { gain: g || 0.85, gap: 150 }; if (x != null) { o.x = x; o.z = z; o.boss = true; } __PATCH_P151.play(k, o); } catch (_e) {} }; // P1089: a spot places it by distance from the listener
     // the boss swings: sig = the full spinning sweep his rig keeps for every fourth blow
     // his own attacks and the tank's never call out together: whichever is up holds the other back
     const calls = (b) => { if (!b) return; const T = Game.telegraphs || [], tb = T.some((t) => t && t.kind === 'tankbuster') || b._p49bTbCd > 14, own = !!b.casting || sw.t > 0 || T.some((t) => t && t.sourceId === b.id && (t.kind === 'circle' || t.kind === 'soak' || t.kind === 'cone')); if (tb && b.mechTimer < 0.6) b.mechTimer = 0.6; if (own && b._p49bTbCd < 0.8) b._p49bTbCd = 0.8; if (b.phaseLocked) { if (b._p49bTbCd < 4) b._p49bTbCd = 4; if (sw.cd < 6) sw.cd = 6; if (!b._p840lk) { b._p840lk = 1; if (b.mechTimer < 4.5) b.mechTimer = 4.5; } } else if (b._p840lk) { b._p840lk = 0; if (b.mechTimer < 3) b.mechTimer = 3; } if (sw.t > 0 && b.mechTimer < 1.5) b.mechTimer = 1.5; };
@@ -253315,11 +253335,11 @@ window.EnemyKit206 = (function () {
         drop() { bossSwing(); sfx('sig_malakor_slag', 0.5); sfx('mal_ring_drop', 0.8); }, // P1083: his own sounds (mech/40_malakor.sfx.js)
         swing(sig) { bossSwing(sig); },
         wind() { sfx('mal_wind'); },
-        take(id) { const m = mot(), p = unit(id); if (!p) return; sfx('mal_ring_take', 0.85); play('node', m, px(p), 1.4, pz(p), 2.4); play('BU', m, px(p), 1.0, pz(p), 22, { spd: 5, spread: 'up' }); play('BM', m, { ax: px(p), az: pz(p), ay: 0.1, bx: px(p), bz: pz(p), by: 7, width: 0.45, w: 0.04, p: 0.12, d: 0.35 }); const u = S.live && S.live.pub; if (!(u && u.eye)) tell(id, 'Destroy the Ring!', 'soak', 4); },
+        take(id) { const m = mot(), p = unit(id); if (!p) return; sfx('mal_ring_take', 0.85, px(p), pz(p)); play('node', m, px(p), 1.4, pz(p), 2.4); play('BU', m, px(p), 1.0, pz(p), 22, { spd: 5, spread: 'up' }); play('BM', m, { ax: px(p), az: pz(p), ay: 0.1, bx: px(p), bz: pz(p), by: 7, width: 0.45, w: 0.04, p: 0.12, d: 0.35 }); const u = S.live && S.live.pub; if (!(u && u.eye)) tell(id, 'Destroy the Ring!', 'soak', 4); },
         eye(id) { shake(0.05, 0.2); sfx('mal_eye', 0.85); bossSwing(); tell(id, 'Dodge the Eye!', 'move', 4); bark('I see you.'); },
-        seize(id) { const m = mot(), p = unit(id); if (!p) return; sfx('mal_seize'); sfx('mal_shade_shriek', 0.85); /* P1085: the Shade of the Ring's voice */ erupt(px(p), pz(p), 0.9, 4.5); play('SM', m, px(p), 0.3, pz(p), 14, { r: 1.4, size: 1.8, rise: 1.4, tint: 0x0c0806, life: 1.4 }); shake(0.08, 0.2); },
+        seize(id) { const m = mot(), p = unit(id); if (!p) return; sfx('mal_seize', 0.85, px(p), pz(p)); sfx('mal_shade_shriek', 0.85, px(p), pz(p)); /* P1085: the Shade of the Ring's voice */ erupt(px(p), pz(p), 0.9, 4.5); play('SM', m, px(p), 0.3, pz(p), 14, { r: 1.4, size: 1.8, rise: 1.4, tint: 0x0c0806, life: 1.4 }); shake(0.08, 0.2); },
         shade_die() { sfx('mal_shade_die', 0.8); },
-        freed(id) { const m = mot(), p = unit(id); if (!p) return; sfx('bc_soak_ok'); play('node', m, px(p), 1.2, pz(p), 2.2); play('BU', m, px(p), 1.0, pz(p), 18, { spd: 6, c1: 0xffd27a }); },
+        freed(id) { const m = mot(), p = unit(id); if (!p) return; sfx('bc_soak_ok', 0.85, px(p), pz(p)); play('node', m, px(p), 1.2, pz(p), 2.2); play('BU', m, px(p), 1.0, pz(p), 18, { spd: 6, c1: 0xffd27a }); },
         unmake(q) {
           const m = mot(), b = S.boss; if (!m) return; sfx('mal_unmake');
           erupt(q.x, q.z, 1.9, 10); play('BM', m, { ax: q.x, az: q.z, ay: 0, bx: q.x, bz: q.z, by: 13, width: 1.0, w: 0.04, p: 0.16, d: 0.4 });
@@ -253330,7 +253350,7 @@ window.EnemyKit206 = (function () {
         },
         fade() { sfx('bc_soak_fail', 0.5); const u = S.live && S.live.pub; if (u) play('BU', mot(), u.x, 0.8, u.z, 14, { spd: 3 }); },
         sweep(d) {
-          const m = mot(); sfx('mal_sweep'); if ((d.l || []).length) sfx('mal_knock', 0.7); fx.mal.arc = { x: d.x, z: d.z, a: d.a, t: 0 };
+          const m = mot(); sfx('mal_sweep', 0.85, d.x, d.z); if ((d.l || []).length) sfx('mal_knock', 0.7, d.x, d.z); fx.mal.arc = { x: d.x, z: d.z, a: d.a, t: 0 };
           for (let i = -2; i <= 2; i++) { const a = d.a + i * 0.45; play('SM', m, d.x + Math.sin(a) * 6, 0.2, d.z + Math.cos(a) * 6, 3, { r: 1.4, size: 1.9, rise: 0.6, out: 2.2, life: 1.1, tint: 0x3a2e28 }); }
           shake(0.14, 0.28);
           (d.l || []).forEach((q) => { const p = unit(q[0]); if (!p) return; if (!isClient() || isMe(q[0])) hurled.push({ p, x: q[1] * 22, z: q[2] * 22, t: 0.36 }); play('BU', m, px(p), 1, pz(p), 10, { spd: 5 }); });
@@ -253358,7 +253378,7 @@ window.EnemyKit206 = (function () {
         const c = on && b.casting && b.casting.effect === 'partyWave' ? b.casting.remaining : -1;
         if (c >= 0 && c < 0.42 && !(A.pw >= 0 && A.pw < 0.42)) bossSwing();
         if (c < 0 && A.pw >= 0 && A.pw < 0.3 && on) {
-          const x = px(b), z = pz(b); shake(0.18, 0.4); sfx('mal_quake', 0.9);
+          const x = px(b), z = pz(b); shake(0.18, 0.4); sfx('mal_quake', 0.9, x, z);
           erupt(x, z, 1.5, 7);
           A.qk = { x, z, t: 0 };
           for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; play('SO', m, { geo: 'chunk', x: x + Math.sin(a) * 2, z: z + Math.cos(a) * 2, y: 0.2, vx: Math.sin(a) * 5, vz: Math.cos(a) * 5, vy: 6 + rnd() * 3, grav: 17, scale: 0.36, wx: 6, wz: 5, c1: 0x2a1a12, edge: 0xff6a1a, w: 0.02, p: 0.6, d: 0.3 }); }
@@ -253371,7 +253391,7 @@ window.EnemyKit206 = (function () {
         const tb = on && (Game.telegraphs || []).find((t) => t && t.kind === 'tankbuster'); if (tb && tb.remaining < 0.38 && A.tb !== tb.id) { A.tb = tb.id; bossSwing(); }
         const MM = Renderer3D.meshMap, TR = A.trolls || (A.trolls = {}); (Game.enemies || []).forEach((e) => { if (!e || e.archetypeId !== 'war_troll') return; if (e.alive) { TR[e.id] = 0; return; } }); Object.keys(TR).forEach((id) => { const e = (Game.enemies || []).find((q) => q && q.id === id), ms = MM && MM.get(id); if (e && e.alive) return; TR[id] += dt; if (!ms) { delete TR[id]; return; } if (TR[id] > 1.4) { ms.position.y = -(TR[id] - 1.4) * 1.7; if (TR[id] < 2.6 && rnd() < dt * 14) play('SM', m, ms.position.x, 0.2, ms.position.z, 1, { r: 1.5, size: 1.5, rise: 0.8, tint: 0x2a1c14, life: 0.9 }); } if (TR[id] > 2.8) ms.visible = false; if (TR[id] > 30) delete TR[id]; });
         // the war troll arrives: the ground jumps under it
-        const tr = (Game.enemies || []).find((e) => e && e.alive && e.archetypeId === 'war_troll'); if (tr && A.tr !== tr.id) { A.tr = tr.id; sfx('mal_troll_roar'); shake(0.1, 0.25); play('SM', m, px(tr), 0.2, pz(tr), 10, { r: 1.6, size: 2, rise: 0.8, out: 2, tint: 0x3a2e28, life: 1.2 }); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; play('SO', m, { geo: 'chunk', x: px(tr), z: pz(tr), y: 0.2, vx: Math.sin(a) * 4, vz: Math.cos(a) * 4, vy: 5, grav: 18, scale: 0.3, wx: 5, wz: 4, c1: 0x2a1a12, edge: 0xff6a1a, w: 0.03, p: 0.5, d: 0.3 }); } }
+        const tr = (Game.enemies || []).find((e) => e && e.alive && e.archetypeId === 'war_troll'); if (tr && A.tr !== tr.id) { A.tr = tr.id; sfx('mal_troll_roar', 0.85, tr.x, tr.z); shake(0.1, 0.25); play('SM', m, px(tr), 0.2, pz(tr), 10, { r: 1.6, size: 2, rise: 0.8, out: 2, tint: 0x3a2e28, life: 1.2 }); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; play('SO', m, { geo: 'chunk', x: px(tr), z: pz(tr), y: 0.2, vx: Math.sin(a) * 4, vz: Math.cos(a) * 4, vy: 5, grav: 18, scale: 0.3, wx: 5, wz: 4, c1: 0x2a1a12, edge: 0xff6a1a, w: 0.03, p: 0.5, d: 0.3 }); } }
       },
       idle(dt, boss) {
         warm(); if (paused()) return; stepHurl(dt);
@@ -253380,7 +253400,7 @@ window.EnemyKit206 = (function () {
         const t = (Game.telegraphs || []).find((q) => q && q.kind === 'soak' && !q.p840), cr = crater(), m = mot(), st = fx.mal || (fx.mal = {});
         if (t) {
           const el = Math.max(0, (t.duration || 7.8) - t.remaining), k = 1 - Math.pow(1 - clamp01(el / 1.6), 3), y = floorAt(t.x, t.z);
-          if (st.id !== t.id) { st.id = t.id; st.b = -1; st.x = t.x; st.z = t.z; st.out = 0; shake(0.1, 0.5); sfx('mal_doom_rise'); bossSwing(); if (boss) try { UI.spawnSpeechBark(boss, 'Let the mountain answer!'); } catch (_e) {} }
+          if (st.id !== t.id) { st.id = t.id; st.b = -1; st.x = t.x; st.z = t.z; st.out = 0; shake(0.1, 0.5); sfx('mal_doom_rise', 0.85, st.x, st.z); bossSwing(); if (boss) try { UI.spawnSpeechBark(boss, 'Let the mountain answer!'); } catch (_e) {} }
           cr.visible = true; cr.position.set(t.x, y - 1.4 * (1 - k), t.z);
           const bt = Math.floor(el / 0.45);
           if (bt !== st.b && m) {
@@ -253389,7 +253409,7 @@ window.EnemyKit206 = (function () {
             if (bt % 2) play('SM', m, x, 0.3, z, 3, { r: 0.8, size: 1.6, rise: 1.6, life: 1.8 });
           }
         } else if (st.id) {
-          if (!st.out) { sfx('mal_doom_blast'); erupt(st.x, st.z, 3.2, 10); play('BU', m, st.x, 0.5, st.z, 40, { spd: 12, spread: 'up', grav: 15, life: 0.9, size: 0.4 }); play('SM', m, st.x, 0.3, st.z, 14, { r: 3, size: 2.6, rise: 2, life: 1.8 }); shake(0.16, 0.35); }
+          if (!st.out) { sfx('mal_doom_blast', 0.85, st.x, st.z); erupt(st.x, st.z, 3.2, 10); play('BU', m, st.x, 0.5, st.z, 40, { spd: 12, spread: 'up', grav: 15, life: 0.9, size: 0.4 }); play('SM', m, st.x, 0.3, st.z, 14, { r: 3, size: 2.6, rise: 2, life: 1.8 }); shake(0.16, 0.35); }
           st.out += Math.max(dt, 0.001); cr.position.y -= dt * 1.6; if (st.out > 1) { cr.visible = false; st.id = null; }
         } else cr.visible = false;
       },
@@ -253469,7 +253489,7 @@ window.EnemyKit206 = (function () {
     const unit = (id) => Game.players.find((p) => p && p.id === id);
     const foe = (id) => (Game.enemies || []).find((e) => e && e.id === id);
     const isMe = (id) => { const me = Game.getLocalUnit && Game.getLocalUnit(); return !!(me && me.id === id && !me.isAI); };
-    const sfx = (k, g, gap, x, z) => { try { const o = { gain: g || 0.85, gap: gap || 150 }; if (x != null) { o.x = x; o.z = z; } __PATCH_P151.play(k, o); } catch (_e) {} }; // P990: x and z place it in the stereo field
+    const sfx = (k, g, gap, x, z) => { try { const o = { gain: g || 0.85, gap: gap || 150 }; if (x != null) { o.x = x; o.z = z; o.boss = true; /* P1089 */ } __PATCH_P151.play(k, o); } catch (_e) {} }; // P990: x and z place it in the stereo field
     const swing = () => { try { const b = S.boss; if (b && b.alive && !b.sarumanInvisible) Renderer3D.triggerSwing(b.id); } catch (_e) {} };
     const clearOf = (q, r) => !((window.Renderer3D && Renderer3D.arenaObstacles) || []).some((o) => o && Math.hypot((o.x || 0) - q.x, (o.z || 0) - q.z) < (o.r || 1) + r);
     const NOISE = 'float h3(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); } float vn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); float a = mix(mix(h3(i), h3(i+vec3(1,0,0)), f.x), mix(h3(i+vec3(0,1,0)), h3(i+vec3(1,1,0)), f.x), f.y); float b = mix(mix(h3(i+vec3(0,0,1)), h3(i+vec3(1,0,1)), f.x), mix(h3(i+vec3(0,1,1)), h3(i+vec3(1,1,1)), f.x), f.y); return mix(a, b, f.z); } float fb(vec3 p){ return vn(p)*0.55 + vn(p*2.1+7.0)*0.3 + vn(p*4.3+3.0)*0.15; }';
