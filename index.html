@@ -203796,6 +203796,9 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
   if (WPN_G.propA.children.length) chest.add(WPN_G.propA);
 
   // ---- AO bake: voxelise the LOD0 rest pose, then march 16 hemisphere rays per vertex for every LOD
+  // the head joint's final size and lift (set after the tail, below; P1088 fits the hair against the body at it before the AO bake)
+  function headFinal() { const RS = RACE.scale, HS = (RACE.headS || 1) * HEAD_BOOST, HW = RACE.headW || 1.05;
+    return { s: V3(HS * HW / RS[0], HS / RS[1], HS * (1 + (HW - 1) * 0.6) / RS[2]), dy: ((HS - 1) * 0.1 + (RACE.headDY || 0) * HS) / RS[1] }; }
   const restMats = (() => {
     BONES.forEach((b) => { const r = REST[b.name]; b.rotation.set(r[0], r[1], r[2]); });
     root.updateMatrixWorld(true);
@@ -203889,6 +203892,96 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
   const t0AO = performance.now();
   const lod0Rest = [];
   for (const list of LODDATA[0].perMat.values()) { const g = mergeAll(list, ['skinIndex', 'skinWeight']); list.length = 0; list.push(g); lod0Rest.push(restPose(g)); yield 88; }
+  /* PATCH_P1088 torso fit for head-space hair: long hair, beards, plaits and their ties and beads are built on the head joint with no
+     knowledge of the body below, so on a race whose chest stands further forward of its head (a saurian) a plait hanging over the shoulder
+     ran inside the chest. Here, at the rest pose and the head's final size, the hair hanging below the jaw on the front of the body is
+     tested against the clothed body (lines along z and y through grids of the body's rest-pose triangles; a point is inside a layer when
+     that layer's nearest surface on one side faces out that way and its nearest on the other side faces out the other way). Where hair has
+     sunk in, the shorter way out (forward off the chest, or up off a shoulder top) is spread over a few centimetres round it, so a lock or
+     plait moves as a whole and bends smoothly, and applied to that hair in every LOD before the AO bake. Hair more than DCAP deep was tucked
+     under a collar, cloak or robe on purpose and stays hidden; hair already clear of the body is not moved */
+  {
+    const HAIRFIT = new Set(['hair', 'locks', 'braid', 'beads', 'hairTie', 'loops', 'throneHair']);
+    const hp0 = LODDATA[0].headList.filter((h) => HAIRFIT.has(h.nm) && !h.points && h.g.attributes.position);
+    if (hp0.length) {
+      const tFit = performance.now(), hs0 = headG.scale.clone(), hy0 = headG.position.y, HF = headFinal();
+      headG.scale.copy(HF.s); headG.position.y += HF.dy;
+      BONES.forEach((b) => { const r = REST[b.name]; b.rotation.set(r[0], r[1], r[2]); }); root.updateMatrixWorld(true);
+      const MH = headG.matrixWorld.clone(), MHi = MH.clone().invert();
+      BONES.forEach((b) => b.rotation.set(0, 0, 0)); headG.scale.copy(hs0); headG.position.y = hy0; root.updateMatrixWorld(true);
+      // the jaw line: the lowest point of the face's own skin, so the hair on the head (and the ruffs and collars round it) is never tested
+      const sk = LODDATA[0].headList.find((h) => h.nm === 'skin'), v = V3();
+      let yJaw = Infinity; if (sk) { const p = sk.g.attributes.position; for (let i = 0; i < p.count; i += 7) yJaw = Math.min(yJaw, v.fromBufferAttribute(p, i).applyMatrix4(MH).y); }
+      if (!isFinite(yJaw)) yJaw = new THREE.Vector3().setFromMatrixPosition(MH).y;
+      const yTop = yJaw - 0.01, yFull = yJaw - 0.045, DCAP = 0.075, M = 0.007;
+      // samples: the hanging hair below the jaw, one per 6 mm cell
+      const SM = new Map(), BX = [Infinity, Infinity, Infinity], BY = [-Infinity, -Infinity, -Infinity];
+      for (const h of hp0) { const p = h.g.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(MH); if (v.y > yTop) continue;
+        const key = Math.round(v.x / 0.006) + ',' + Math.round(v.y / 0.006) + ',' + Math.round(v.z / 0.006);
+        if (!SM.has(key)) { SM.set(key, v.clone()); [v.x, v.y, v.z].forEach((c, a) => { BX[a] = Math.min(BX[a], c); BY[a] = Math.max(BY[a], c); }); } } }
+      const stat = { samples: SM.size, sunk: 0, tucked: 0, maxF: 0, maxU: 0 };
+      if (SM.size) {
+        // lines along axis A through a grid over the other two axes (U, W) of the body's rest-pose triangles (lod0Rest holds just the body here)
+        const GC = 0.02, PAD = 0.1;
+        const lines = (U, W, A) => { const u0 = BX[U] - PAD, w0 = BX[W] - PAD, GW = Math.ceil((BY[U] + PAD - u0) / GC) + 1, GH = Math.ceil((BY[W] + PAD - w0) / GC) + 1, TG = new Map(), TR = [];
+          lod0Rest.forEach((R, ei) => { const P = R.P, N = R.N, I = R.idx; if (!I) return;
+            for (let t = 0; t < I.length; t += 3) { const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3;
+              const i0 = Math.max(0, Math.floor((Math.min(P[a + U], P[b + U], P[c + U]) - u0) / GC)), i1 = Math.min(GW - 1, Math.floor((Math.max(P[a + U], P[b + U], P[c + U]) - u0) / GC));
+              const j0 = Math.max(0, Math.floor((Math.min(P[a + W], P[b + W], P[c + W]) - w0) / GC)), j1 = Math.min(GH - 1, Math.floor((Math.max(P[a + W], P[b + W], P[c + W]) - w0) / GC));
+              if (i0 > i1 || j0 > j1) continue;
+              const nf = N[a + A] + N[b + A] + N[c + A]; if (Math.abs(nf) < 1e-3) continue;
+              const ti = TR.length; TR.push([P[a + U], P[a + W], P[a + A], P[b + U], P[b + W], P[b + A], P[c + U], P[c + W], P[c + A], nf > 0 ? 1 : -1, ei]);
+              for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = j * GW + i; let L = TG.get(k); if (!L) TG.set(k, L = []); L.push(ti); } } });
+          // every surface the line through (u, w) crosses: [coordinate along A, facing, layer]
+          return (u, w) => { const L = TG.get(Math.floor((w - w0) / GC) * GW + Math.floor((u - u0) / GC)), H = []; if (!L) return H;
+            for (const ti of L) { const T = TR[ti], ax = T[0], ay = T[1], bx = T[3], by = T[4], cx = T[6], cy = T[7];
+              const d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy); if (Math.abs(d) < 1e-12) continue;
+              const l1 = ((by - cy) * (u - cx) + (cx - bx) * (w - cy)) / d, l2 = ((cy - ay) * (u - cx) + (ax - cx) * (w - cy)) / d, l3 = 1 - l1 - l2;
+              if (l1 < 0 || l2 < 0 || l3 < 0) continue; H.push([l1 * T[2] + l2 * T[5] + l3 * T[8], T[9], T[10]]); }
+            return H; }; };
+        // the way out along a line, going +: past every layer that holds c (its nearest surface ahead faces +, its nearest behind faces -)
+        const exitPlus = (H, c) => { for (let it = 0; it < 8; it++) { const ab = new Map(), be = new Map();
+            for (const q of H) { if (q[0] > c) { const o = ab.get(q[2]); if (!o || q[0] < o[0]) ab.set(q[2], q); } else { const o = be.get(q[2]); if (!o || q[0] > o[0]) be.set(q[2], q); } }
+            let out = -Infinity; for (const [ei, a] of ab) { const b = be.get(ei); if (a[1] > 0 && b && b[1] < 0) out = Math.max(out, a[0]); }
+            if (out === -Infinity) return c; c = out + 1e-4; }
+          return c; };
+        // the span of the layers holding c on a line: [front of the outermost, back of the outermost], or null when c is in none
+        const span = (H, c) => { const ab = new Map(), be = new Map();
+          for (const q of H) { if (q[0] > c) { const o = ab.get(q[2]); if (!o || q[0] < o[0]) ab.set(q[2], q); } else { const o = be.get(q[2]); if (!o || q[0] > o[0]) be.set(q[2], q); } }
+          let f = -Infinity, b = Infinity; for (const [ei, a] of ab) { const q = be.get(ei); if (a[1] > 0 && q && q[1] < 0) { f = Math.max(f, a[0]); b = Math.min(b, q[0]); } }
+          return f === -Infinity ? null : [f, b]; };
+        const zL = lines(0, 1, 2), yL = lines(0, 2, 1);
+        const FC = 0.01, fx0 = BX[0] - PAD, fy0 = BX[1] - PAD, FW = Math.ceil((BY[0] + PAD - fx0) / FC) + 1, FH = Math.ceil((yTop + PAD - fy0) / FC) + 1;
+        const cellOf = (x, y) => Math.max(0, Math.min(FH - 1, Math.floor((y - fy0) / FC))) * FW + Math.max(0, Math.min(FW - 1, Math.floor((x - fx0) / FC)));
+        const pF = new Float32Array(FW * FH), pU = new Float32Array(FW * FH), zLo = new Float32Array(FW * FH).fill(9);
+        for (const s of SM.values()) { const H = zL(s.x, s.y); if (!H.length) continue;
+          // the front half of the layer the hair is inside only (wings, capes or quivers further back on the line don't count): hair down the
+          // back or through the flank is left as built
+          const sp = span(H, s.z); if (!sp || s.z <= (sp[0] + sp[1]) / 2) continue;
+          const zo = exitPlus(H, s.z);
+          const yo = exitPlus(yL(s.x, s.z), s.y), dF = zo - s.z + M, dU = yo - s.y + M;
+          if (Math.min(dF, dU) > DCAP) { stat.tucked++; continue; }
+          stat.sunk++; const k = cellOf(s.x, s.y); zLo[k] = Math.min(zLo[k], s.z);
+          if (dF <= dU) { pF[k] = Math.max(pF[k], dF); stat.maxF = Math.max(stat.maxF, +dF.toFixed(3)); } else { pU[k] = Math.max(pU[k], dU); stat.maxU = Math.max(stat.maxU, +dU.toFixed(3)); } }
+        if (stat.sunk) {
+          // spread each push over its neighbourhood (whole within R1, fading out by R2) so a plait or lock moves together and bends smoothly
+          const R1 = 0.025, R2 = 0.055, NR = Math.ceil(R2 / FC), dF = new Float32Array(FW * FH), dU = new Float32Array(FW * FH), zW = new Float32Array(FW * FH).fill(9);
+          for (let k = 0; k < FW * FH; k++) { if (!pF[k] && !pU[k]) continue; const ci = k % FW, cj = (k - ci) / FW;
+            for (let j = Math.max(0, cj - NR); j <= Math.min(FH - 1, cj + NR); j++) for (let i = Math.max(0, ci - NR); i <= Math.min(FW - 1, ci + NR); i++) {
+              const d = Math.hypot(i - ci, j - cj) * FC; if (d > R2) continue; const w = d <= R1 ? 1 : 1 - (d - R1) / (R2 - R1), n = j * FW + i;
+              dF[n] = Math.max(dF[n], pF[k] * w); dU[n] = Math.max(dU[n], pU[k] * w); zW[n] = Math.min(zW[n], zLo[k]); } }
+          // the same push for this hair in every LOD, faded in below the jaw; hair well behind the sunk hair at that spot (down the back) stays
+          for (const LD of LODDATA) for (const h of LD.headList) { if (!HAIRFIT.has(h.nm) || h.points) continue; const p = h.g.attributes.position; let moved = false;
+            for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(MH); if (v.y > yTop || v.x < fx0 || v.y < fy0) continue;
+              const k = cellOf(v.x, v.y); if ((!dF[k] && !dU[k]) || v.z < zW[k] - 0.05) continue;
+              const fy = v.y <= yFull ? 1 : (yTop - v.y) / (yTop - yFull);
+              v.z += dF[k] * fy; v.y += dU[k] * fy; v.applyMatrix4(MHi); p.setXYZ(i, v.x, v.y, v.z); moved = true; }
+            if (moved) { p.needsUpdate = true; h.g.computeBoundingSphere(); h.g.boundingBox = null; } }
+        }
+      }
+      stat.ms = Math.round(performance.now() - tFit); root.userData.hairFit = stat;   // what the fit did (sunk / tucked samples, largest pushes), for the review tools
+    }
+  }
   LODDATA[0].headList.forEach((h) => { if (h.nm !== 'cornea' && h.nm !== 'glint' && !h.points && h.nm !== 'goggleLens') lod0Rest.push(restPose(h.g, restMats.headRest)); });
   yield 89;
   for (const R of lod0Rest) { yield* AO.voxelise(R); yield 90; }
@@ -204007,8 +204100,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
   root.scale.set(RS[0], RS[1], RS[2]);
   // P203: heads ~7 heads tall for humans, a touch broader (headW) so the skull and jaw match the heroic shoulders and neck
   const HW = RACE.headW || 1.05;
-  headG.scale.set(HS * HW / RS[0], HS / RS[1], HS * (1 + (HW - 1) * 0.6) / RS[0 + 2]);
-  headG.position.y += ((HS - 1) * 0.1 + (RACE.headDY || 0) * HS) / RS[1];
+  { const HF = headFinal(); headG.scale.copy(HF.s); headG.position.y += HF.dy; }
   
   return { root, skeleton, BONES, BONE_NAMES, REST, SOCK, lodGroups, headLodGroups, headG, lidPivot, weaponPivot, offPivot, TAIL_BONES, RACE, RACE_ID, HEAD_GROW, HEAD_LIFT,
     mats: { SKM, PROP_MAT, MN, LOD2MAT }, props: { loom: loomG, orbit: orbitG, rete: reteG }, tris: TRIS, draws: DRAWS };
