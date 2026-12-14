@@ -228765,6 +228765,10 @@ window.EnemyKit206 = (function () {
     chess_king: ['chess_queen']
   };
   const ANY = ['void_stalker'];   // the M+8 rift bounty anomaly can join any wing
+  // P1073: the side shrine's elite (the Guarded Relic Chest's Relic Vault Guardian, the Mimic) is an Obsidian Juggernaut in every wing,
+  // and the shrine is rolled after the wing is built, so it is always on the list: its first build was a 1.6 s freeze at the summon
+  // outside the two wings that already field it. The template cache keeps it, so only the first wing of a session pays (in the load).
+  const SHRINE = ['obsidian_juggernaut'];
 
   const holder = new THREE.Group(); holder.name = 'p485Warm';
   const built = new Map();
@@ -228804,6 +228808,7 @@ window.EnemyKit206 = (function () {
     const list = [];
     trashOf(bossId).forEach((id) => list.push(id));
     (SUMMONS[bossId] || []).forEach((s) => list.push(s));
+    SHRINE.forEach((s) => { if (list.indexOf(s) < 0) list.push(s); });
     // the rift bounty (about 0.6 s to build) only when its M+8 anomaly is rolled for this run
     const P2 = window.Crawl85P2;
     const bounty = keystone != null ? keystone >= 8 : (P2 && Array.isArray(P2.activeAnomalyIds) ? P2.activeAnomalyIds.includes('rift_bounty') : !!(window.Game && Game.keystone >= 8));
