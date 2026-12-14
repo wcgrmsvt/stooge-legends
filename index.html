@@ -148399,6 +148399,16 @@ composer: null,
       def('cc_creak', 0.8, 1.8, 'hall', b => { osc(b, { t: 0, d: 1.6, f: [70, 52], w: 'sawtooth', amp: 0.1, a: 0.25, tau: 0.8 }); crackle(b, { t: 0.05, d: 1.5, rate: 55, amp: 0.25, f: 700, mode: 'bp', q: 1.1, len: 0.012, tau: 1.0 }); wood(b, 0.4, 180, 0.25, 0.8); wood(b, 0.9, 150, 0.2, 0.8); noise(b, { t: 0.2, d: 1.2, color: 'brown', f: [300, 160], q: 0.8, mode: 'bp', amp: 0.15, a: 0.2, tau: 0.6 }); });
       def('cc_thud', 1, 2.6, 'hall', b => { boom(b, 0, 1, 1.3); thud(b, 0, 70, 28, 0.16, 1); stone(b, 0.004, 220, 0.6, 1); noise(b, { t: 0.01, d: 0.6, color: 'pink', f: [700, 250], q: 0.7, mode: 'bp', amp: 0.4, a: 0.002, tau: 0.25 }); rumble(b, 0.03, 1.8, 0.7); });
       def('cc_fall', 0.7, 1.6, 'hall', b => { for (let k = 0; k < 7; k++) wood(b, k * 0.09 + (k % 2) * 0.03, 160 + 40 * (k % 3), 0.18, 0.6); noise(b, { t: 0.1, d: 1.3, color: 'brown', f: [500, 200], q: 0.8, mode: 'bp', amp: 0.25, a: 0.1, tau: 0.7 }); thud(b, 0.3, 80, 40, 0.1, 0.5); });
+      // Ancestors' Hunt (P1055): a spirit frame drum (deep skin, a slap of the beater), the night falling (a low wind and a held drone), huge eyes opening (a sub growl), the spirits forming (wind gust, a crackle of storm, stone grinding), the gallop (paw thuds under a rush of wind), the leap (a rising whoosh), the rake (a thunder crack, a claw rip, a deep boom), the howl (a wolf's howl over a lynx's snarl), the motes (a soft shimmer)
+      def('ah_drum', 0.9, 1.4, 'hall', b => { taiko(b, 0, 0.85); noise(b, { t: 0, d: 0.09, color: 'pink', f: [1400, 600], q: 0.9, mode: 'bp', amp: 0.35, a: 0.001, tau: 0.03 }); osc(b, { t: 0, d: 0.9, f: [96, 88], w: 'sine', amp: 0.25, a: 0.004, tau: 0.35 }); });
+      def('ah_night', 0.6, 4.8, 'cave', b => { noise(b, { t: 0, d: 4.6, color: 'brown', f: [300, 520], q: 0.7, mode: 'bp', amp: 0.3, a: 1.2, h: 2.4, tau: 0.9 }); strings(b, 0.5, ['D2', 'A2', 'D3'], 3.8, 0.16, 1.6); });
+      def('ah_eyes', 0.8, 1.8, 'cave', b => { growl(b, 0, 1.4, 58, 0.55, ['o', 'u']); growl(b, 0.05, 1.3, 88, 0.3, ['a', 'o']); rumble(b, 0, 1.4, 0.45); });
+      def('ah_form', 0.8, 1.6, 'hall', b => { whoosh(b, 0, 0.9, 200, 1600, 0.55, 1.0); crackle(b, { t: 0.05, d: 0.7, rate: 70, amp: 0.3, f: 3200, mode: 'bp', q: 0.9, len: 0.004, tau: 0.4 }); stone(b, 0.1, 140, 0.35, 0.9); noise(b, { t: 0.1, d: 0.9, color: 'brown', f: [220, 140], q: 0.8, mode: 'bp', amp: 0.3, a: 0.1, tau: 0.5 }); });
+      def('ah_run', 0.85, 1.6, 'room', b => { for (let k = 0; k < 10; k++) { const t0 = k * 0.12; thud(b, t0, 70, 38, 0.05, 0.5 + 0.04 * k); thud(b, t0 + 0.035, 64, 34, 0.045, 0.35 + 0.03 * k); } whoosh(b, 0, 1.3, 300, 1400, 0.4, 0.8, 'brown'); });
+      def('ah_leap', 0.8, 0.9, 'hall', b => { whoosh(b, 0, 0.6, 250, 2600, 0.6, 1.2); noise(b, { t: 0.1, d: 0.5, color: 'pink', f: [900, 3000], q: 0.8, mode: 'bp', amp: 0.2, a: 0.2, tau: 0.2 }); });
+      def('ah_rake', 1, 2.4, 'hall', b => { boom(b, 0, 1, 1.2); crackle(b, { t: 0, d: 0.35, rate: 160, amp: 0.45, f: 4200, mode: 'bp', q: 0.8, len: 0.003, tau: 0.15 }); noise(b, { t: 0.005, d: 0.22, color: 'white', f: [5200, 1600], q: 1.2, mode: 'bp', amp: 0.45, a: 0.002, tau: 0.08 }); noise(b, { t: 0.1, d: 0.2, color: 'white', f: [4800, 1500], q: 1.2, mode: 'bp', amp: 0.3, a: 0.002, tau: 0.07 }); stone(b, 0.1, 200, 0.4, 0.8); rumble(b, 0.02, 1.6, 0.6); });
+      def('ah_howl', 0.85, 2.8, 'cathedral', b => { howl(b, 0.05, 0.75, 300); growl(b, 0, 0.9, 120, 0.35, ['a', 'a']); });
+      def('ah_motes', 0.6, 1.8, 'hall', b => { shimmer(b, 0, 1.5, ['D6', 'A6', 'E7'], 0.3, 0.3); shimmer(b, 0.25, 1.2, ['F#6', 'D7'], 0.2, 0.25); });
 /* PATCH_P900_COMBO_SOUNDS_END */
 /* PATCH_P947_BOSS_SOUNDS_BEGIN */
       // PATCH_P1040: the +12 raid pulses (P1019), played on the hit (the wave leaving the boss). Time Ripple: a glass bell and a low knock,
@@ -258656,6 +258666,7 @@ body.sl-cinematic-active #win-combo900{display:none}
   };
 
   // ---------------------------------------------------------------- P1026: the film grade (Blitzkrieg's newsreel; other pairs only through the lead)
+  /* Styles, each lead-approved: 'film' (gradeSet below: Blitzkrieg, P1026) and 'night' (nightSet after it: Ancestors' Hunt, P1055, the lead 15 Dec). */
   /* grade(k, at, r): the 3D view only (the HUD and top bar keep their colour) drawn as old film: black and white (k: 0..1), a cached grain,
      scratches and an iris vignette. at (a world point) and r (0..1 of the frame's diagonal): a hole in the grade round that point, the
      colour bleeding out from it. Med and High: an overlay just above the game canvas with a backdrop filter, its mask cut round the hole.
@@ -258708,6 +258719,45 @@ body.sl-cinematic-active #win-combo900{display:none}
     else el.style.webkitMaskImage = el.style.maskImage = '';
   };
   CB.gradeClear = gradeClear;
+  /* P1055 'night': the arena falls to a moonlit dark so the pair's own glows (eyes, veins, embers) and its impact flash carry the frame
+     (the dark-arena rule). night(k), k 0..1, each frame: every light in the scene dimmed and drawn toward moonlight blue (intensity and colour only: never a light added, removed,
+     hidden or a shadow flipped, so nothing recompiles; the exposure slider is never touched), the fog and a flat background colour drawn
+     toward a deep blue-black, and on Med and High a cool vignette over the 3D view only (the HUD and top bar above it keep their colour;
+     on High the environment light, which no light dims, turned down too: the envMapIntensity of every lit material in the scene, a uniform,
+     never a recompile). Another system writing a light, a material's envMapIntensity or the fog mid-scene is
+     taken as the new base. Nothing stays: k 0, the scene's end (skip, abort, a death, the run's end) or a scene that vanished put back
+     every value it wrote, on every tier. */
+  const NI = { on: false, L: null, E: null, fog: null, fogW: null, bg: null, bgW: null, el: null };
+  const NIGHT = new THREE.Color(0x05080f), MOON = new THREE.Color(0x8fa6ff), nC = new THREE.Color();
+  const nightClear = () => {
+    if (!NI.on) return; NI.on = false;
+    (NI.L || []).forEach((q) => { if (q.l.intensity === q.w) q.l.intensity = q.b; if (q.l.color && q.l.color.getHex() === q.cw) q.l.color.setHex(q.cb); }); NI.L = null;
+    (NI.E || []).forEach((q) => { if (q.m.envMapIntensity === q.w) q.m.envMapIntensity = q.b; }); NI.E = null;
+    const sc = Renderer3D.scene;
+    if (sc && sc.fog && NI.fog != null && sc.fog.color.getHex() === NI.fogW) sc.fog.color.setHex(NI.fog);
+    if (sc && sc.background && sc.background.isColor && NI.bg != null && sc.background.getHex() === NI.bgW) sc.background.setHex(NI.bg);
+    NI.fog = NI.bg = NI.fogW = NI.bgW = null;
+    if (NI.el) { NI.el.style.display = 'none'; NI.el.style.backdropFilter = NI.el.style.webkitBackdropFilter = ''; NI.el.style.background = ''; }
+  };
+  const nightSet = (k) => {
+    k = c01(k); if (k <= 0.001) { nightClear(); return; }
+    const sc = Renderer3D.scene; if (!sc) return;
+    if (!NI.on) { NI.on = true; NI.L = []; NI.E = []; const seen = new Set();
+      sc.traverse((o) => { if (o.isLight) NI.L.push({ l: o, b: o.intensity, w: o.intensity, cb: o.color ? o.color.getHex() : 0, cw: o.color ? o.color.getHex() : 0 }); else if (o.isMesh) [].concat(o.material || []).forEach((m) => { if (m && m.isMeshStandardMaterial && !seen.has(m)) { seen.add(m); NI.E.push({ m, b: m.envMapIntensity, w: m.envMapIntensity }); } }); }); }
+    const m = 1 - 0.85 * k;
+    NI.L.forEach((q) => { if (q.l.intensity !== q.w) q.b = q.l.intensity; q.w = q.l.intensity = q.b * m;
+      if (q.l.color) { if (q.l.color.getHex() !== q.cw) q.cb = q.l.color.getHex(); q.l.color.setHex(q.cb).lerp(MOON, 0.6 * k); q.cw = q.l.color.getHex(); } });
+    if (sc.environment) NI.E.forEach((q) => { if (q.m.envMapIntensity !== q.w) q.b = q.m.envMapIntensity; q.w = q.m.envMapIntensity = q.b * (1 - 0.8 * k); });
+    if (sc.fog) { const h = sc.fog.color.getHex(); if (NI.fog == null || h !== NI.fogW) NI.fog = h; nC.setHex(NI.fog).lerp(NIGHT, 0.8 * k); sc.fog.color.copy(nC); NI.fogW = sc.fog.color.getHex(); }
+    if (sc.background && sc.background.isColor) { const h = sc.background.getHex(); if (NI.bg == null || h !== NI.bgW) NI.bg = h; nC.setHex(NI.bg).lerp(NIGHT, 0.85 * k); sc.background.copy(nC); NI.bgW = sc.background.getHex(); }
+    if (Renderer3D.quality === 'low' || !document.body) return;
+    if (!NI.el) { NI.el = document.createElement('div'); NI.el.id = 'cb1055-night'; NI.el.style.cssText = 'position:fixed;inset:0;z-index:2;pointer-events:none;display:none'; document.body.appendChild(NI.el); }
+    const hi = !!(sc.environment), b = 1 - (hi ? 0.32 : 0.15) * k;
+    NI.el.style.display = 'block';
+    NI.el.style.backdropFilter = NI.el.style.webkitBackdropFilter = 'saturate(' + (1 - 0.35 * k).toFixed(3) + ') brightness(' + b.toFixed(3) + ') hue-rotate(' + (-8 * k).toFixed(1) + 'deg)';
+    NI.el.style.background = 'radial-gradient(ellipse at 50% 46%,rgba(4,8,20,0) 38%,rgba(2,4,12,' + (0.62 * k).toFixed(3) + ') 100%)';
+  };
+  CB.nightClear = nightClear;
   // before a graded scene can start (a pair's prewarm): the grain tiles drawn and decoded and the overlay in the page, so the scene's
   // first graded frame generates nothing
   CB.gradePrep = () => { try { const t = grainTiles(); gradeEls(); if (!GR.imgs) GR.imgs = t.map((u) => { const i = new Image(); i.src = u.slice(4, -1); if (i.decode) i.decode().catch(() => {}); return i; }); } catch (_e) {} };
@@ -258880,6 +258930,8 @@ body.sl-cinematic-active #win-combo900{display:none}
          full white screen, 2-3 frames at 60 fps). A white-hot peak is a local bloom: pass its world point (at), drawn as a radial wash. */
       flash(a, col, at) { if (!at && a > 0.35) a = 0.35; const f = dom().flash; f.style.opacity = a.toFixed(3); if (at) { (x.flAt || (x.flAt = new THREE.Vector3())).copy(at); x.flR = a > 0; } else { x.flR = false; if (col) f.style.background = col; } },
       // P1026: the film grade (see gradeSet); at: the world point the colour bleeds out from, r: how far it has spread (0..1)
+      // P1055: the night style (see nightSet)
+      night(k) { nightSet(k || 0); },
       grade(k, at, r) { if (!(k > 0.001) || !at || !(r > 0)) { gradeSet(k || 0, 50, 50, 0); return; } tmpV.copy(at).project(Renderer3D.camera); gradeSet(k, (tmpV.x * 0.5 + 0.5) * 100, (0.5 - tmpV.y * 0.5) * 100, r); },
       title(a, rise) { const e = dom().title; e.style.opacity = a.toFixed(3); document.body.classList.toggle('sl-cin-title-up', a > 0.02); /* as in the boss intros (P111): the party chat steps aside while a title card is up */ e.style.transform = 'scale(' + (1 + 0.12 * (1 - (rise == null ? a : rise))).toFixed(3) + ')'; },
       L: (window.__PATCH_P152 && __PATCH_P152.ext && __PATCH_P152.ext.L) || null, M: null };
@@ -258986,6 +259038,7 @@ body.sl-cinematic-active #win-combo900{display:none}
     if (x.bm && x.bossBase) { const b = x.bossBase; x.bm.position.set(b.x, b.y, b.z); x.bm.rotation.set(b.rx, b.ry, b.rz, x.bm.rotation.order); }
     const cam = Renderer3D.camera; if (cam.fov !== x.fov0) { cam.fov = x.fov0; cam.updateProjectionMatrix(); }
     gradeClear();   /* P1026: the film grade never outlives its scene */
+    nightClear();   /* P1055: nor the night */
     window._slCinematicActive = false; document.body.classList.remove('sl-cinematic-active', 'cb900-scene', 'sl-cin-title-up');
     const u = dom(); u.r.classList.remove('on'); u.flash.style.opacity = 0; u.title.style.opacity = 0;
     S.passT = 0; Game._moveDirty = true;
@@ -259050,6 +259103,7 @@ body.sl-cinematic-active #win-combo900{display:none}
         const x = S.scene; if (x && x.hold == null && performance.now() - x.last > 400 && performance.now() - x.wall > (x.t1 - x.t0) * 1000 + 500) endScene(false);
         if (isGuest()) S.pend = S.pend.filter((k) => now() - k.at < (k.ready ? T.HOLD + 2 : k.t + 1));
         if (isGuest() && Game.inRun && (S.prefSent = (S.prefSent || 0) - 1) < 0) { S.prefSent = 50; send({ op: 'pref', v: CB.scenesOn() }); }
+        if (NI.on && !S.scene) nightClear();   /* P1055: nor a night left without one */
         if (GR.on && !S.scene) gradeClear();   /* P1026: a grade left without a scene (an abort, a desync) goes at once */
         drawPrompt(); placePrompt(); addSwitch();
       } catch (e) { warn(e); }
@@ -262653,6 +262707,641 @@ body.sl-cinematic-active #win-combo900{display:none}
     effect: 'Crimson Colossus: healing from the damage you deal.',
     dur: unwarp(T.dur), hitAt: unwarp(T.hit),
     land: { dmg: 0.08, dur: 10, buff: { leech: 0.15 } },
+    build, scene: { start, tick, end }
+  });
+})();
+/* PATCH_P1055_ANCESTORS_HUNT: Shaman + Beastmaster. A pack hunting at night. The arena falls dark (the core's lead-approved 'night'
+   style) as the Shaman beats a spirit drum, faster and faster, each beat a ripple of breath across the floor; out in the blackness two
+   pairs of huge slit-pupilled eyes open, storm blue and amber, and the Beastmaster's Fenrir and Nyx take shape round them as giant
+   spirits: Fenrir a storm wolf (translucent fur fraying into the air at its edges, lightning running in its veins, wind streaming off
+   its ears, back and tail), Nyx an earth lynx (rock plates over a cracked hide with embers glowing in the cracks, dust at every stride).
+   They spring past the Shaman on both sides; the camera gallops low between them; they leap from the boss's flanks and cross in an X
+   before its face, a tenth of a second apart, raking it, the white-hot flash where their claws cross; they land on its far flanks,
+   turn to the party and howl, and come apart into motes that rain back over the party. The Beastmaster has no role in the scene (the
+   user): the spirits are the stars. Then about ten seconds of healing and attack speed.
+   The spirits are the pets' own CreatureNG203 bodies in the Beastmaster's skin (any skin, and the Dire Bear pair after the evolve
+   upgrade), raised to at least three grown heroes at the shoulder and dressed by this file's storm and earth overlays: one shader
+   program per style shared by every material and every pet, the rock plates sampled off the skinned body in its rest pose so they
+   sit on a wolf, a lynx or a bear alike. Built with the pair's props when the pair is in a party, so the core's prewarm compiles them.
+   The night is the core's 'night' style (P1026's grade, lead-approved 15 Dec): in across the drum beats, out across the howl and the motes.
+   The X rake crosses in front of the boss's face (the lead, 15 Dec: Kitava stands at the colosseum's edge with no floor behind). */
+(function () {
+  'use strict';
+  const CB = window.Combo900; if (!CB || !CB.def) return;
+  const { ease, lerp, cl, c01 } = CB, PI = Math.PI;
+  const V = (a, b, c) => new THREE.Vector3(a, b, c);
+  const v1 = V(), v2 = V(), v3 = V(), v4 = V();
+  const sm = (a, b, x) => { const t = c01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  const hh = (n) => { const q = Math.sin(n * 12.9898 + 4.1) * 43758.5453; return q - Math.floor(q); };
+
+  // ---------------------------------------------------------------- the cuts and the moments (scene seconds)
+  // drum beats b1..b4 (each faster), the eyes, the bodies forming, the run, the leap, its top, the rake, the landing, the howl, the fade
+  const T = { b1: 0.35, b2: 0.85, b3: 1.22, ti: 0.12, c2: 1.5, eyes: 1.62, b4: 1.95, form: 2.0, c3: 2.35, c3c: 2.72, leap: 3.55, apex: 3.74, c4b: 3.82, hit: 3.9, c5: 4.2, land: 4.3, howl: 4.4, fade: 4.6, dur: 5.2 };
+  const LAG = 0.1;   // the near spirit leaps, crosses and lands this long after the far one (the lead: two silhouettes, never one pile)
+  // two holds: the top of the leap (AP_H real seconds at AP_K speed) and the rake (HIT_H at HIT_K)
+  const AP_H = 0.24, AP_K = 0.2, HIT_H = 0.16, HIT_K = 0.15;
+  const warp = (r) => {
+    if (r < T.apex) return r;
+    if (r < T.apex + AP_H) return T.apex + (r - T.apex) * AP_K;
+    const a = r - AP_H * (1 - AP_K); if (a < T.hit) return a;
+    if (a < T.hit + HIT_H) return T.hit + (a - T.hit) * HIT_K;
+    return a - HIT_H * (1 - HIT_K);
+  };
+  const unwarp = (s) => { if (s <= T.apex) return s; const r = s < T.apex + AP_H * AP_K ? T.apex + (s - T.apex) / AP_K : s + AP_H * (1 - AP_K); if (s <= T.hit) return r; return s < T.hit + HIT_H * HIT_K ? T.hit + AP_H * (1 - AP_K) + (s - T.hit) / HIT_K : s + AP_H * (1 - AP_K) + HIT_H * (1 - HIT_K); };
+  // the sounds (17_ancestors_hunt.sfx.js), on the real clock
+  const SFX = [[T.b1 - 0.02, 'ah_drum', 0.55], [T.b2 - 0.02, 'ah_drum', 0.65], [T.b3 - 0.02, 'ah_drum', 0.75], [0.05, 'ah_night', 0.5], [T.eyes - 0.05, 'ah_eyes', 0.75],
+    [T.b4 - 0.02, 'ah_drum', 0.9], [T.form, 'ah_form', 0.7], [T.c3, 'ah_run', 0.5], [T.leap - 0.05, 'ah_leap', 0.7], [unwarp(T.hit), 'ah_rake', 1], [unwarp(T.land), 'ah_howl', 0.85], [unwarp(T.fade), 'ah_motes', 0.55]];
+
+  // ---------------------------------------------------------------- the Shaman (HeroMotion303 clips; R is the weapon side, the beater)
+  // the drum held up before the chest in the off hand, the beater hand raised; a strike brings it down across the hide
+  const DRUM_UP = { aR: [0.6, 0.45, 0.45, 1.6], aL: [0.2, -0.25, 0.95, 1.55, 0, 0.6] };
+  const DRUM_HIT = { aR: [0.3, -0.1, 0.92, 1.25], aL: [0.2, -0.25, 0.95, 1.55, 0, 0.6] };
+  const drumClip = (lean) => ({ d: 0.3, full: 1, k: [Object.assign({ t: 0, sp: [lean, 0, 0], nk: [0.05, 0, 0], fL: [0.12, 0, 0.1], fR: [-0.08, 0, -0.1] }, DRUM_UP), Object.assign({ t: 0.09, sp: [lean + 0.12, 0, 0] }, DRUM_HIT), Object.assign({ t: 0.3, sp: [lean, 0, 0] }, DRUM_UP)] });
+  const DRUM = drumClip(0.05);
+  // the call: drum and beater flung up and wide, the head thrown back
+  const CALL = { d: 0.45, full: 1, k: [Object.assign({ t: 0, sp: [0.1, 0, 0], nk: [0.05, 0, 0] }, DRUM_HIT), { t: 0.45, sp: [-0.2, 0, 0], nk: [-0.5, 0, 0], aR: [0.6, 0.75, 0.25, 0.3], aL: [0.6, 0.75, 0.25, 0.3, 0, 0.4] }] };
+  const STAND = { d: 1, full: 1, k: [{ t: 0, sp: [0, 0, 0], nk: [0, 0, 0], aR: [0.15, -1, 0.1, 0.42], aL: [0.1, -1, 0.05, 0.42] }] };
+
+  // ---------------------------------------------------------------- the spirits' overlays: one program per style, every pet and material
+  /* Both styles: the body forms from a ragged front that sweeps nose to tail (uAhK 0..1, and back down to come apart tail first), the
+     face round the eyes there from the moment they open (uAhE.y), the front itself white-hot. Storm: a dark, see-through blue-grey body
+     (a depth pre-pass keeps only its front surface), the fur's edge frayed away by scrolling noise where it turns edge-on, a pale
+     Fresnel rim, and forked lightning: long jagged bolts with a white-hot core in a blue glow, drawn once on a canvas and laid on the
+     rest-pose body three ways (along the flanks and back, down the legs), re-struck six times a second in two staggered layers. Its
+     dark features (nose leather, lips, eye rims, inner ears) stay dark and solid. Earth: a dark stone body in big plates along the
+     flank and back (cells stretched along the body, so the cracks follow its length), fine cracks on the legs, paws and face, a third of
+     the big plates fused with no line, some darker; the cracks glow ember-hot, running hot and cool along their length, each plate
+     breathing on its own beat; an ember rim keeps the silhouette against a dark boss. The plates on the lynx carry the same program
+     (uAhB maps their bone-local vertices back to the body's rest space so they form and crack with it). */
+  const AH_T = { value: 0 };
+  const AH_GLSL = 'float ahH( vec3 p ) { return fract( sin( dot( p, vec3( 127.1, 311.7, 74.7 ) ) ) * 43758.5453 ); }\n' +
+    'float ahN( vec3 p ) { vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( mix( ahH( i ), ahH( i + vec3( 1, 0, 0 ) ), f.x ), mix( ahH( i + vec3( 0, 1, 0 ) ), ahH( i + vec3( 1, 1, 0 ) ), f.x ), f.y ), mix( mix( ahH( i + vec3( 0, 0, 1 ) ), ahH( i + vec3( 1, 0, 1 ) ), f.x ), mix( ahH( i + vec3( 0, 1, 1 ) ), ahH( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }\n' +
+    'float ahF( vec3 p ) { return 0.55 * ahN( p ) + 0.3 * ahN( p * 2.13 + 7.1 ) + 0.15 * ahN( p * 4.7 + 3.3 ); }\n' +
+    'vec3 ahVo( vec3 p ) { vec3 i = floor( p ), f = fract( p ); float d1 = 9.0, d2 = 9.0, id = 0.0; for ( int z = -1; z <= 1; z++ ) for ( int y = -1; y <= 1; y++ ) for ( int x = -1; x <= 1; x++ ) { vec3 g = vec3( float( x ), float( y ), float( z ) ), c = i + g; vec3 o = vec3( ahH( c ), ahH( c + 19.3 ), ahH( c + 41.7 ) ) * 0.8 + 0.1; float d = length( g + o - f ); if ( d < d1 ) { d2 = d1; d1 = d; id = ahH( c + 7.7 ); } else if ( d < d2 ) d2 = d; } return vec3( d1, d2, id ); }\n';
+  const AH_COMMON = ' float ahVd = clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ), ahRim = pow( 1.0 - ahVd, 2.0 );' +
+    ' float ahR = clamp( ( uAhZ.x - vAhP.z ) / uAhZ.y, 0.0, 1.0 ), ahEd = min( distance( vAhP, uAhE0 ), distance( vAhP, uAhE1 ) ) / uAhE.x;' +
+    ' float ahE = max( uAhK * 1.45 - ( 0.62 * ahR + 0.38 * ahF( vAhP * 7.0 ) ) - 0.04, uAhE.y * ( 1.0 - ahEd ) * 1.2 - 0.25 * ahF( vAhP * 13.0 ) );' +
+    ' if ( ahE < 0.0 ) discard; float ahFr = 1.0 - smoothstep( 0.0, 0.06, ahE ); vec3 ahLw = vec3( 0.3, 0.59, 0.11 );';
+  const AH_STORM = AH_COMMON +
+    ' float ahRs = pow( 1.0 - ahVd, 2.6 ); vec3 ahSt = vec3( 0.22, 0.3, 0.52 );' +
+    ' reflectedLight.directDiffuse = vec3( dot( reflectedLight.directDiffuse, ahLw ) ) * ahSt * 0.55;' +
+    ' reflectedLight.indirectDiffuse = vec3( dot( reflectedLight.indirectDiffuse, ahLw ) ) * ahSt * 0.6;' +
+    ' reflectedLight.directSpecular *= 0.25; reflectedLight.indirectSpecular *= 0.3;' +
+    ' float ahEr = ahF( vAhP * 11.0 + vec3( 0.0, -uAhT * 0.9, uAhT * 0.3 ) ); if ( ahRim > 0.55 && ahEr < ( ahRim - 0.55 ) * 1.3 ) discard;' +
+    ' vec3 ahW = pow( abs( normalize( vAhN ) ), vec3( 4.0 ) ); ahW /= ahW.x + ahW.y + ahW.z + 1e-4; float ahLg = step( vAhP.y, 0.56 );' +
+    // bolts run along the body on the flanks and back, down the legs below the belly line (texture u is along a bolt)
+    ' vec2 ahUs = mix( vec2( vAhP.z * 0.4, vAhP.y * 0.62 ), vec2( vAhP.y * 0.6, vAhP.z * 0.9 ), ahLg ), ahUt = vec2( vAhP.z * 0.4, vAhP.x * 0.62 ), ahUf = mix( vec2( vAhP.x * 0.6, vAhP.y * 0.62 ), vec2( vAhP.y * 0.6, vAhP.x * 0.9 ), ahLg );' +
+    ' float ahJ1 = floor( uAhT * 6.0 ), ahJ2 = floor( uAhT * 6.0 + 0.5 ); vec2 ahO1 = vec2( ahH( vec3( ahJ1, 1.7, 3.1 ) ), ahH( vec3( ahJ1, 5.3, 9.2 ) ) ), ahO2 = vec2( ahH( vec3( ahJ2, 7.1, 2.3 ) ), ahH( vec3( ahJ2, 4.4, 6.6 ) ) ) + 0.5;' +
+    ' float ahE1 = 0.35 + 0.65 * exp( -fract( uAhT * 6.0 ) * 3.0 ), ahE2 = 0.5 * exp( -fract( uAhT * 6.0 + 0.5 ) * 3.0 );' +
+    ' vec2 ahBo = ( texture2D( uAhBo, ahUs + ahO1 ).rg * ahE1 + texture2D( uAhBo, ahUs + ahO2 ).rg * ahE2 ) * ahW.x + ( texture2D( uAhBo, ahUt + ahO1 ).rg * ahE1 + texture2D( uAhBo, ahUt + ahO2 ).rg * ahE2 ) * ahW.y + ( texture2D( uAhBo, ahUf + ahO1 ).rg * ahE1 + texture2D( uAhBo, ahUf + ahO2 ).rg * ahE2 ) * ahW.z;' +
+    ' diffuseColor.a = clamp( 0.3 + ahRs * 0.9 + ahBo.y * 0.4 + ahBo.x + ahFr, 0.0, 1.0 );' +
+    ' totalEmissiveRadiance += ( uAhC * ( ahBo.y * 1.3 + ahRs * 1.2 + 0.035 ) + vec3( 1.8, 2.0, 2.3 ) * ahBo.x * 3.0 ) * uAhG + vec3( 2.2, 2.6, 3.0 ) * ahFr * uAhG;';
+  // the storm wolf's dark features (nose leather, lips, eye rims, the inner ears): they stay dark and solid, a faint rim of the storm
+  // colour on them, so the face reads as a wolf's (they were glowing white, the face a pale mask)
+  const AH_DARK = AH_COMMON + ' reflectedLight.directDiffuse *= 0.6; reflectedLight.indirectDiffuse *= 0.6; totalEmissiveRadiance += uAhC * ahRim * 0.45 * uAhG + vec3( 2.2, 2.6, 3.0 ) * ahFr * uAhG;';
+  const AH_EARTH = AH_COMMON +
+    ' float ahFn = max( 1.0 - smoothstep( 0.5, 0.66, vAhP.y ), smoothstep( uAhZ.x - 0.5, uAhZ.x - 0.3, vAhP.z ) );' +
+    ' vec3 ahVa = ahVo( vAhP * vec3( 3.4, 3.8, 2.3 ) + 1.7 ), ahVb = ahVo( vAhP * 10.0 ); float ahCa = ahVa.y - ahVa.x, ahCb = ahVb.y - ahVb.x, ahFu = step( 0.3, ahH( vec3( ahVa.z * 91.0, 2.0, 5.0 ) ) );' +
+    ' float ahCr = mix( ( 1.0 - smoothstep( 0.012, 0.05, ahCa ) ) * ahFu, 1.0 - smoothstep( 0.02, 0.07, ahCb ), ahFn ), ahCc = mix( ( 1.0 - smoothstep( 0.0, 0.014, ahCa ) ) * ahFu, 1.0 - smoothstep( 0.0, 0.02, ahCb ), ahFn );' +
+    ' float ahId = mix( ahVa.z, ahVb.z, step( 0.5, ahFn ) ), ahHo = 0.45 + 0.75 * ahF( vAhP * 4.0 + vec3( 0.0, uAhT * 0.15, 0.0 ) ); vec3 ahV3 = vec3( 0.0, 0.0, ahId );' +
+    ' vec3 ahTn = vec3( 0.52, 0.45, 0.38 ) * ( 0.62 + 0.5 * ahId ) * mix( 1.0, 0.55, step( 0.78, ahVa.z ) ) * ( 0.72 + 0.56 * ahF( vAhP * 26.0 ) ) * ( 1.0 - 0.85 * ahCr );' +
+    ' reflectedLight.directDiffuse = mix( vec3( dot( reflectedLight.directDiffuse, ahLw ) ), reflectedLight.directDiffuse, 0.35 ) * ahTn;' +
+    ' reflectedLight.indirectDiffuse = mix( vec3( dot( reflectedLight.indirectDiffuse, ahLw ) ), reflectedLight.indirectDiffuse, 0.35 ) * ahTn; reflectedLight.directSpecular *= 0.3;' +
+    ' float ahPu = 0.55 + 0.45 * sin( uAhT * 2.6 + ahV3.z * 6.283 );' +
+    ' totalEmissiveRadiance += ( vec3( 0.95, 0.27, 0.035 ) * ahCr * ahPu * ahHo * 1.15 + vec3( 1.35, 0.72, 0.18 ) * ahCc * ahPu * ahHo * 1.1 + uAhC * ( ahRim * 0.55 + 0.02 ) ) * uAhG + vec3( 3.0, 1.9, 0.9 ) * ahFr * uAhG;';
+  let BOLT = null;
+  const boltTex = () => {
+    if (BOLT) return BOLT; const W = 1024, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter'; g.lineCap = g.lineJoin = 'round';
+    let sd = 7; const rn = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+    const paths = [];   // [points, width]
+    const bolt = (x0, y0, ang, len, w, depth) => {
+      const pts = [[x0, y0]]; let x = x0, y = y0, a = ang; const n = Math.max(3, Math.round(len / 38));
+      for (let i = 1; i <= n; i++) { a = ang + (rn() < 0.5 ? -1 : 1) * (0.25 + 0.5 * rn()); x += Math.cos(a) * len / n; y += Math.sin(a) * len / n; pts.push([x, y]);
+        if (depth < 2 && i > 1 && i < n - 1 && rn() < (depth ? 0.12 : 0.2)) bolt(x, y, ang + (rn() < 0.5 ? -1 : 1) * (0.45 + 0.5 * rn()), len * (0.22 + 0.25 * rn()), w * 0.6, depth + 1); }
+      paths.push([pts, w]);
+    };
+    for (let i = 0; i < 4; i++) bolt(rn() * W, 50 + (i + 0.5) / 4 * (H - 100) + (rn() - 0.5) * 30, (rn() - 0.5) * 0.25, W * (0.5 + 0.3 * rn()), 1, 0);
+    const stroke = (col, lw, blur) => { g.strokeStyle = col; g.shadowColor = col; g.shadowBlur = blur;
+      paths.forEach(([pts, w]) => [-W, 0, W].forEach((dx) => [-H, 0, H].forEach((dy) => { g.lineWidth = lw * w; g.beginPath(); pts.forEach(([px, py], k) => (k ? g.lineTo(px + dx, py + dy) : g.moveTo(px + dx, py + dy))); g.stroke(); }))); };
+    stroke('rgba(0,255,0,0.22)', 11, 10); stroke('rgba(0,255,0,0.9)', 3.6, 3); g.shadowBlur = 0; stroke('rgba(255,0,0,1)', 2.2, 0);
+    BOLT = new THREE.CanvasTexture(c); BOLT.wrapS = BOLT.wrapT = THREE.RepeatWrapping; BOLT.anisotropy = 4; BOLT.userData = { shared: true }; return BOLT;
+  };
+  const ahPatch = (m, style, U, plate) => {
+    const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
+    m.onBeforeCompile = function (sh, r) {
+      if (prev && prev !== THREE.Material.prototype.onBeforeCompile) prev.call(this, sh, r);
+      sh.uniforms.uAhT = AH_T; sh.uniforms.uAhK = U.k; sh.uniforms.uAhG = U.g; sh.uniforms.uAhC = U.c; sh.uniforms.uAhZ = U.z; sh.uniforms.uAhE = U.e; sh.uniforms.uAhE0 = U.e0; sh.uniforms.uAhE1 = U.e1;
+      if (plate) sh.uniforms.uAhB = plate; if (style === 'storm') sh.uniforms.uAhBo = { value: boltTex() };
+      sh.vertexShader = 'varying vec3 vAhP, vAhN;\n' + (plate ? 'uniform mat4 uAhB;\n' : '') + sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n vAhN = ' + (plate ? 'mat3( uAhB ) * objectNormal' : 'objectNormal') + ';').replace('#include <begin_vertex>', '#include <begin_vertex>\n vAhP = ' + (plate ? '( uAhB * vec4( position, 1.0 ) ).xyz' : 'position') + ';');
+      sh.fragmentShader = 'varying vec3 vAhP, vAhN; uniform float uAhT, uAhK, uAhG; uniform vec3 uAhC, uAhE0, uAhE1; uniform vec2 uAhZ, uAhE;\n' + (style === 'storm' ? 'uniform sampler2D uAhBo;\n' : '') + AH_GLSL + sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n {' + (style === 'storm' ? AH_STORM : style === 'dark' ? AH_DARK : AH_EARTH) + ' }');
+    };
+    const key = prevKey + '|ah1055' + (style === 'storm' ? 's' : style === 'dark' ? 'd' : 'e') + (plate ? 'p' : ''); m.customProgramCacheKey = () => key; m.needsUpdate = true;
+  };
+
+  // ---------------------------------------------------------------- the spirits: the Beastmaster's own pets (CreatureNG203), raised to giant size
+  const CN = () => window.CreatureNG203;
+  const H0 = 1.0;   // the quad body's shoulder height at scale 1 (ng_creature.js quadBeast: legs hang from 0.84, the back at about 0.95)
+  const SPIRIT = { storm: { c: [0.45, 0.8, 1.0], eye: 0x9fe8ff, hex: 0x8fd8ff }, earth: { c: [1.0, 0.45, 0.12], eye: 0xffb347, hex: 0xffa040 } };
+  const petsOf = (bm) => { const out = { wolf: null, lynx: null }; (Game.minions || []).forEach((m) => { if (!m || m.ownerId !== bm.id) return; if (/fenrir/i.test(m.name || '') || m.kind === 'wolf') out.wolf = out.wolf || m; else if (/nyx/i.test(m.name || '') || m.kind === 'lynx') out.lynx = out.lynx || m; }); return out; };
+  const tplFor = (bm, live, kind, nm) => {
+    const C = CN(); if (!C) return null;
+    const m = live || { kind, name: nm, ownerId: bm.id, id: 'ah1055_' + kind };
+    let v = null; try { v = C.variant(m); } catch (_e) { v = null; }
+    if (!v) v = { kind: m.kind || kind, sid: 'default', meta: null, shadow: false, opt: {}, key: (m.kind || kind) + '|default|ah1055' };
+    try { return C.template(v); } catch (_e) { return null; }
+  };
+  const isEye = (m) => !!(m && m.flatShading && m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.05);
+  // the body's vertices in its rest pose (root space), each with its normal and the bone that carries it most
+  const sampleVerts = (body, cap) => {
+    body.updateMatrixWorld(true); const out = [];
+    body.traverse((o) => {
+      if (!o.isSkinnedMesh || !o.skeleton || isEye(o.material)) return;
+      const g = o.geometry, pa = g.attributes.position, na = g.attributes.normal, si = g.attributes.skinIndex, sw = g.attributes.skinWeight; if (!pa || !si || !sw) return;
+      const step = Math.max(1, Math.floor(pa.count / cap));
+      for (let i = 0; i < pa.count; i += step) {
+        const p = V().fromBufferAttribute(pa, i); o.boneTransform(i, p); o.localToWorld(p);
+        const n = na ? V().fromBufferAttribute(na, i).transformDirection(o.matrixWorld) : V(0, 1, 0);
+        const w = [sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i)], ix = [si.getX(i), si.getY(i), si.getZ(i), si.getW(i)]; let b = 0; for (let k = 1; k < 4; k++) if (w[k] > w[b]) b = k;
+        const bone = o.skeleton.bones[ix[b]]; if (bone) out.push({ p, n, bone });
+      }
+    });
+    return out;
+  };
+  // the lynx's rock plates: irregular slabs shingled over its back, shoulders, flanks and brow, rigid on their bones (merged per bone)
+  const plateUp = (q, kit, body, sv, U, eyeC, er) => {
+    const K = kit && kit.shared; if (!K || !K.extrude || !K.mergeGeos || !K.gmat) return;
+    const base = K.MAT[K.gmat('stone', 0x8a7f70, { rigid: true })]; if (!base) return;
+    let sd = 11; const rn = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+    const hd = q.P.get('head'), ez = Math.min(eyeC[0].z, eyeC[1].z);
+    const cand = sv.filter((s) => (s.n.y > 0.3 || (Math.abs(s.n.x) > 0.55 && s.p.y > 0.42)) && eyeC.every((e) => s.p.distanceTo(e) > 2.2 * er) && !(s.bone === hd && (s.p.z > ez - 0.04 || s.n.y < 0.6)));
+    for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(rn() * (i + 1)); const t = cand[i]; cand[i] = cand[j]; cand[j] = t; }
+    const kept = [], D = 0.082; for (const s of cand) { if (kept.length >= 70) break; if (kept.every((k) => k.p.distanceTo(s.p) > D)) kept.push(s); }
+    const byBone = new Map(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Z = V(0, 0, 1);
+    kept.forEach((s, n) => {
+      const r = 0.042 + 0.03 * rn(), nv = 6 + Math.floor(rn() * 2), pts = []; for (let k = 0; k < nv; k++) { const a = (k / nv) * 2 * PI + 0.3 * rn(), rr = r * (0.75 + 0.35 * rn()); pts.push([Math.cos(a) * rr * 1.15, Math.sin(a) * rr]); }
+      const g = K.extrude(pts, 0.012 + 0.008 * rn(), 0.005);
+      // shingled: the slab's face along the normal, its rear edge lifted a little, turned about the normal at random
+      Q.setFromUnitVectors(Z, s.n); const lift = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -0.22), spin = new THREE.Quaternion().setFromAxisAngle(Z, rn() * PI);
+      Q.multiply(lift).multiply(spin); M.compose(V().copy(s.p).addScaledVector(s.n, 0.008), Q, V(1, 1, 1));
+      const inv = new THREE.Matrix4().copy(s.bone.matrixWorld).invert(); g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, M));
+      if (!byBone.has(s.bone)) byBone.set(s.bone, []); byBone.get(s.bone).push(g);
+    });
+    byBone.forEach((list, bone) => {
+      const geo = K.mergeGeos(list); list.forEach((g) => g.dispose());
+      const m = base.clone(), pr = THREE.Material.prototype; if (base.onBeforeCompile !== pr.onBeforeCompile) m.onBeforeCompile = base.onBeforeCompile; if (base.customProgramCacheKey !== pr.customProgramCacheKey) m.customProgramCacheKey = base.customProgramCacheKey; m.color.setHex(0x8a7f70); const B = { value: new THREE.Matrix4().copy(bone.matrixWorld) };
+      ahPatch(m, 'earth', U, B); const mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; mesh.castShadow = false; mesh.name = 'ah1055:plates'; bone.add(mesh); q.mats.push(m);
+    });
+  };
+  // the storm wolf's streamer anchors: both ear tips, three points down the spine, the tail tip (bone-local)
+  const anchorsOf = (q, sv) => {
+    const hd = q.P.get('head'); let zMin = 1e9, zMax = -1e9; sv.forEach((s) => { zMin = Math.min(zMin, s.p.z); zMax = Math.max(zMax, s.p.z); });
+    const pick = (f, score) => { let best = null, bs = -1e9; sv.forEach((s) => { if (!f(s)) return; const v = score(s); if (v > bs) { bs = v; best = s; } }); return best; };
+    const A = [pick((s) => s.bone === hd && s.p.x > 0.01, (s) => s.p.y), pick((s) => s.bone === hd && s.p.x < -0.01, (s) => s.p.y)];
+    [0.38, 0.55, 0.72].forEach((u) => { const z = lerp(zMax, zMin, u); A.push(pick((s) => Math.abs(s.p.x) < 0.07 && Math.abs(s.p.z - z) < 0.06, (s) => s.p.y)); });
+    A.push(pick(() => true, (s) => -s.p.z));
+    return A.filter(Boolean).map((s) => ({ bone: s.bone, loc: s.bone.worldToLocal(s.p.clone()), h: [] }));
+  };
+  const sculptWolf = (q, body) => {
+    const hd = q.P.get('head'); if (!hd) return; body.updateMatrixWorld(true); const Hi = new THREE.Matrix4().copy(hd.matrixWorld).invert(), Hw = hd.matrixWorld;
+    const edit = (hl, gem) => {
+      if (gem) return hl;
+      const ax = Math.abs(hl.x);
+      // the ears: pinned back along the skull and splayed a little (the alert, cat-like upright pinnae read as a lynx)
+      if (hl.y > 0.12 && hl.z < 0.1 && hl.z > -0.22 && ax > 0.02) { const w = sm(0.12, 0.2, hl.y), a = -0.85 * w, py = 0.12, pz = -0.03, y = hl.y - py, z = hl.z - pz;
+        hl.y = py + y * Math.cos(a) - z * Math.sin(a); hl.z = pz + y * Math.sin(a) + z * Math.cos(a); hl.x += Math.sign(hl.x) * 0.25 * w * Math.max(0, y); }
+      // the brow: a heavier ridge over the eyes, the stop deepened (a scowl); the crown flatter
+      else if (hl.z > 0.1 && hl.z < 0.27 && hl.y > 0.05 && hl.y < 0.14 && ax < 0.15) { const w = (1 - ax / 0.15) * sm(0.1, 0.16, hl.z) * (1 - sm(0.22, 0.27, hl.z)); hl.y += 0.014 * w; hl.z += 0.012 * w; }
+      else if (hl.y > 0.1 && ax < 0.09 && hl.z > -0.08 && hl.z < 0.12) hl.y = 0.1 + (hl.y - 0.1) * 0.75;
+      return hl;
+    };
+    const W = V(), L = V(), H = V();
+    body.traverse((o) => {
+      if (!o.isMesh) return;
+      if (o.isSkinnedMesh) { if (isEye(o.material)) return; const g = o.geometry = o.geometry.clone(); g.userData.ahOwn = true; const pa = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+        const hi = o.skeleton.bones.indexOf(hd); if (hi < 0) return;
+        for (let i = 0; i < pa.count; i++) { const sx = [si.getX(i), si.getY(i), si.getZ(i), si.getW(i)], wx = [sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i)]; let w = 0; for (let k = 0; k < 4; k++) if (sx[k] === hi) w += wx[k]; if (w < 0.5) continue;
+          L.fromBufferAttribute(pa, i); W.copy(L); o.boneTransform(i, W); o.localToWorld(W); H.copy(W).applyMatrix4(Hi); edit(H, false); H.applyMatrix4(Hw); o.worldToLocal(H); o.worldToLocal(W); L.add(H.sub(W)); pa.setXYZ(i, L.x, L.y, L.z); }
+        pa.needsUpdate = true; return; }   /* the merged skin keeps its authored normals (a recompute would smooth its seams) */
+      if (o.parent !== hd) return;
+      // pieces on the head: the eyes narrowed to slits of light, the inner ears follow the pinnae back
+      const gem = isEye(o.material), g = o.geometry = o.geometry.clone(); g.userData.ahOwn = true; const pa = g.attributes.position, Mi = new THREE.Matrix4().copy(o.matrix).invert();
+      let cy = 0; if (gem) { for (let i = 0; i < pa.count; i++) cy += L.fromBufferAttribute(pa, i).applyMatrix4(o.matrix).y; cy /= pa.count; }
+      for (let i = 0; i < pa.count; i++) { L.fromBufferAttribute(pa, i).applyMatrix4(o.matrix); if (gem) L.y = cy + (L.y - cy) * 0.55; else edit(L, false); L.applyMatrix4(Mi); pa.setXYZ(i, L.x, L.y, L.z); }
+      pa.needsUpdate = true; g.computeVertexNormals();
+    });
+  };
+  const instance = (tpl, style, kit) => {
+    const body = tpl.root.clone(true), Pj = new Map(), C = CN(), mm = new Map(), proto = THREE.Material.prototype;
+    body.traverse((o) => { if (!o.isMesh) return; const src = o.material; let c = mm.get(src); if (!c) { c = src.clone(); if (src.onBeforeCompile !== proto.onBeforeCompile) c.onBeforeCompile = src.onBeforeCompile; if (src.customProgramCacheKey !== proto.customProgramCacheKey) c.customProgramCacheKey = src.customProgramCacheKey; mm.set(src, c); } o.material = c; o.castShadow = false; o.frustumCulled = false; });
+    try { if (C && C._p277) C._p277.rebindSkins(body); } catch (_e) {}
+    body.traverse((o) => { if (!o.isMesh && o.name && o.name.startsWith('cr:')) Pj.set(o.name.slice(3), o); });
+    const rest = new Map(); Pj.forEach((o, k) => rest.set(k, o.rotation.clone()));
+    const q = { body, P: Pj, rest, mats: [...mm.values()], style, eyes: [], halo: [], anchors: [] };
+    if (!style) return q;
+    // the overlays: the eyes keep their own gem (recoloured, driven by the scene); every other material takes the style's program
+    const S = SPIRIT[style], U = q.U = { k: { value: 0 }, g: { value: 1 }, c: { value: new THREE.Color().setRGB(S.c[0], S.c[1], S.c[2]) }, z: { value: new THREE.Vector2(0.6, 1.6) }, e: { value: new THREE.Vector2(0.1, 0) }, e0: { value: V() }, e1: { value: V() } };
+    body.updateMatrixWorld(true);
+    const eyeC = [V(), V()], cnt = [0, 0]; let zMin = 1e9, zMax = -1e9;
+    body.traverse((o) => {
+      if (!o.isMesh) return;
+      if (isEye(o.material)) { q.eyes.push(o); o.material.color.setHex(S.eye); o.material.emissive.setHex(S.eye); o.material.toneMapped = false;
+        { const pa = o.geometry.attributes.position; for (let i = 0; i < pa.count; i++) { const p = V().fromBufferAttribute(pa, i); if (o.isSkinnedMesh) o.boneTransform(i, p); o.localToWorld(p); const k = p.x >= 0 ? 0 : 1; eyeC[k].add(p); cnt[k]++; } } return; }
+      const bb = o.geometry.boundingBox || (o.geometry.computeBoundingBox(), o.geometry.boundingBox); if (bb && o.isSkinnedMesh) { zMin = Math.min(zMin, bb.min.z); zMax = Math.max(zMax, bb.max.z); }
+    });
+    if (style === 'storm' && tpl.ahWolf) sculptWolf(q, body);   /* the canid head only: a Dire Bear keeps its own */
+    const pr = THREE.Material.prototype, sk = new Set(), own = [];
+    body.traverse((o) => { if (!o.isMesh || isEye(o.material)) return; if (o.isSkinnedMesh) { sk.add(o.material); return; }
+      const m = o.material.clone(), s0 = o.material; if (s0.onBeforeCompile !== pr.onBeforeCompile) m.onBeforeCompile = s0.onBeforeCompile; if (s0.customProgramCacheKey !== pr.customProgramCacheKey) m.customProgramCacheKey = s0.customProgramCacheKey; o.material = m; own.push([m, o.matrixWorld.clone()]); });
+    const lum = (m) => (m.color ? 0.3 * m.color.r + 0.59 * m.color.g + 0.11 * m.color.b : 1);
+    sk.forEach((m) => ahPatch(m, style, U)); own.forEach(([m, M]) => { const dk = style === 'storm' && lum(m) < 0.03; m.userData.ahDark = dk; ahPatch(m, dk ? 'dark' : style, U, { value: M }); q.mats.push(m); });
+    if (style === 'storm') {
+      q.mats.forEach((m) => { if (!isEye(m) && !m.userData.ahDark) { m.transparent = true; m.depthWrite = true; } });
+      // a depth pre-pass: each see-through skin drawn first into depth only (the same program and the same discards), so the colour
+      // pass keeps only the front surface and its rim, never its own far legs and inner layers through itself
+      const skins = []; body.traverse((o) => { if (o.isSkinnedMesh && !isEye(o.material)) skins.push(o); });
+      skins.forEach((o) => { const s0 = o.material, d = s0.clone(); d.onBeforeCompile = s0.onBeforeCompile; d.customProgramCacheKey = s0.customProgramCacheKey; d.colorWrite = false; d.transparent = true; d.depthWrite = true;
+        const z = new THREE.SkinnedMesh(o.geometry, d); z.bind(o.skeleton, o.bindMatrix); z.bindMode = o.bindMode; z.position.copy(o.position); z.quaternion.copy(o.quaternion); z.scale.copy(o.scale);
+        z.frustumCulled = false; z.castShadow = false; z.name = 'ah1055:zpre'; z.renderOrder = 1; o.renderOrder = 2; o.parent.add(z); q.mats.push(d); });
+    }
+    if (cnt[0] && cnt[1]) { eyeC[0].divideScalar(cnt[0]); eyeC[1].divideScalar(cnt[1]); U.e0.value.copy(eyeC[0]); U.e1.value.copy(eyeC[1]); U.e.value.x = Math.max(0.05, 0.9 * eyeC[0].distanceTo(eyeC[1])); }
+    if (zMax > zMin) U.z.value.set(zMax + 0.02, zMax - zMin + 0.04);
+    // the halos ride the head bone, one on each eye
+    const hd = Pj.get('head'); if (hd && cnt[0] && cnt[1]) q.halo = eyeC.map((e) => hd.worldToLocal(e.clone()));
+    const sv = sampleVerts(body, 3000);
+    // its own back height (head and ears aside): a bear stands taller than the wolf and lynx body plan, so each is scaled to the same shoulder
+    { const tl = Pj.get('tail'), hd1 = Pj.get('head'); let a = 1e9, b = -1e9, y = 0; sv.forEach((v) => { if (v.bone === tl) return; a = Math.min(a, v.p.z); b = Math.max(b, v.p.z); if (v.bone !== hd1) y = Math.max(y, v.p.y); }); q.ext = [a, b, y]; }
+    { const hd0 = Pj.get('head'); let hb = 0; sv.forEach((v) => { if (v.bone !== hd0) hb = Math.max(hb, v.p.y); }); q.fs = hb > 0.3 ? cl(1.3 / hb, 0.6, 1) : 1; }   /* the wolf and lynx measure 1.1-1.3 (ears, ruff) and keep scale 1 */
+    if (style === 'earth') plateUp(q, kit, body, sv, U, eyeC, U.e.value.x * 0.55);
+    else q.anchors = anchorsOf(q, sv);
+    return q;
+  };
+  // its pose. st: 'sit' | 'crouch' | 'run' | 'leap' | 'land'; ph: the gallop phase (radians); k: the state's own 0..1; turn: the head's yaw
+  // toward the boss through the rake. (The kit body faces its own +Z; a hanging leg's positive pitch swings it BACK, negative forward; a
+  // foreleg folds its paw back with a positive knee, a hind hock positive; a tail's positive pitch lifts it)
+  const pose = (sp, st, ph, k, cat, turn) => {
+    const set = (n, rx, ry, rz) => { const o = sp.P.get(n), r = sp.rest.get(n); if (o && r) o.rotation.set(r.x + rx, r.y + (ry || 0), r.z + (rz || 0)); };
+    const legs = (fl, fr, bl, br, kf, kb) => { set('legFL', fl, 0, 0); set('legFR', fr, 0, 0); set('legBL', bl, 0, 0); set('legBR', br, 0, 0); set('kneeFL', kf[0], 0, 0); set('kneeFR', kf[1], 0, 0); set('kneeBL', kb[0], 0, 0); set('kneeBR', kb[1], 0, 0); };
+    if (st === 'sit' || st === 'crouch') {
+      const c = st === 'sit' ? 1 : k;   // crouched low, forelegs gathered, head level and forward: about to spring
+      legs(0.35 * c, 0.35 * c, -0.55 * c, -0.55 * c, [-0.8 * c, -0.8 * c], [0.9 * c, 0.9 * c]);
+      set('head', 0.25 * c, 0, 0); set('jaw', cat ? 0 : 0.16 * c, 0, 0); set('tail', -0.3 * c, 0, 0);
+      return { y: -0.2 * c, pitch: 0.05 * c };
+    }
+    if (st === 'run') {
+      /* a gather-and-extend gallop: at extension (cos ph = 1) the forelegs reach far forward and the hind legs drive back, the body
+         stretched long and level; at the gather the forelegs sweep back under the chest and the hind legs swing up under the belly, the
+         back rounding (nose down) for the next push. The lead foot of each pair a little ahead; a leg folds as it swings forward. */
+      const A = cat ? 1.0 : 0.9, f = (o) => A * Math.cos(ph + o), h = (o) => -A * 0.95 * Math.cos(ph + o - 0.55);
+      const kf = (o) => 1.15 * Math.max(0, Math.sin(ph + o)), kb = (o) => 1.05 * Math.max(0, -Math.sin(ph + o - 0.55));
+      legs(f(0), f(0.32), h(0), h(0.32), [kf(0), kf(0.32)], [kb(0), kb(0.32)]);
+      set('head', 0.16 - 0.14 * Math.cos(ph), 0, 0); set('jaw', 0.3, 0, 0); set('tail', 0.25 + 0.12 * Math.sin(ph), 0, 0);
+      return { y: 0.07 * Math.max(0, Math.cos(ph - 0.3)) + 0.02, pitch: 0.1 * Math.sin(ph) - 0.03 };
+    }
+    if (st === 'leap') {
+      /* stretched out the whole flight: forelegs reaching, hind legs thrown fully back, knees straight, head out along the spine; through
+         the crossing the forelegs rake down and back (claws across the face) and the head turns into the boss; coming down the forelegs
+         reach for the ground and the hind legs tuck under */
+      const e = sm(0, 0.14, k) * (1 - sm(0.8, 1, k)), rk = sm(0.4, 0.5, k) - sm(0.56, 0.72, k), ld = sm(0.74, 1, k);
+      const cx = cat ? 0.7 : 1, kc = cat ? 0.4 * e : 0, fo = -1.45 * cx * e + 1.1 * rk - 0.5 * ld, hi = 1.4 * cx * e - 0.3 * ld;
+      legs(fo, fo + 0.15 * e, hi, hi - 0.12 * e, [0.1 + kc + 0.55 * rk + 0.25 * ld, 0.16 + kc + 0.5 * rk + 0.25 * ld], [0.06 + 0.8 * kc + 0.5 * ld, 0.1 + 0.8 * kc + 0.5 * ld]);
+      set('head', -0.12 * e + 0.2 * rk, (turn || 0) * rk * 0.9, 0); set('jaw', 0.25 + 0.65 * rk + 0.2 * e, 0, 0); set('tail', 0.32 * e, 0, 0);
+      // the dive: nose up off the ground, nose well down through the crossing (the two bodies make the X), level again to land
+      return { y: 0, pitch: -0.3 * (1 - sm(0, 0.3, k)) + 0.55 * sm(0.22, 0.52, k) - 0.3 * sm(0.72, 1, k) };
+    }
+    // land: braced and skidding, then the head thrown up to howl (k 0..1)
+    const hk = ease.out2(c01(k * 1.5));
+    legs(0.5, 0.45, -0.35, -0.3, [-0.5, -0.45], [0.7, 0.6]);
+    set('head', -1.0 * hk, 0, 0); set('jaw', 0.75 * hk, 0, 0); set('tail', 0.2, 0, 0);
+    return { y: -0.08, pitch: -0.12 * hk };
+  };
+
+  // ---------------------------------------------------------------- textures (drawn once, crisp vector strokes)
+  let HIDE = null;
+  const hideTex = () => {
+    if (HIDE) return HIDE; const S = 512, mk = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c; };
+    const ca = mk(), ce = mk(), a = ca.getContext('2d'), e = ce.getContext('2d'); let sd = 23; const rn = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+    // the hide: warm rawhide, mottled, darker and smoked toward the rim where hands have held it
+    a.fillStyle = '#d6bf93'; a.fillRect(0, 0, S, S);
+    for (let i = 0; i < 260; i++) { a.fillStyle = 'rgba(' + (rn() < 0.5 ? '120,88,52' : '236,220,186') + ',' + (0.04 + 0.06 * rn()).toFixed(3) + ')'; a.beginPath(); a.ellipse(rn() * S, rn() * S, 6 + 30 * rn(), 4 + 18 * rn(), rn() * PI, 0, 2 * PI); a.fill(); }
+    const rg = a.createRadialGradient(S / 2, S / 2, S * 0.3, S / 2, S / 2, S * 0.5); rg.addColorStop(0, 'rgba(70,44,22,0)'); rg.addColorStop(1, 'rgba(70,44,22,0.55)'); a.fillStyle = rg; a.fillRect(0, 0, S, S);
+    e.fillStyle = '#000'; e.fillRect(0, 0, S, S);
+    // the painted spirit circle, the same strokes on the colour map (ochre and indigo) and the glow map (white): a zigzag storm band,
+    // four paw marks at the quarters, the slit-pupilled eye at the centre with a spiral round it
+    const both = (fn) => { [[a, '#8a2b1a', '#1d3d6b'], [e, '#fff', '#fff']].forEach(([g, c1, c2]) => fn(g, c1, c2)); };
+    both((g, c1, c2) => { g.lineCap = g.lineJoin = 'round';
+      g.strokeStyle = c2; g.lineWidth = 7; g.beginPath(); for (let i = 0; i <= 48; i++) { const t = (i / 48) * 2 * PI, r = S * (i % 2 ? 0.385 : 0.425); const x = S / 2 + Math.cos(t) * r, y = S / 2 + Math.sin(t) * r; if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke();
+      g.strokeStyle = c1; g.lineWidth = 4; g.beginPath(); g.arc(S / 2, S / 2, S * 0.445, 0, 2 * PI); g.stroke(); g.beginPath(); g.arc(S / 2, S / 2, S * 0.36, 0, 2 * PI); g.stroke();
+      g.fillStyle = c1; [0, 1, 2, 3].forEach((k) => { const t = k * PI / 2 + PI / 4, cx = S / 2 + Math.cos(t) * S * 0.25, cy = S / 2 + Math.sin(t) * S * 0.25; g.beginPath(); g.ellipse(cx, cy, 15, 12, t, 0, 2 * PI); g.fill(); [-1, -0.33, 0.33, 1].forEach((u) => { const tt = t + PI + u * 0.55; g.beginPath(); g.arc(cx + Math.cos(tt) * 24, cy + Math.sin(tt) * 24, 6, 0, 2 * PI); g.fill(); }); });
+      g.strokeStyle = c2; g.lineWidth = 6; g.beginPath(); g.moveTo(S * 0.33, S / 2); g.quadraticCurveTo(S / 2, S * 0.36, S * 0.67, S / 2); g.quadraticCurveTo(S / 2, S * 0.64, S * 0.33, S / 2); g.stroke();
+      g.fillStyle = c1; g.beginPath(); g.ellipse(S / 2, S / 2, 7, 26, 0, 0, 2 * PI); g.fill();
+      g.strokeStyle = c1; g.lineWidth = 3; g.beginPath(); for (let i = 0; i <= 80; i++) { const t = i / 80 * 4.2 * PI, r = S * (0.17 + 0.012 * t); const x = S / 2 + Math.cos(t) * r, y = S / 2 + Math.sin(t) * r; if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke(); });
+    const tx = (c, s) => { const t = new THREE.CanvasTexture(c); if (s) t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t.userData = { shared: true }; return t; };
+    HIDE = { map: tx(ca, true), em: tx(ce, false) }; return HIDE;
+  };
+  let HALO = null;
+  const haloTex = () => {   // a glowing almond eye with a slit pupil, a soft glow round it and a crisp flare line through it (white; tinted by the material)
+    if (HALO) return HALO; const S = 128, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
+    const rg = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2); rg.addColorStop(0, 'rgba(255,255,255,0.9)'); rg.addColorStop(0.22, 'rgba(255,255,255,0.42)'); rg.addColorStop(0.5, 'rgba(255,255,255,0.1)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = rg; g.fillRect(0, 0, S, S);
+    g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(S * 0.16, S / 2); g.lineTo(S * 0.84, S / 2); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.95)'; g.beginPath(); g.moveTo(S / 2 - 24, S / 2); g.quadraticCurveTo(S / 2, S / 2 - 19, S / 2 + 24, S / 2); g.quadraticCurveTo(S / 2, S / 2 + 19, S / 2 - 24, S / 2); g.fill();
+    g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.ellipse(S / 2, S / 2, 2.6, 10.5, 0, 0, 2 * PI); g.fill(); g.globalCompositeOperation = 'source-over';
+    HALO = new THREE.CanvasTexture(c); HALO.userData = { shared: true }; return HALO;
+  };
+
+  // ---------------------------------------------------------------- effect materials
+  const NOISE1 = 'float hh1( float x ) { return fract( sin( x * 127.1 ) * 43758.5 ); } float vn1( float x ) { float i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f ); return mix( hh1( i ), hh1( i + 1.0 ), f ); }';
+  // the breath ripple: a thin bright crest racing out across the floor, a faint wake behind it, short ticks on the crest, eaten away by
+  // angular noise as it ages (never a clean hoop)
+  const rippleMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2,
+    uniforms: { uR: { value: 0 }, uA: { value: 0 }, uE: { value: 0 }, uS: { value: 0 }, uC: { value: new THREE.Color(0.55, 0.85, 1.0) } },
+    vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
+    fragmentShader: 'uniform float uR, uA, uE, uS; uniform vec3 uC; varying vec2 vP; ' + NOISE1 +
+      ' void main() { float r = length( vP ), a = atan( vP.y, vP.x ), b = r - uR; float n = vn1( a * 9.0 + uS ) * 0.6 + vn1( a * 23.0 - uS * 1.7 + r * 6.0 ) * 0.4;' +
+      ' float crest = exp( -pow( b / 0.011, 2.0 ) ), wake = ( b < 0.0 ? smoothstep( -0.22, 0.0, b ) : 0.0 ) * 0.3, tk = smoothstep( 0.93, 1.0, cos( a * 36.0 + uS ) ) * exp( -pow( b / 0.035, 2.0 ) );' +
+      ' float er = smoothstep( 0.2 + 0.65 * uE, 0.45 + 0.5 * uE, n ); float al = ( crest + wake + 0.7 * tk ) * er * uA * smoothstep( 1.0, 0.9, r );' +
+      ' gl_FragColor = vec4( uC * ( crest * 2.2 + wake * 0.6 + tk * 1.6 ) * al, 1.0 ); }' });
+  // a claw slash: three thin arcs, a white-hot core in a coloured glow, pointed at both ends, wiped on along their length and then eroded
+  const clawMat = (col) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide,
+    uniforms: { uK: { value: 0 }, uE: { value: 0 }, uC: { value: new THREE.Color(col) } },
+    vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
+    fragmentShader: 'uniform float uK, uE; uniform vec3 uC; varying vec2 vU; ' + NOISE1 +
+      ' void main() { float al = vU.x, ac = abs( vU.y - 0.5 ) * 2.0, w = 0.15 + 0.85 * sin( 3.14159 * al ); float core = 1.0 - smoothstep( 0.0, 0.24 * w, ac ), glow = 1.0 - smoothstep( 0.0, w, ac );' +
+      ' float vis = 1.0 - smoothstep( uK - 0.06, uK, al ); float er = smoothstep( uE - 0.12, uE + 0.04, vn1( al * 34.0 + vU.y * 2.0 ) * 0.75 + 0.25 * ( 1.0 - al ) );' +
+      ' gl_FragColor = vec4( ( uC * 1.7 * glow * 0.7 + vec3( 3.2 ) * core ) * vis * er, 1.0 ); }' });
+  const clawGeo = () => {   // three arcs in the XY plane, upper left to lower right, bowed; uv.x along, uv.y across
+    const NS = 24, P = [], U = [], I = []; let o = 0;
+    [-1, 0, 1].forEach((c) => { const off = c * 0.16, len = 1 - 0.18 * Math.abs(c);
+      for (let i = 0; i <= NS; i++) { const u = i / NS, x = (u * 2 - 1) * len, y = -0.55 * x + 0.18 * (1 - x * x) + off, tx = 2 * len, ty = -0.55 * tx - 0.36 * x * len, tl = Math.hypot(tx, ty), nx = -ty / tl, ny = tx / tl, w = 0.05;
+        P.push(x + nx * w, y + ny * w, 0, x - nx * w, y - ny * w, 0); U.push(u, 1, u, 0); if (i) I.push(o - 2, o - 1, o, o - 1, o + 1, o); o += 2; } });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g;
+  };
+  // the wind streamers: per anchor a ribbon of NSEG points along the path it swept in the last TL seconds, tapering, flickering
+  const NA = 6, NSEG = 12, TL = 0.24;
+  const streamMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide,
+    uniforms: { uT: AH_T, uA: { value: 0 }, uC: { value: new THREE.Color(0.55, 0.85, 1.0) } },
+    vertexShader: 'attribute vec2 aU; varying vec2 vU; void main() { vU = aU; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
+    fragmentShader: 'uniform float uT, uA; uniform vec3 uC; varying vec2 vU; ' + NOISE1 +
+      ' void main() { float al = vU.x, ac = abs( vU.y - 0.5 ) * 2.0; float n = vn1( al * 9.0 - uT * 7.0 + vU.y * 2.0 ); float core = 1.0 - smoothstep( 0.0, 0.35, ac ), glow = 1.0 - smoothstep( 0.2, 1.0, ac );' +
+      ' float f = pow( 1.0 - al, 1.4 ) * smoothstep( 0.0, 0.08, al ) * ( 0.45 + 0.55 * n ); gl_FragColor = vec4( ( uC * glow * 0.9 + vec3( 1.6, 1.9, 2.2 ) * core * 0.6 ) * f * uA, 1.0 ); }' });
+  const streamGeo = () => {
+    const n = NA * NSEG * 2, g = new THREE.BufferGeometry(), U = new Float32Array(n * 2), I = [];
+    for (let a = 0; a < NA; a++) for (let j = 0; j < NSEG; j++) { const o = (a * NSEG + j) * 2; U[o * 2] = U[o * 2 + 2] = j / (NSEG - 1); U[o * 2 + 1] = 0; U[o * 2 + 3] = 1; if (j) I.push(o - 2, o - 1, o, o - 1, o + 1, o); }
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('aU', new THREE.BufferAttribute(U, 2)); g.setIndex(I); return g;
+  };
+
+  // ---------------------------------------------------------------- props (built when the pair is first in a party; the core prewarms them)
+  const makeSpirits = (P, bmU, kit) => {
+    const pets = bmU ? petsOf(bmU) : { wolf: null, lynx: null };
+    const key = (bmU && bmU.skinId) + '|' + (pets.wolf ? pets.wolf.kind : 'wolf') + '|' + (pets.lynx ? pets.lynx.kind : 'lynx');
+    if (P.key === key && P.spirits) return;
+    // a rebuild (the Dire Bear upgrade mid-run): this file's own materials and plate meshes go; the pet template's geometry is shared and stays
+    (P.spirits || []).concat(P.pups || []).forEach((q) => { P.sp.remove(q.body); q.mats.forEach((m) => { try { m.dispose(); } catch (_e) {} }); q.body.traverse((o) => { if (o.name === 'ah1055:plates' || (o.geometry && o.geometry.userData.ahOwn)) try { o.geometry.dispose(); } catch (_e) {} }); });
+    P.spirits = []; P.pups = [];
+    [['wolf', pets.wolf, 'Fenrir', 'storm'], ['lynx', pets.lynx, 'Nyx', 'earth']].forEach(([k, live, nm, style]) => {
+      const tp = tplFor(bmU || { id: 'ah1055' }, live, k, nm); if (!tp) return;
+      tp.ahWolf = /wolf/i.test(live ? live.kind || '' : k); const big = instance(tp, style, kit || P.kit), pup = instance(tp, null); big.cat = pup.cat = (live ? live.kind : k) === 'lynx' || /nyx/i.test(nm);
+      big.body.traverse((o) => { o.userData.shared = true; }); pup.body.traverse((o) => { o.userData.shared = true; });
+      P.sp.add(big.body); P.sp.add(pup.body); P.spirits.push(big); P.pups.push(pup);
+    });
+    P.key = key;
+  };
+  const build = (kit, grp) => {
+    const out = { kit }, K = kit && kit.shared, mat = (kind, hex, o) => (K && K.gmat ? K.MAT[K.gmat(kind, hex, o)] : null) || new THREE.MeshStandardMaterial({ color: hex, roughness: 0.85 });
+    // ---- the spirit drum: a bent-wood frame with rolled rims, a rawhide head painted with the spirit circle (the paint glows on each
+    // beat), the hide's lacing gathered behind to a wrapped grip ring, three cords of beads and feathers hanging from the lower rim
+    const D = out.drum = new THREE.Group(), H = hideTex();
+    const ring = (K && K.lathe ? K.lathe : (p, s) => new THREE.LatheGeometry(p.map((q) => new THREE.Vector2(q[0], q[1])), s));
+    const hoop = new THREE.Mesh(ring([[0.93, -0.13], [0.99, -0.15], [1.04, -0.12], [1.055, -0.04], [1.055, 0.06], [1.04, 0.13], [0.99, 0.155], [0.93, 0.14]], 40), mat('wood', 0x6e4528)); hoop.rotation.x = PI / 2; D.add(hoop);
+    out.hideMat = new THREE.MeshStandardMaterial({ map: H.map, emissiveMap: H.em, emissive: new THREE.Color(0x7fd4ff), emissiveIntensity: 0.25, roughness: 0.92, side: THREE.DoubleSide });
+    const head = new THREE.Mesh(ring([[0.001, 0.165], [0.5, 0.162], [0.85, 0.155], [0.985, 0.142]], 40), out.hideMat);
+    { const uv = head.geometry.attributes.uv, pa = head.geometry.attributes.position; for (let i = 0; i < pa.count; i++) uv.setXY(i, 0.5 + pa.getX(i) * 0.5, 0.5 - pa.getZ(i) * 0.5); }
+    head.rotation.x = PI / 2; D.add(head);
+    const lace = mat('leather', 0x4a2f1e), tube = (pts, r) => K && K.tube ? K.tube(pts, r, 10, 5) : new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 10, r, 5);
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * 2 * PI + 0.2; D.add(new THREE.Mesh(tube([V(Math.cos(a) * 0.97, Math.sin(a) * 0.97, -0.13), V(Math.cos(a) * 0.55, Math.sin(a) * 0.55, -0.24), V(Math.cos(a) * 0.17, Math.sin(a) * 0.17, -0.3)], 0.014), lace)); }
+    const grip = new THREE.Mesh(ring([[0.13, -0.035], [0.17, -0.04], [0.2, 0], [0.17, 0.04], [0.13, 0.035]], 16), mat('leather', 0x5d3a22)); grip.rotation.x = PI / 2; grip.position.z = -0.31; D.add(grip);
+    const bead = mat('gem', 0x3fb0c8, { emissive: 0x0a3040, ei: 0.3 }), fth = mat('feather', 0xece4d2, { ds: true }), bone = mat('bone', 0xe0d4bc);
+    [-0.32, 0, 0.32].forEach((da, i) => { const a = -PI / 2 + da, x0 = Math.cos(a) * 1.02, y0 = Math.sin(a) * 1.02, L = 0.32 + 0.1 * (i === 1);
+      const cord = new THREE.Group(); cord.position.set(x0, y0, 0); D.add(cord); out['cord' + i] = cord;
+      cord.add(new THREE.Mesh(tube([V(0, 0, 0), V(0.01, -L * 0.5, 0.01), V(0, -L, 0)], 0.008), lace));
+      [0.35, 0.55].forEach((u, j) => { const b = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), j ? bone : bead); b.position.set(0, -L * u, 0); b.scale.y = 1.25; cord.add(b); });
+      if (K && K.extrude) { const g = K.extrude([[0, 0], [0.036, -0.08], [0.042, -0.25], [0.02, -0.42], [0, -0.46], [-0.02, -0.42], [-0.042, -0.25], [-0.036, -0.08]], 0.004); const uv = g.attributes.uv, pa = g.attributes.position; for (let k = 0; k < pa.count; k++) uv.setXY(k, (pa.getX(k) + 0.042) / 0.084, -pa.getY(k) / 0.46);
+        const f = new THREE.Mesh(g, fth); f.position.set(0, -L, 0); f.rotation.y = 0.4 * (i - 1); cord.add(f); } });
+    // ---- the beater: a turned shaft, a padded head wrapped in leather and bound with sinew, a tuft of fur at the butt
+    const B = out.beater = new THREE.Group();
+    B.add(new THREE.Mesh(ring([[0.001, -0.02], [0.03, 0], [0.034, 0.08], [0.026, 0.5], [0.024, 0.82], [0.03, 0.84], [0.001, 0.86]], 12), mat('wood', 0x5e3b20)));
+    const bh = new THREE.Mesh(ring([[0.02, 0.82], [0.07, 0.86], [0.1, 0.93], [0.095, 1.0], [0.06, 1.05], [0.001, 1.065]], 16), mat('leather', 0x8a6a48)); B.add(bh);
+    const bind = new THREE.Mesh(ring([[0.034, 0.84], [0.05, 0.85], [0.05, 0.88], [0.034, 0.89]], 12), lace); B.add(bind);
+    const tuft = new THREE.Mesh(ring([[0.03, 0], [0.05, -0.04], [0.035, -0.12], [0.001, -0.16]], 10), mat('fur', 0x2a2a2e)); B.add(tuft);
+    grp.add(D); grp.add(B);   /* everything stays visible here so the core's prewarm compiles it (the group itself is hidden after); start() hides it all */
+    // ---- the breath ripples (one per beat), the claw slashes (one per spirit), the wind streamers, the eye halos
+    out.rip = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(new THREE.CircleGeometry(1, 96), rippleMat()); m.rotation.x = -PI / 2; m.renderOrder = 5; grp.add(m); return m; });
+    const cg = clawGeo(); out.claw = [SPIRIT.storm.hex, SPIRIT.earth.hex].map((c) => { const m = new THREE.Mesh(cg, clawMat(c)); m.renderOrder = 40; grp.add(m); return m; });
+    out.stream = new THREE.Mesh(streamGeo(), streamMat()); out.stream.frustumCulled = false; out.stream.renderOrder = 8; grp.add(out.stream);
+    out.halo = [0x3fb8ff, 0x3fb8ff, 0xff8a1c, 0xff8a1c].map((c) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: haloTex(), color: new THREE.Color(c).multiplyScalar(1.6), transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false })); m.renderOrder = 30; grp.add(m); return m; });
+    // ---- the spirits, from the Beastmaster in the party now (start() rebuilds them if the skin or the pets changed since)
+    out.sp = new THREE.Group(); grp.add(out.sp);
+    try { const bm = (Game.players || []).find((u) => u && u.classId === 'beastmaster'); makeSpirits(out, bm, kit); } catch (_e) {}
+    return out;
+  };
+
+  // ---------------------------------------------------------------- the scene
+  const RC = new THREE.Raycaster(), UP = V(0, 1, 0);
+  const ceilAt = (x, p) => { const G = Renderer3D.arenaGroup; if (!G) return 60; RC.set(V(p.x, x.O.y + 1.5, p.z), UP); RC.far = 60; RC.camera = Renderer3D.camera;
+    for (const h of RC.intersectObject(G, true)) { const o = h.object; if (o.visible && o.isMesh) return h.distance + 1.5; } return 60; };
+  const S = (x, f, s, y) => x.at(f, s, y, V());
+  // the camera from stage coordinates, pulled in off the walls (clampToArena, 1.5 m in), then fitted by the caller
+  const camIn = (x, f, s, y, lf, ls, ly, fov, roll) => { x.cam(f, s, y, lf, ls, ly, fov, roll); if (Renderer3D.clampToArena) { const c = Renderer3D.clampToArena(x.pos.x, x.pos.z, 1.5); x.pos.x = c.x; x.pos.z = c.z; } };
+  const fF = V(), fR = V(), fU = V(), fD = V();
+  const fit = (x, pts, mg) => { if (!x.camSet) return; fF.copy(x.look).sub(x.pos); const L = fF.length(); if (L < 0.1) return; fF.multiplyScalar(1 / L); fR.crossVectors(fF, UP); if (fR.lengthSq() < 1e-6) return; fR.normalize(); fU.crossVectors(fR, fF);
+    const asp = (Renderer3D.camera && Renderer3D.camera.aspect) || 16 / 9; let tv = Math.tan(x.fov * PI / 360);
+    for (const p of pts) { if (!p) continue; fD.copy(p).sub(x.pos); const z = fD.dot(fF); if (z < 0.3) continue; tv = Math.max(tv, Math.abs(fD.dot(fU) / z) / 0.76 * (1 + 0.5 * mg), Math.abs(fD.dot(fR)) / (z * asp) * (1 + mg)); }
+    x.fov = Math.min(80, 2 * Math.atan(tv) * 180 / PI); };
+  const fitC = (x, pts, mg) => { if (!x.camSet) return; fF.copy(x.look).sub(x.pos); const L = fF.length(); if (L < 0.1) return; fF.multiplyScalar(1 / L); fR.crossVectors(fF, UP); if (fR.lengthSq() < 1e-6) return; fR.normalize(); fU.crossVectors(fR, fF);
+    let lo = 1e9, hi = -1e9, l2 = 1e9, h2 = -1e9; for (const p of pts) { if (!p) continue; fD.copy(p).sub(x.pos); const z = fD.dot(fF); if (z < 0.3) continue; const a = fD.dot(fU) / z, b = fD.dot(fR) / z; lo = Math.min(lo, a); hi = Math.max(hi, a); l2 = Math.min(l2, b); h2 = Math.max(h2, b); }
+    if (hi > lo) { const yc = 0.5 * (lo + hi); x.look.addScaledVector(fU, yc * L); } if (h2 > l2) x.look.addScaledVector(fR, 0.5 * (l2 + h2) * L); fit(x, pts, mg); };   /* centred both ways, then fitted */
+  // a spirit's key points for framing: its head, shoulders, rump and chest
+  const keyPts = (q, out) => { const hd = q.P.get('head'), b = q.body; if (!b.visible) return out; if (hd) out.push(hd.localToWorld(V(0, 0.1, 0.1)), hd.localToWorld(V(0, 0.32, -0.02))); out.push(b.localToWorld(V(0, 1.0, 0.45)), b.localToWorld(V(0, 0.95, -0.7)), b.localToWorld(V(0, 0, 0.3)), b.localToWorld(V(0.24, 0.7, 0)), b.localToWorld(V(-0.24, 0.7, 0)), b.localToWorld(V(0, 0, -0.6)));
+    if (q.ext) out.push(b.localToWorld(V(0, 0.85 * q.ext[2], q.ext[0])), b.localToWorld(V(0, 0.1, q.ext[0])), b.localToWorld(V(0, 0.9 * q.ext[2], q.ext[1]))); return out; };
+  const C152 = () => (window.__PATCH_P152 && __PATCH_P152.ext && __PATCH_P152.ext.C) || {};
+  const burst = (x, at, n, o) => { try { const C = C152(); if (x.L && x.M && x.L.BU) x.L.BU(x.M, at.x, at.y, at.z, n, Object.assign({ cells: [C.spark4, C.pip].filter((c) => c != null), hot: 1, spd: 2, grav: 0.4, drag: 1.4, life: 0.7, size: 0.16 }, o || {})); } catch (_e) {} };
+  const dust = (x, at, n, o) => { try { const C = C152(); if (x.L && x.M && x.L.SM) x.L.SM(x.M, at.x, at.y, at.z, n, Object.assign({ cells: [C.puffA, C.puffB, C.puffC].filter((c) => c != null), r: 0.6, size: 1.4, rise: 0.4, out: 0.9, life: 1.2, a: 0.42, tint: 0x6b5a48, glow: 0 }, o || {})); } catch (_e) {} };
+
+  const start = (x) => {
+    const P = x.P = CB.stage(x.pair) || CB.props(x.pair); if (!P) return; hideAll(P);
+    const sh = x.A, bm = x.B;
+    [sh, bm].forEach((a) => { if (!a) return; a.joint('neck', v1); a.hH = cl((v1.y - a.m.position.y) * 1.13, 0.6, 3.6); });
+    const hH = sh ? sh.hH : 1.9;
+    // the spirits in the Beastmaster's skin (rebuilt only if the skin or the pets' kind changed since the props were built); the live pets hide
+    makeSpirits(P, bm && bm.u, null);
+    const pets = bm && bm.u ? petsOf(bm.u) : { wolf: null, lynx: null };
+    x.petMeshes = [pets.wolf, pets.lynx].filter(Boolean).map((m) => { const o = Renderer3D.meshMap && Renderer3D.meshMap.get(m.id); return o ? [o, o.visible] : null; }).filter(Boolean);
+    x.petMeshes.forEach((q) => { q[0].visible = false; });
+    // the room: how far the floor runs from the boss toward the party (+F) and to each side, and the side with more room
+    const roomAlong = (f0, df, ds) => { let lo = 0, hi = 60; for (let i = 0; i < 18; i++) { const m = 0.5 * (lo + hi); x.at(f0 + df * m, ds * m, 0, v1); const c = Renderer3D.clampToArena ? Renderer3D.clampToArena(v1.x, v1.z, 1) : v1; if (Math.hypot(c.x - v1.x, c.z - v1.z) < 0.05) lo = m; else hi = m; } return lo; };
+    const roomS = (sg) => { x.at(x.br + 1.5, sg * 14, 0, v1); const c = Renderer3D.clampToArena ? Renderer3D.clampToArena(v1.x, v1.z, 1) : v1; return Math.hypot(c.x - v1.x, c.z - v1.z); };
+    x.sd = roomS(1) <= roomS(-1) ? 1 : -1; x.Rf = roomAlong(0, 1, 0); x.Rs = Math.min(roomAlong(0.5 * x.br, 0, 1), roomAlong(0.5 * x.br, 0, -1));
+    // sizes: giants, a boss tall at the shoulder and never under 3 grown heroes (3.4 where the floor allows; a gnome Shaman doesn't shrink
+    // them), under the roof. The floor they need: in front, the run-up and the leap; to each side, the flank they leap from and land on
+    const hR = Math.max(hH, (x.B && x.B.hH) || 0, 2.0);
+    const hs0 = Math.max(0.9 * x.bh, 3.4 * hR), roof = ceilAt(x, x.O), Lr = Math.min((x.Rf - x.br - 1.3) / 2.55, (x.Rs - 0.8 * x.br - 1) / 1.1);
+    x.hs = Math.min((roof - 1.5) / 1.35, Math.max(3.0 * hR, Math.min(hs0, Lr / 1.45))); x.sc = x.hs / H0; x.L = 1.45 * x.sc; x.W = 0.5 * x.sc;
+    // the rake: each leaps from one flank across the boss's face to land on the other; the far one (leading) higher, the near one a body
+    // and a half nearer the party and LAG behind, so their silhouettes stay apart where they cross. The crossing at the claw height of its
+    // face or chest, under the roof
+    x.leapH = Math.max(0.25 * x.hs, Math.min(0.62 * x.bh - 0.45 * x.hs, roof - 1.35 * x.hs));
+    /* the flank: beside the boss, or (a wide boss near the walls) in front of its shoulders */ const sf = Math.max(0.8 * x.br, Math.min(x.br + 0.5 * x.L + 0.4, x.Rs - 0.75 * x.L - 1)), dF = 0.6 * x.L, fc0 = x.br + 0.6 * x.W + 0.3, lane = 0.8 + 0.62 * x.W;
+    // the run-up starts far enough from the wall behind the party that the run camera fits behind them (the lead: whole silhouettes)
+    const f1 = fc0 + 1.6 * x.W + dF, f0 = Math.max(f1 + 0.3 * x.L, Math.min(f1 + 1.6 * x.L, x.Rf - 1.2 - 0.7 * x.L));
+    x.fp = f0 - 0.75 * x.L; x.ss = 0;   /* the Shaman stands in the middle: the giants stream past him on both sides */ x.shP = S(x, x.fp, x.ss, 0); x.bmP = S(x, x.fp + 1.4, -x.sd * (lane + 0.6 * x.W + 3.4), 0);
+    x.fc = fc0; x.sf = sf; x.hcl = Math.min(0.72 * x.bh, x.leapH + 0.5 * x.hs); x.roof = roof;
+    x.path = [1, -1].map((g, i) => { const fc = fc0 + (g < 0 ? 1.6 * x.W : 0); return { g, lag: i ? LAG : 0, yk: g < 0 ? 0.74 : 1, p0: [f0, g * lane], p1: [fc + dF, g * sf], pc: [fc, 0], p2: [fc - dF, -g * sf] }; });
+    x.hit = [0, 0]; x.st = null; x.cp = null; x.rip = [-9, -9, -9, -9];
+    (P.spirits || []).forEach((q) => { q.anchors.forEach((a) => { a.h.length = 0; }); });
+  };
+
+  // the spirit i's state at t: stage position, heading (world), pose
+  const spiritAt = (x, i, t, out) => {
+    const q = x.path[i], g = q.g, tl = t - q.lag, tLeap = T.leap + q.lag;
+    let f, s, y = 0, st, k = 0, ph = 0, head = null;
+    if (t < T.c3) { f = q.p0[0]; s = q.p0[1]; st = 'crouch'; k = c01((t - T.form) / 0.3); }
+    else if (t < tLeap) { const u = c01((t - T.c3) / (tLeap - T.c3)); f = lerp(q.p0[0], q.p1[0], Math.pow(u, 1.35)); s = lerp(q.p0[1], q.p1[1], ease.in2(u)); st = 'run'; ph = (t - T.c3) * 2 * PI * 2.3 + (i ? 0.9 : 0); }
+    else if (tl < T.land) { const u = (tl - T.leap) / (T.land - T.leap); f = lerp(q.p1[0], q.p2[0], u); s = lerp(q.p1[1], q.p2[1], u);
+      y = q.yk * x.leapH * (1 - Math.pow((u - 0.5) / 0.5, 2)); st = 'leap'; k = u; }
+    else { const u = c01((tl - T.land) / 0.25); f = q.p2[0]; s = q.p2[1] - g * 0.25 * x.L * ease.out2(u); st = 'land'; k = c01((tl - T.howl) / 0.5); head = c01((tl - T.land) / 0.4); }
+    x.at(f, s, y, out.p);
+    // heading: along the run, then across the leap; after landing it turns round to face the party
+    const d = V();
+    if (st === 'run') { const u = c01((t - T.c3) / (tLeap - T.c3)), e = 0.02; d.copy(x.F).multiplyScalar(lerp(q.p0[0], q.p1[0], Math.pow(Math.min(1, u + e), 1.35)) - f).addScaledVector(x.Sd, lerp(q.p0[1], q.p1[1], ease.in2(Math.min(1, u + e))) - s); }
+    else if (st === 'crouch') d.copy(x.F).multiplyScalar(-1);
+    else d.copy(x.F).multiplyScalar(q.p2[0] - q.p1[0]).addScaledVector(x.Sd, q.p2[1] - q.p1[1]);
+    if (d.lengthSq() < 1e-8) d.copy(x.F).multiplyScalar(-1); d.normalize();
+    out.yaw = Math.atan2(d.x, d.z);
+    // the head's turn into the boss through the rake: the angle from its heading to the boss
+    { const bx = -x.F.x, bz = -x.F.z, cr = d.z * bx - d.x * bz, dt = d.x * bx + d.z * bz; out.turn = cl(Math.atan2(cr, dt), -0.8, 0.8); }
+    if (head != null) { let dy = Math.atan2(x.F.x, x.F.z) - out.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); out.yaw += dy * ease.io(head); }
+    out.st = st; out.k = k; out.ph = ph; return out;
+  };
+
+  const tick = (x, tr, dt) => {
+    const P = x.P, A = x.A, B = x.B; if (!P || !A || !B) return;
+    const t = warp(tr), sdt = Math.max(0, t - (x.st == null ? t : x.st)); x.st = t; AH_T.value = t;
+    const yaw = x.faceBoss, hs = x.hs, L = x.L, cam = Renderer3D.camera;
+    SFX.forEach(([at, k, g]) => { if (tr >= at) x.sfx(at, k, g); });
+    x.title(c01((t - T.ti) / 0.14) * c01((T.c2 - 0.05 - t) / 0.16), c01((t - T.ti) / 0.5));
+    // ---- the night: in across the drum beats, held through the run and the rake, out across the howl and the motes
+    if (x.night) x.night(ease.io(c01((t - 0.1) / 1.85)) * (1 - ease.io(c01((t - 4.95) / 0.27))));
+    // ---- the Shaman drums (beats b1, b2, b3 in shot 1, b4 under the eyes), then calls; the Beastmaster stands back, out of the story
+    A.place(x.shP, yaw, 0); B.place(x.bmP, yaw + 0.35 * x.sd, 0); B.pose(STAND, 0);
+    A.hold('R', false); A.hold('L', false);
+    const beats = [T.b1, T.b2, T.b3, T.b4]; let last = -1; beats.forEach((b, i) => { if (t >= b - 0.09) last = i; });
+    if (t < T.b4 + 0.1) A.pose(DRUM, last < 0 ? 0 : Math.min(0.3, t - (beats[last] - 0.09))); else A.pose(CALL, Math.min(0.45, t - T.b4 - 0.1));
+    // the drum on the off hand (its grip ring in the fist, the painted head out before the chest, turned a little to the beater), the
+    // beater in the weapon hand; the paint flares on each beat
+    { const dr = P.drum, bt = P.beater, s = 0.22 * A.hH; dr.visible = bt.visible = true; A.joint('hand_r', v1); A.joint('hand_l', v2);
+      const off = v2, wpn = v1;
+      v3.copy(off).addScaledVector(x.F, -1).addScaledVector(V().copy(wpn).sub(off).setY(0).normalize(), 0.45); dr.position.copy(off); dr.scale.setScalar(s); dr.lookAt(v3);
+      v4.set(0, 0, 0.3 * s).applyQuaternion(dr.quaternion); dr.position.add(v4);
+      bt.position.copy(wpn); bt.scale.setScalar(0.42 * A.hH); bt.lookAt(dr.position); bt.rotateX(PI / 2);
+      let pl = 0; beats.forEach((b) => { if (t >= b) pl = Math.max(pl, Math.exp(-(t - b) / 0.14)); });
+      P.hideMat.emissiveIntensity = 0.25 + 3.2 * pl;
+      for (let i = 0; i < 3; i++) { const c = P['cord' + i]; if (c) c.rotation.z = 0.12 * Math.sin(t * 7 + i * 1.7) * (0.3 + pl); } }
+    // ---- a breath ripple across the floor from his feet on each beat
+    P.rip.forEach((m, i) => { const age = t - beats[i]; m.visible = age > 0 && age < 1.0; if (!m.visible) return; const u = age / 1.0, R = Math.min(2.2 * hs, 12) * (0.35 + 0.65 * (i + 1) / 4);
+      m.position.copy(x.shP); m.position.y = x.O.y + 0.04; m.scale.setScalar(R); const U = m.material.uniforms; U.uR.value = 0.06 + 0.9 * ease.out2(u); U.uA.value = (1 - u) * (0.55 + 0.15 * i); U.uE.value = u; U.uS.value = i * 3.7 + t * 0.6; });
+    // ---- the pups beside him until the cut to the eyes; then the giants
+    P.pups.forEach((q, i) => { const on = t < T.c2 || t > T.fade + 0.4; q.body.visible = on; if (!on) return; const g = i ? -1 : 1, s = 0.5 * A.hH;
+      q.body.scale.setScalar(s); q.body.position.copy(S(x, x.fp - 0.4, x.ss + g * 1.25, 0)); q.body.rotation.set(0, yaw, 0); const r = pose(q, 'sit', 0, 1, q.cat); q.body.position.y += r.y * s; });
+    const sp = { p: V() }, fade = c01((t - T.fade) / (T.dur - T.fade - 0.05)), lo = Renderer3D.quality === 'low', qf = lo ? 0.4 : 1;   /* Low: fewer particles, no streamers */
+    P.spirits.forEach((q, i) => {
+      spiritAt(x, i, t, sp); const vis = t >= T.eyes && fade < 1;
+      q.body.visible = vis; if (!vis) return;
+      q.body.scale.setScalar(x.sc * (q.fs || 1)); const r = pose(q, sp.st, sp.ph, sp.k, q.cat, sp.turn);
+      q.body.position.copy(sp.p); q.body.position.y += r.y * x.sc * (q.fs || 1); q.body.rotation.set(r.pitch, sp.yaw, 0, 'YXZ'); q.body.updateMatrixWorld(true);
+      // forming from the eyes out (the face round them first), then whole; coming apart tail first at the end
+      const U = q.U; if (U) { U.e.value.y = c01((t - T.eyes - 0.14) / 0.3); U.k.value = c01((t - T.form) / 0.38) * (1 - fade); const th = T.hit + x.path[i].lag; U.g.value = 1 + 1.2 * (t > th ? Math.exp(-(t - th) / 0.25) : 0); }
+      q.eyes.forEach((e) => { e.visible = t >= T.eyes; if (e.material.emissiveIntensity != null) e.material.emissiveIntensity = 1.6 * c01((t - T.eyes) / 0.12) * (1 - fade); });
+      // the eye halos, facing the camera
+      q.halo.forEach((loc, j) => { const h = P.halo[i * 2 + j], hd = q.P.get('head'); if (!h || !hd) return; h.visible = t >= T.eyes && fade < 0.9; if (!h.visible) return; hd.localToWorld(v1.copy(loc)); h.position.copy(v1).addScaledVector(v2.copy(cam.position).sub(v1).normalize(), 0.03 * x.sc);
+        h.quaternion.copy(cam.quaternion); hd.getWorldDirection(v3); const fc = sm(0.05, 0.45, v3.dot(v2)), op = c01((t - T.eyes) / 0.15) * fc, big = lerp(2.4, 1, sm(T.form, T.c3, t)); h.material.opacity = op; const hz = 0.13 * x.sc * big * (0.92 + 0.08 * Math.sin(t * 9 + j)) * (1 - 0.5 * fade); h.scale.set(hz, hz * (q.cat ? 1 : 0.6), hz); });
+      // dust at every stride and embers off the earth spirit; crackling sparks off the storm spirit (per second of scene time)
+      if (sp.st === 'run' || sp.st === 'land') {
+        if (q.style === 'earth') { for (let n = CB.per(x, 'dust' + i, sp.st === 'run' ? 7 * qf : 0, sdt); n > 0; n--) { const lg = q.P.get(['legFL', 'legFR', 'legBL', 'legBR'][Math.floor(hh(t * 31 + n) * 4)]); if (!lg) break; lg.localToWorld(v1.set(0, -0.8, 0)); v1.y = x.O.y + 0.1; dust(x, v1, 1, { size: 0.25 * x.sc, r: 0.08 * x.sc }); }
+          for (let n = CB.per(x, 'emb' + i, 24 * qf, sdt); n > 0; n--) { q.body.localToWorld(v1.set((hh(t * 7 + n) - 0.5) * 0.3, 0.7 + 0.3 * hh(t * 3 + n), (hh(t * 5 + n) - 0.5) * 1.0)); burst(x, v1, 1, { c1: 0xff8a2a, c2: 0xffd27a, cells: [C152().ember, C152().spark4].filter((c) => c != null), spd: 1.2, grav: -0.8, life: 0.8, size: 0.04 * x.sc }); } }
+        else for (let n = CB.per(x, 'spk' + i, 16 * qf, sdt); n > 0; n--) { q.body.localToWorld(v1.set((hh(t * 7 + n) - 0.5) * 0.35, 0.75 + 0.3 * hh(t * 3 + n), (hh(t * 5 + n) - 0.5) * 1.0)); burst(x, v1, 1, { c1: 0x8fd8ff, c2: 0xe6f7ff, spd: 2.2, grav: 0, drag: 3, life: 0.25, size: 0.035 * x.sc }); }
+      }
+      if (sp.st === 'land' && !q.landed) { q.landed = 1; [['legFL', 'legFR', 'legBL', 'legBR']].flat().forEach((nm) => { const lg = q.P.get(nm); if (!lg) return; lg.localToWorld(v1.set(0, -0.8, 0)); v1.y = x.O.y + 0.1; dust(x, v1, 2, { size: 0.4 * x.sc, r: 0.15 * x.sc, out: 1.6, tint: q.style === 'earth' ? 0x6b5a48 : 0x4a5a70 }); }); }
+      if (sp.st !== 'land') q.landed = 0;
+      // the motes: as it comes apart, sparks of its colour lift off it and arc back over the party
+      if (fade > 0) for (let n = CB.per(x, 'mote' + i, 70 * qf, sdt); n > 0; n--) { q.body.localToWorld(v1.set((hh(t * 11 + n) - 0.5) * 0.5, 0.2 + 0.9 * hh(t * 13 + n), (hh(t * 17 + n) - 0.5) * 1.3)); burst(x, v1, 1, { c1: q.style === 'earth' ? 0xffa040 : 0x8fd8ff, c2: 0xffffff, spd: 1.6, grav: 0.35, drag: 0.6, life: 1.5, size: 0.05 * x.sc, spread: 'up' }); }
+    });
+    // ---- the storm spirit's streamers: each anchor's path over the last TL seconds, as a tapering ribbon facing the camera
+    { const st = P.stream, q = P.spirits.find((s) => s.style === 'storm'), pa = st.geometry.attributes.position, on = !lo && q && q.body.visible && q.U && q.U.k.value > 0.6 && t > T.c3 - 0.05;
+      st.visible = !!on; st.material.uniforms.uA.value = on ? c01((q.U.k.value - 0.6) / 0.4) : 0;
+      if (on) { q.anchors.forEach((a, ai) => { if (ai >= NA) return; a.bone.localToWorld(v1.copy(a.loc)); a.h.unshift({ x: v1.x, y: v1.y, z: v1.z, t }); while (a.h.length > 2 && a.h[a.h.length - 2].t < t - TL) a.h.pop();
+        let run = 0, px = null; for (let j = 0; j < NSEG; j++) { const tj = t - (j / (NSEG - 1)) * TL; let k = 0; while (k < a.h.length - 1 && a.h[k + 1].t > tj) k++; const h0 = a.h[k], h1 = a.h[Math.min(k + 1, a.h.length - 1)], u = h0.t === h1.t ? 0 : c01((h0.t - tj) / (h0.t - h1.t));
+          v1.set(lerp(h0.x, h1.x, u), lerp(h0.y, h1.y, u), lerp(h0.z, h1.z, u));
+          if (px) { run += v1.distanceTo(px); if (run > 0.7 * x.sc) v1.copy(px); } px = (px || V()).copy(v1); v1.y += Math.sin(t * 13 + j * 0.9 + ai * 2) * 0.025 * x.sc * j / NSEG;
+          const hj = a.h[Math.min(k + 1, a.h.length - 1)]; v2.set(v1.x - hj.x, v1.y - hj.y, v1.z - hj.z); if (v2.lengthSq() < 1e-8) v2.copy(UP); v3.copy(cam.position).sub(v1); v4.crossVectors(v2, v3).normalize();
+          const w = 0.03 * x.sc * Math.pow(1 - j / (NSEG - 1), 0.8) + 0.002, o = (ai * NSEG + j) * 2; pa.setXYZ(o, v1.x + v4.x * w, v1.y + v4.y * w, v1.z + v4.z * w); pa.setXYZ(o + 1, v1.x - v4.x * w, v1.y - v4.y * w, v1.z - v4.z * w); } });
+        pa.needsUpdate = true; } }
+    // ---- the rake: each spirit's claws wipe across the boss's face as it crosses, the white-hot flash where they cross (the far one's
+    // first, LAG later the near one's), sparks of each one's colour
+    const cp = x.cp || S(x, x.br + 0.15, 0, x.hcl);
+    if (!x.cp && t >= T.hit - 0.02) {   // where the forepaws are as the claws strike: between the two bodies, on the boss's face
+      const pw = []; P.spirits.forEach((q) => ['legFL', 'legFR'].forEach((n) => { const lg = q.P.get(n); if (lg && q.body.visible) pw.push(lg.localToWorld(V(0, -0.8, 0))); }));
+      if (pw.length) { const m = pw.reduce((a, b) => a.add(b), V()).multiplyScalar(1 / pw.length); x.at(x.br + 0.15, 0, 0, v1); v2.copy(m).sub(x.O); x.cp = V().copy(x.O).addScaledVector(x.F, x.br + 0.15).addScaledVector(x.Sd, v2.dot(x.Sd)); x.cp.y = Math.max(x.O.y + 0.3 * hs, m.y); cp.copy(x.cp); } }
+    x.path.forEach((q, i) => { const th = T.hit + q.lag, m = P.claw[i], h = t - th, sty = (P.spirits[i] && P.spirits[i].style) || (i ? 'earth' : 'storm');
+      if (t >= th && !x.hit[i]) { x.hit[i] = 1; x.shake(i ? 0.9 : 1.4); burst(x, cp, 26, { c1: SPIRIT[sty].hex, c2: 0xffffff, spd: 6 * Math.max(1, 0.3 * x.sc), grav: 3, life: 0.5, size: 0.06 * x.sc, spread: 'sphere' });
+        try { if (x.L && x.L.node && x.M) x.L.node(x.M, cp.x, cp.y, cp.z, 0.14 * Math.max(hs, x.bh), { abs: 1, w: 0.015, p: 0.1, d: 0.26, s0: 0.35, s1: 1.35, spin: 0.4 * (i ? -1 : 1), spin0: 0, c1: SPIRIT[sty].hex, c2: 0xffffff, core: 0xffffff }); } catch (_e) {} }
+      m.visible = h > 0 && h < 0.5; if (!m.visible) return;
+      m.position.copy(cp); m.lookAt(v1.copy(cp).add(x.F)); m.position.addScaledVector(x.F, 0.05 * i); const sz = 0.42 * Math.max(0.6 * x.bh, hs); m.scale.set(sz * q.g, sz, sz);
+      m.material.uniforms.uK.value = c01(h / 0.07) * 1.06; m.material.uniforms.uE.value = c01((h - 0.08) / 0.4); });
+    if (t >= T.hit) { const h = t - T.hit, h2 = t - T.hit - LAG; const a = Math.max(h < 0.05 ? 0.75 : Math.max(0, 0.75 * (1 - (h - 0.05) / 0.2)), h2 > 0 ? (h2 < 0.04 ? 0.45 : Math.max(0, 0.45 * (1 - (h2 - 0.04) / 0.15))) : 0);
+      x.flash(a, '#e8f4ff', cp); x.shake(Math.max(0, 1 - h * 4)); }
+    // ---- cameras (each fitted to its key points)
+    const kp = []; P.spirits.forEach((q) => keyPts(q, kp)); const bossTop = S(x, 0, 0, x.bh), bossFoot = S(x, 0.5 * x.br, 0, 0);
+    if (t < T.c2) {  // 1. the drum: close and low on the Shaman, a slow push in
+      const k = ease.io(c01(t / T.c2)), hh2 = A.hH;
+      camIn(x, x.fp - lerp(2.7, 2.0, k) * hh2, x.ss + 0.5 * hh2 * x.sd, 0.55 * hh2, x.fp, x.ss, 0.72 * hh2, 46, 0.02);
+    } else if (t < T.c3c) {  // 2. the eyes: low in front of him, looking back past him; behind him two pairs of eyes open, high, and the giants spring at the lens
+      const k = c01((t - T.c2) / (T.c3c - T.c2)), hh2 = A.hH;
+      camIn(x, x.fp - 3.4 * hh2 - 0.5 * k, x.ss + (0.6 * hh2 + 0.55 * L) * x.sd, 0.62 * hs, x.fp + 0.75 * L, 0.5 * x.ss, 0.6 * hs, 50, 0);
+      const ep = []; P.spirits.forEach((q) => { const hd = q.P.get('head'); if (hd && q.halo.length && q.body.visible) q.halo.forEach((l) => ep.push(hd.localToWorld(l.clone()))); });
+      fitC(x, ep.concat([S(x, x.fp, x.ss, 0), S(x, x.fp, x.ss, 1.1 * hh2)], t >= T.form + 0.2 ? kp : []), 0.22);
+    } else if (t < T.leap + 0.02) {  // 3. the run: low between them, behind their shoulders, tracking in toward the boss as they split to its flanks
+      spiritAt(x, 0, t, sp); const a = sp.p.clone(); spiritAt(x, 1, t, sp); const m = a.add(sp.p).multiplyScalar(0.5), f = V().copy(m).sub(x.O).dot(x.F), hw = 0.5 * Math.abs(V().copy(a).sub(sp.p).dot(x.Sd));
+      const ur = ease.io(c01((t - T.c3c) / (T.leap - T.c3c)));   /* from high over their backs as they spring off, down to their shoulders */
+      const db = Math.max(0.3 * L, Math.min(1.15 * L + 0.5 * hw, x.Rf - 1.5 - f)), up = c01(1 - db / (1.15 * L + 0.5 * hw));
+      camIn(x, f + db, 0, Math.min(x.roof - 1.2, Math.max(lerp(1.0, 0.62, ur), 1.0 + 2.4 * up) * hs), 0, 0, Math.max(0.45 * x.bh, 0.5 * hs) * (1 - 0.5 * up), 58, 0.03 * Math.sin(t * 9));
+      fitC(x, kp.concat([bossTop]), 0.1);
+    } else if (t < T.c4b) {  // 4a. the leap: low in front of the boss, looking up as they spring in from both flanks
+      camIn(x, x.fc + 2.1 * L + 0.4 * x.br, 0.25 * L * x.sd,   /* off his shoulder: the Shaman in the corner of the frame, not over the leap */ 0.15 * hs, 0.5 * x.br, 0, x.leapH + 0.5 * hs, 60, 0);
+      fitC(x, kp.concat([bossTop, bossFoot]), 0.06);
+    } else if (t < T.c5) {  // 4b. the rake: three-quarters from the front, the two crossing before its face
+      const bg = x.bh > 1.4 * hs ? 1 : 0;   /* a boss much taller than the spirits fills the frame behind the cross */
+      camIn(x, x.fc + (2.0 + 0.5 * bg) * L + 0.4 * x.br, (0.2 + 0.9 * bg) * L * x.sd, x.leapH + (0.2 - 0.35 * bg) * hs, 0, 0, x.leapH + (0.45 + 0.15 * bg) * hs, 52, 0);
+      fitC(x, kp.concat([bossTop, cp]), 0.08);
+    } else {  // 5. the howl: from the front, the boss between the two landed giants, heads up
+      const k = c01((t - T.c5) / (T.dur - T.c5));
+      camIn(x, x.fc + 1.8 * L + 0.4 * x.br + 0.4 * k, 0.25 * L * x.sd, 0.35 * hs, 0, 0, 0.5 * Math.max(x.bh, hs), 55, 0);
+      fitC(x, kp.concat([bossTop]), 0.08);
+    }
+  };
+
+  const hideAll = (P) => { (P.spirits || []).concat(P.pups || []).forEach((q) => { q.body.visible = false; q.landed = 0; }); P.drum.visible = P.beater.visible = false;
+    P.rip.forEach((m) => { m.visible = false; }); P.claw.forEach((m) => { m.visible = false; }); P.halo.forEach((m) => { m.visible = false; }); P.stream.visible = false; P.hideMat.emissiveIntensity = 0.25; };
+  const end = (x) => { const P = x.P; if (!P) return; hideAll(P);
+    (x.petMeshes || []).forEach((q) => { q[0].visible = q[1]; }); if (x.A) { x.A.hold('R', true); x.A.hold('L', true); } };
+
+  CB.def({
+    id: 'ancestors_hunt', name: "Ancestors' Hunt", a: 'shaman', b: 'beastmaster', theme: 'shaman', color: '#38bdf8', emoji: '\u{1F43A}',
+    icon: '<path d="M4 9l3-5 2 4h6l2-4 3 5v3c0 4-3.6 8-8 8s-8-4-8-8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="9" cy="12" r="1.2" fill="currentColor"/><circle cx="15" cy="12" r="1.2" fill="currentColor"/>',
+    short: 'The drum calls two giant spirit beasts to maul the boss.',
+    line: "The Shaman's drum calls Fenrir and Nyx back as giant storm and earth spirits; they run the boss down and tear across its face.",
+    effect: "Ancestors' Hunt: healing over time and faster attacks.",
+    dur: unwarp(T.dur), hitAt: unwarp(T.hit),
+    land: { dmg: 0.08, dur: 10, buff: { haste: 0.12, hot: 0.012 } },
     build, scene: { start, tick, end }
   });
 })();
