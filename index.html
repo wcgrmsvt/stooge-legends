@@ -261477,12 +261477,12 @@ ${BK} .bk-pips{display:flex;gap:1px;margin-top:2px}
 ${BK} .bk-pips i{width:.5em;height:.5em;border-radius:2px;background:#292524;border:1px solid #44403c;transition:background-color .2s ease}
 ${BK} .bk-pips i.f{background:var(--c);border-color:var(--t)}
 ${BK} .bk-ing.zero .n{color:color-mix(in srgb,var(--t) 55%,#3f3a36)} ${BK} .bk-ing.zero .n b{color:#f87171} ${BK} .bk-ing.zero svg{filter:saturate(.45) brightness(.6)}
-${BK} .bk-grid{flex:1 1 auto;min-height:7em;max-height:clamp(150px,calc(100vh - 565px),210px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#7c4a1e #120d0a;padding-right:2px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;align-content:start}
+${BK} .bk-grid{flex:1 1 auto;min-height:7em;max-height:clamp(150px,calc(100vh - 565px),210px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#7c4a1e #120d0a;padding-right:2px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px 5px;padding-top:.55em;align-content:start}
 #win-class-hud.p94-resized ${BK} .bk-grid,#win-class-hud.p93-resized ${BK} .bk-grid{max-height:none}
 ${BK} .rc{position:relative;border-radius:7px;border:1px solid #44403c;background:linear-gradient(180deg,#201813,#15100c);padding:5px 6px;display:flex;flex-direction:column;gap:3px;min-width:0;cursor:pointer;transition:border-color .2s ease,opacity .2s ease}
 ${BK} .rc:hover{background:linear-gradient(180deg,#2a2018,#1a130e)}
 ${BK} .rc.ok{border-color:rgba(34,197,94,.8)} ${BK} .rc.near{border-color:rgba(245,158,11,.7)} ${BK} .rc.no{border-color:#3f3f46;opacity:.85}
-${BK} .rc.on::after{content:'ON MENU';position:absolute;top:5px;right:-1px;font-size:.68em;font-weight:900;letter-spacing:.1em;color:#1c1917;background:#fbbf24;padding:1px 4px;border-radius:3px 0 0 3px}
+${BK} .rc.on::after{content:'ON MENU';position:absolute;top:-.62em;right:6px;font-size:.68em;font-weight:900;letter-spacing:.1em;color:#1c1917;background:#fbbf24;padding:1px 4px;border-radius:3px;line-height:1.2}   /* PATCH_P1065: on the card's top edge, clear of the job line (narrow cards cut it) */
 ${BK} .rc-h{display:flex;align-items:center;gap:5px;min-width:0}
 ${BK} .rc-h svg{flex:none;width:2.6em!important;height:2.6em!important}
 ${BK} .rc-h .nm{font-weight:800;color:#fde68a;line-height:1.1;display:block}
@@ -261509,8 +261509,21 @@ ${BK} .rc-mg.on{color:#c4b5fd} ${BK} .rc-mg em{font-style:normal;font-weight:900
 ${BK}.locked .bk-slot:not(.empty)::after{content:'🔒';position:absolute;top:3px;right:5px;font-size:.78em;opacity:.9;filter:drop-shadow(0 1px 1px #000)}
 ${BK}.locked .rc,${BK}.locked .bk-slot{cursor:default}
 ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;height:1.45em!important}
+/* PATCH_P1065: stretched wide, the recipe grid reflows to 4, then 5 columns (all nine in two rows), measured in the book's own em so the
+   cards keep their legible width whatever the font scale */
+@container (min-width: 56em){${BK} .bk-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@container (min-width: 70em){${BK} .bk-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+/* PATCH_P1065: folded, the book is its title bar, Tonight's Menu and the pantry, nothing below (the window's height follows its content) */
+#win-class-hud.p1065-min.p1065-min{height:auto!important}
+#win-class-hud.p1065-min #class-hud-content:has(${BK}){flex:none!important;overflow:hidden!important}
+#win-class-hud.p1065-min ${BK}{height:auto!important}
+#win-class-hud.p1065-min ${BK} .bk-rh,#win-class-hud.p1065-min ${BK} .bk-grid{display:none!important}
+#win-class-hud.p1065-min ${BK} .bk-top{margin-bottom:0}
+#p1065-min{flex:none;width:24px;height:20px;margin-left:6px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;border:1px solid #7c4a1e;background:#1a120c;color:#fdba74;font-size:11px;line-height:1;cursor:pointer;padding:0}
+#p1065-min svg{width:14px;height:14px;display:block}
+#p1065-min:hover{background:#3a2614;color:#fde68a;border-color:#fbbf24}
 @container (max-width: 600px){${BK} .bk-pantry{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 10px}}
-@container (max-width: 520px){${BK} .bk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container (max-width: 40em){${BK} .bk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}   /* PATCH_P1065: 3 columns at the default width (was 2 below 520px) */
 @container (max-width: 330px){${BK} .bk-grid{grid-template-columns:minmax(0,1fr)} ${BK} .bk-pantry{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* the action bar: [2] greyed without its ingredients, [4] tinted by the locked doneness */
 .ability-btn.p1059-short{filter:saturate(.4) brightness(.75)}
@@ -261655,16 +261668,16 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
     bar.appendChild(cookEl);
     return cookEl;
   };
-  const BOOK_SPEC = { minW: 480, maxW: 1000, minH: 320, maxH: 640 };
+  const BOOK_SPEC = { minW: 480, maxW: 1200, minH: 120, maxH: 720 }, OPEN_H = 420;   /* PATCH_P1065: minH 120 lets the handle reach the folded book (it snaps); maxW 1200 and maxH 720 fit all nine cards in 5 + 4 at 1920 (the viewport clamps both at 1280); opened at 420, which shows one whole row of cards with room to spare */
   const bookSpec = (chef) => {
     const S94 = window.__PATCH_P94 && __PATCH_P94.WINDOW_SPECS, sp = S94 && S94['win-class-hud'];
     if (!sp) return;
     if (!sp._p1059Base) sp._p1059Base = { minW: sp.minW, maxW: sp.maxW, minH: sp.minH, maxH: sp.maxH };
-    const want = chef ? Object.assign({}, BOOK_SPEC, { maxH: Math.max(BOOK_SPEC.minH, Math.min(BOOK_SPEC.maxH, (window.innerHeight || 720) - 280)) }) : sp._p1059Base;
+    const want = chef ? Object.assign({}, BOOK_SPEC, { maxH: Math.max(BOOK_SPEC.minH, Math.min(BOOK_SPEC.maxH, (window.innerHeight || 720) - 96)) }   /* PATCH_P1065: tall enough at 1280 x 720 for both rows of cards (was - 280) */) : sp._p1059Base;
     const el0 = document.getElementById('win-class-hud');
     if (chef && el0) {
-      const w = parseFloat(el0.style.width) || 666, h = parseFloat(el0.style.height) || 360;
-      const fsv = Math.max(0.92, Math.min(1.3, Math.min(w / 666, h / 360))).toFixed(2);
+      const w = parseFloat(el0.style.width) || 666, h = el0.classList.contains('p1065-min') ? Math.max(360, parseFloat(el0.style.height) || 360) : (parseFloat(el0.style.height) || 360);   /* PATCH_P1065: folded, the text keeps the open book's size */
+      const fsv = Math.max(0.92, Math.min(1.3, (window.innerHeight || 720) / 620, Math.min(w / 666, h / 360))).toFixed(2);   /* PATCH_P1065: a short screen caps the text scale, so both rows still fit */
       if (el0._p1059Fs !== fsv) { el0._p1059Fs = fsv; el0.style.setProperty('--p1059-fs', fsv); }
     }
     if (sp.minW === want.minW && sp.maxW === want.maxW && sp.minH === want.minH && sp.maxH === want.maxH) return;
@@ -261682,7 +261695,7 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
     if (chef) {
       if (el.style.top || el.style.left !== '50%' || el.style.bottom !== '204px' || el.classList.contains('p94-resized')) return;
       el.style.left = ''; el.style.bottom = ''; el.style.transform = ''; el.style.top = DOCK.top; el.style.right = DOCK.right;
-      __PATCH_P94.applyWindowSize(el, 'win-class-hud', BOOK_SPEC.minW, BOOK_SPEC.minH);
+      __PATCH_P94.applyWindowSize(el, 'win-class-hud', BOOK_SPEC.minW, OPEN_H);
       el._p1059Dock = true;
     } else if (el._p1059Dock) {
       el._p1059Dock = false;
@@ -261692,10 +261705,69 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
       el.classList.remove('p93-resized', 'p94-resized'); el.style.width = ''; el.style.height = '';
     }
   };
+  /* PATCH_P1065: the book folds to its top (Tonight's Menu and the pantry). Two ways in: the header's toggle (a second click opens it again),
+     or the resize handle dragged up: below the height that shows one whole row of recipe cards the recipes snap away entirely, never a
+     scrolled sliver. Dragging the handle while folded hands the choice back to the size. The toggle is remembered. */
+  const FOLD_KEY = 'sl_p1065_book_fold';
+  let foldT = false; try { foldT = localStorage.getItem(FOLD_KEY) === '1'; } catch (_e) {}
+  const FD = { at: null, key: '', snap: 0, openH: 0 };
+  const saveFold = () => { try { localStorage.setItem(FOLD_KEY, foldT ? '1' : '0'); } catch (_e) {} };
+  const sizedH = (el) => (el.classList.contains('p94-resized') || el.classList.contains('p93-resized')) ? (parseFloat(el.style.height) || 0) : 0;
+  const foldBtn = () => {
+    let b = document.getElementById('p1065-min');
+    if (b && b.isConnected) return b;
+    const ex = document.getElementById('class-hud-extra'); if (!ex || !ex.parentNode) return null;
+    b = document.createElement('button'); b.id = 'p1065-min'; b.type = 'button'; b.style.display = 'none';
+    b.addEventListener('mousedown', (ev) => ev.stopPropagation());
+    b.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const el = document.getElementById('win-class-hud'); if (!el) return;
+      if (!el.classList.contains('p1065-min')) { foldT = true; FD.at = sizedH(el) || null; }
+      else {
+        foldT = false; FD.at = null;
+        const h = sizedH(el);
+        if (h && FD.snap && h < FD.snap && window.__PATCH_P94) {   // folded by the handle: open at the last open height
+          const w = parseFloat(el.style.width) || el.getBoundingClientRect().width, nh = Math.max(FD.openH || OPEN_H, FD.snap);
+          __PATCH_P94.applyWindowSize(el, 'win-class-hud', w, nh); el.style.setProperty('--p101-chud-h', Math.round(nh) + 'px');
+        }
+      }
+      saveFold(); fold(true);
+      try { AudioSys.playUiClick(); } catch (_e) {}
+    });
+    ex.parentNode.appendChild(b);
+    return b;
+  };
+  // the toggle's face: a chevron pointing where the book will go (up: fold it; down: open the recipes)
+  const chev = (b, min) => { b.innerHTML = `<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${min ? 'M3 5l4 4 4-4' : 'M3 9l4-4 4 4'}"/></svg>`; b.title = min ? 'Show the recipes' : "Fold to Tonight's Menu"; };
+  const fold = (chef) => {
+    const el = document.getElementById('win-class-hud'); if (!el) return;
+    const btn = foldBtn();
+    if (!chef) { if (el.classList.contains('p1065-min')) el.classList.remove('p1065-min'); if (btn && btn.style.display !== 'none') btn.style.display = 'none'; return; }
+    const K = el.querySelector(BK); if (!K || !btn) return;
+    if (btn.style.display) btn.style.display = '';
+    const h = sizedH(el), open = !el.classList.contains('p1065-min');
+    if (foldT && FD.at != null && h && Math.abs(h - FD.at) > 2) { foldT = false; FD.at = null; saveFold(); }   // the handle moved: the size decides
+    if (open) {   // the least height showing one whole row of cards, measured only when the size or text scale changes
+      const key = el.style.width + '|' + h + '|' + (el._p1059Fs || '');
+      if (key !== FD.key) {
+        FD.key = key;
+        const g = K.querySelector('.bk-grid'), rc = K.querySelector('.rc');
+        if (g && rc) { const cs = getComputedStyle(el); FD.snap = Math.ceil(rc.getBoundingClientRect().bottom + g.scrollTop - el.getBoundingClientRect().top + parseFloat(cs.paddingBottom) + parseFloat(cs.borderBottomWidth) + 2); }   // the first card's foot, unscrolled, plus the window's own bottom edge
+      }
+      if (h) FD.openH = h;
+    }
+    const min = foldT || (h > 0 && FD.snap > 0 && h < FD.snap);
+    if (min === open) {
+      el.classList.toggle('p1065-min', min);
+      chev(btn, min);
+    }
+    if (!btn.firstChild) chev(btn, false);
+  };
   const cookFrame = () => {
     try {
       const me = window.Game && Game.inRun && Game.getLocalUnit ? Game.getLocalUnit() : null;
       bookSpec(!!(me && me.classId === 'chef'));
+      fold(!!(me && me.classId === 'chef'));   /* PATCH_P1065 */
       if (me) dock(me.classId === 'chef');
       if (me && me.classId === 'chef') {
         const el = ensureCookEl();
