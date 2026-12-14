@@ -252275,7 +252275,8 @@ window.EnemyKit206 = (function () {
       NEAR.on.value = here && C.phase === 'boss' && !window._slCinematicActive && f && this.camera && this.camera.position.distanceTo(f) < 32 ? 1 : 0;
       // the intro stages a strong back light; in the dusk temple it washed the floor and the walls to cream
       if (here && window._slCinematicActive && this.rimLight && this.rimLight.intensity > 0.7) this.rimLight.intensity = 0.7;
-      if (here) { try { roomLight(); } catch (e) { warn(e); } }   // every frame drawn, the intro's included (the wing's tick stands still while it plays)
+      if (here) { try { roomLight(); } catch (e) { warn(e); } }
+      if (here) { const n1084 = performance.now(); try { fadeTrees(Math.min(0.1, (n1084 - (FADE_T.t || n1084)) / 1000), this.camera && this.camera.position); } catch (e) { warn(e); } FADE_T.t = n1084; }   // PATCH_P1084: every frame drawn (the wing's tick stands still in some states)   // every frame drawn, the intro's included (the wing's tick stands still while it plays)
       if (NEAR.on.value) { NEAR.cam.copy(this.camera.position); NEAR.foc.set(f.x, f.y, f.z); }
       if (here) { try { eclAim(this.camera, f); } catch (e) { warn(e); } }
       // the gate's pane (a cream sheet in the dusk) goes to smoked amber glass; read from the gate as built, each frame
@@ -252286,9 +252287,108 @@ window.EnemyKit206 = (function () {
       if (here && C.gateGroup) C.gateGroup.children.forEach((pl) => { const pm = pl.material; if (!pm || !pm.transparent || !pm.emissive || !pl.geometry || pl.geometry.type !== 'PlaneGeometry') return; pm.color.setHex(0x1c1408); pm.emissive.setHex(0x3a2408); });
       try { return render0.apply(this, arguments); } finally { FILL.on = false; }
     };
+    // ---------------------------------------------------------------- PATCH_P1084: canopies that clear over the units under them
+    // The crawl's sun trees and moon-birches (P181: the landing, the orchard where the first pack stands, the moonpool) hold their
+    // canopies 4-5 u over walkable floor. The camera looks down, so a unit under one was hidden (viewcheck: enemies at the landing's
+    // and the orchard's edges 0-27% visible), and P730's cut-out only opens the line from the lens to the party. Each tree's leaves
+    // and fruit become their own small instanced set (same geometry, a per-tree copy of the material, same program), and a tree's
+    // canopy thins to a ghost (eased, 0.25 s) while any living unit stands under it. No light, shadow or layout change; nothing recompiles:
+    // the copies are transparent from the build on, at opacity 1, and only the opacity uniform moves.
+    const TREES = [], MCOPY = new Map(), GHOST = 0.3, RATE = 4, FADE_T = { t: 0 };
+    window.__PATCH_P1084 = { trees: TREES, fade: FADE_T };   // read-only handle for checks
+    const copyMat = (m, i) => {
+      const k = m.uuid + ':' + i; let c = MCOPY.get(k);
+      if (c) { c.opacity = m.opacity; c.depthWrite = true; return c; }   // a copy reused by a rebuild starts whole again (the wing may have gone mid-fade)
+      c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey;
+      c.userData = Object.assign({}, m.userData, { shared: true, p1084: true });
+      ['_p118SurfaceEnhanced', '_p118Calibrated', '_p120BaseEmissiveInt'].forEach((q) => { if (m[q] != null) c[q] = m[q]; });
+      const r = K.REG && K.REG.find((e) => e.m === m); if (r) K.REG.push(Object.assign({}, r, { m: c }));
+      MCOPY.set(k, c); return c;
+    };
+    const splitTrees = (wingG) => {
+      TREES.length = 0;
+      if (window.__P1084_OFF) return;   // A/B switch for cost checks (set before the wing is built)
+      const gC = shareGeo('p181canopy', () => new THREE.IcosahedronGeometry(1, 1)), gF = shareGeo('p181fruit', () => new THREE.SphereGeometry(1, 8, 6));
+      const ims = wingG.children.filter((o) => o.isInstancedMesh && (o.geometry === gC || o.geometry === gF));
+      if (!ims.length) return;
+      const M4 = new THREE.Matrix4(), P = new THREE.Vector3(), Qn = new THREE.Quaternion(), S = new THREE.Vector3();
+      const read = (im) => { const out = []; for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, M4); M4.decompose(P, Qn, S); out.push({ m: M4.clone(), x: P.x, y: P.y, z: P.z, s: Math.max(S.x, S.z) }); } return out; };
+      const near = (c, p, d) => Math.hypot(c.x - p.x, c.z - p.z) < d && Math.abs(c.y - p.y) < 5;
+      // leaves: a tree is every canopy blob within 3.2 u (trees stand 8 u apart or more); fruit goes to the nearest tree
+      const sets = [];
+      ims.filter((o) => o.geometry === gC).forEach((im) => read(im).forEach((p) => {
+        let t = sets.find((q) => q.mat === im.material && near(q, p, 3.2));
+        if (!t) { t = { mat: im.material, cast: im.castShadow, x: p.x, y: p.y, z: p.z, leaves: [], fruit: [], fmat: null, fcast: false }; sets.push(t); }
+        t.leaves.push(p); const n = t.leaves.length; t.x += (p.x - t.x) / n; t.y += (p.y - t.y) / n; t.z += (p.z - t.z) / n;
+      }));
+      ims.filter((o) => o.geometry === gF).forEach((im) => read(im).forEach((p) => {
+        let best = null, bd = 4.5; sets.forEach((q) => { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd && Math.abs(q.y - p.y) < 5) { bd = d; best = q; } });
+        if (best && (!best.fmat || best.fmat === im.material)) { best.fmat = im.material; best.fcast = im.castShadow; best.fruit.push(p); }
+        else best = null;
+        if (!best) (im.userData.p1084keep = im.userData.p1084keep || []).push(p);
+      }));
+      // a per-tree set stands at its tree's centre (the transparent pass sorts by object position, not by instance)
+      const T4 = new THREE.Matrix4();
+      const mk = (geo, mat, list, cast, at) => {
+        const im = new THREE.InstancedMesh(geo, mat, list.length);
+        if (at) { im.position.set(at.x, at.y, at.z); T4.makeTranslation(-at.x, -at.y, -at.z); }
+        list.forEach((p, i) => im.setMatrixAt(i, at ? M4.multiplyMatrices(T4, p.m) : p.m)); im.instanceMatrix.needsUpdate = true;
+        im.castShadow = cast; im.receiveShadow = true; im.userData.p1084 = true; wingG.add(im); return im;
+      };
+      // only the trees standing over fight floor get their own sets: the landing (r 10), the orchard (r 13, the first pack's island) and the grotto;
+      // the rest (the moonpool's birches, whose canopies hang past its rim) stay batched as before
+      const FIGHT = [[0, 214, 12], [-30, 178, 15], [56, 160, 9]], rest = new Map();   // the grotto (the boon shrine's islet) has birches too
+      const toRest = (geo, mat, cast, list) => { const k = geo.uuid + mat.uuid; let r = rest.get(k); if (!r) rest.set(k, r = { geo, mat, cast, list: [] }); r.list.push(...list); };
+      const fight = sets.filter((t) => FIGHT.some(([x, z, r]) => Math.hypot(t.x - x, t.z - z) < r));
+      sets.forEach((t) => { if (fight.indexOf(t) >= 0) return; toRest(gC, t.mat, t.cast, t.leaves); if (t.fmat && t.fruit.length) toRest(gF, t.fmat, t.fcast, t.fruit); });
+      ims.forEach((im) => { const keep = im.userData.p1084keep; if (keep && keep.length) toRest(im.geometry, im.material, im.castShadow, keep); im.userData.p1084keep = null; });
+      fight.forEach((t, i) => {
+        const R = Math.max(...t.leaves.map((p) => Math.hypot(p.x - t.x, p.z - t.z) + p.s));
+        const lm = copyMat(t.mat, i), fm = t.fmat ? copyMat(t.fmat, i) : null;
+        const meshes = [mk(gC, lm, t.leaves, t.cast, t)]; if (fm && t.fruit.length) meshes.push(mk(gF, fm, t.fruit, t.fcast, t));
+        const isl = FIGHT.find(([x, z, r]) => Math.hypot(t.x - x, t.z - z) < r), gy = C.getFloorY ? C.getFloorY((t.x + isl[0]) / 2, (t.z + isl[1]) / 2) : t.y - 4.5;   // the island's floor, read halfway in from the trunk
+        TREES.push({ x: t.x, y: t.y, z: t.z, gy, r: R, p: 0, meshes, base: fm && meshes.length > 1 ? [t.mat.opacity, t.fmat.opacity] : [t.mat.opacity] });   // whole opacity read from the source materials
+      });
+      // the old shared sets go; what no fight tree took is batched again, one set per geometry and material as before
+      ims.forEach((im) => { wingG.remove(im); if (im.dispose) im.dispose(); });
+      rest.forEach((r) => { if (r.list.length) mk(r.geo, r.mat, r.list, r.cast).userData.p1084rest = true; });
+      TREES.forEach((t) => t.meshes.forEach((o, j) => { const m = o.material; m.opacity = t.base[j]; m.transparent = true; m.depthWrite = true; }));
+    };
+    // a canopy hides a unit when the sight line from the lens to the unit's chest passes through it: the camera looks down at 25-60
+    // degrees, so a unit up to ~4 u behind a tree (seen from the lens) is hidden too, not only one under it
+    const fadeTrees = (dt, cam) => {
+      if (!TREES.length || !window.Game || !cam) return;
+      const G = window.Game, UL = [G.players, G.enemies, G.minions, G.allies];
+      const k = Math.max(0, dt || 0) * RATE, cx = cam.x, cy = cam.y, cz = cam.z;
+      TREES.forEach((t) => {
+        let under = false;
+        // at the flattest arm (25 degrees) a canopy 4 u up hides a unit ~9 u beyond its trunk; a ghosted canopy holds on a little
+        // farther out, so a unit pacing along its edge doesn't make it breathe
+        const hold = t.p > 0 ? 0.4 : 0, reach = t.r + 12, rr = t.r + 0.4 + hold;
+        for (let l = 0; l < UL.length && !under; l++) { const U = UL[l]; if (!U || !U.length) continue;
+        for (let i = 0; i < U.length && !under; i++) {
+          const u = U[i];
+          if (!u || Math.abs(u.x - t.x) > reach || Math.abs(u.z - t.z) > reach || u.alive === false || u.hp <= 0) continue;
+          if (Math.hypot(u.x - t.x, u.z - t.z) < t.r + (u.radius || 0.6) + hold) { under = true; break; }
+          // closest approach of the segment lens -> chest to the canopy's centre
+          const uy = t.gy + 1.0,   // units near a tree stand on its island's floor (the floor query is 0 off the nav near the rim)
+             dx = u.x - cx, dy = uy - cy, dz = u.z - cz, L2 = dx * dx + dy * dy + dz * dz;
+          if (L2 < 1e-4) continue;
+          const s = Math.max(0, Math.min(1, ((t.x - cx) * dx + (t.y - cy) * dy + (t.z - cz) * dz) / L2));
+          const px = cx + dx * s - t.x, py = (cy + dy * s - t.y) * 1.6, pz = cz + dz * s - t.z;   // the canopy is flatter than it is wide
+          if (px * px + py * py + pz * pz < rr * rr) under = true;
+        } }
+        const p = Math.min(1, Math.max(0, t.p + (under ? k : -k)));
+        if (p === t.p) return;
+        t.p = p; const a = 1 - (1 - GHOST) * p * p * (3 - 2 * p);
+        // through the mesh, each frame: the quality passes (P118) may hand the mesh a calibrated copy of the material after the build
+        // depthWrite is render state, not part of the program: a ghost writes no depth, so the ground telegraphs and canopies behind it still draw
+        t.meshes.forEach((o, j) => { const m = o.material; if (!m) return; if (!m.transparent) m.transparent = true; m.opacity = t.base[j] * a; m.depthWrite = a > 0.98; });
+      });
+    };
     P8.register(ID, Object.assign({}, old, {
       p1051: true,
-      build: (Cr, wingG, L, isLow, A) => { old.build(Cr, wingG, L, isLow, A); try { build(Cr, wingG, L, isLow, A); } catch (e) { warn(e); } },
+      build: (Cr, wingG, L, isLow, A) => { old.build(Cr, wingG, L, isLow, A); try { build(Cr, wingG, L, isLow, A); } catch (e) { warn(e); } try { splitTrees(wingG); } catch (e) { warn(e); } },
       tick: (A, dt, t) => { if (old.tick) old.tick(A, dt, t); }
     }));
   })();
