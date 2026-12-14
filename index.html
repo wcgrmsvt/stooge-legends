@@ -118363,17 +118363,28 @@ composer: null,
           if (p.classId === 'engineer') {
             if (castTarget && tryCast89(2, castTarget.id)) return;
             const deps = getUnitDeployables(p);
-            const gat = deps.find(d => (d.kind || '').toLowerCase().indexOf('gatling') >= 0);
-            const mor = deps.find(d => (d.kind || '').toLowerCase().indexOf('mortar') >= 0);
-            if ((p.res || 0) >= 20 && st.qCd <= 0.05) {
+            // PATCH_P1071: a turret left behind (the party moved on in a crawl and the current target is out of its range) counts as
+            // missing, so the AI redeploys at the fight once the cooldown allows instead of waiting for the stranded one to expire
+            // (the user saw an AI Engineer at 156 DPS). The kit has no recall: a fresh cast is the relocate. GCD rules unchanged
+            const tRange = (d) => (d.kind || '').toLowerCase().indexOf('gatling') >= 0 ? (d.mega ? 15.5 : 13.5) : (d.mega ? 18.5 : 16.0);
+            const reaches = (d) => !enemy || Math.hypot(enemy.x - d.x, enemy.z - d.z) <= tRange(d) + 0.6;
+            const gat = deps.find(d => (d.kind || '').toLowerCase().indexOf('gatling') >= 0 && reaches(d));
+            const mor = deps.find(d => (d.kind || '').toLowerCase().indexOf('mortar') >= 0 && reaches(d));
+            // a turret dropped where the Engineer stands must reach the target: from far back, drop it toward the fight
+            const dropAt = () => { if (!enemy) return { x: p.x, z: p.z }; const dd = Math.hypot(enemy.x - p.x, enemy.z - p.z); if (dd <= 10) return { x: p.x, z: p.z }; const k = (dd - 8) / dd; return Renderer3D.clampToArena(p.x + (enemy.x - p.x) * k, p.z + (enemy.z - p.z) * k, 1.4); };
+            // PATCH_P1071: the Crank (20 Steam) only when the Steam left still pays for every missing turret (Gatling and Mortar at
+            // their live costs), and never the no-turret pre-crank: both spent the Steam the turret redeploys needed, so they starved
+            const tCost = (k) => { const ab = CLASSES.engineer && CLASSES.engineer.abilities && CLASSES.engineer.abilities[k]; return (ab && ab.cost) || 0; };
+            const owed = (gat ? 0 : tCost(1)) + (mor ? 0 : tCost(3));
+            if ((p.res || 0) - 20 >= owed && st.qCd <= 0.05) {
               const nearT = deps.find(d => (d._p89Tier || 1) < 3 && Math.hypot(d.x - p.x, d.z - p.z) <= 5.5);
-              if (nearT || (deps.length === 0 && (st.preCrank || 0) <= 0)) triggerP89SpecialQ(p);
+              if (nearT) triggerP89SpecialQ(p);
             }
             if ((gat && mor) && tryCast89(4)) return;
             if (enemy) {
-              if (!gat && tryCast89(1, null, { x: p.x, z: p.z })) return;
+              if (!gat && tryCast89(1, null, dropAt())) return;
               if (!mor) {
-                const mp = gat ? { x: gat.x + 2.0, z: gat.z } : { x: p.x, z: p.z };
+                const mp = gat ? { x: gat.x + 2.0, z: gat.z } : dropAt();
                 if (tryCast89(3, null, mp)) return;
               }
               if (tryCast89(0, enemy.id)) return;
