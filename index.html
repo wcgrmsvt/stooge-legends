@@ -148325,7 +148325,7 @@ composer: null,
       const R = Object.create(null);
       const def = (key, lvl, len, room, fn, tonal) => {
         // PATCH_P1083: the P1083 boss keys fade the last 60 ms of the dry render, so a part still ringing at maxLen ends smoothly instead of being cut mid-wave
-        const fadeDry = /^(mal_|dk_|pgb_|kt_|ffb_|zl_|tgb_|sig_(malakor|dooku|chronos_ix)_)/.test(key);
+        const fadeDry = /^(mal_|dk_|pgb_|kt_|ffb_|zl_|ash_|tgb_|sig_(malakor|dooku|chronos_ix)_)/.test(key);
         R[key] = { lvl, tonal: !!tonal, make: () => { let b = sub(len); fn(b); if (fadeDry) { const F = Math.min(b.length, Math.floor(0.06 * SR)); for (let k = 0; k < F; k++) b[b.length - 1 - k] *= k / F; } if (room) b = verb(b, ROOM[room]); return finish(b); } };
       };
 
@@ -148438,10 +148438,10 @@ composer: null,
       // Any of his markers as it appears: the clock's tick quickening.
       def('tgb_chronos_ix_wind', 0.5, 0.9, 'small', b => { [0, 0.22, 0.38, 0.5, 0.59, 0.66].forEach((t, k) => tick(b, t, k % 2 ? 2600 : 3400, 0.4, 0.003)); osc(b, { t: 0, d: 0.7, f: [220, 330], w: 'sine', amp: 0.08, a: 0.5, tau: 0.1 }); });
       // His lines: the clock hand sweeps down the lane, a ratcheting whoosh that ends on a hard tock.
-      // DORMANT (P1083): P840 sends this boss no a boss line marker today; kept so it plays as soon as one does.
+      // DORMANT (P1083): P840 sends this boss no line marker today; kept so it plays as soon as one does.
       def('tgb_chronos_ix_line', 0.8, 2.0, 'room', b => { ratchet(b, 0, 4, 0.025, 0.3); whoosh(b, 0, 0.14, 500, 2800, 0.6, 1.0); wood(b, 0.08, 900, 0.6, 0.5); metal(b, 0.08, 620, 0.35, 0.6); thud(b, 0.08, 130, 55, 0.06, 0.5); });
       // His donuts: a ring of frozen time snaps shut, a chime sucked backwards into a deep bell.
-      // DORMANT (P1083): P840 sends this boss no a boss donut marker today; kept so it plays as soon as one does.
+      // DORMANT (P1083): P840 sends this boss no donut marker today; kept so it plays as soon as one does.
       def('tgb_chronos_ix_donut', 0.84, 2.2, 'room', b => { const tmp = sub(0.25); bell(tmp, 0, 'B5', 0.6, 0.5); tmp.reverse(); for (let j = 0; j < 600; j++) tmp[j] *= j / 600; mix(b, tmp, 0, 0.45); bell(b, 0.25, 'E3', 0.5, 0.65); thud(b, 0.25, 90, 40, 0.12, 0.7); fm(b, { t: 0.25, d: 1.0, f: [660, 330], ratio: 1.41, idx: [3, 0.3], amp: 0.15, tau: 0.4 }); }, true);
       // PATCH_P1040: the +12 raid pulses (P1019), played on the hit (the wave leaving the boss). Time Ripple: a glass bell and a low knock,
       // a breath sweeping out, then the escapement ticking back down. Brood Pulse: bone knocks on bone, a silk strand snaps taut, a candle
@@ -148464,10 +148464,37 @@ composer: null,
       // Any of his markers as it appears: the water draws back with a hollow gulp before it comes.
       def('tgb_kaelthyr_wind', 0.5, 1.0, 'room', b => { noise(b, { t: 0, d: 0.7, color: 'pink', f: [400, 1300], q: 0.8, mode: 'bp', amp: 0.45, a: 0.45, h: 0.1, tau: 0.15 }); bubbles(b, { t: 0.1, d: 0.5, n: 6, amp: 0.2, f0: 150, f1: 500 }); osc(b, { t: 0.4, d: 0.3, f: [300, 120], w: 'sine', amp: 0.15, tau: 0.1 }); });
       // His lines: a jet of sea water tears down the lane and crashes at the end.
-      // DORMANT (P1083): P840 sends this boss no a boss line marker today; kept so it plays as soon as one does.
+      // DORMANT (P1083): P840 sends this boss no line marker today; kept so it plays as soon as one does.
       def('tgb_kaelthyr_line', 0.82, 1.8, 'room', b => { whoosh(b, 0, 0.5, 400, 3200, 0.7, 0.7, 'white'); noise(b, { t: 0, d: 0.6, color: 'pink', f: [3000, 1200], q: 0.6, mode: 'hp', amp: 0.35, a: 0.05, tau: 0.25 }); splash(b, 0.35, 0.8, 1.2); thud(b, 0.35, 90, 40, 0.1, 0.5); });
+      // ---- P1085: the rest of his fight in his own sea voice (these replaced the Hydromancer and Hemomancer hero sounds) ----
+      // The tidal push begins: the sea draws back hard before the big wave, a deep backwash sucking over shingle into a rising roar.
+      def('kt_push_call', 0.8, 1.3, 'hall', b => { noise(b, { t: 0, d: 1.02, color: 'brown', f: [900, 200], q: 0.7, mode: 'lp', amp: 0.7, a: 0.75, h: 0.1, tau: 0.1 }); for (let k = 0; k < 16; k++) stone(b, 0.1 + k * 0.055 + Math.abs(Math.sin(k * 12.9898) * 43758.5453 % 1) * 0.04, 1300 + (Math.abs(Math.sin(k * 78.233) * 43758.5) % 1) * 1500, 0.05, 0.12); revSwell(b, 0.3, 0.72, 0.45, 260); rumble(b, 0.2, 0.85, 0.35); });
+      // The big wave breaks on the party: a thundering breaker, a heavy low slam, then spray hissing down over the floor.
+      def('kt_push_main', 0.94, 2.6, 'hall', b => { boom(b, 0, 0.8, 1.2); thud(b, 0, 70, 32, 0.18, 0.9); splash(b, 0, 1.0, 1.6); noise(b, { t: 0, d: 1.6, color: 'brown', f: [2200, 300], q: 0.6, mode: 'lp', amp: 0.8, a: 0.01, h: 0.15, tau: 0.45 }); steam(b, 0.15, 1.4, 0.25); bubbles(b, { t: 0.3, d: 1.2, n: 30, amp: 0.15, f0: 500, f1: 1800 }); });
+      // Each smaller breaker as they fight back in: a lighter crash and a slap of water.
+      def('kt_push_breaker', 0.76, 1.5, 'room', b => { splash(b, 0, 0.7, 1.1); thud(b, 0, 110, 50, 0.08, 0.5); noise(b, { t: 0, d: 0.9, color: 'pink', f: [2600, 500], q: 0.6, mode: 'lp', amp: 0.5, a: 0.01, tau: 0.25 }); steam(b, 0.1, 0.7, 0.15); });
+      // After the big wave: foam fizzing and draining back across the floor.
+      def('kt_push_hiss', 0.62, 1.8, 'room', b => { noise(b, { t: 0, d: 1.5, color: 'white', f: [5000, 1500], q: 0.6, mode: 'lp', amp: 0.45, a: 0.08, h: 0.3, tau: 0.45 }); bubbles(b, { t: 0, d: 1.3, n: 40, amp: 0.12, f0: 900, f1: 2600 }); });
+      // A geyser bursts: a deep thump under the floor, a column of water and steam blasting up, droplets raining back.
+      def('kt_geyser', 0.84, 1.8, 'room', b => { thud(b, 0, 90, 40, 0.12, 0.9); boom(b, 0, 0.45, 0.6); noise(b, { t: 0, d: 0.8, color: 'pink', f: [400, 3500], q: 0.8, mode: 'bp', amp: 0.65, a: 0.01, h: 0.1, tau: 0.25 }); steam(b, 0.02, 0.8, 0.3); for (let k = 0; k < 12; k++) splash(b, 0.45 + k * 0.06 + Math.sin(k * 4.1) * 0.025, 0.05 + 0.03 * Math.abs(Math.cos(k * 2.3)), 0.25); });
+      // His charge lands: he rides a swell down the lane and it crashes over whoever stands in it.
+      def('kt_charge', 0.88, 2.0, 'hall', b => { whoosh(b, 0, 0.12, 300, 1800, 0.5, 0.8, 'brown'); splash(b, 0.05, 0.95, 1.4); thud(b, 0.05, 80, 36, 0.15, 0.9); noise(b, { t: 0.05, d: 1.2, color: 'brown', f: [1800, 300], q: 0.6, mode: 'lp', amp: 0.7, a: 0.01, tau: 0.35 }); steam(b, 0.2, 0.9, 0.18); });
+      // The party wave rises: the sea stands up at the rim of the hall, a roar building all round for the whole cast.
+      def('kt_wave_rise', 0.84, 4.2, 'hall', b => { noise(b, { t: 0, d: 3.9, color: 'brown', f: [150, 1400], q: 0.6, mode: 'lp', amp: 0.75, a: 3.4, h: 0.3, tau: 0.2, flick: 0.4 }); rumble(b, 0.4, 3.4, 0.4); for (let k = 0; k < 8; k++) splash(b, 0.6 + k * 0.38 + Math.sin(k * 2.3) * 0.13, 0.05 + k * 0.022 * (0.7 + 0.3 * Math.cos(k * 1.7)), 0.5 + 0.2 * Math.sin(k)); revSwell(b, 2.9, 1.0, 0.5, 300); });
+      // ...and crashes in over everyone: the heaviest water impact he has.
+      def('kt_wave_crash', 0.98, 3.2, 'hall', b => { boom(b, 0, 1.0, 1.6); thud(b, 0, 60, 28, 0.25, 1); splash(b, 0, 1.0, 2.0); splash(b, 0.12, 0.7, 1.5); noise(b, { t: 0, d: 2.4, color: 'brown', f: [2500, 220], q: 0.6, mode: 'lp', amp: 0.9, a: 0.01, h: 0.2, tau: 0.7 }); steam(b, 0.3, 1.8, 0.25); bubbles(b, { t: 0.6, d: 1.6, n: 40, amp: 0.12, f0: 400, f1: 1500 }); });
+      // One reef breaks the surface: rock grinding up and water pouring off it.
+      def('kt_reef', 0.72, 1.8, 'room', b => { stone(b, 0, 170, 0.5, 1.0); creak(b, 0, 0.6, 70, 110, 0.3); noise(b, { t: 0.1, d: 1.2, color: 'pink', f: [2000, 700], q: 0.6, mode: 'lp', amp: 0.45, a: 0.08, h: 0.3, tau: 0.35 }); for (let k = 0; k < 6; k++) splash(b, 0.2 + k * 0.12 + Math.sin(k * 2.9) * 0.04, 0.08 + 0.06 * Math.abs(Math.cos(k * 1.3)), 0.4); });
+      // The tide floods the hall: a wall of water rushing in from every side, a long rolling roar.
+      def('kt_flood', 0.8, 3.4, 'hall', b => { noise(b, { t: 0, d: 2.8, color: 'brown', f: [300, 1800], q: 0.6, mode: 'lp', amp: 0.85, a: 0.25, h: 0.6, tau: 0.8, flick: 0.5 }); boom(b, 0.1, 0.6, 1.4); rumble(b, 0, 2.6, 0.5); for (let k = 0; k < 10; k++) splash(b, 0.2 + k * 0.2 + Math.sin(k * 3.3) * 0.07, 0.07 + 0.05 * Math.abs(Math.cos(k * 2.1)), 0.6); steam(b, 0.4, 2.0, 0.15); });
+      // A reef sinks into a whirlpool: a swirling gurgle spiralling down and a deep suck as it goes under.
+      def('kt_whirl', 0.78, 2.4, 'room', b => { noise(b, { t: 0, d: 1.8, color: 'pink', f: [1600, 250], q: 1.4, mode: 'bp', amp: 0.6, a: 0.2, h: 0.5, tau: 0.4, flick: 0.6 }); bubbles(b, { t: 0, d: 1.6, n: 45, amp: 0.18, f0: 1400, f1: 300 }); stone(b, 0.1, 150, 0.3, 0.8); thud(b, 1.4, 70, 30, 0.2, 0.6); });
+      // The sea ebbs out: water drawing back across the floor, pebbles dragging after it.
+      def('kt_ebb', 0.66, 2.2, 'hall', b => { noise(b, { t: 0, d: 1.9, color: 'pink', f: [2400, 500], q: 0.6, mode: 'lp', amp: 0.5, a: 0.3, h: 0.5, tau: 0.5 }); for (let k = 0; k < 20; k++) stone(b, 0.2 + k * 0.075 + (Math.abs(Math.sin(k * 12.9898) * 43758.5453) % 1) * 0.05, 1200 + (Math.abs(Math.sin(k * 78.233) * 43758.5) % 1) * 1400, 0.045, 0.12); });
+      // He rises out of the water: a surging lift, the sea pouring off his armour in sheets.
+      def('kt_arrive', 0.8, 2.2, 'hall', b => { whoosh(b, 0, 0.35, 200, 1200, 0.5, 0.8, 'brown'); splash(b, 0.25, 0.8, 1.3); for (let k = 0; k < 10; k++) splash(b, 0.45 + k * 0.09 + Math.sin(k * 3.7) * 0.035, 0.07 + 0.05 * Math.abs(Math.cos(k * 1.9)), 0.35); noise(b, { t: 0.3, d: 1.3, color: 'pink', f: [2200, 700], q: 0.6, mode: 'lp', amp: 0.4, a: 0.05, h: 0.4, tau: 0.4 }); });
       // His donuts: a ring wave rears up round the safe ground and breaks.
-      // DORMANT (P1083): P840 sends this boss no a boss donut marker (its phase-2 circles -> donut follow-up is cut in his P840 def) today; kept so it plays as soon as one does.
+      // DORMANT (P1083): P840 sends this boss no donut marker (its phase-2 circles -> donut follow-up is cut in his P840 def) today; kept so it plays as soon as one does.
       def('tgb_kaelthyr_donut', 0.84, 2.2, 'hall', b => { revSwell(b, 0, 0.08, 0.35, 600); noise(b, { t: 0.04, d: 1.2, color: 'brown', f: [300, 1500], q: 0.6, mode: 'lp', amp: 0.7, a: 0.04, h: 0.3, tau: 0.4 }); splash(b, 0.08, 1, 1.6); thud(b, 0.08, 70, 32, 0.15, 0.6); });
       // PATCH_P943 (gate d): Solarius's own sounds, replacing the borrowed Equinox / Pyromancer / void ones.
       // Merciless Noon (phase 1): a rising choir swell with a brass flare as the sun climbs; noon burns in with a bright brass blaze.
@@ -148519,13 +148546,13 @@ composer: null,
       // Fern tags out: she lifts away in a soft upward rush of violet mana and a rising chime (replaces the Woodland Queen's petals).
       def('ffb_tag_out', 0.7, 2.3, 'small', b => { whoosh(b, 0, 0.5, 500, 3600, 0.5, 1.1); fm(b, { t: 0, d: 0.7, f: [440, 880], ratio: 2.0, idx: [2, 0.3], amp: 0.18, a: 0.1, tau: 0.3 }); bell(b, 0.3, 'C#6', 0.15, 0.5); sparkle(b, 0.1, 0.6, 4200, 0.12, 10); }, true);
       // Any of their markers as it appears: a soft gathering of mana, a rising glassy tone.
-      // DORMANT (P1083): P840 sends this boss no a boss line, donut or circle marker today; kept so it plays as soon as one does.
+      // DORMANT (P1083): P840 sends this boss no line, donut or circle marker today; kept so it plays as soon as one does.
       def('tgb_frieren_fern_wind', 0.5, 0.9, 'room', b => { osc(b, { t: 0, d: 0.7, f: [660, 990], w: 'sine', amp: 0.2, a: 0.5, h: 0.1, tau: 0.15 }); osc(b, { t: 0, d: 0.7, f: [990, 1485], w: 'sine', amp: 0.1, a: 0.5, h: 0.1, tau: 0.15 }); sparkle(b, 0.2, 0.5, 4400, 0.1, 6); });
       // Their lines: a beam of offensive magic sears down the lane, a bright tone and a crack.
-      // DORMANT (P1083): P840 sends this boss no a boss line marker today; kept so it plays as soon as one does.
+      // DORMANT (P1083): P840 sends this boss no line marker today; kept so it plays as soon as one does.
       def('tgb_frieren_fern_line', 0.8, 1.6, 'room', b => { beam(b, 0, 0.3, 520, 0.4, 5200); whoosh(b, 0, 0.12, 1200, 6000, 0.5, 1.3, 'white'); glass(b, 0.06, 2600, 0.3, 0.6); thud(b, 0.06, 140, 60, 0.06, 0.5); sparkle(b, 0.07, 0.5, 4600, 0.12, 8); });
       // Their donuts: a ring of mana flares round the safe ground, chimes over a soft burst.
-      // DORMANT (P1083): P840 sends this boss no a boss donut marker today; kept so it plays as soon as one does.
+      // DORMANT (P1083): P840 sends this boss no donut marker today; kept so it plays as soon as one does.
       def('tgb_frieren_fern_donut', 0.82, 2.6, 'small', b => { boom(b, 0, 0.55, 0.9); bell(b, 0, 'B5', 0.3, 0.35); bell(b, 0.02, 'F#6', 0.2, 0.32); whoosh(b, 0, 0.6, 3000, 700, 0.45, 1.0); sparkle(b, 0.02, 0.8, 4000, 0.15, 14); }, true);
       // PATCH_P944 (gate d): Aurelia's own sounds, replacing the borrowed cathedral / ice / death-shatter / holy ones. Cold and starlit:
       // glass, bowls and a low choir, never brass or fire. (Her Wing Sweep signature is sig_wing_sweep in P151, re-voiced to match.)
@@ -148566,10 +148593,10 @@ composer: null,
       // Any of his markers as it appears: the forge breathes in, a molten glow swelling under the floor.
       def('tgb_malakor_wind', 0.5, 1.0, 'room', b => { noise(b, { t: 0, d: 0.8, color: 'brown', f: [120, 520], q: 0.7, mode: 'lp', amp: 0.6, a: 0.55, h: 0.1, tau: 0.15, flick: 0.4 }); bubbles(b, { t: 0.15, d: 0.6, n: 6, amp: 0.15, f0: 80, f1: 220 }); osc(b, { t: 0, d: 0.8, f: [55, 70], w: 'tri', amp: 0.2, a: 0.6, tau: 0.15 }); });
       // His lines: the forge floor splits along the line, molten light ripping through stone.
-      // DORMANT (P1083): P840 sends this boss no a boss line marker today; kept so it plays as soon as one does.
+      // DORMANT (P1083): P840 sends this boss no line marker today; kept so it plays as soon as one does.
       def('tgb_malakor_line', 0.82, 1.8, 'room', b => { stone(b, 0, 200, 0.6, 1.0); for (let k = 0; k < 7; k++) stone(b, k * 0.045, 260 + k * 55, 0.22, 0.6); whoosh(b, 0, 0.4, 250, 2200, 0.55, 0.9, 'brown'); fire(b, 0.04, 1.0, 0.6); crackle(b, { t: 0, d: 0.6, rate: 260, amp: 0.35, f: 3000, len: 0.002, tau: 0.3 }); rumble(b, 0.05, 1.2, 0.4); });
       // His donuts: a ring of fire bursts up round the safe ground with a deep whump.
-      // DORMANT (P1083): P840 sends this boss no a boss donut marker today; kept so it plays as soon as one does.
+      // DORMANT (P1083): P840 sends this boss no donut marker today; kept so it plays as soon as one does.
       def('tgb_malakor_donut', 0.84, 2.0, 'hall', b => { boom(b, 0, 0.75, 1.1); noise(b, { t: 0, d: 0.9, color: 'brown', f: [300, 1800], q: 0.6, mode: 'lp', amp: 0.75, a: 0.02, h: 0.3, tau: 0.3, flick: 0.6 }); fire(b, 0.02, 1.4, 0.8); crackle(b, { t: 0.05, d: 0.9, rate: 180, amp: 0.3, f: 2400, len: 0.003, tau: 0.4 }); });
       // The sweep connects with heroes: a heavy dull crunch of mace on armour, plates buckling and grit flung (replaces the Hunter's bow shot).
       def('mal_knock', 0.8, 1.4, 'room', b => { thud(b, 0, 120, 50, 0.08, 1); metal(b, 0.005, 320, 0.35, 0.2, P_PLATE); crackle(b, { t: 0, d: 0.18, rate: 900, amp: 0.5, f: 1400, len: 0.006, tau: 0.05 }); for (let k = 0; k < 4; k++) metal(b, 0.06 + k * 0.05, 700 + k * 230, 0.12, 0.2); noise(b, { t: 0, d: 0.3, color: 'pink', f: [1800, 400], q: 0.7, mode: 'lp', amp: 0.35, tau: 0.08 }); });
@@ -148586,6 +148613,10 @@ composer: null,
       def('mal_doom_blast', 1, 3.6, 'hall', b => { boom(b, 0, 1, 2.4); thud(b, 0, 60, 28, 0.3, 1); fire(b, 0.02, 2.4, 0.85); for (let k = 0; k < 8; k++) stone(b, 0.08 + k * 0.09, 220 + (k % 4) * 80, 0.3, 0.8); crackle(b, { t: 0.04, d: 1.0, rate: 260, amp: 0.4, f: 3000, len: 0.003, tau: 0.4 }); rumble(b, 0.05, 3.2, 0.85); });
       // The war troll arrives: a huge chesty roar that cracks at the top, and the ground jumping under its feet.
       def('mal_troll_roar', 0.88, 2.2, 'hall', b => { thud(b, 0, 70, 32, 0.2, 0.3); voice(b, { t: 0.12, d: 1.4, f: [78, 66], v: ['a', 'o'], growl: 1, breath: 0.35, jit: 0.04, a: 0.08, h: 0.7, tau: 0.4, amp: 1.6, fs: 0.75 }); voice(b, { t: 0.14, d: 1.2, f: [156, 120], v: ['a', 'a'], growl: 0.9, breath: 0.5, jit: 0.05, a: 0.1, h: 0.5, tau: 0.3, amp: 0.8, fs: 0.8 }); noise(b, { t: 0.12, d: 1.2, color: 'pink', f: [500, 1600], q: 0.9, mode: 'bp', amp: 0.2, a: 0.1, h: 0.6, tau: 0.3 }); });
+      // The Shade of the Ring rises (P1085): a Ringwraith's shriek, a high rasping inhuman scream over a breathy hiss, cold and hollow.
+      def('mal_shade_shriek', 0.86, 2.0, 'hall', b => { noise(b, { t: 0, d: 0.25, color: 'white', f: [1500, 4000], q: 0.8, mode: 'bp', amp: 0.3, a: 0.2, tau: 0.05 }); voice(b, { t: 0.18, d: 1.1, f: [980, 760], v: ['e', 'a'], growl: 0.35, breath: 0.65, vib: [22, 90, 0.1], a: 0.03, h: 0.5, tau: 0.35, amp: 0.9, fs: 1.6 }); osc(b, { t: 0.2, d: 1.0, f: [1520, 1150], w: 'saw', amp: 0.16, lp: [5200, 3600], vib: [27, 140, 0], a: 0.03, h: 0.45, tau: 0.3 }); osc(b, { t: 0.22, d: 0.85, f: [2150, 1700], w: 'saw', amp: 0.09, lp: [7000, 5000], vib: [31, 190, 0], a: 0.03, h: 0.4, tau: 0.25 }); noise(b, { t: 0.18, d: 1.1, color: 'white', f: [2200, 4800], q: 1.4, mode: 'bp', amp: 0.5, a: 0.03, h: 0.5, tau: 0.35, flick: 0.5 }); });
+      // The Shade is beaten (P1085): its shriek falls away into a dying, breathy wail.
+      def('mal_shade_die', 0.8, 2.2, 'hall', b => { voice(b, { t: 0, d: 1.5, f: [1100, 260], gc: 0.6, v: ['e', 'u'], growl: 0.25, breath: 0.7, vib: [18, 80, 0], a: 0.02, h: 0.4, tau: 0.5, amp: 1.1, fs: 1.5 }); noise(b, { t: 0, d: 1.5, color: 'white', f: [4500, 1200], q: 1.0, mode: 'bp', amp: 0.3, a: 0.02, h: 0.3, tau: 0.5, flick: 0.5 }); });
       // Saruman (P940): his own volley and impact, in place of the Pyromancer's py_fireball and py_impact. The volley: the staff's
       // knife-crown cracks (a dry stone snap and a spit of sparks), a low wizard's hum under it, and the fire roars out of the orb.
       // The impact: a heavy fiery burst on stone, flags of shattered rock, the fire guttering away, and a long low rumble.
@@ -148604,13 +148635,13 @@ composer: null,
       // The hulk ploughs in: hull plates crashing and folding, a long metal scrape, and scrap rattling down after.
       def('dk_wreck_hit', 0.94, 2.4, 'hall', b => { boom(b, 0, 0.7, 1.2); metal(b, 0, 140, 0.8, 1.0, P_PLATE); metal(b, 0.02, 230, 0.5, 0.8, P_PLATE); thud(b, 0, 80, 35, 0.12, 0.8); noise(b, { t: 0.05, d: 0.7, color: 'pink', f: [2400, 900], q: 2.2, mode: 'bp', amp: 0.3, a: 0.02, tau: 0.25, flick: 0.7 }); for (let k = 0; k < 8; k++) metal(b, 0.25 + k * 0.08 + (k % 3) * 0.02, 600 + (k % 4) * 260, 0.14, 0.3); stone(b, 0.02, 220, 0.35, 0.8); rumble(b, 0.05, 1.6, 0.45); });
       // Any of his markers as it appears: a dry crackle of Force lightning gathering in the air.
-      // DORMANT (P1083): P840 sends this boss no a boss line, donut or circle marker today; kept so it plays as soon as one does.
+      // DORMANT (P1083): P840 sends this boss no line, donut or circle marker today; kept so it plays as soon as one does.
       def('tgb_dooku_wind', 0.5, 1.0, 'room', b => { zap(b, { t: 0.05, d: 0.5, amp: 0.25, tau: 0.25 }); osc(b, { t: 0, d: 0.7, f: [90, 140], w: 'saw', amp: 0.12, lp: [700, 1200], a: 0.5, tau: 0.15, am: [24, 0.5] }); crackle(b, { t: 0, d: 0.7, rate: 90, amp: 0.2, f: 4200, len: 0.002, a: 0.4, tau: 0.2 }); });
       // His lines: a wave of saber energy cuts down the lane, a red blade's hum swept past and a scorch along the floor.
-      // DORMANT (P1083): P840 sends this boss no a boss line marker today; kept so it plays as soon as one does.
+      // DORMANT (P1083): P840 sends this boss no line marker today; kept so it plays as soon as one does.
       def('tgb_dooku_line', 0.8, 1.5, 'room', b => { beam(b, 0, 0.35, 110, 0.5, 1800); osc(b, { t: 0, d: 0.35, f: [190, 90], w: 'saw', amp: 0.3, lp: [2400, 800], tau: 0.15 }); whoosh(b, 0, 0.3, 600, 3800, 0.6, 1.1); sizzle(b, 0.2, 0.7, 0.3); zap(b, { t: 0.22, d: 0.2, amp: 0.3, tau: 0.08 }); });
       // His donuts: a Force push bursts outward from the safe ground, a deep thump and a wall of displaced air.
-      // DORMANT (P1083): P840 sends this boss no a boss donut marker today; kept so it plays as soon as one does.
+      // DORMANT (P1083): P840 sends this boss no donut marker today; kept so it plays as soon as one does.
       def('tgb_dooku_donut', 0.84, 1.8, 'hall', b => { thud(b, 0, 70, 30, 0.2, 1); revSwell(b, 0, 0.12, 0.4, 300); whoosh(b, 0.01, 0.8, 900, 160, 0.8, 0.7, 'brown'); osc(b, { t: 0, d: 0.6, f: [60, 38], w: 'sine', amp: 0.5, tau: 0.25 }); stone(b, 0.05, 260, 0.25, 0.7); });
       // His saber fan, as the pattern begins: the curved blade snaps on and swings up into guard.
       // DORMANT (P1083): P840 sends this boss no razorFan today; kept so it plays as soon as one does.
@@ -148618,6 +148649,30 @@ composer: null,
       // His circles, as the pattern begins: lightning builds in his hands, crackling and rising.
       // DORMANT (P1083): P840 sends this boss no circles today; kept so it plays as soon as one does.
       def('sig_dooku_circles', 0.82, 1.8, 'hall', b => { zap(b, { t: 0, d: 1.1, amp: 0.4, tau: 0.6 }); crackle(b, { t: 0, d: 1.2, rate: 140, amp: 0.35, f: 3800, len: 0.002, a: 0.6, tau: 0.3 }); osc(b, { t: 0, d: 1.2, f: [80, 160], w: 'saw', amp: 0.18, lp: [900, 2200], a: 0.8, tau: 0.2, am: [30, 0.5] }); });
+      // Ash (P1085): his own type calls, type blasts, the counter, Volt Tackle and Giga Impact. They replace the borrowed Pyromancer
+      // breath and impact, Kitava's sweep, the stone crumble and Dooku's lightning. His Pokéball, Thunderbolt and Aura Sphere cues stay.
+      // He calls a Fire attack: a gas-flame ignition swelling into a roaring flare.
+      def('ash_call_fire', 0.72, 1.5, 'room', b => { noise(b, { t: 0, d: 0.1, color: 'white', f: [2000, 5000], q: 0.8, mode: 'hp', amp: 0.3, a: 0.002, tau: 0.04 }); noise(b, { t: 0, d: 1.1, color: 'brown', f: [300, 2600], q: 0.6, mode: 'lp', amp: 0.8, a: 0.55, h: 0.2, tau: 0.25, flick: 0.5 }); fire(b, 0.4, 0.9, 0.7); crackle(b, { t: 0.2, d: 0.9, rate: 70, amp: 0.35, f: 2600, len: 0.004, tau: 0.4 }); });
+      // He calls a Water attack: water spun up into a swirling rush, bubbling.
+      def('ash_call_water', 0.72, 1.4, 'room', b => { noise(b, { t: 0, d: 0.9, color: 'pink', f: [400, 2600], q: 1.3, mode: 'bp', amp: 0.55, a: 0.25, h: 0.2, tau: 0.3, flick: 0.6 }); bubbles(b, { t: 0.05, d: 0.8, n: 26, amp: 0.2, f0: 500, f1: 1800 }); splash(b, 0.55, 0.35, 0.7); });
+      // He calls a Grass attack: a gust whipping up leaves, rustling and fluttering, a creak of a bent bough.
+      def('ash_call_grass', 0.7, 1.4, 'room', b => { whoosh(b, 0, 0.8, 500, 3200, 0.45, 0.9); for (let k = 0; k < 24; k++) paper(b, 0.08 + k * 0.032 + Math.sin(k * 7) * 0.012, 0.12 + 0.08 * Math.sin(k)); creak(b, 0.1, 0.5, 140, 190, 0.15); });
+      // The Fire blast lands on the pads: a flamethrower jet bursting into a fireball.
+      def('ash_blast_fire', 0.9, 2.0, 'hall', b => { boom(b, 0, 0.6, 0.9); thud(b, 0, 100, 45, 0.1, 0.7); fire(b, 0, 1.4, 1.0); noise(b, { t: 0, d: 0.5, color: 'brown', f: [3000, 600], q: 0.6, mode: 'lp', amp: 0.6, a: 0.005, tau: 0.15 }); crackle(b, { t: 0.05, d: 1.1, rate: 90, amp: 0.35, f: 2400, len: 0.004, tau: 0.35 }); });
+      // The Water blast lands: a hydro-pump jet slamming in, a heavy splash and spray.
+      def('ash_blast_water', 0.94, 2.0, 'hall', b => { noise(b, { t: 0, d: 0.35, color: 'white', f: [1200, 4500], q: 0.9, mode: 'bp', amp: 0.6, a: 0.005, tau: 0.12 }); splash(b, 0.02, 1.0, 1.4); thud(b, 0.02, 90, 40, 0.12, 0.8); boom(b, 0.02, 0.45, 0.8); noise(b, { t: 0.02, d: 1.0, color: 'brown', f: [2000, 400], q: 0.6, mode: 'lp', amp: 0.6, a: 0.01, h: 0.15, tau: 0.35 }); slosh(b, 0.15, 0.9, 0.5); steam(b, 0.1, 1.0, 0.2); bubbles(b, { t: 0.3, d: 0.9, n: 24, amp: 0.12, f0: 600, f1: 1900 }); });
+      // The Grass blast lands: a leaf storm, a whipping gust full of slicing leaves and cracking twigs.
+      def('ash_blast_grass', 0.88, 2.0, 'hall', b => { whoosh(b, 0, 0.5, 600, 4200, 0.7, 1.0); whoosh(b, 0.15, 0.9, 1200, 400, 0.4, 0.9); for (let k = 0; k < 40; k++) paper(b, 0.02 + k * 0.025 + Math.sin(k * 5) * 0.01, 0.2 * (1 - k / 50)); for (let k = 0; k < 6; k++) wood(b, 0.05 + k * 0.09, 900 + (k % 3) * 400, 0.25, 0.3); thud(b, 0, 120, 55, 0.07, 0.5); });
+      // The counter: a ball of the winning type cracks into Ash, a bright pop over a punchy thud and a spray of sparkle.
+      def('ash_counter', 0.84, 1.0, 'room', b => { slap(b, 0, 1800, 0.8, 0.015); noise(b, { t: 0, d: 0.15, color: 'white', f: [2200, 6000], q: 0.8, mode: 'bp', amp: 0.5, a: 0.002, tau: 0.04 }); thud(b, 0, 150, 60, 0.07, 0.8); boom(b, 0.005, 0.3, 0.4); sparkle(b, 0.02, 0.35, 3600, 0.15, 8); });
+      // Volt Tackle winds up: electricity crackling up round him, buzzing louder.
+      def('ash_volt_charge', 0.7, 2.5, 'room', b => { crackle(b, { t: 0, d: 2.3, rate: 220, amp: 0.55, f: 3200, len: 0.003, tau: 0.05, a: 2.0, h: 0.2 }); osc(b, { t: 0, d: 2.3, f: [70, 260], gc: 2, w: 'saw', amp: 0.035, lp: [400, 2200], a: 2.0, h: 0.2, tau: 0.05 }); noise(b, { t: 0, d: 2.3, color: 'white', f: [2500, 6500], q: 0.8, mode: 'bp', amp: 0.4, a: 2.1, h: 0.15, tau: 0.05, flick: 0.7 }); [[0.7, 0.15], [1.25, 0.25], [1.65, 0.35], [1.95, 0.5], [2.15, 0.6]].forEach(([t, a]) => zap(b, { t, d: 0.25, amp: a, tau: 0.12 })); });
+      // Volt Tackle hits: a lightning crack and a body slam, the charge discharging into thunder.
+      def('ash_volt', 0.92, 2.0, 'hall', b => { zap(b, { t: 0, d: 0.6, amp: 1.0, tau: 0.2 }); crackle(b, { t: 0, d: 0.9, rate: 450, amp: 0.6, f: 3200, len: 0.003, tau: 0.3 }); noise(b, { t: 0, d: 0.5, color: 'white', f: [3000, 7000], q: 0.8, mode: 'bp', amp: 0.45, a: 0.002, tau: 0.15, flick: 0.8 }); thud(b, 0, 100, 45, 0.1, 0.7); boom(b, 0, 0.35, 0.6); thunder(b, 0.05, 0.6, 1.4); });
+      // Giga Impact winds up (P1085): the comet heaved up over his head, a burning roar swelling until it is slammed down.
+      def('ash_giga_charge', 0.8, 1.9, 'hall', b => { noise(b, { t: 0, d: 1.75, color: 'brown', f: [150, 1400], q: 0.6, mode: 'lp', amp: 0.75, a: 1.5, h: 0.15, tau: 0.08, flick: 0.4 }); fire(b, 0.5, 1.25, 0.5); rumble(b, 0.2, 1.5, 0.45); revSwell(b, 1.0, 0.75, 0.5, 500); });
+      // Giga Impact: a comet heaved up and slammed down on the tank, a falling roar into a crater-blasting boom.
+      def('ash_giga', 0.96, 2.6, 'hall', b => { boom(b, 0, 1.0, 1.4); thud(b, 0, 60, 26, 0.22, 1); for (let k = 0; k < 7; k++) stone(b, 0.02 + k * 0.05, 140 + (k % 3) * 70, 0.4, 0.8); fire(b, 0.02, 1.2, 0.5); noise(b, { t: 0, d: 1.4, color: 'brown', f: [2600, 200], q: 0.6, mode: 'lp', amp: 0.7, a: 0.005, tau: 0.45 }); rumble(b, 0.1, 1.6, 0.45); });
       // Pegasus (P1083): each card's monster gets its own sound as it is played, the creatures a voice (DESIGN_ANSWERS "Boss sound");
       // Toon World and Mimicat lose the dragon's fire breath and the Pyromancer's impact. His markers sound like toon ink and lightning.
       // Blue-Eyes Toon Dragon: a huge roar that flips up into a cartoon squeal at the top, wings beating, lightning crackling in its throat.
@@ -149349,9 +149404,12 @@ composer: null,
       const TIER_GAIN = { S: 0, F: 0.5, P: 0.8, G: 1.0 };
       const TIER_CODE = { F: 1, P: 2, G: 3 }, CODE_TIER = { 1: 'F', 2: 'P', 3: 'G' };
       const SIG_SKIP = { dooku_tempest: 1, ash_pokeball_reinforce: 1 };
+      // PATCH_P1085: patterns whose boss mechanic already winds up with its own sound (kt_push_call, kt_wave_rise, tgb_kaelthyr_wind), so the shared start cue would only muddy it
+      const SIG_OWN_WIND = { kaelthyr: { kaelthyr_surge: 1, partyWave: 1, circles: 1 } };
       const SIG_ALIAS = { razorFan: 'sig_razor', razorCross: 'sig_razor', razorStar: 'sig_razor', donut: 'sig_donut', circles: 'sig_circles', partyWave: 'sig_partywave' };
       const sigFor = (pat, bid) => {
         if (!pat || SIG_SKIP[pat] || /^frieren_/.test(pat)) return null;
+        if (bid && SIG_OWN_WIND[bid] && SIG_OWN_WIND[bid][pat]) return null; // PATCH_P1085: his mechanic plays its own wind-up for this cast
         if (bid && SYN.meta('sig_' + bid + '_' + pat)) return 'sig_' + bid + '_' + pat; // PATCH_P1083: the boss's own take on a shared pattern
         const k = SIG_ALIAS[pat] || ('sig_' + pat);
         return SYN.meta(k) ? k : null;
@@ -149785,7 +149843,7 @@ composer: null,
       // 7g. Telegraph impacts (all clients): when a telegraph resolves on schedule, play an impact themed to its boss.
       const TG_THEME = { solarius: 'tg_holy', aurelia: 'tg_holy', malakor: 'tg_fire', kitava: 'tg_fire', saruman: 'tg_fire', nyxara: 'tg_void', morvath: 'tg_void', chronos_ix: 'tg_void', kaelthyr: 'tg_water', frieren_fern: 'tg_holy', dooku: 'tg_thunder', ash: 'tg_thunder' };
       const TG_KINDS = { circle: 1, line: 1, donut: 1, cone: 1, outer_safe: 1 };
-      const BOSS_FAMILY = { pegasus: ['ygo_', 'pgb_'], ash: 'poke_', dooku: ['sw_', 'dk_'], frieren_fern: ['fr_', 'ffb_'], malakor: 'mal_', kaelthyr: 'kt_', chronos_ix: 'zl_' }; // PATCH_P1083: a boss may own several prefixes
+      const BOSS_FAMILY = { pegasus: ['ygo_', 'pgb_'], ash: ['poke_', 'ash_'], dooku: ['sw_', 'dk_'], frieren_fern: ['fr_', 'ffb_'], malakor: 'mal_', kaelthyr: 'kt_', chronos_ix: 'zl_' }; // PATCH_P1083: a boss may own several prefixes
       P._bossScanAt = 0; P.warmedBoss = new Set();
       const tgSeen = new Map();
       const bossIdOf = (src) => {
@@ -245381,25 +245439,25 @@ window.EnemyKit206 = (function () {
       },
       stop() { P.unwind(S.boss); P.rest(S.boss, 4); },
       on: {
-        rise(reefs) { P.sfx('sig_kaelthyr_surge', { gain: 0.9, tk: 'p840t' }); P.sfx('kt_rise', { gain: 0.6, tk: 'p840r' }); /* P1083: his own sounds (mech/20_kaelthyr.sfx.js) */ const m = M('kaelthyr'); reefs.forEach((q, i) => { P.sfx('tg_water', { x: q.x, z: q.z, gain: 0.6, tk: 'p840s' + i }); play('VL', m, { geo: 'pillar', x: q.x, z: q.z, sx: 4.6, sy: 4.2, motion: 3, fres: 1.0, a: 0.55, scroll: 1.8, w: 0.25 + i * 0.15, p: 0.25, d: 0.9 }); play('BU', m, q.x, 0.4, q.z, 14, { spread: 'up', spd: 9, grav: 15, r0: 2.6, size: 0.42, delay: 0.1 }); play('BU', m, q.x, 0.3, q.z, 12, { spread: 'up', spd: 5, grav: 9, r0: 3.4, size: 0.3 }); play('SM', m, q.x, 0.2, q.z, 5, { r: 4, size: 1.6, rise: 0.7, out: 0.8, life: 1.3, a: 0.3 }); }); shake(0.05, 0.5); },
+        rise(reefs) { P.sfx('kt_rise', { gain: 0.75, tk: 'p840r' }); /* P1085: his own rise alone, without the shared surge voice */ /* P1083: his own sounds (mech/20_kaelthyr.sfx.js) */ const m = M('kaelthyr'); reefs.forEach((q, i) => { setTimeout(() => P.sfx('kt_reef', { x: q.x, z: q.z, gain: 0.55, tk: 'p840s' + i }), 250 + i * 230); /* P1085: one reef after another, after the rise's own grind */ play('VL', m, { geo: 'pillar', x: q.x, z: q.z, sx: 4.6, sy: 4.2, motion: 3, fres: 1.0, a: 0.55, scroll: 1.8, w: 0.25 + i * 0.15, p: 0.25, d: 0.9 }); play('BU', m, q.x, 0.4, q.z, 14, { spread: 'up', spd: 9, grav: 15, r0: 2.6, size: 0.42, delay: 0.1 }); play('BU', m, q.x, 0.3, q.z, 12, { spread: 'up', spd: 5, grav: 9, r0: 3.4, size: 0.3 }); play('SM', m, q.x, 0.2, q.z, 5, { r: 4, size: 1.6, rise: 0.7, out: 0.8, life: 1.3, a: 0.3 }); }); shake(0.05, 0.5); },
         flood() {
-          P.release(); P.sfx('hy_tsunami', { gain: 1, tk: 'p840f' }); const m = M('kaelthyr'); play('VL', m, { geo: 'wall', x: 0, z: 0, sx: R() * 1.06, sy: 3.4, motion: 4, fres: 1.2, a: 0.75, scroll: 1.2, w: 0.2, p: 0.22, d: 0.7 });
+          P.release(); P.sfx('kt_flood', { gain: 1, tk: 'p840f' }); /* P1085: his own, not the Hydromancer's */ const m = M('kaelthyr'); play('VL', m, { geo: 'wall', x: 0, z: 0, sx: R() * 1.06, sy: 3.4, motion: 4, fres: 1.2, a: 0.75, scroll: 1.2, w: 0.2, p: 0.22, d: 0.7 });
           for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; play('BU', m, Math.cos(a) * R() * 0.9, 0.4, Math.sin(a) * R() * 0.9, 8, { spread: 'up', spd: 8, grav: 13, size: 0.34 }); }
           shake(0.1, 0.3);
         },
         sink(ix, live) {
           const m = M('kaelthyr'), me = Game.getLocalUnit && Game.getLocalUnit(); let mine = false;
-          ix.forEach((i) => { const q = live && live.pub.reefs[i]; if (!q) return; P.sfx('h_tides', { x: q.x, z: q.z, gain: 0.8, tk: 'p840k' + i }); play('VL', m, { geo: 'funnel', x: q.x, z: q.z, sx: 4.8, sy: 2.2, motion: 4, spin: -3, fres: 1.3, a: 0.6, scroll: -1.5, w: 0.3, p: 0.4, d: 1.4 }); play('BU', m, q.x, 0.3, q.z, 14, { spread: 'up', spd: 6, grav: 12, r0: 4, size: 0.32 }); if (me && me.alive && Math.hypot(px(me) - q.x, pz(me) - q.z) < SAFE + 1) mine = true; });
+          ix.forEach((i) => { const q = live && live.pub.reefs[i]; if (!q) return; setTimeout(() => P.sfx('kt_whirl', { x: q.x, z: q.z, gain: 0.75, tk: 'p840k' + i }), i * 200); /* P1085: staggered */ play('VL', m, { geo: 'funnel', x: q.x, z: q.z, sx: 4.8, sy: 2.2, motion: 4, spin: -3, fres: 1.3, a: 0.6, scroll: -1.5, w: 0.3, p: 0.4, d: 1.4 }); play('BU', m, q.x, 0.3, q.z, 14, { spread: 'up', spd: 6, grav: 12, r0: 4, size: 0.32 }); if (me && me.alive && Math.hypot(px(me) - q.x, pz(me) - q.z) < SAFE + 1) mine = true; });
           if (mine) try { UI.showDbm('Reef sinking! Move!', '', 'move', 2.4); } catch (e) { warn(e); } // only for someone standing on one
           shake(0.05, 0.25);
         },
-        ebb() { P.sfx('hy_surf', { gain: 0.8, tk: 'p840e' }); },
+        ebb() { P.sfx('kt_ebb', { gain: 0.8, tk: 'p840e' }); }, // P1085
         fin(_d, live) { P.cleared(live); },
         bite(ids, live) {
           P.bitten(ids, live); const m = M('kaelthyr'), me = P.me();
           P.byId(ids).forEach((p) => { play('BU', m, px(p), 0.5, pz(p), 7, { spread: 'up', spd: 3.4, grav: 8, r0: 0.5, size: 0.26 }); play('VL', m, { geo: 'funnel', x: px(p), z: pz(p), fu: p, sx: 0.9, sy: 1.5, spin: 6, fres: 1.4, a: 0.7, scroll: 1.6, w: 0.08, p: 0.2, d: 0.4 }); if (me && p.id === me.id) P.sfx('fr_water_pool', { gain: 0.7, tk: 'p840b', gap: 700 }); });
         },
-        drain(q) { P.sfx('kt_drain', { gain: 0.7, tk: 'p840d' }); P.sfx('hy_surf', { gain: 0.6, tk: 'p840e' }); if (!q) return; const m = M('kaelthyr'); play('VL', m, { geo: 'funnel', x: q.x, z: q.z, sx: 2.2, sy: 2.6, motion: 3, spin: 5, fres: 1.5, a: 0.8, scroll: -2, w: 0.05, p: 0.2, d: 0.6 }); play('node', m, q.x, 0.8, q.z, 2.2); play('BU', m, q.x, 0.4, q.z, 16, { spd: 5, grav: 6 }); }
+        drain(q) { P.sfx('kt_drain', { gain: 0.7, tk: 'p840d' }); /* P1085: the Hydromancer surf under it is gone */ if (!q) return; const m = M('kaelthyr'); play('VL', m, { geo: 'funnel', x: q.x, z: q.z, sx: 2.2, sy: 2.6, motion: 3, spin: 5, fres: 1.5, a: 0.8, scroll: -2, w: 0.05, p: 0.2, d: 0.6 }); play('node', m, q.x, 0.8, q.z, 2.2); play('BU', m, q.x, 0.4, q.z, 16, { spd: 5, grav: 6 }); }
       },
       draw(pub, t, dt, mem) {
         const out = pub.st === 'drain' ? ease((t - pub.end) / DRAIN) : 0;
@@ -246365,7 +246423,7 @@ window.EnemyKit206 = (function () {
 
     const surfBreak = (q, t, b, last) => {
       const m = M('kaelthyr'), safe = t.innerSafeRadius || 8.6, x0 = t.x, z0 = t.z, me = Game.getLocalUnit ? Game.getLocalUnit() : null, XC = X().C || {}, WC = { c1: 0xd6f3ef, c2: 0x7fcfc6, hot: 0.08, cells: [XC.droplet, XC.ember].filter((c) => c != null) }; if (!WC.cells.length) delete WC.cells;
-      impactSfx(q.main || last ? 'hy_tsunami' : 'tg_water', x0, z0, q.main ? 0.95 : 0.7); if (!q.main) impactSfx('hy_surf', x0, z0, 0.4); if (q.main) swing(b);
+      impactSfx(q.main ? 'kt_push_main' : 'kt_push_breaker', x0, z0, q.main ? 0.95 : 0.75); if (last) impactSfx('kt_push_hiss', x0, z0, 0.6); /* P1085: his own breakers; the foam drains after the last one */ if (q.main) swing(b);
       const rr = q.r1 + q.H * 0.9, n = Renderer3D.quality === 'low' ? 9 : 18;
       for (let k = 0; k < n; k++) { const a = (k + rnd() * 0.6) / n * TAU, cx = x0 + Math.cos(a) * rr, cz = z0 + Math.sin(a) * rr, yaw = Math.atan2(Math.cos(a), Math.sin(a));
         play('BU', m, cx, q.H * 0.8, cz, q.main ? 10 : 5, Object.assign({}, WC, { c1: 0xffffff, c2: 0xd8f6f2, hot: 0.3, spread: 'cone', yaw, cone: 1.0, spd: q.main ? 9 : 6, upb: 0.8, upr: 0.9, grav: 13, size: q.main ? 0.3 : 0.24, life: 0.55, drag: 1.4 }));
@@ -246390,7 +246448,7 @@ window.EnemyKit206 = (function () {
               const hs = alive(), d0 = hs.length ? Math.min(...hs.map((p) => Math.hypot(px(p) - t.x, pz(p) - t.z))) : 3;
               r.q = [{ i: 0, r0: Math.max(0.8, Math.min(3, d0 - 0.9)), r1: R() - 4.8, wall: 1, t0: 0, tb: 1.15, H: 4.4, back: 2.6, main: 1 }];
               for (let k = 0, tp = 1.65; tp < dur - 0.55 && k < 6; k++, tp += 1.25) r.q.push({ i: 1 + (k % 2), r0: safe + 0.2, r1: null, t0: tp - 0.6, tb: tp + 0.05, H: 2.1, back: 3 });
-              impactSfx('h_tides', t.x, t.z, 0.75);
+              impactSfx('kt_push_call', t.x, t.z, 0.75); /* P1085 */
             }
             const on = {};
             r.q.forEach((q) => {
@@ -246399,7 +246457,7 @@ window.EnemyKit206 = (function () {
               const o = surf(q.i); o.position.set(t.x, 0.06, t.z);
               if (!on[q.i] && surfAt(o, q, age)) on[q.i] = 1;
               if (!q.broke && age >= q.tb - 0.12) { q.broke = 1; surfBreak(q, t, r.b); }
-              if (q.main && !q.hiss && age >= q.tb + 0.4) { q.hiss = 1; impactSfx('hy_surf', t.x, t.z, 0.6); }
+              
             });
           },
           hit(r, t) {
@@ -246416,7 +246474,7 @@ window.EnemyKit206 = (function () {
             r.bub = (r.bub || 0) - r.dt; if (r.bub <= 0) { r.bub = 0.3 - 0.18 * k; const a = rnd() * TAU, d = rnd() * t.radius * 0.7; play('BU', M('kaelthyr'), t.x + Math.cos(a) * d, 0.3, t.z + Math.sin(a) * d, 3, { spread: 'up', spd: 2 + 3 * k, grav: 8, size: 0.22 }); }
           },
           hit(r, t) {
-            const i = r.i || 0, x = t.x, z = t.z, rad = t.radius, m = M('kaelthyr'); impactSfx('hy_surf', x, z, 0.8); impactSfx('tg_water', x, z, 0.9); shake(0.05, 0.16);
+            const i = r.i || 0, x = t.x, z = t.z, rad = t.radius, m = M('kaelthyr'); impactSfx('kt_geyser', x, z, 0.9); /* P1085: one geyser cue, not the Hydromancer surf over the shared water hit */ shake(0.05, 0.16);
             run('gey', 1.15, (a) => { const o = geyser(i); o.position.set(x, 0.05, z); const up = ease(a / 0.16), dn = ease((a - 0.45) / 0.55); setSea(o, { uW: rad * 0.3 * (0.7 + 0.3 * up) * (1 + dn * 0.25), uH: 5.2 * up * (1 - dn * 0.85), uA: a >= 1 ? 0 : 1 - dn * dn }); });
             play('BU', m, x, 0.4, z, 22, { spread: 'up', spd: 13, grav: 17, r0: rad * 0.6, size: 0.36, life: 0.9 }); play('BU', m, x, 5.4, z, 16, { spread: 'sphere', spd: 6, grav: 12, size: 0.3, delay: 0.16, life: 0.8 });
           },
@@ -246425,7 +246483,7 @@ window.EnemyKit206 = (function () {
         tank_charge: { // he leans into a swell, then rides it down the lane
           w(r, t, b, k) { const o = slab(0), a = t.angle || 0; o.position.set(t.x - Math.sin(a) * (2.6 - k), 0.1, t.z - Math.cos(a) * (2.6 - k)); o.rotation.y = a; setSea(o, { uW: (t.width || 3.4) * 0.75, uH: 0.5 + 2.3 * ease(k), uA: 0.35 + 0.6 * k, uWob: 0.1 }); },
           hit(r, t) {
-            const a = t.angle || 0, len = (t.length || 10) + 1, x = t.x, z = t.z, m = M('kaelthyr'); impactSfx('hy_tsunami', x, z, 0.9); shake(0.08, 0.2);
+            const a = t.angle || 0, len = (t.length || 10) + 1, x = t.x, z = t.z, m = M('kaelthyr'); impactSfx('kt_charge', x, z, 0.9); /* P1085 */ shake(0.08, 0.2);
             run('chg', 0.85, (q) => { const o = slab(0), d = -1.6 + (len + 1) * Math.min(1, q / 0.55), f = 1 - ease((q - 0.55) / 0.45); o.position.set(x + Math.sin(a) * d, 0.1, z + Math.cos(a) * d); o.rotation.y = a; setSea(o, { uW: (t.width || 3.4) * 0.8, uH: 2.9 * f, uA: q >= 1 ? 0 : f }); });
             for (let i = 1; i <= 6; i++) { const d = len * i / 6; play('BU', m, x + Math.sin(a) * d, 0.4, z + Math.cos(a) * d, 8, { spread: 'up', spd: 6, grav: 13, r0: 1, size: 0.3, delay: 0.07 * i }); }
           },
@@ -246445,9 +246503,9 @@ window.EnemyKit206 = (function () {
           off(r, landed) { if (!landed) anchor().visible = false; }
         },
         wave: { // party hit: the sea stands up at the rim of the hall, then crashes in over everyone
-          w(r, c, b, k) { const o = ringWave(4); o.position.set(0, 0, 0); setSea(o, { uRad: R() + 0.4, uH: 0.4 + 4.4 * ease(k), uW: -1.3, uA: 0.4 + 0.6 * ease(k * 1.6), uWob: 0.06 }); if (!r.s) { r.s = 1; impactSfx('h_tides', 0, 0, 0.7); } },
+          w(r, c, b, k) { const o = ringWave(4); o.position.set(0, 0, 0); setSea(o, { uRad: R() + 0.4, uH: 0.4 + 4.4 * ease(k), uW: -1.3, uA: 0.4 + 0.6 * ease(k * 1.6), uWob: 0.06 }); if (!r.s) { r.s = 1; impactSfx('kt_wave_rise', 0, 0, 0.75); /* P1085 */ } },
           hit(r) {
-            const m = M('kaelthyr'); swing(r.b); impactSfx('hy_tsunami', 0, 0, 1); shake(0.12, 0.35);
+            const m = M('kaelthyr'); swing(r.b); impactSfx('kt_wave_crash', 0, 0, 1); shake(0.12, 0.35);
             run('wav', 1.0, (a) => { const o = ringWave(4), q = ease(a / 0.5), f = 1 - ease((a - 0.5) / 0.5); setSea(o, { uRad: 1.4 + (R() - 1) * (1 - q), uH: 4.8 * (1 - q * 0.45) * f, uW: -1.3, uA: a >= 1 ? 0 : f }); });
             alive().forEach((p) => { play('BU', m, px(p), 0.5, pz(p), 14, { spread: 'up', spd: 9, grav: 14, r0: 0.8, size: 0.34, delay: 0.3 }); play('VL', m, { geo: 'funnel', x: px(p), z: pz(p), fu: p, sx: 1.5, sy: 2.4, motion: 1, fres: 1.4, a: 0.6, delay: 0.28, w: 0.06, p: 0.12, d: 0.4 }); });
           },
@@ -246653,7 +246711,7 @@ window.EnemyKit206 = (function () {
     const arrive = (e, key) => {
       const m = M(key), x = e.x, z = e.z;
       if (key === 'kaelthyr') {
-        impactSfx('hy_surf', x, z, 0.7); const i = 6 + slot('tc', 2);
+        impactSfx('kt_arrive', x, z, 0.8); /* P1085 */ const i = 6 + slot('tc', 2);
         run('tc', 1.2, (a) => { const o = geyser(i), f = 1 - ease((a - 0.4) / 0.6); o.position.set(x, 0.05, z); setSea(o, { uW: 1.1, uH: 4.2 * ease(a / 0.2) * f, uA: a >= 1 ? 0 : f }); });
         play('BU', m, x, 0.4, z, 16, { spread: 'up', spd: 9, grav: 14, r0: 0.9, size: 0.3 });
       } else { impactSfx('p943_acolyte', x, z, 0.7); play('VL', m, { geo: 'pillar', x, z, sx: 0.8, sy: 12, fres: 1.5, a: 0.65, w: 0.1, p: 0.5, d: 0.5 }); play('BM', m, { ax: x, ay: 16, az: z, bx: x, by: 0.1, bz: z, pat: 0, amp: 0, width: 0.18, w: 0.1, p: 0.45, d: 0.35 }); play('SG', m, { x, z, y: 0.13, r: 1.6, spin: 0.4, a: 0.9, w: 0.3, p: 0.4, d: 0.5 }); play('BU', m, x, 0.4, z, 14, { spread: 'up', spd: 5, grav: 1, r0: 0.9, size: 0.26, delay: 0.5 }); } // PATCH_P943: the acolytes descend in a thin sun shaft onto a small sunburst
@@ -253075,7 +253133,7 @@ window.EnemyKit206 = (function () {
         } else if (u.st === 'taken') {
           const e = s.mem.shade;
           if (!p || !p.alive || !e || !e.alive || S.t - u.t0 > 12) {
-            if (p && p.alive) { p.stunTimer = 0; if (e && e.alive) hurt(p, 0.15, 0.25, 'ring_hold'); emit('freed', p.id); }
+            if (e && !e.alive) emit('shade_die', 1); /* P1085: its dying wail, only when it was really killed */ if (p && p.alive) { p.stunTimer = 0; if (e && e.alive) hurt(p, 0.15, 0.25, 'ring_hold'); emit('freed', p.id); }
             u.st = 'done'; s.mem.end = S.t + 0.6; publish(); bye(s);
           } else { p.stunTimer = Math.max(p.stunTimer || 0, 0.3); p.casting = null; p.x = s.mem.at.x; p.z = s.mem.at.z; }
         } else return S.t >= s.mem.end;
@@ -253103,7 +253161,8 @@ window.EnemyKit206 = (function () {
         wind() { sfx('mal_wind'); },
         take(id) { const m = mot(), p = unit(id); if (!p) return; sfx('mal_ring_take', 0.85); play('node', m, px(p), 1.4, pz(p), 2.4); play('BU', m, px(p), 1.0, pz(p), 22, { spd: 5, spread: 'up' }); play('BM', m, { ax: px(p), az: pz(p), ay: 0.1, bx: px(p), bz: pz(p), by: 7, width: 0.45, w: 0.04, p: 0.12, d: 0.35 }); const u = S.live && S.live.pub; if (!(u && u.eye)) tell(id, 'Destroy the Ring!', 'soak', 4); },
         eye(id) { shake(0.05, 0.2); sfx('mal_eye', 0.85); bossSwing(); tell(id, 'Dodge the Eye!', 'move', 4); bark('I see you.'); },
-        seize(id) { const m = mot(), p = unit(id); if (!p) return; sfx('mal_seize'); erupt(px(p), pz(p), 0.9, 4.5); play('SM', m, px(p), 0.3, pz(p), 14, { r: 1.4, size: 1.8, rise: 1.4, tint: 0x0c0806, life: 1.4 }); shake(0.08, 0.2); },
+        seize(id) { const m = mot(), p = unit(id); if (!p) return; sfx('mal_seize'); sfx('mal_shade_shriek', 0.85); /* P1085: the Shade of the Ring's voice */ erupt(px(p), pz(p), 0.9, 4.5); play('SM', m, px(p), 0.3, pz(p), 14, { r: 1.4, size: 1.8, rise: 1.4, tint: 0x0c0806, life: 1.4 }); shake(0.08, 0.2); },
+        shade_die() { sfx('mal_shade_die', 0.8); },
         freed(id) { const m = mot(), p = unit(id); if (!p) return; sfx('bc_soak_ok'); play('node', m, px(p), 1.2, pz(p), 2.2); play('BU', m, px(p), 1.0, pz(p), 18, { spd: 6, c1: 0xffd27a }); },
         unmake(q) {
           const m = mot(), b = S.boss; if (!m) return; sfx('mal_unmake');
@@ -255653,7 +255712,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       back(dt, b) {
         const q = A.back; if (!q) return; q.t += dt; const u = (q.t - 0.15) / 0.35, m = M('ash'), T0 = T[q.k]; if (u > 2) { A.back = null; return; } if (u < 0) return; const k = clamp01(u), x = q.x + (px(b) - q.x) * k, z = q.z + (pz(b) - q.z) * k;
         if (u < 1) { showOrb(q.k, x, 1.2 + 2.6 * Math.sin(k * 2.4), z, 1.5, 1, 1.4).rotation.y = Math.atan2(px(b) - q.x, pz(b) - q.z); play('BU', m, x, 1.8, z, 3, Object.assign({ spd: 2, grav: 2, life: 0.4, size: 0.4 }, COL(q.k))); }
-        else { if (!q.hit) { q.hit = 1; shake(0.14, 0.2); sfx('py_impact', 0.7, px(b), pz(b)); play('node', m, px(b), 2.4, pz(b), 3, { c1: T0.c1 }); play('BU', m, px(b), 2.4, pz(b), 24, Object.assign({ spread: 'sphere', spd: 9, grav: 6, life: 0.7, size: 0.5, rotv: 6 }, COL(q.k))); } showOrb(q.k, px(b), 2.4, pz(b), 1.5 + (u - 1) * 2.2, 2 - u); }
+        else { if (!q.hit) { q.hit = 1; shake(0.14, 0.2); sfx('ash_counter', 0.8, px(b), pz(b)); /* P1085: his own sounds (mech/51_ash.sfx.js) */ play('node', m, px(b), 2.4, pz(b), 3, { c1: T0.c1 }); play('BU', m, px(b), 2.4, pz(b), 24, Object.assign({ spread: 'sphere', spd: 9, grav: 6, life: 0.7, size: 0.5, rotv: 6 }, COL(q.k))); } showOrb(q.k, px(b), 2.4, pz(b), 1.5 + (u - 1) * 2.2, 2 - u); }
       },
       casts(dt, b, H) {
         const cs = b.casting && b.casting.remaining > 0 ? b.casting : null, n = cs ? String(cs.name || '') : '', kind = /Thunderbolt/.test(n) ? 'Z' : /Aura Sphere/.test(n) ? 'S' : null, m = M('ash');
@@ -255686,22 +255745,22 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       rush(dt, b) {
         const t = (Game.telegraphs || []).find((q) => q && q.kind === 'tank_charge'), m = M('ash'), zap = MBK.zap.hit, x = px(b), z = pz(b), ring = (X, Z, n, d, w, al) => { for (let i = 0; i < n; i++) { const s = Math.floor(CLK * 7 + i * 0.3) * 1.9 + i * 2.2; zap(X + Math.sin(s + 2) * 0.6, 3.4, Z + Math.cos(s + 2) * 0.6, X + Math.sin(s) * d, 0.1, Z + Math.cos(s) * d, w, al, i * 5 + 70, { amp: 1.6 }); } };
         if (t) { const age = (t.duration || 4.4) - t.remaining, q = clamp01(age / (t.duration || 4.4)); MBK.pose(P_RUSH, age); face(b, x + Math.sin(t.angle || 0), z + Math.cos(t.angle || 0)); ring(x, z, 2 + Math.round(q * 5), 1.4 + q * 0.9, 0.08 + 0.12 * q, 0.9); showOrb(5, x, 2.2, z, 1.2 + q * 1.1, 0.28 * q);
-          let len = t.length || 14; Game.players.forEach((p) => { if (!p || !p.alive || (p.role !== 'tank' && !p.isTank)) return; const rx = px(p) - t.x, rz = pz(p) - t.z, al = rx * Math.sin(t.angle) + rz * Math.cos(t.angle), off = Math.abs(rx * Math.cos(t.angle) - rz * Math.sin(t.angle)); if (al > 0 && off < (t.width || 3.4) / 2 + 0.4) len = Math.min(len, al); }); A.ch = { x: t.x, z: t.z, a: t.angle || 0, len, rem: t.remaining }; A.dash = null; if (age > 1 && !A.chs) { A.chs = 1; sfx('sw_lightning', 0.4); } }
+          let len = t.length || 14; Game.players.forEach((p) => { if (!p || !p.alive || (p.role !== 'tank' && !p.isTank)) return; const rx = px(p) - t.x, rz = pz(p) - t.z, al = rx * Math.sin(t.angle) + rz * Math.cos(t.angle), off = Math.abs(rx * Math.cos(t.angle) - rz * Math.sin(t.angle)); if (al > 0 && off < (t.width || 3.4) / 2 + 0.4) len = Math.min(len, al); }); A.ch = { x: t.x, z: t.z, a: t.angle || 0, len, rem: t.remaining }; A.dash = null; if (t.remaining < 2.3 && !A.chs) { A.chs = 1; sfx('ash_volt_charge', 0.6); } /* P1085: the buzz climbs for the last 2.3 s, into the dash */ }
         else if (A.ch) { if (A.ch.rem < 0.35) A.dash = Object.assign({ t: 0 }, A.ch); A.ch = null; A.chs = 0; }
         const d = A.dash; if (!d) return; d.t += dt; if (d.t > 0.95) { A.dash = null; return; }
         const k = clamp01(d.t / 0.26), gx = d.x + Math.sin(d.a) * d.len * k, gz = d.z + Math.cos(d.a) * d.len * k, ms = meshOf(b), back = d.t < 0.5 ? 1 : 1 - ease((d.t - 0.5) / 0.45), al = d.t < 0.45 ? 1 : clamp01((0.9 - d.t) / 0.45);
         if (ms) { ms.position.x += (gx - x) * back; ms.position.z += (gz - z) * back; } MBK.pose(P_RUSH, 4);
         zap(d.x, 0.6, d.z, gx, 1.6, gz, 0.4, al, 1); zap(d.x, 2.2, d.z, gx, 2.2, gz, 0.3, al, 2); if (d.t < 0.5) ring(gx, gz, 7, 2.6, 0.2, 1); const o = showOrb(5, gx, 2, gz, 1.9, al * 0.6, 1.5); o.rotation.y = d.a;
-        if (!d.hit && k >= 1) { d.hit = 1; shake(0.24, 0.3); sfx('sw_lightning', 0.9, gx, gz); play('node', m, gx, 1.4, gz, 3.4); burst(m, gx, 1.2, gz, 28, 0xffb300, 0xfff6c8, { spd: 11 }); }
+        if (!d.hit && k >= 1) { d.hit = 1; shake(0.24, 0.3); sfx('ash_volt', 0.9, gx, gz); play('node', m, gx, 1.4, gz, 3.4); burst(m, gx, 1.2, gz, 28, 0xffb300, 0xfff6c8, { spd: 11 }); }
       },
       // Giga Impact: a comet heaved up over his head and slammed onto the tank
       giga(dt, b) {
         const t = (Game.telegraphs || []).find((q) => q && q.kind === 'tankbuster' && (!q.sourceId || q.sourceId === b.id)), m = M('ash'), x = px(b), z = pz(b);
-        if (t) { const p = t.targetId ? Game.findEntityById(t.targetId) : null; A.tb = { x: p ? px(p) : t.x, z: p ? pz(p) : t.z, rem: t.remaining }; A.slam = null; const q = clamp01((1.9 - t.remaining) / 1.7); if (q > 0 && !S.live) { MBK.pose(P_CALL, Math.min(1.4, q * 1.7)); face(b, A.tb.x, A.tb.z); const [ox, oy, oz] = above(b, 5); showOrb(5, ox, oy, oz, 0.3 + 1.5 * q, clamp01(q * 4)); A.gn = (A.gn || 0) - dt; if (A.gn <= 0) { A.gn = 0.14; burst(m, ox, oy, oz, 5, 0xff5a10, 0xffe0a0, { r0: 3, spd: -5, grav: 0, drag: 0.4, life: 0.4 }); } } }
+        if (t) { const p = t.targetId ? Game.findEntityById(t.targetId) : null; A.tb = { x: p ? px(p) : t.x, z: p ? pz(p) : t.z, rem: t.remaining }; A.slam = null; const q = clamp01((1.9 - t.remaining) / 1.7); if (q > 0 && !S.live) { if (A.gch !== t.id) { A.gch = t.id; sfx('ash_giga_charge', 0.8, x, z); } /* P1085: the comet's wind-up */ MBK.pose(P_CALL, Math.min(1.4, q * 1.7)); face(b, A.tb.x, A.tb.z); const [ox, oy, oz] = above(b, 5); showOrb(5, ox, oy, oz, 0.3 + 1.5 * q, clamp01(q * 4)); A.gn = (A.gn || 0) - dt; if (A.gn <= 0) { A.gn = 0.14; burst(m, ox, oy, oz, 5, 0xff5a10, 0xffe0a0, { r0: 3, spd: -5, grav: 0, drag: 0.4, life: 0.4 }); } } }
         else if (A.tb) { if (A.tb.rem < 0.35) A.slam = Object.assign({ t: 0 }, A.tb); A.tb = null; }
         const c = A.slam; if (!c) return; c.t += dt; if (c.t > 0.6) { A.slam = null; return; } const k = clamp01(c.t / 0.14); if (!S.live) MBK.pose(P_SEND, c.t);
         if (k < 1) showOrb(5, x + (c.x - x) * k, 6.2 - 5 * k * k, z + (c.z - z) * k, 1.8, 1);
-        else { if (!c.hit) { c.hit = 1; shake(0.28, 0.3); sfx('py_impact', 0.8, c.x, c.z); play('node', m, c.x, 1, c.z, 3.6); burst(m, c.x, 0.8, c.z, 26, 0xff5a10, 0xffe0a0, { spd: 11 }); for (let j = 0; j < 8; j++) play('SO', m, { geo: 'chunk', x: c.x, y: 0.5, z: c.z, vx: (rnd() - 0.5) * 11, vz: (rnd() - 0.5) * 11, vy: 5 + rnd() * 5, grav: 19, wx: 8 * (rnd() - 0.5), wz: 8 * (rnd() - 0.5), scale: 0.3 + rnd() * 0.35, c1: 0x7d9a6a, edge: 0xffb066, w: 0.02, p: 0.6, d: 0.3 }); } showOrb(5, c.x, 0.8, c.z, 1.8 + (c.t - 0.14) * 7, 1 - (c.t - 0.14) / 0.35); }
+        else { if (!c.hit) { c.hit = 1; shake(0.28, 0.3); sfx('ash_giga', 0.9, c.x, c.z); play('node', m, c.x, 1, c.z, 3.6); burst(m, c.x, 0.8, c.z, 26, 0xff5a10, 0xffe0a0, { spd: 11 }); for (let j = 0; j < 8; j++) play('SO', m, { geo: 'chunk', x: c.x, y: 0.5, z: c.z, vx: (rnd() - 0.5) * 11, vz: (rnd() - 0.5) * 11, vy: 5 + rnd() * 5, grav: 19, wx: 8 * (rnd() - 0.5), wz: 8 * (rnd() - 0.5), scale: 0.3 + rnd() * 0.35, c1: 0x7d9a6a, edge: 0xffb066, w: 0.02, p: 0.6, d: 0.3 }); } showOrb(5, c.x, 0.8, c.z, 1.8 + (c.t - 0.14) * 7, 1 - (c.t - 0.14) / 0.35); }
       },
       // the waves: balls thrown, landing, opening, and the creatures growing out of the light
       waves(dt) {
@@ -255752,11 +255811,11 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
         const d = Math.hypot(x - q.x, z - q.z) - (RAD - 0.8); return d > 0 ? 1600 + d * 140 : 0;
       },
       on: {
-        call(d) { bark(T[d.k].bark); sfx(['py_breath', 'sig_kitava_sweep', 'die_crumble'][d.k], 0.5); }, // an event, so guests hear it too
+        call(d) { bark(T[d.k].bark); sfx(['ash_call_fire', 'ash_call_water', 'ash_call_grass'][d.k], 0.7); }, // an event, so guests hear it too
         clash(d, live) {
           const pub = live && live.pub, m = M('ash'), b = S.boss; if (!pub || !pub.p) return;
           const A = pub.atk, q = pub.p[pub.ans], A0 = COL(A), L0 = COL(pub.ans);
-          if (b) { ST().blast = { k: A, t: 0, o: { x: px(b), z: pz(b) }, p: q }; play('node', m, px(b), 3, pz(b), 3.4, { c1: A0.c1 }); sfx(A === 1 ? 'sig_kitava_sweep' : A === 2 ? 'die_crumble' : 'py_impact', 0.8); }
+          if (b) { ST().blast = { k: A, t: 0, o: { x: px(b), z: pz(b) }, p: q }; play('node', m, px(b), 3, pz(b), 3.4, { c1: A0.c1 }); sfx(['ash_blast_fire', 'ash_blast_water', 'ash_blast_grass'][A] || 'ash_blast_fire', 0.85); }
           { const me = P.me && P.me(); if (me && me.alive && !(d.hit || []).includes(me.id)) P.sfx('bc_soak_ok', { gain: 0.7, tk: 'p840ok', gap: 2000 }); }
           (d.hit || []).forEach((id) => {
             const p = Game.players.find((u) => u && u.id === id); if (!p) return; const x = px(p), z = pz(p);
@@ -255769,7 +255828,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
           play('VL', m, { geo: 'domeFacet', x: q.x, z: q.z, sx: RAD, sy: 3.4, fres: 2.2, c1: L0.c1, core: L0.core, a: 0.8, w: 0.05, p: 0.2, d: 0.4 });
           play('BU', m, q.x, 0.4, q.z, 26, Object.assign({ r0: RAD - 0.6, spread: 'up', spd: 6, grav: 5, life: 0.9, size: 0.5, rotv: 5 }, L0));
           shake(0.1, 0.18);
-          try { AudioSys.playPokeSfx('pop'); if (!AudioSys.muted) AudioSys._sfxSubHit('D1', '8n', 0.7, 0); } catch (_e) {}
+          // P1085: the legacy Pokéball pop and Tone sub hit that sat under this were removed: ash_blast_* (clash) and ash_counter carry the moment
         }
       },
       // the three pads: all alike until the hit, then the right one stands with a green rim and the wrong ones die
