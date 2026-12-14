@@ -192771,16 +192771,16 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
       const bf = clamp((RACE.scale || [1, 1, 1])[1] / ((RACE.headS || 0.95) / 0.95), 0.55, 1), kv = k * bf;   /* P1022 the braid's fall follows the body's height, not the head's size (on a gnome it reached the floor) */
       const ctl = [root, root.clone().add(V3(sd * 0.035 * k, -0.07 * k, P.loops ? 0.0 : 0.03 * k)), V3(C.x + sd * (P.loops ? 0.15 : 0.13) * k, C.y - 0.2 * kv, C.z + (P.loops ? 0.03 : 0.06) * k), V3(C.x + sd * 0.13 * k, C.y - 0.32 * kv, C.z + 0.1 * k),
         V3(C.x + sd * 0.115 * k, C.y - 0.46 * kv, C.z + 0.115 * k), V3(C.x + sd * 0.1 * k, C.y - 0.6 * kv, C.z + 0.11 * k)];
-      const cv = new THREE.CatmullRomCurve3(ctl), NB = 22;
+      const cv = new THREE.CatmullRomCurve3(ctl), NB = 22, kt = k * Math.pow(bf, 0.8);   /* PATCH_P1086 the plait's thickness, tie and tuft follow the body too (most of the fall's factor): on a gnome's big head it stood as thick as the arm */
       /* P1022 the plait (the roster plait patch): longer, steeper, deeper-overlapping chevron lobes, so the strands read as crossing over and under, not a stack of beads; in the head kit's solid sheen-hair program (strand direction down each lobe, combed grooves and a darker tuck at both ends in the vertex colour) */
       const lobe = (m, ax) => { const g = sphere(1, 14, 12), p = g.attributes.position, C3 = [], T3 = []; for (let j = 0; j < p.count; j++) { const x = p.getX(j), y = p.getY(j), z = p.getZ(j), gr = 0.82 + 0.18 * Math.sin(Math.atan2(z, x) * 9), kk = gr * (1 - 0.42 * sm(0.45, 1, Math.abs(y))); C3.push(bC.r * kk, bC.g * kk, bC.b * kk); T3.push(ax.x, ax.y, ax.z); }
         g.setAttribute('color', new THREE.Float32BufferAttribute(C3, 3)); g.setAttribute('hairT', new THREE.Float32BufferAttribute(T3, 3)); BRG.push(g.applyMatrix4(m)); };
-      for (let i = 0; i < NB; i++) { const t = (i + 0.5) / NB, q = cv.getPointAt(t), tg = cv.getTangentAt(t), side = V3().crossVectors(tg, V3(0, 0, 1)).normalize(), e = i % 2 ? 1 : -1, R = lerp(0.028, 0.017, t) * k;
+      for (let i = 0; i < NB; i++) { const t = (i + 0.5) / NB, q = cv.getPointAt(t), tg = cv.getTangentAt(t), side = V3().crossVectors(tg, V3(0, 0, 1)).normalize(), e = i % 2 ? 1 : -1, R = lerp(0.028, 0.017, t) * kt;
         const ax = tg.clone().applyAxisAngle(V3(0, 0, 1), e * 0.66).normalize(), c = q.clone().addScaledVector(side, e * R * 0.5).add(V3(0, 0, 0.12 * R)), qn = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), ax);
         lobe(new THREE.Matrix4().compose(c, qn, V3(R * 0.92, R * 2.2, R * 0.78)), ax); }
-      const end = cv.getPointAt(1); if (P.loops) push(gmat('glaze', pal.braidTie || 0x6f9be0), lathe([[0.001, -0.011 * k], [0.009 * k, -0.009 * k], [0.0125 * k, -0.002 * k], [0.0125 * k, 0.003 * k], [0.009 * k, 0.01 * k], [0.001, 0.012 * k]], 12).applyMatrix4(M4(end.x, end.y + 0.002 * k, end.z)));   /* a blue bead ties it */
+      const end = cv.getPointAt(1); if (P.loops) push(gmat('glaze', pal.braidTie || 0x6f9be0), lathe([[0.001, -0.011 * kt], [0.009 * kt, -0.009 * kt], [0.0125 * kt, -0.002 * kt], [0.0125 * kt, 0.003 * kt], [0.009 * kt, 0.01 * kt], [0.001, 0.012 * kt]], 12).applyMatrix4(M4(end.x, end.y + 0.002 * kt, end.z)));   /* a blue bead ties it */
       else push(gmat('silk', pal.braidTie || pal.braid || 0xf0e6cc, { sheen: 0.4 }), tube([end.clone().add(V3(0, 0.008 * k, 0)), end.clone().add(V3(0, -0.004 * k, 0))], 0.012 * k, 6, 10).applyMatrix4(new THREE.Matrix4()));
-      { const g = lathe([[0.013 * k, 0], [0.015 * k, -0.02 * k], [0.008 * k, -0.045 * k], [0.001, -0.06 * k]], 10).applyMatrix4(M4(end.x, end.y - 0.004 * k, end.z)), p = g.attributes.position, C3 = [], T3 = []; for (let j = 0; j < p.count; j++) { const kk = 0.9 + 0.1 * Math.sin(Math.atan2(p.getZ(j) - end.z, p.getX(j) - end.x) * 9); C3.push(bC.r * kk, bC.g * kk, bC.b * kk); T3.push(0, -1, 0); }
+      { const g = lathe([[0.013 * kt, 0], [0.015 * kt, -0.02 * kt], [0.008 * kt, -0.045 * kt], [0.001, -0.06 * kt]], 10).applyMatrix4(M4(end.x, end.y - 0.004 * kt, end.z)), p = g.attributes.position, C3 = [], T3 = []; for (let j = 0; j < p.count; j++) { const kk = 0.9 + 0.1 * Math.sin(Math.atan2(p.getZ(j) - end.z, p.getX(j) - end.x) * 9); C3.push(bC.r * kk, bC.g * kk, bC.b * kk); T3.push(0, -1, 0); }
         g.setAttribute('color', new THREE.Float32BufferAttribute(C3, 3)); g.setAttribute('hairT', new THREE.Float32BufferAttribute(T3, 3)); BRG.push(g); }   /* the tail below the tie, in the same hair */
       out.extra.push({ nm: 'braid', g: mergeGeos(BRG), m: MN.brow });
       if (P.loops) {   /* P1022 P.loops: the 'hair loopies' (as in the references): a lock out of each temple's hairline, held at its root by a small elongated pale-blue tube clip, hanging free beside the face (standing a little off it) down to about jaw level and looping back up into the hair above the ear, framing the face like parentheses; the braid's hair (flatLock, the sheen-hair program and colour); on a muzzle it hangs beside the head behind the eye */
@@ -192945,6 +192945,16 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     } else if (HAT.type === 'heartwig') {
       /* PATCH_P967 the Queen of Hearts' hair: combed up off the brow into two great lobes that meet in a cleft, a crown of gold hearts
          standing in it. A felt core carries the colour; locks of the hair kit are laid over it, each turning as it climbs. */
+      /* PATCH_P1086 a lock that would run through a horn is left out (as P1007 does for the pelt fringe), so a minotaur's horns leave the lobes
+         cleanly through the felt core's bound slits (the kit's horn cut below) instead of poking out through the hair */
+      const hornSegHW = (pts) => { let last = -1; if (HORN_AX.length) for (let i = 0; i < pts.length - 1; i++) for (let t = 0; t < 1; t += 0.2) { const v = pts[i].clone().lerp(pts[i + 1], t); if (HORN_AX.some((h) => h.p.some((q, j) => q.distanceTo(v) < h.r[j] + 0.012))) { last = i; break; } } return last; };
+      const hornHitHW = (pts) => hornSegHW(pts) >= 0;
+      // a lobe lock a horn passes through is parted round it instead: each point inside the horn's reach is set out to its edge, away from the
+      // horn's axis, so the hair flows round the horn and the lobe stays covered (dropped or trimmed locks left bare felt lobes)
+      const trimHW = (pts, nr, tn) => { if (!HORN_AX.length) return true; let moved = false;
+        for (let pass = 0; pass < 2; pass++) pts.forEach((v) => HORN_AX.forEach((h) => h.p.forEach((q, j) => { const d = v.clone().sub(q), l = d.length(), rr = h.r[j] + 0.014; if (l < rr) { v.copy(q).addScaledVector(l > 1e-5 ? d.divideScalar(l) : V3(0, 1, 0), rr); moved = true; } })));
+        if (moved) for (let j = 0; j < pts.length; j++) tn[j] = pts[Math.min(pts.length - 1, j + 1)].clone().sub(pts[Math.max(0, j - 1)]).normalize();
+        return true; };
       const L0 = L, k = rb / 0.1, hi = L.nP >= 100, cH = new THREE.Color(pal.afro || 0x6e1610).convertSRGBToLinear(), core = gmat('hide', new THREE.Color(pal.afro || 0x6e1610).multiplyScalar(0.55).getHex()), gd = gmat('metal', pal.crownMetal || 0xd9aa38, { rigid: true }), gm = gmat('gem', pal.crownGem || 0xdc2626, { ei: 0.35 });
       push(core, rowsGeo(domeRows(clr + 0.006, 0.02), true, C));
       const heart = (r) => { const o = []; for (let i = 0; i < 28; i++) { const t = i / 28 * TAU; o.push([r * Math.pow(Math.sin(t), 3), r * 0.94 * (0.8125 * Math.cos(t) - 0.3125 * Math.cos(2 * t) - 0.125 * Math.cos(3 * t) - 0.0625 * Math.cos(4 * t))]); } return o; };
@@ -192958,14 +192968,14 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
           const p0 = (s + 0.5 * lay) / n * TAU, pts = [], nr = [], tn = [], v = 0.78 + 0.4 * Math.abs(Math.sin(s * 2.7 + lay * 1.3)), tw = sd * (0.55 + 0.15 * Math.sin(s * 1.9)), e0 = (lay ? 0.006 : 0.002) * k;
           for (let j = 0; j <= m; j++) { const t = j / m, th = lerp(Math.PI * 0.9, 0.04, t), q = on(p0 + tw * t * t, th, e0 + 0.0035 * k * Math.sin(t * 9 + s * 1.7)); pts.push(q); nr.push(on(p0 + tw * t * t, th, 0.05).sub(on(p0 + tw * t * t, th, 0)).normalize()); }
           for (let j = 0; j <= m; j++) tn.push(pts[Math.min(m, j + 1)].clone().sub(pts[Math.max(0, j - 1)]).normalize());
-          const wm = (hi ? 0.024 : 0.06) * k; HAIR_LOCK(pts, nr, tn, (t) => wm * (0.25 + 0.75 * Math.sin(Math.PI * Math.min(0.97, 0.1 + 0.88 * t))), (t) => wm * 0.55, cH.clone().multiplyScalar(0.5 * v), cH.clone().multiplyScalar(0.85 * v), hi ? 6 : 4, cH.clone().multiplyScalar(1.3 * v));
+          const wm = (hi ? 0.024 : 0.06) * k; if (!trimHW(pts, nr, tn)) continue; HAIR_LOCK(pts, nr, tn, (t) => wm * (0.25 + 0.75 * Math.sin(Math.PI * Math.min(0.97, 0.1 + 0.88 * t))), (t) => wm * 0.55, cH.clone().multiplyScalar(0.5 * v), cH.clone().multiplyScalar(0.85 * v), hi ? 6 : 4, cH.clone().multiplyScalar(1.3 * v));
         }
       });
       // the brow's hair combed up off the hairline into the lobes
       if (HAIR_LOCK) { const n = hi ? 84 : 26, m = hi ? 8 : 5; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * TAU, j0 = Math.round(a / TAU * N) % N, xa = Math.atan2(Math.sin(a), Math.cos(a)), s0 = B[j0].clone().sub(O).normalize().y - 0.05 - 0.17 * Math.exp(-xa * xa / 0.02) + 0.04 * Math.exp(-((Math.abs(xa) - 0.45) ** 2) / 0.04), v = 0.8 + 0.4 * Math.abs(Math.sin(i * 2.3)), pts = [], nr = [], tn = [];
           for (let j = 0; j <= m; j++) { const t = j / m, d = dirAS2(a, lerp(s0, 0.96, t)); pts.push(skullAt(d, 0.004 + (clr + 0.044 * k) * sm(0, 0.75, t))); nr.push(d); }
           for (let j = 0; j <= m; j++) tn.push(pts[Math.min(m, j + 1)].clone().sub(pts[Math.max(0, j - 1)]).normalize());
-          HAIR_LOCK(pts, nr, tn, (t) => (hi ? 0.02 : 0.05) * k * (0.3 + 0.7 * sm(0, 0.35, t)), (t) => 0.012 * k * (0.25 + 0.75 * sm(0, 0.4, t)), cH.clone().multiplyScalar(0.45 * v), cH.clone().multiplyScalar(0.9 * v), hi ? 6 : 4, cH.clone().multiplyScalar(1.2 * v)); } }
+          if (!hornHitHW(pts)) HAIR_LOCK(pts, nr, tn, (t) => (hi ? 0.02 : 0.05) * k * (0.3 + 0.7 * sm(0, 0.35, t)), (t) => 0.012 * k * (0.25 + 0.75 * sm(0, 0.4, t)), cH.clone().multiplyScalar(0.45 * v), cH.clone().multiplyScalar(0.9 * v), hi ? 6 : 4, cH.clone().multiplyScalar(1.2 * v)); } }
       // the crown in the cleft
       { const cm = M4(C.x, C.y + 0.182 * k, C.z + 0.02 * k, 0.16, 0, 0, k, k, k), cp = (mt, g, m) => push(mt, (m ? g.applyMatrix4(m) : g).applyMatrix4(cm));
         cp(gd, lathe([[0.05, 0], [0.056, 0.004], [0.056, 0.022], [0.052, 0.026]], 24)); cp(gd, tube([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => V3(Math.sin(i / 12 * TAU) * 0.057, 0.003, Math.cos(i / 12 * TAU) * 0.057)), 0.004, 30, 5, true));
@@ -203913,6 +203923,12 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
       devil: [[0, 0, 0], [0, -0.05, -0.14], [0.03, -0.25, -0.3], [0.1, -0.4, -0.38], [0.17, -0.36, -0.5], [0.2, -0.24, -0.55]],
       bull: [[0, 0, 0], [0, -0.06, -0.12], [0, -0.3, -0.24], [0.01, -0.5, -0.3], [0.02, -0.62, -0.3]] }[T.type];
     const pts = PTS.map((q) => V3(b0.x + q[0] * Ln, Math.max(0.035, b0.y + q[1] * Ln), b0.z + q[2] * Ln));
+    /* PATCH_P1086 a tail that drops back into a skirt or gown flaring out below where it leaves (a bull's hangs almost straight down, through
+       the back of a long skirt) rides over the garment instead: each point after the root is set behind the outermost layer at its own height
+       and side (a ray from behind), by the tail's radius and a little more; a tail already clear of its clothes is left as it was */
+    { const rcT = new THREE.Raycaster(); rcT.far = 6;
+      for (let i = 1; i < pts.length; i++) { const p = pts[i]; rcT.set(V3(p.x, p.y, -3), V3(0, 0, 1)); const h = rcT.intersectObjects(lodGroups[0].children, false)[0];
+        if (h && p.z > h.point.z - T.r - 0.012) p.z = h.point.z - T.r - 0.012; } }
     const r1 = T.type === 'reptile' ? T.r * 0.12 : T.r * 0.35;
     const parts = [taperTube(pts, T.r, r1, 64, 14, 0xa8a8a8, T.type === 'cat' ? 0x5a4a3a : 0x909090, 0)];
     const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), tipP = curve.getPointAt(1), tipT = curve.getTangentAt(1);
