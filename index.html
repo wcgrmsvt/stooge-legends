@@ -7109,7 +7109,7 @@ body.mm-in #sl-chat-wrap,body.mm-in #sl-chat-pill{display:none!important}
         palette: { primary: 0xf8fafc, accent: 0xf97316, trim: 0x334155, ring: 0xfb923c },
         baseHp: 1180, resName: 'Heat', resColor: '#f97316', maxRes: 100, startRes: 45,
         passiveRegen: 1.5, manaRule: false,
-        passiveDesc: 'Field Kitchen: plan a Menu of three dishes, cook each one to perfection and serve it at the right moment. Fallen foes drop ingredients and bosses shed them as they are worn down; in combat your supplier also brings one random ingredient every 12 to 15 seconds while the pantry has room. [1] keeps the grill hot; hold [2] to pick a dish and press [2] to cook it, [3] locks the doneness and [4] serves. Gets 5 Boon choices.',
+        passiveDesc: 'Field Kitchen: plan a Menu of three dishes, cook each one to perfection and serve it at the right moment. Fallen foes drop ingredients and bosses shed them as they are worn down; in combat your supplier also brings an ingredient of your Menu every 7 to 9 seconds, the one you are shortest of. [1] keeps the grill hot; hold [2] to pick a dish and press [2] to cook it, [3] locks the doneness and [4] serves. Gets 5 Boon choices.',
         abilities: [
           {
             key: '1', name: 'BBQ Grill / Stoke', icon: '🔥', range: 0, targetType: 'self',
@@ -61374,7 +61374,7 @@ composer: null,
           ]
         },
         chef: {
-          passiveDesc: 'Field Kitchen: plan a Menu of three dishes, cook each one to perfection and serve it at the right moment. Fallen foes drop ingredients and bosses shed them as they are worn down; in combat your supplier also brings one random ingredient every 12 to 15 seconds while the pantry has room. [1] keeps the grill hot; hold [2] to pick a dish and press [2] to cook it, [3] locks the doneness and [4] serves.',   /* PATCH_P1059 */
+          passiveDesc: 'Field Kitchen: plan a Menu of three dishes, cook each one to perfection and serve it at the right moment. Fallen foes drop ingredients and bosses shed them as they are worn down; in combat your supplier also brings an ingredient of your Menu every 7 to 9 seconds, the one you are shortest of. [1] keeps the grill hot; hold [2] to pick a dish and press [2] to cook it, [3] locks the doneness and [4] serves.',   /* PATCH_P1059 */
           ab: [
             ['Sets down or relocates your BBQ Grill. Beside it, stokes the coals for Heat; with an enemy targeted, the grill also flings a searing ember at it.',
              'Your grill becomes a hovering hearth that follows you and sets itself up in every room. Stoking restores extra Heat and mends the party, and the ember splashes onto a second foe.'],
@@ -61866,7 +61866,7 @@ composer: null,
           ]
         },
         chef: {
-          passiveDesc: 'Field Kitchen: plan a Menu of three dishes, cook each one to perfection and serve it at the right moment. Fallen foes drop ingredients and bosses shed them as they are worn down; in combat your supplier also brings one random ingredient every 12 to 15 seconds while the pantry has room. [1] keeps the grill hot; hold [2] to pick a dish and press [2] to cook it, [3] locks the doneness and [4] serves.',   /* PATCH_P1059 */
+          passiveDesc: 'Field Kitchen: plan a Menu of three dishes, cook each one to perfection and serve it at the right moment. Fallen foes drop ingredients and bosses shed them as they are worn down; in combat your supplier also brings an ingredient of your Menu every 7 to 9 seconds, the one you are shortest of. [1] keeps the grill hot; hold [2] to pick a dish and press [2] to cook it, [3] locks the doneness and [4] serves.',   /* PATCH_P1059 */
           ab: [
             ['Sets down or relocates your BBQ Grill. Beside it, stokes the coals for Heat; with an enemy targeted, the grill also flings a searing ember at it.',
              'Your grill becomes a hovering hearth that follows you and sets itself up in every room. Stoking restores extra Heat and mends the party, and the ember splashes onto a second foe.'],
@@ -63718,7 +63718,7 @@ composer: null,
             ]
           },
           chef: {
-            passiveDesc: 'Field Kitchen: plan a Menu of three dishes, cook each one to perfection and serve it at the right moment. Fallen foes drop ingredients and bosses shed them as they are worn down; in combat your supplier also brings one random ingredient every 12 to 15 seconds while the pantry has room. [1] keeps the grill hot; hold [2] to pick a dish and press [2] to cook it, [3] locks the doneness and [4] serves.',   /* PATCH_P1059 */
+            passiveDesc: 'Field Kitchen: plan a Menu of three dishes, cook each one to perfection and serve it at the right moment. Fallen foes drop ingredients and bosses shed them as they are worn down; in combat your supplier also brings an ingredient of your Menu every 7 to 9 seconds, the one you are shortest of. [1] keeps the grill hot; hold [2] to pick a dish and press [2] to cook it, [3] locks the doneness and [4] serves.',   /* PATCH_P1059 */
             ab: [
               ['Sets down or relocates your BBQ Grill. Beside it, stokes the coals for Heat; with an enemy targeted, the grill also flings a searing ember at it.',
                'Your grill becomes a hovering hearth that follows you and sets itself up in every room. Stoking restores extra Heat and mends the party, and the ember splashes onto a second foe.'],
@@ -261392,7 +261392,7 @@ body.sl-cinematic-active #win-combo900{display:none}
    (design agreed with the user on 14 Dec 2026: demos/race_ng/CHEF_REWORK.md). Replaces P1020's two pools, rolling pan, Tasting Menu
    tilt, Skillet Toss and the base [4] interrupt; the BBQ grill, the floating dish and the banquet table of three stay.
    - Pantry: the eight ingredients, each capped at 6, 3 of each at the start of a run, kept for the whole run. The supplier (the class
-     passive, a safety net) brings one random ingredient every 12-15s in combat, paused out of combat and while every ingredient is at
+     passive) brings one of the Menu's ingredients every 7-9s in combat (P1066), paused out of combat and while every ingredient is at
      its cap, never faster than one per 8s. Most supply is drops: a trash kill drops one 60% of the time, an elite three, a boss three
      on death and one every 3.5s while it fights (even odds; an ability's
      boon line at rank 2 makes its two ingredients 2.5x likelier, and its mega-evolution adds one of them from every elite kill).
@@ -261410,7 +261410,8 @@ body.sl-cinematic-active #win-combo900{display:none}
 (function () {
   if (window.__P1059) return;
   const ING_IDS = ['beef', 'truffle', 'venison', 'chili', 'prawn', 'herb', 'espresso', 'honey'];
-  const CAP = 6, START = 3, TRICKLE_MIN = 12, TRICKLE_MAX = 15, TRICKLE_FLOOR = 8, BOSS_SHED_S = 3.5, DROP_TRASH = 0.6, DROP_ELITE = 3, DROP_BOSS = 3, TILT_W = 2.5;
+  const CAP = 6, START = 3, TRICKLE_MIN = 7, TRICKLE_MAX = 9, TRICKLE_FLOOR = 6,   /* PATCH_P1066: the supplier every 7-9s (was 12-15s), and it brings the Menu's ingredients */
+    BOSS_SHED_S = 3.5, DROP_TRASH = 0.6, DROP_ELITE = 3, DROP_BOSS = 3, TILT_W = 2.5;
   const TILT = { 0: ['chili', 'venison'], 1: ['beef', 'truffle'], 2: ['prawn', 'herb'], 3: ['espresso', 'honey'] };
   const COOK_S = 3.0, RAW_END = 1.0, PERF_START = 2.0, PERF_END = 2.6, MEGA_PS = 1.85, MEGA_PE = 2.75;
   const DONE_MULT = { raw: 0.5, cooked: 1.0, perfect: 1.25 };
@@ -261419,15 +261420,17 @@ body.sl-cinematic-active #win-combo900{display:none}
   const SWAP_CD = 30, PIE_REZ_LOCK = 30, RANGE = 15;
   // what the party gets at Cooked, recipe rank 0 (fractions of max HP for heals; dmg = damage dealt; dr = damage taken reduction)
   const DISH = {
-    dragon_steak:    { dur: 8,  dmg: 0.27, sear: 110, burn: 20 },
-    volcanic_ragout: { dur: 10, vuln: 0.18, blast: 70, smoulder: 18 },
+    // PATCH_P1066 (the user's playtest, 15 Dec: 152 DPS / 23 HPS against AI DPS of 420): buffs last 12-15s (were 6-10s) and the damage,
+    // haste and heal dishes hit about 30% harder; the Roast stays a 20% / 6s raid cooldown, the Pie stays under the Bisque
+    dragon_steak:    { dur: 14, dmg: 0.35, sear: 145, burn: 26 },
+    volcanic_ragout: { dur: 14, vuln: 0.23, blast: 92, smoulder: 23 },
     iron_roast:      { dur: 5,  dr: 0.16 },   // a raid cooldown: Perfect is 20%, rank stretches it to 6 s; never more (the game's party DR runs 6-20%)
-    tidal_bisque:    { dur: 6,  heal: 0.18, hot: 0.015 },   // Perfect is about half a priest's Holy Sanctuary per ally (the Chef supports, never replaces the healer)
-    espresso_prawn:  { dur: 8,  haste: 0.18, speed: 0.25 },
-    truffle_banquet: { dur: 8,  res: 25, output: 0.08 },
-    honey_venison:   { dur: 8,  ward: 1 },
-    surf_and_turf:   { dur: 10, dmg: 0.09, dr: 0.10, heal: 0.10 },
-    grandmas_pie:    { revive: 0.25, heal: 0.20 },   // under the Bisque: the Bisque stays the emergency heal
+    tidal_bisque:    { dur: 10, heal: 0.24, hot: 0.02 },   // Perfect is about half a priest's Holy Sanctuary per ally (the Chef supports, never replaces the healer)
+    espresso_prawn:  { dur: 14, haste: 0.24, speed: 0.25 },
+    truffle_banquet: { dur: 14, res: 33, output: 0.105 },
+    honey_venison:   { dur: 12, ward: 1 },
+    surf_and_turf:   { dur: 15, dmg: 0.12, dr: 0.10, heal: 0.13 },
+    grandmas_pie:    { revive: 0.25, heal: 0.22 },   // under the Bisque: the Bisque stays the emergency heal
     charred_skewer:  { dur: 6,  output: 0.04, hot: 0.01 }
   };
   const MEGA = { perfRefund: 0.5, steakHits: 3, steakBurst: 25, ragoutBoom: 120, roastBig: 0.15, swapCd: SWAP_CD, pieShield: 0.20, flambeHeal: 0.08, galaShield: 0.15, galaHeat: 40, emberSplash: 0.6 };
@@ -261442,7 +261445,7 @@ body.sl-cinematic-active #win-combo900{display:none}
   const ingTxt = (id) => { const g = getChefIngredient(id); return (g && (g.txt || g.col)) || '#e7e5e4'; };
   const rankOf = (u, id) => (u && u.recipeRanks && u.recipeRanks[id]) || 0;
   const abRank = (u, k) => (u && u.abilityRanks && u.abilityRanks[k]) || 0;
-  // the supplier's next delivery: 12-15s; nothing may bring it faster than one per 8s
+  // the supplier's next delivery: 7-9s; nothing may bring it faster than one per 6s (PATCH_P1066: was 12-15s / 8s)
   const SUPPLY = { trickle: 0, shed: 0, drop: 0 };   // ingredients delivered, by source (read by the sims)
   const nextTrickle = (u) => Math.max(TRICKLE_FLOOR, TRICKLE_MIN + Math.random() * (TRICKLE_MAX - TRICKLE_MIN));
   const inCombat = () => !!(window.Game && Game.inRun && ((window.Crawl85 && (Crawl85.phase === 'boss' || Crawl85.inPullCombat)) || (Array.isArray(Game.enemies) && Game.enemies.some((e) => e && e.alive && e.aggroed))));
@@ -261478,6 +261481,14 @@ body.sl-cinematic-active #win-combo900{display:none}
     for (let i = 0; i < ING_IDS.length; i++) { r -= w[i]; if (w[i] > 0 && r <= 0) return ING_IDS[i]; }
     for (let i = ING_IDS.length - 1; i >= 0; i--) if (w[i] > 0) return ING_IDS[i];
     return null;
+  };
+  // PATCH_P1066: the supplier's delivery is for the Menu: the Menu ingredient the pantry holds least of (ties at random); with every Menu
+  // ingredient at its cap, any ingredient as before
+  const rollMenuIng = (u) => {
+    const want = [...new Set((u.chefMenu || []).filter(Boolean).flatMap(ingsOf))].filter((g) => stock(u, g) < CAP);
+    if (!want.length) return rollIng(u);
+    const lo = Math.min(...want.map((g) => stock(u, g))), pick = want.filter((g) => stock(u, g) === lo);
+    return pick[Math.floor(Math.random() * pick.length)];
   };
   const selId = (u) => { if (!isChef(u)) return null; ensure(u); return u.chefMenu[u.chefSel] || u.chefMenu[0]; };
   const setMenu = (u, menu, swapping) => {
@@ -261531,7 +261542,7 @@ body.sl-cinematic-active #win-combo900{display:none}
       if (u.chefPieLock > 0) u.chefPieLock = Math.max(0, u.chefPieLock - dt);
       const c = u.chefCook;
       if (c && !c.done) { c.t += dt; if (c.t >= COOK_S) { c.t = COOK_S; c.lockT = COOK_S; c.done = 'burnt'; } }
-      if (fight && u.alive && ING_IDS.some((g) => stock(u, g) < CAP)) { u.chefTrickle -= dt; if (u.chefTrickle <= 0) { u.chefTrickle = nextTrickle(u); SUPPLY.trickle += give(u, rollIng(u), 1); } }
+      if (fight && u.alive && ING_IDS.some((g) => stock(u, g) < CAP)) { u.chefTrickle -= dt; if (u.chefTrickle <= 0) { u.chefTrickle = nextTrickle(u); SUPPLY.trickle += give(u, rollMenuIng(u), 1); } }
     }
     if (fight) shed(dt);
   };
@@ -261609,7 +261620,7 @@ body.sl-cinematic-active #win-combo900{display:none}
     Object.keys(d).forEach((k) => { if (k !== 'dur' && k !== 'ward') o[k] = d[k] * m; });
     if (o.dr != null) o.dr = Math.min(id === 'iron_roast' ? 0.20 : 0.5, o.dr);
     if (id === 'iron_roast') o.dur = Math.min(6, o.dur);
-    if (o.haste != null) o.haste = Math.min(0.25, o.haste);   // Espresso stays under the game's party haste (Adrenaline 20-28%)
+    if (o.haste != null) o.haste = Math.min(0.32, o.haste);   // PATCH_P1066: capped at 32% (was 25%), so Perfect and rank still count
     if (o.revive != null) o.revive = d.revive;   // the revive's health is fixed
     if (d.ward) o.ward = 1;
     return o;
