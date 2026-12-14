@@ -59477,8 +59477,10 @@ composer: null,
         if (sfx === 'frieren' && AudioSys.playFrierenSfx) { AudioSys.playFrierenSfx(kind === 'tb' ? 'zoltraak_charge' : 'hex_cast'); return; }
         if (sfx === 'poke' && AudioSys.playPokeSfx) { AudioSys.playPokeSfx(kind === 'tower' ? 'throw' : 'pop'); return; }
         if (AudioSys.playBossCue) {
-          const cue = kind === 'tb' ? 'interrupt_alarm' : (kind === 'tether' ? 'tether_link' : (kind === 'tower' ? 'soak_pulse' : 'danger_dodge'));
-          AudioSys.playBossCue(cue, x, z, true);
+          // PATCH_P1087: no shared alert here. Each warning kind (tankbuster, tower, tether, charge, trap spawn) shows its own banner right
+          // after, and the banner plays the alert for its type when it comes on screen; this used to sound the interrupt alarm for every
+          // tankbuster. A parry or a sprung trap is a win, so it gets the success chime instead of the old dodge cue.
+          if (kind === 'parry' || kind === 'trap') AudioSys.playBossCue('tether_ok', x, z, false);
         }
       };
 
@@ -148325,7 +148327,7 @@ composer: null,
       const R = Object.create(null);
       const def = (key, lvl, len, room, fn, tonal) => {
         // PATCH_P1083: the P1083 boss keys fade the last 60 ms of the dry render, so a part still ringing at maxLen ends smoothly instead of being cut mid-wave
-        const fadeDry = /^(mal_|dk_|pgb_|kt_|ffb_|zl_|ash_|tgb_|sig_(malakor|dooku|chronos_ix)_)/.test(key);
+        const fadeDry = /^(mal_|dk_|pgb_|kt_|ffb_|zl_|ash_|tgb_|bc_|sig_(malakor|dooku|chronos_ix)_)/.test(key);
         R[key] = { lvl, tonal: !!tonal, make: () => { let b = sub(len); fn(b); if (fadeDry) { const F = Math.min(b.length, Math.floor(0.06 * SR)); for (let k = 0; k < F; k++) b[b.length - 1 - k] *= k / F; } if (room) b = verb(b, ROOM[room]); return finish(b); } };
       };
 
@@ -149184,16 +149186,22 @@ composer: null,
       def('fr_hex_block', 0.62, 0.8, 'small', b => { glass(b, 0, 1800, 0.4, 0.4); thud(b, 0, 120, 55, 0.05, 0.6); });
 
       // ---- BOSS CUES (warnings shared by every boss) ----
+      // PATCH_P1087: the shared boss alerts, one per warning type and the same for every boss: interrupt (two metal dings), move out
+      // (a crack, then a fast hi-lo siren, four notes), soak (two warm tones rising a fifth, G5 to D6), spread (four quick plucks running up),
+      // tether (chain clinks and a taut rising pull) and lethal (a clashing brass horn on C5-F#5-C6, short then long). Their tones sit at
+      // about 0.5-4 kHz and their weight in the first half second, so the ability's body below ~500 Hz and its later swell stay clear (the
+      // P1083 Mage rule, turned around); interrupt's ring and the plucks' noise tail are quiet leftovers past that.
       def('bc_interrupt_alarm', 0.8, 1.2, 'room', b => { [0, 0.13].forEach(t => { metal(b, t, hz('B5'), 0.4, 0.6); fm(b, { t, d: 0.3, f: hz('F#6'), ratio: 2, idx: [2, 0.2], itau: 0.05, amp: 0.2, tau: 0.12 }); }); revSwell(b, 0, 0.3, 0.2, 3000); });
-      def('bc_soak_pulse', 0.84, 2.0, 'hall', b => { thud(b, 0, 70, 40, 0.25, 0.9); osc(b, { t: 0, d: 1.6, f: 65, w: 'sine', amp: 0.45, a: 0.05, tau: 0.5, am: [3, 0.8] }); bell(b, 0.05, 'C4', 0.35, 0.8); shimmer(b, 0.1, 1.2, ['C5', 'G5'], 0.2, 0.5); });
+      def('bc_soak_pulse', 0.8, 0.9, 'room', b => { [[0, 'G5', 0.11], [0.17, 'D6', 0.17]].forEach(([t, n, tau]) => { osc(b, { t, d: tau * 4, f: hz(n), w: 'tri', amp: 0.5, a: 0.008, tau, vib: [5, 8, 0.1] }); fm(b, { t, d: tau * 3, f: hz(n), ratio: 2, idx: [1.4, 0.2], itau: 0.05, amp: 0.2, tau: tau * 0.8 }); }); noise(b, { t: 0, d: 0.06, color: 'white', f: [1200, 2600], q: 0.9, mode: 'bp', amp: 0.16, a: 0.003, tau: 0.025 }); });
       def('bc_soak_ok', 0.66, 1.6, 'hall', b => ['C5', 'E5', 'G5', 'C6'].forEach((n, i) => bell(b, i * 0.06, n, 0.2, 0.5)), true);
       def('bc_soak_fail', 0.92, 2.2, 'hall', b => { boom(b, 0, 1, 1.5); brass(b, 0.02, ['C3', 'F#3', 'B3'], 1.2, 0.55, 4); });
-      def('bc_tether_link', 0.74, 1.4, 'room', b => { chain(b, 0, 10, 0.3); zap(b, { t: 0.1, d: 0.8, amp: 0.4, shape: 'bell' }); osc(b, { t: 0.1, d: 0.9, f: [220, 330], w: 'saw', amp: 0.12, lp: [800, 800], shape: 'bell' }); });
+      def('bc_tether_link', 0.76, 1.1, 'room', b => { chain(b, 0, 4, 0.32); chain(b, 0.15, 4, 0.32); osc(b, { t: 0.04, d: 0.42, f: [600, 950], gc: 0.6, w: 'saw', amp: 0.13, lp: [1700, 3200], am: [26, 0.55], a: 0.03, h: 0.15, tau: 0.09 }); });
       def('bc_tether_snap', 0.9, 1.8, 'room', b => { metal(b, 0, 1800, 0.5, 0.3); chain(b, 0, 8, 0.4); boom(b, 0.05, 0.8, 1.0); });
-      def('bc_lethal_horn', 0.94, 3.0, 'hall', b => { brass(b, 0, ['C2', 'G2', 'C3'], 2.2, 0.8, 3.5); thud(b, 0, 55, 30, 0.5, 0.8); taiko(b, 0, 0.6); taiko(b, 0.5, 0.6); });
+      def('bc_lethal_horn', 0.84, 1.0, 'room', b => { brass(b, 0, ['C5', 'F#5', 'C6'], 0.16, 0.75, 3.5); brass(b, 0.22, ['C5', 'F#5', 'C6'], 0.42, 0.8, 4); noise(b, { t: 0, d: 0.05, color: 'white', f: [2000, 5000], q: 0.8, mode: 'bp', amp: 0.22, a: 0.002, tau: 0.02 }); noise(b, { t: 0.22, d: 0.07, color: 'white', f: [1000, 2200], q: 0.9, mode: 'bp', amp: 0.2, a: 0.003, tau: 0.03 }); });
       def('bc_enrage_siren', 0.96, 3.2, 'hall', b => { brass(b, 0, ['C2', 'G2', 'Eb3'], 1.2, 0.7, 4); brass(b, 1.0, ['Db2', 'Ab2', 'F3'], 1.6, 0.8, 5); for (let k = 0; k < 6; k++) taiko(b, k * 0.22, 0.4 + k * 0.08); });
       def('bc_phase_stinger', 0.92, 2.6, 'hall', b => { brass(b, 0, ['D2', 'A2', 'D3', 'F3'], 1.4, 0.7, 5); timpani(b, 0, 'D2', 0.8); cymbal(b, 0.02, 0.4, 2.0); strings(b, 0, ['D3', 'A3', 'D4', 'F4'], 1.3, 0.35, 0.01); });
-      def('bc_danger_dodge', 0.74, 1.0, 'small', b => { whoosh(b, 0, 0.35, 2500, 600, 0.6, 1.1); brass(b, 0.02, ['A2'], 0.4, 0.4, 3); });
+      def('bc_danger_dodge', 0.8, 0.8, 'small', b => { noise(b, { t: 0, d: 0.03, color: 'white', f: [3000, 7000], q: 0.8, mode: 'hp', amp: 0.3, a: 0.001, tau: 0.012 }); [['A5', 0], ['E5', 0.1], ['A5', 0.2], ['E5', 0.3]].forEach(([n, t], i) => osc(b, { t, d: 0.11, f: hz(n), w: 'sq', amp: 0.2, lp: [3200, 2600], a: 0.004, h: 0.07, tau: 0.03, vib: [7, 15, 0] })); });
+      def('bc_spread_call', 0.82, 1.0, 'room', b => { ['F#5', 'A#5', 'C#6', 'F#6'].forEach((n, i) => pluck(b, { t: i * 0.055, f: n, d: 0.5, bright: 0.8, damp: 0.35, fb: 0.993, amp: 0.45 })); noise(b, { t: 0, d: 0.28, color: 'white', f: [1500, 6000], q: 1.2, mode: 'bp', amp: 0.14, a: 0.02, tau: 0.07 }); });
 
       // ---- BOSS SIGNATURES (one per pattern; replace the generic dodge cue) ----
       // PATCH_P1001: Malak's lightsaber and Force set (the user: his steel cues become sabers and the Force). A hum is two detuned low saws
@@ -149771,8 +149779,33 @@ composer: null,
       wrapSimple('playInterruptShatter37B', (x, z) => play('interrupt_hit', { x, z, remote: true, gain: 0.85, minFall: 0.45, tk: 'interrupt', gap: 160 }));
 
       // 7e. Boss cues, signatures and enemies.
+      // PATCH_P1087: one alert path. The on-screen warning (P790) asks first and plays its type's alert at once; a mechanic's own
+      // bc_* alert waits 150 ms and plays only if no alert spoke in the last 0.8 s, so a warning and its pattern's cue never stack.
+      const ALERT = { interrupt: 'bc_interrupt_alarm', move: 'bc_danger_dodge', soak: 'bc_soak_pulse', spread: 'bc_spread_call', tether: 'bc_tether_link', lethal: 'bc_lethal_horn' };
+      const ALERT_PRI = { move: 6, interrupt: 5, soak: 5, spread: 5, tether: 5, lethal: 4 }; // the banner's own order (P790), lethal = its defensive call
+      const ALERT_OF = {}; Object.keys(ALERT).forEach((t) => { ALERT_OF[ALERT[t]] = t; });
+      const AL = P.alerts = { last: -1e9, type: null, pri: 0, banner: 0, cue: 0, bannerDropped: 0, cueDropped: 0, byType: {}, log: [] };
+      const alertLog = (s) => { AL.log.push(Math.round(performance.now()) + ' ' + s); if (AL.log.length > 80) AL.log.shift(); };
+      const alertPlay = (type, x, z) => {
+        AL.last = performance.now(); AL.type = type; AL.pri = ALERT_PRI[type]; AL.byType[type] = (AL.byType[type] || 0) + 1;
+        return play(ALERT[type], { x, z, remote: x != null, gain: 0.9, minFall: 0.6, tk: 'bc_alert', gap: 1 });
+      };
+      P.alert = (type, from, x, z) => {
+        if (!ALERT[type] || !P.ok) return false;
+        const t = performance.now();
+        if (from === 'banner') {
+          if (t - AL.last < 800 && (AL.type === type || (t - AL.last < 350 && ALERT_PRI[type] <= AL.pri))) { AL.bannerDropped++; alertLog('banner ' + type + ' dropped'); return 'dropped'; }
+          AL.banner++; alertLog('banner ' + type); alertPlay(type); return true;
+        }
+        setTimeout(() => { try {
+          if (performance.now() - AL.last < 800) { AL.cueDropped++; alertLog('cue ' + type + ' dropped (' + AL.type + ' spoke)'); return; }
+          AL.cue++; alertLog('cue ' + type); alertPlay(type, x, z);
+        } catch (_e) {} }, 150);
+        return true;
+      };
       wrapSimple('playBossCue', (cue, x, z, urgent) => {
         A._lastBossCueAt = performance.now();
+        if (ALERT_OF['bc_' + cue]) return P.alert(ALERT_OF['bc_' + cue], 'cue', x, z); // PATCH_P1087
         let k = null;
         if (/^(sig_|ygo_|tg_)/.test(cue)) k = cue;
         else if (cue === 'tether_ok') k = 'bc_soak_ok';
@@ -149953,6 +149986,8 @@ composer: null,
       window.__PATCH_P151 = {
         mech,
         play: (k, o) => play(k, o || {}),
+        alert: (type, from, x, z) => P.alert(type, from, x, z), // PATCH_P1087: the shared boss alert for a warning type (P790 asks with from = 'banner')
+        alertStats: () => ({ banner: P.alerts.banner, cue: P.alerts.cue, bannerDropped: P.alerts.bannerDropped, cueDropped: P.alerts.cueDropped, byType: Object.assign({}, P.alerts.byType), log: P.alerts.log.slice() }),
         keys: () => SYN.keys(),
         render: (k) => SYN.render(k),
         klog: (on) => { if (on) P.klog = P.klog || []; return P.klog ? P.klog.slice() : null; }, // PATCH_P1083: every key asked to play, for headless sound checks
@@ -242754,6 +242789,7 @@ window.EnemyKit206 = (function () {
   let seq = 0, lastTick = 0;
   const POS = { move: 1, soak: 1, spread: 1 };
   const now = () => performance.now();
+  let quiet1087 = false; // PATCH_P1087: set while banners are being cleared (run start / end / lobby, hidden banner area), so nothing sounds then
   const active = () => P.rows.filter(r => r.item && !r.item.leaving).map(r => r.item);
   P.activeList = active;
   const layout = () => {
@@ -242765,6 +242801,8 @@ window.EnemyKit206 = (function () {
     items.forEach((r) => {
       const hid = !!pos && r !== pos && r.item.type !== 'interrupt';
       r.item.hidden = hid; r.el.classList.toggle('rw790-hid', hid);
+      // PATCH_P1087: a warning sounds when it comes on screen. One held back behind another (P862) used to stay silent when it appeared.
+      if (!hid && !r.item.stung && !quiet1087) { r.item.stung = true; try { sting(r.item.type, r.item.text); } catch (_e) {} }
     });
     items.filter((r) => !r.item.hidden).forEach((r, i) => { r.el.style.order = String(i); r.el.classList.toggle('rw790-sec', i > 0); });
   };
@@ -242845,7 +242883,7 @@ window.EnemyKit206 = (function () {
       if (!!r.fz !== fz) { r.fz = fz; try { if (r.anim) { if (fz) r.anim.pause(); else r.anim.play(); } } catch (_e) {} }
       if (it.hidden && it.secs == null && (it.held = (it.held || 0) + step) < 2500) it.endAt += step; // PATCH_P862: an untimed call waits its turn
       // something else hid the banner area (Pegasus duel stage, P284): the warnings it covered are over
-      if (wrap && wrap.classList.contains('hidden')) { retire(r, null); continue; }
+      if (wrap && wrap.classList.contains('hidden')) { quiet1087 = true; try { retire(r, null); } finally { quiet1087 = false; } continue; }
       if (t >= it.endAt) { retire(r, null); continue; }
       if (it.secs != null) {
         const c = Math.ceil((it.endAt - t) / 1000 - 1e-3);
@@ -242912,11 +242950,22 @@ window.EnemyKit206 = (function () {
     kill:      [['K', 'D4', 0.07, 0, 1], ['K', 'D4', 0.07, 0.11, 1], ['K', 'D5', 0.20, 0.22, 1]],                           // two stabs and a hit
     info:      [['S', 'A4', 0.30, 0, 0.8]]                                                                                  // one soft bell
   };
-  const sting = (type) => {
+  // PATCH_P1087: the six shared boss alerts (P151 bc_*) speak for the banner; a tether warning plays the tether alert whatever its colour,
+  // and the defensive call is the lethal alert. Kill and info, and any build without P151, keep the P791 stings below.
+  const ALERT_FOR = { move: 'move', interrupt: 'interrupt', soak: 'soak', spread: 'spread', defensive: 'lethal' };
+  const alertFor = (type, text) => (/tether/i.test(String(text || '')) && (type === 'spread' || type === 'soak')) ? 'tether' : (ALERT_FOR[type] || null);
+  const sting = (type, text) => {
     const t0ms = now(), pri = (TYPES[type] || TYPES.info).pri;
     const soon = t0ms - P.lastSoundAt < P.GLOBAL_GAP_MS;
     if ((soon && !(pri > (P.lastPri || 0))) || t0ms - (P.lastTypeAt[type] || -1e9) < P.TYPE_GAP_MS) { P.stats.soundThrottled++; return false; }
     if (!audioLive()) { P.lastSoundAt = t0ms; P.lastTypeAt[type] = t0ms; P.lastPri = pri; P.stats.soundSilent++; return false; }
+    const at = alertFor(type, text), S151 = window.__PATCH_P151;
+    if (at && S151 && typeof S151.alert === 'function') {
+      try {
+        const r = S151.alert(at, 'banner');
+        if (r) { P.lastSoundAt = t0ms; P.lastTypeAt[type] = t0ms; P.lastPri = pri; if (r === true) P.stats.sounds++; else P.stats.soundThrottled++; return r === true; }
+      } catch (_e) {}
+    }
     try {
       ensureSynths();
       const T = window.Tone;
@@ -243006,7 +243055,6 @@ window.EnemyKit206 = (function () {
     paint(row, it, true);
     layout();
     P.stats.shown++;
-    if (!it.hidden) sting(p.type);
     P.justShown = it; Promise.resolve().then(() => { P.justShown = null; });
     run();
     return true;
@@ -243030,7 +243078,7 @@ window.EnemyKit206 = (function () {
     const k2 = parse(key, 'info').key;
     P.rows.forEach(r => { if (r.item && !r.item.leaving && (r.item.key === k || r.item.key === k2)) retire(r, 'dismissed'); });
   };
-  P.clearAll = () => { P.rows.forEach(r => { if (r.item) retire(r, null); }); };
+  P.clearAll = () => { quiet1087 = true; try { P.rows.forEach(r => { if (r.item) retire(r, null); }); } finally { quiet1087 = false; } };
 
   // ------------------------------------------------------------------ hooks
   const install = () => {
