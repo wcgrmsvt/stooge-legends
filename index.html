@@ -174524,7 +174524,7 @@ composer: null,
           mul(o, 1 - pit * 0.3 - joint * 0.55);
           o.h = 0.6 + n * 0.25 - pit * 0.3 - joint * 0.5; o.ro = clamp(0.6 + pit * 0.2 + joint * 0.2 - n * 0.1, 0.24, 1);
         },
-        // Black marble with violet veins and brass joint strips (mirror polish)
+        // Black marble with violet veins and brass joint strips (PATCH_P1079: honed, not mirror polish)
         p182_cathMarble: (u, v, o) => {
           const gu = (u * 2) % 1, gv = (v * 2) % 1, j = Math.min(gu, 1 - gu, gv, 1 - gv);
           const joint = 1 - sstep((j - 0.004) / 0.008);
@@ -174533,7 +174533,7 @@ composer: null,
           setC(o, 0.045 + id * 0.02, 0.035, 0.06 + id * 0.02);
           toward(o, 0.34, 0.2, 0.42, vein * 0.5);
           if (joint > 0) toward(o, 0.62, 0.48, 0.24, joint * 0.85);
-          o.h = 0.6 - joint * 0.3 + n * 0.04; o.ro = lerp(0.26 + n * 0.05, 0.4, joint);
+          o.h = 0.6 - joint * 0.3 + n * 0.04; o.ro = lerp(0.58 + n * 0.08, 0.6, joint); // PATCH_P1079: honed stone with a soft sheen (0.26 read as wet glass)
         },
         // Purple velvet runner: gold guard lines, dark border, lozenge lattice (u spans -0.5..0.5 across the runner)
         p182_carpet: (u, v, o) => {
@@ -174564,7 +174564,7 @@ composer: null,
           if (id > 0.9) toward(o, 0.11, 0.06, 0.14, sstep((fbm(u, v, 5, 3, 623) - 0.4) / 0.2) * 0.7); // void-stained slab
           mul(o, 1 - joint * 0.6 - crack * 0.55);
           o.h = 0.62 + n * 0.12 + fine * 0.04 - joint * 0.55 - crack * 0.35;
-          o.ro = clamp(lerp(0.78, 0.46, wear) - (id < 0.16 ? 0.14 : 0) + joint * 0.2 + crack * 0.15, 0.3, 1);
+          o.ro = clamp(lerp(0.84, 0.62, wear) - (id < 0.16 ? 0.06 : 0) + joint * 0.15 + crack * 0.12, 0.56, 1); // PATCH_P1079: matte paving, the worn tracks only a touch smoother (they read wet)
         },
         // Academy basalt: monolithic slabs with fine horizontal strata, satin finish
         p182_basalt: (u, v, o) => {
@@ -175107,11 +175107,17 @@ composer: null,
         const N = L.p155, hi = hiQ(), dens = isLow ? 0.4 : (hi ? 1 : 0.7);
         hideStockArena(Cr, wingG, (li) => { const a = (li * 90 + 45) * D2R; return [Math.sin(a) * 16, 14, Math.cos(a) * 16]; });
         const stone = mkMat('p182cathStone', { tex: 'p182_cathStone', metal: 0.04, env: 0.3, envHi: 0.6, ns: 1.0 });
-        const marble = mkMat('p182cathMarble', { tex: 'p182_cathMarble', metal: 0.08, env: 0.6, envHi: 1.3, clearcoat: 1.0, ns: 0.4 });
+        const marble = mkMat('p182cathMarble', { tex: 'p182_cathMarble', metal: 0.04, env: 0.4, envHi: 0.8, ns: 0.6 }); // PATCH_P1079: honed polished stone, no clearcoat (it was a 1.0 clearcoat mirror)
         const flagM = mkMat('p182flag', { tex: 'p182_flag', metal: 0.02, env: 0.4, envHi: 0.9, clearcoat: 0.5, ns: 1.0 });
         const carpet = mkMat('p760carpet', { tex: 'p182_carpet', color: 0x86708a, metal: 0.0, env: 0.1, envHi: 0.2, ns: 0.8 }); // PATCH_P760: a deeper, older violet (it glowed magenta)
         const wood = mkMat('p760oak', { tex: 'p180_walnut', color: 0x6a5e58, metal: 0.03, env: 0.3, envHi: 0.7, clearcoat: 0.35, ns: 0.7 }); // PATCH_P760: aged dark oak (the walnut read new and orange)
-        const gold = goldM(), brass = brassM(), iron = ironM(), flame = flameM();
+        /* PATCH_P1079: the cathedral's gilt and brass are satin, not mirrors - the brushed metal map and normal give the read, without its
+           roughness map (P180's shared gold came out at 0.12 roughness), metalness low enough that it stays golden on Standard's no-env path */
+        const satinM = (key, color, rough, metal) => { const ck = key + (hiQ() ? ':h' : ':s'), SM = (window.__P1079_SATIN = window.__P1079_SATIN || {}); if (SM[ck]) return SM[ck];
+          let t = null; try { t = (window.TexGen && TexGen.makeBrushedMetalTex) ? TexGen.makeBrushedMetalTex() : null; } catch (_e) {}
+          const m = new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, map: t || null, normalMap: (t && t.normalMap) || null });
+          m.envMapIntensity = hiQ() ? 0.8 : 0.45; m.userData.shared = true; m._p118SurfaceEnhanced = true; m._p118Calibrated = true; return (SM[ck] = m); };
+        const gold = satinM('p1079cathGold', 0xc9a24a, 0.58, 0.35), brass = satinM('p1079cathBrass', 0xb08d4c, 0.6, 0.35), iron = ironM(), flame = flameM();
         const wax = mkMat('p182wax', { color: 0xe8dcc8, rough: 0.5, metal: 0.0, env: 0.2, envHi: 0.3 });
         const velvet = mkMat('p182velvet', { tex: 'p182_carpet', color: 0xb080c0, metal: 0.0, env: 0.1, envHi: 0.2, ns: 0.8 });
         const glassA = glassMat(0, 3.9), glassB = glassMat(1, 3.4);
@@ -175123,12 +175129,12 @@ composer: null,
         const TP = new THREE.Group();  // PATCH_P760: furniture (pews, font, censers) -> instanced, never pulls the camera arm
         const RF = -8, RC = -4;
         // PATCH_P760: paving, cut-out stone for the free-standing piers and arcades, tarnished gilt
-        const paving = mkMat('p760cathFloor', { tex: 'p760_cathFloor', metal: 0.03, env: 0.3, envHi: 0.7, clearcoat: 0.3, ns: 0.9 });
+        const paving = mkMat('p760cathFloor', { tex: 'p760_cathFloor', metal: 0.03, env: 0.3, envHi: 0.6, ns: 0.9 }); // PATCH_P1079: matte paving (no clearcoat)
         const cutV = X.cutV730 || ((m) => m);
         const stoneCut = cutV(mkMat('p760cathStoneCut', { tex: 'p182_cathStone', metal: 0.04, env: 0.3, envHi: 0.6, ns: 1.0 }));
-        const goldCut = cutV(mkMetal('p760goldCut', 0xc9a24a, 0.3, 0.5));
+        const goldCut = cutV(satinM('p1079cathGoldCut', 0xc9a24a, 0.58, 0.35)); // PATCH_P1079: satin, as the gilt above
         const MC = Object.assign({}, M, { stone: stoneCut, gold: goldCut });
-        const ledger = mkMat('p760ledger', { tex: 'p182_cathMarble', color: 0x9a96a4, metal: 0.04, env: 0.35, envHi: 0.8, clearcoat: 0.5, ns: 0.4 });
+        const ledger = mkMat('p760ledger', { tex: 'p182_cathMarble', color: 0x9a96a4, metal: 0.04, env: 0.35, envHi: 0.7, ns: 0.6 }); // PATCH_P1079: honed ledger slabs, no clearcoat
 
         // --- Floors: slate and limestone paving, damp flagstones in the crypt; one runner from the west door to the high altar
         navFloors(N, bt, (P) => (P.gate || P.arena) ? null : ((P.id === 'crypt' || P.id === 'cryptStair') ? flagM : paving), { tile: 8, skirtD: 1.4 }); // PATCH_P760
@@ -175412,7 +175418,7 @@ composer: null,
 
         // --- Presbytery: the high altar (marble, gilt frontal, reredos with an astral sun), candelabra
         // PATCH_P190: a moulded altar of pale veined marble (it was two boxes of the floor's own marble, reading as a lump of floor)
-        const altarM = mkMat('p190altarMarble', { tex: 'p180_marbleW', color: 0xf1e9f6, metal: 0.04, env: 0.5, envHi: 1.1, clearcoat: 0.7, ns: 0.5 });
+        const altarM = mkMat('p190altarMarble', { tex: 'p180_marbleW', color: 0xf1e9f6, metal: 0.04, env: 0.4, envHi: 0.8, ns: 0.6 }); // PATCH_P1079: polished, not lacquered (no clearcoat)
         part(T, shareGeo('p190altar', () => {
           const pr = [[1.5, 0], [1.5, 0.16], [1.36, 0.24], [1.36, 0.3], [1.2, 0.38], [1.2, 0.92], [1.32, 0.98], [1.32, 1.04], [1.48, 1.1], [1.48, 1.26]];
           const sh = new THREE.Shape(); sh.moveTo(-1.5, 0);
