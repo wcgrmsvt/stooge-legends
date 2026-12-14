@@ -169707,11 +169707,11 @@ composer: null,
           const n = fbm(u, v, 4, 4, 201);
           const vein = Math.pow(1 - Math.abs(2 * fbm(u + n * 0.35, v, 3, 5, 203 + Math.floor(id * 4)) - 1), 10);
           const vein2 = Math.pow(1 - Math.abs(2 * fbm(u, v + n * 0.2, 6, 4, 207) - 1), 16);
-          setC(o, 0.93, 0.92, 0.9);
-          toward(o, 0.58, 0.58, 0.61, vein * 0.6 + vein2 * 0.28);
+          setC(o, 0.8, 0.79, 0.77); // PATCH_P1081: white marble is ~0.8, not 0.93 (it clipped to flat white on every P180 floor and stair)
+          toward(o, 0.5, 0.5, 0.53, vein * 0.6 + vein2 * 0.28);
           mul(o, 0.96 + n * 0.06 - id * 0.05);
           if (grout > 0) toward(o, 0.52, 0.5, 0.47, grout * 0.7);
-          o.h = 0.6 - grout * 0.35; o.ro = lerp(0.24 + vein * 0.08, 0.6, grout);
+          o.h = 0.6 - grout * 0.35; o.ro = lerp(0.36 + vein * 0.08, 0.6, grout); // PATCH_P1081: honed (was 0.24, a mirror)
         },
         // Luminance detail for tinted pieces / squares (0.82..1): the colour comes from the material
         p180_tileGrain: (u, v, o) => {
@@ -169727,7 +169727,7 @@ composer: null,
           const pu = u + hsh(row, 0, 91), seg = Math.floor(pu), fu = pu - seg;
           const id = hsh(seg & 3, row, 17);
           const grain = fbm(u, v, 16, 3, 221);
-          const streak = 0.5 + 0.5 * Math.sin((fv * 3.1 + grain * 4 + id * 5) * TAU);
+          const fig = fbm(u, v, 3, 3, 225), streak = 0.5 + 0.5 * Math.sin((fv * 9 + grain * 0.55 + fig * 0.9 + id * 5) * TAU); // PATCH_P1081: straight grain, not swirls
           const seam = Math.max(1 - sstep((Math.min(fv, 1 - fv) - 0.015) / 0.02), 1 - sstep((Math.min(fu, 1 - fu) - 0.004) / 0.008));
           mix3(o, [0.3 + id * 0.06, 0.16 + id * 0.03, 0.08], [0.17, 0.085, 0.04], streak * 0.5);
           mul(o, 1 - seam * 0.5);
@@ -169815,9 +169815,9 @@ composer: null,
           else if (Math.abs(r - 0.29) < 0.02) setC(o, 0.55, 0.56, 0.55);           // roundel ring
           else if (Math.abs(qr - 0.13) < 0.016) setC(o, 0.62, 0.62, 0.6);          // corner quarter rings
           else setC(o, 0.89 - id * 0.05, 0.86 - id * 0.05, 0.79 - id * 0.045);    // cream field
-          mul(o, (0.97 + n * 0.05 + (id - 0.5) * 0.04) * 0.93); // headroom: stays below white at the top of the brightness slider
-          toward(o, 0.56, 0.54, 0.51, grout * 0.75);
-          o.h = 0.62 - grout * 0.42 + id * 0.05; o.ro = clamp(0.44 + id * 0.08 + grout * 0.3, 0.24, 1);
+          mul(o, (0.97 + n * 0.05 + (id - 0.5) * 0.04) * 0.66); // PATCH_P1081: 0.66 (was 0.93): the cream field clipped to a white sheet in the cliff sun
+          toward(o, 0.46, 0.44, 0.41, grout * 0.4);            // PATCH_P1081: soft grout (0.75 drew a fine grid that went to moire at range)
+          o.h = 0.62 - grout * 0.2 + id * 0.05; o.ro = clamp(0.62 + id * 0.08 + grout * 0.2, 0.24, 1); // PATCH_P1081: honed stone (0.44 glared)
         },
         // Black-and-white tessellated mosaic: interlaced circles on white tesserae
         p180_mosaic: (u, v, o) => {
@@ -169880,13 +169880,13 @@ composer: null,
           const seam = Math.max(1 - sstep((Math.min(ft, 1 - ft) - 0.03) / 0.04), 1 - sstep((Math.min(fx, 1 - fx) - 0.02) / 0.03));
           mix3(o, [0.36 + id * 0.08, 0.15 + id * 0.04, 0.07 + id * 0.02], [0.23, 0.085, 0.04], grain * 0.6);
           mul(o, 1 - seam * 0.5);
-          o.h = 0.55 + grain * 0.05 - seam * 0.4; o.ro = lerp(0.25 + grain * 0.04, 0.7, seam);
+          o.h = 0.55 + grain * 0.05 - seam * 0.4; o.ro = lerp(0.42 + grain * 0.06, 0.72, seam); // PATCH_P1081: waxed (0.25 smeared the lamps across it)
         },
         // Vertical varnished boards with v-grooves (museum walls)
         p180_boards: (u, v, o) => {
           const bu = (u * 6) % 1, id = hsh(Math.floor(u * 6), 0, 331), grain = fbm(u, v, 16, 3, 333);
           const groove = 1 - sstep((Math.min(bu, 1 - bu) - 0.02) / 0.025);
-          const streak = 0.5 + 0.5 * Math.sin((bu * 2.4 + grain * 3.5 + id * 4) * TAU);
+          const streak = 0.5 + 0.5 * Math.sin((bu * 7 + grain * 0.6 + id * 4) * TAU); // PATCH_P1081: straight grain, not swirls
           mix3(o, [0.26 + id * 0.05, 0.12 + id * 0.025, 0.05], [0.15, 0.065, 0.03], streak * 0.45);
           mul(o, 1 - groove * 0.6);
           o.h = 0.6 - groove * 0.5 + streak * 0.04; o.ro = lerp(0.28 + grain * 0.05, 0.75, groove);
@@ -170713,12 +170713,12 @@ composer: null,
       };
 
       // ---- 7d. Build ----
-      const CHESS_IVORY = 0xf1e8d4, CHESS_EBONY = 0x231a14;
+      const CHESS_IVORY = 0xd6cab0, CHESS_EBONY = 0x231a14; // PATCH_P1081: ivory was 0xf1e8d4, which clipped to white on the board
       const buildChess = (Cr, wingG, L, isLow, A) => {
         const N = L.p155, hi = hiQ(), dens = isLow ? 0.4 : (hi ? 1 : 0.7);
         hideStockArena(Cr, wingG, (li) => { const a = (li * 90 + 45) * D2R; return [Math.sin(a) * 14, 16, Math.cos(a) * 14]; });
         const gold = goldM();
-        const marbleW = mkMat('p180marbleW', { tex: 'p180_marbleW', metal: 0.04, env: 0.5, envHi: 1.1, clearcoat: 0.7, ns: 0.5 });
+        const marbleW = mkMat('p180marbleW', { tex: 'p180_marbleW', metal: 0.04, env: 0.4, envHi: 0.8, clearcoat: 0.2, ns: 0.5 }); // PATCH_P1081: a thin polish (0.7 clearcoat glared white)
         const checker = mkMat('p180checker', { tex: 'p6_marble', metal: 0.05, env: 0.5, envHi: 1.1, clearcoat: 0.7, ns: 0.45 });
         const parquet = mkMat('p180parquet', { tex: 'p6_parquet', metal: 0.04, env: 0.4, envHi: 0.9, clearcoat: 0.8, ns: 0.6 });
         const walnut = mkMat('p180walnut', { tex: 'p180_walnut', metal: 0.04, env: 0.35, envHi: 0.85, clearcoat: 0.85, ns: 0.6 });
@@ -170739,6 +170739,23 @@ composer: null,
         // --- Floors: checker loggia + colonnade, white marble halls and stairs, oak parquet gallery
         navFloors(N, bt, (P) => (P.gate || P.arena) ? null : (P.id === 'loggia' || P.id === 'colonnade' || P.id === 'ante' ? checker : (P.id === 'gallery' ? parquet : marbleW)), { tile: 4, skirtD: 1.4 });
         N.prims.filter((P) => P.gate && !P.arena).forEach((P) => boxTop(bt.gb(marbleW, { floor: true }), sunk(P, -0.012), 4, 0.25));
+        { // PATCH_P1081: step edges - a gilt nosing strip on each tread edge and a grey-veined riser plate (boxStairs' own spacing)
+          const riserM = mkMat('p1081chessRiser', { tex: 'p180_marbleW', color: 0x9c9890, metal: 0.04, env: 0.3, envHi: 0.6, ns: 0.5 });
+          N.prims.filter((P) => P.stair && !P.gate).forEach((P) => {
+            const hw = P.hw + 0.25, n = Math.max(2, Math.round(2 * P.hd / 0.9)), ry = Math.atan2(P.s, P.c);
+            const W = (lx, lz) => [P.cx + lx * P.c + lz * P.s, P.cz - lx * P.s + lz * P.c];
+            let prevY = P.y0;
+            for (let i = 0; i < n; i++) {
+              const lz0 = -P.hd + 2 * P.hd * i / n, y = lerp(P.y0, P.y1, (i + 0.5) / n);
+              if (Math.abs(y - prevY) > 0.02) {
+                const up = y > prevY, lo = Math.min(y, prevY), hi = Math.max(y, prevY), sg = up ? -1 : 1;
+                const r = W(0, lz0 + sg * 0.012); part(T, UNIT(), riserM, r[0], (lo + hi) / 2, r[1], hw * 2 - 0.02, hi - lo - 0.02, 0.02, 0, ry, 0);
+                const e = W(0, lz0 - sg * 0.07); part(T, UNIT(), gold, e[0], hi + 0.008, e[1], hw * 2 - 0.04, 0.03, 0.14, 0, ry, 0);
+              }
+              prevY = y;
+            }
+          });
+        }
         // Royal runner down the Hall of Kings and up the stairs
         const rg = bt.gb(runner, { floor: true });
         rg.quad(-2.2, -2.985, 104.6, 2.2, -2.985, 104.6, 2.2, -2.985, 59.6, -2.2, -2.985, 59.6, 0, 1, 0, 0, 0, 1.1, 11);
@@ -170823,7 +170840,7 @@ composer: null,
           const a = d * D2R;
           part(T, latheGeo('p180bcol', PROF.bcol, 28), (k & 1) ? ebony : ivory, Math.sin(a) * ROT_COL_R_P730, -8, 134 + Math.cos(a) * ROT_COL_R_P730);
         });
-        const rotM = cutV730(mkMat('p730marbleWCut', { tex: 'p180_marbleW', metal: 0.04, env: 0.5, envHi: 1.1, clearcoat: 0.7, ns: 0.5 }));
+        const rotM = cutV730(mkMat('p730marbleWCut', { tex: 'p180_marbleW', metal: 0.04, env: 0.4, envHi: 0.8, clearcoat: 0.2, ns: 0.5 })); // PATCH_P1081: as p180marbleW
         part(T, latheGeo('p730rotRing', [[11.1, 0], [12.9, 0], [12.9, 0.7], [13.55, 0.9], [13.55, 1.3], [10.8, 1.3], [10.8, 0.9], [11.1, 0.7], [11.1, 0]], 64), rotM, 0, 4, 134);
         part(T, latheGeo('p730rotGold', [[11.08, 0], [12.92, 0], [12.92, 0.12], [11.08, 0.12]], 64), goldCut, 0, 4.7, 134);
 
@@ -170897,9 +170914,9 @@ composer: null,
         const tiles = [];
         for (let gx = 0; gx < 8; gx++) for (let gz = 0; gz < 8; gz++) {
           const white = ((gx + gz) % 2) === 0, baseCol = white ? CHESS_IVORY : CHESS_EBONY;
-          const m = new THREE.MeshStandardMaterial({ color: baseCol, map: tt.map, normalMap: tt.normalMap || null, roughnessMap: tt.roughnessMap || null, roughness: 1.0, metalness: white ? 0.04 : 0.08 });
+          const m = new THREE.MeshStandardMaterial({ color: baseCol, map: tt.map, normalMap: tt.normalMap || null, roughness: 0.58, metalness: white ? 0.04 : 0.06 }); // PATCH_P1081: satin squares (no roughness map)
           if (m.normalMap) m.normalScale = new THREE.Vector2(0.3, 0.3);
-          m.envMapIntensity = hi ? 1.1 : 0.5;
+          m.envMapIntensity = hi ? 0.7 : 0.4; // PATCH_P1081: was 1.1 / 0.5
           m._p118SurfaceEnhanced = true; m._p118Calibrated = true;
           const mesh = new THREE.Mesh(tileGeo, m);
           mesh.position.set(-half + tileSz * (gx + 0.5), -0.06, -half + tileSz * (gz + 0.5));
@@ -171097,7 +171114,7 @@ composer: null,
         const N = L.p155, hi = hiQ(), dens = isLow ? 0.4 : (hi ? 1 : 0.7);
         const rng = mulberry((L.seed | 0) + 88);
         hideStockArena(Cr, wingG, (li) => { const a = (li * 90 + 45) * D2R; return [Math.sin(a) * 16, 12, Math.cos(a) * 16]; });
-        const marbleW = mkMat('p180marbleW', { tex: 'p180_marbleW', metal: 0.04, env: 0.5, envHi: 1.1, clearcoat: 0.7, ns: 0.5 });
+        const marbleW = mkMat('p180marbleW', { tex: 'p180_marbleW', metal: 0.04, env: 0.4, envHi: 0.8, clearcoat: 0.2, ns: 0.5 }); // PATCH_P1081: a thin polish (0.7 clearcoat glared white)
         const trav = mkMat('p180trav', { tex: 'p180_travertine', metal: 0.03, env: 0.25, envHi: 0.6, ns: 1.0 });
         const travFloor = mkMat('p180travFloor', { tex: 'p180_travertine', color: 0xece4d6, metal: 0.03, env: 0.35, envHi: 0.85, clearcoat: 0.35, ns: 0.9 });
         const mosaic = mkMat('p180mosaic', { tex: 'p180_mosaic', metal: 0.03, env: 0.35, envHi: 0.8, clearcoat: 0.4, ns: 0.8 });
@@ -171528,7 +171545,7 @@ composer: null,
         // --- THE CLIFF BALCONY (boss room): opus sectile terrace, balustrade on three sides, the villa facade behind
         const Hh = 19.4;
         // PATCH_P269: the porphyry-red opus sectile drowned the red boss telegraphs; a pale opus tessellatum panel floor instead
-        const arenaFloor = mkMat('p269arena', { tex: 'p269_arena', metal: 0.02, env: 0.3, envHi: 0.7, clearcoat: 0.35, ns: 0.7 });
+        const arenaFloor = mkMat('p269arena', { tex: 'p269_arena', metal: 0.02, env: 0.25, envHi: 0.5, ns: 0.5 }); // PATCH_P1081: no clearcoat
         const og = bt.gb(arenaFloor, { floor: true });
         og.quad(-Hh - 0.6, 0, -Hh - 0.6, Hh + 0.6, 0, -Hh - 0.6, Hh + 0.6, 0, Hh + 0.6, -Hh - 0.6, 0, Hh + 0.6, 0, 1, 0, 0, 0, (Hh * 2 + 1.2) / 4.85, (Hh * 2 + 1.2) / 4.85);
         // slab edge (thick terrace lip) and the cliff below it
@@ -171804,7 +171821,7 @@ composer: null,
         const N = L.p155, hi = hiQ(), dens = isLow ? 0.4 : (hi ? 1 : 0.7);
         const rng = mulberry((L.seed | 0) + 19);
         hideStockArena(Cr, wingG, (li) => { const a = (li * 90 + 45) * D2R; return [Math.sin(a) * 15, 10, Math.cos(a) * 15]; });
-        const herring = mkMat('p180herring', { tex: 'p180_herring', metal: 0.04, env: 0.4, envHi: 0.95, clearcoat: 0.85, ns: 0.6 });
+        const herring = mkMat('p180herring', { tex: 'p180_herring', metal: 0.04, env: 0.3, envHi: 0.6, clearcoat: 0.25, ns: 0.6 }); // PATCH_P1081: was clearcoat 0.85
         const boards = mkMat('p180boards', { tex: 'p180_boards', metal: 0.04, env: 0.3, envHi: 0.7, clearcoat: 0.6, ns: 0.7 });
         const walnut = mkMat('p180walnut', { tex: 'p180_walnut', metal: 0.04, env: 0.35, envHi: 0.85, clearcoat: 0.85, ns: 0.6 });
         const slate = mkMat('p180slate', { tex: 'p180_slate', metal: 0.1, env: 0.4, envHi: 0.9, clearcoat: 0.5, ns: 0.7 });
@@ -173573,7 +173590,7 @@ composer: null,
         hideStockArena(Cr, wingG, (li) => { const a = (li * 90 + 45) * D2R; return [Math.sin(a) * 16, 12, Math.cos(a) * 16]; });
         const sunPave = mkMat('p181sunPave', { tex: 'p181_sunstone', metal: 0.05, env: 0.5, envHi: 1.1, clearcoat: 0.8, ns: 0.5 });
         const moonPave = mkMat('p181moonPave', { tex: 'p181_moonstone', metal: 0.06, env: 0.55, envHi: 1.2, clearcoat: 0.85, ns: 0.5 });
-        const marble = mkMat('p180marbleW', { tex: 'p180_marbleW', metal: 0.04, env: 0.5, envHi: 1.1, clearcoat: 0.7, ns: 0.5 });
+        const marble = mkMat('p180marbleW', { tex: 'p180_marbleW', metal: 0.04, env: 0.4, envHi: 0.8, clearcoat: 0.2, ns: 0.5 }); // PATCH_P1081: a thin polish (0.7 clearcoat glared white)
         const turf = mkMat('p181turf', { tex: 'p181_turf', metal: 0.0, env: 0.15, envHi: 0.3, ns: 1.0 });
         const skyrock = mkMat('p181skyrock', { tex: 'p181_skyrock', metal: 0.03, env: 0.2, envHi: 0.45, ns: 1.3 });
         const gold = goldM(), silver = mkMetal('p181silver', 0xc8ccd6, 0.3, 0.5);
@@ -176230,6 +176247,11 @@ composer: null,
       // ---- 5a. Brood kit: cocoons, egg clusters, nests, skull rosettes, bone piles, canvases ----
       const cocoonGeo = () => latheGeo('p182cocoon', [[0.01, -1.3], [0.22, -1.15], [0.5, -0.6], [0.58, 0.0], [0.48, 0.6], [0.26, 1.05], [0.08, 1.25], [0.01, 1.3]], 12);
       const eggCluster = (T, x, y, z, s, M, rr) => {
+        /* PATCH_P1081: with P844's shrine kit loaded, a cluster is the shrine's sculpted brood (lumpy lit-through silk sacs with a curled
+           shape in each, a wet sheen and silk strands to the floor) at the same spot, fitted to the old nest's 1.4 x s footprint; the
+           caller fuses the group (T.userData.p1081eggs). The smooth sphere cluster stays as the fallback. */
+        const SH = window.__P1081_SHRINE;
+        if (SH && T.userData && T.userData.p1081eggs) { SH.eggs(T, M, x, y, z, s * 0.8, 1081 + Math.round(Math.abs(x * 31.7 + z * 17.3) * 10) % 100000); return; }
         const n = 5 + Math.floor(rr() * 4);
         for (let i = 0; i < n; i++) {
           const a = rr() * TAU, d = rr() * 0.9 * s, r = (0.35 + rr() * 0.3) * s;
@@ -176237,7 +176259,26 @@ composer: null,
         }
         part(T, latheGeo('p182nestMound', [[0.01, 0], [1.4, 0], [1.25, 0.25], [0.8, 0.42], [0.01, 0.46]], 12), M.silk, x, y, z, s, s, s);
       };
-      const skullGeo = () => shareGeo('p182skull', () => new THREE.SphereGeometry(0.17, 10, 8).scale(1, 1.05, 1.15));
+      /* PATCH_P1081: a sculpted skull, not a ball - long cranium, brow ridge, deep eye sockets, cheekbones, nasal notch, a narrower
+         face and jaw with a dark tooth line. Sockets, nose and mouth are darkened in vertex colour, so skullMat() (vertex colours on)
+         goes with it; one shared geometry for every skull in the wing and the shrine (loculi, piles, columns, rood, chandelier). */
+      const skullGeo = () => shareGeo('p1081skull', () => {
+        const g = new THREE.SphereGeometry(0.17, 22, 16), p = g.attributes.position, n = p.count, col = new Float32Array(n * 3), d = new THREE.Vector3();
+        const pit = (cx, cy, cz, w) => { const dx = d.x - cx, dy = d.y - cy, dz = d.z - cz; return Math.exp(-(dx * dx + dy * dy + dz * dz) / (w * w)); };
+        for (let i = 0; i < n; i++) {
+          d.fromBufferAttribute(p, i).normalize();
+          const eye = Math.max(pit(-0.36, 0.05, 0.9, 0.3), pit(0.36, 0.05, 0.9, 0.3)), nose = pit(0, -0.3, 0.95, 0.16);
+          const brow = pit(0, 0.32, 0.9, 0.34) * (1 - eye), cheek = pit(-0.66, -0.2, 0.7, 0.24) + pit(0.66, -0.2, 0.7, 0.24);
+          const mouth = Math.exp(-Math.pow((d.y + 0.6) / 0.07, 2)) * sstep((d.z - 0.45) / 0.25), temple = pit(-0.8, 0.05, 0.35, 0.3) + pit(0.8, 0.05, 0.35, 0.3);
+          const face = sstep((d.z - 0.15) / 0.4) * sstep((0.2 - d.y) / 0.4), under = sstep((-0.55 - d.y) / 0.3) * sstep((0.3 - d.z) / 0.5);
+          const r = 0.17 * (1 - 0.42 * eye - 0.24 * nose + 0.07 * brow + 0.07 * cheek - 0.06 * temple - 0.05 * mouth - 0.22 * under);
+          p.setXYZ(i, d.x * r * (1 - 0.2 * face - 0.1 * sstep((-0.4 - d.y) / 0.3)), d.y * r * 1.02, d.z * r * (1.12 + 0.12 * sstep(-d.z / 0.6)));
+          const k = 1 - 0.9 * Math.min(1, eye * 1.6) - 0.8 * Math.min(1, nose * 1.5) - 0.55 * mouth - 0.18 * under;
+          col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = Math.max(0.1, k);
+        }
+        g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
+      });
+      const skullMat = (hex) => mkMat('p1081skull:' + hex.toString(16), { tex: 'p182_silk', color: hex, metal: 0.02, env: 0.2, envHi: 0.35, ns: 0.6, vc: true });
       const boneGeo = () => shareGeo('p182boneG', () => new THREE.CylinderGeometry(0.05, 0.05, 1, 6));
       const rosette = (rows, x, y, z, nx, nz, r) => {
         const tx = -nz, tz = nx;
@@ -176323,13 +176364,15 @@ composer: null,
         const ichor = mkGlow('p182ichor', 0x84cc16, 0.5, 0x1a2a04);
         const webM = webMat();
         const M = { silk, egg };
+        const skullM = skullMat(0xd8cca8); // PATCH_P1081: the sculpted skulls' bone (boneM's, with the sockets in vertex colour)
         const bt = Batch();
         const T = new THREE.Group();
         const wg = bt.gb(webM, { ud: { noCamCollide: true } });
         skyDome(A, wingG, 'broodNight', { mode: 0, top: 0x06080a, hor: 0x2a3320, low: 0x040504, acc: 0x84cc16, acc2: 0x3b0764, sun: [-0.3, 0.1, -1] });
 
         // --- Floors: damp flagstones; the hatchery floor is matted silk; dead soil in the garth
-        navFloors(N, bt, (P) => (P.gate || P.arena) ? null : (P.id === 'hatchery' ? silk : flag), { tile: 4, skirtD: 1.4 });
+        const silkFloor = mkMat('p1081hatchFloor', { tex: 'p182_silk', color: 0x5e5a4c, metal: 0.0, env: 0.12, envHi: 0.25, ns: 0.9 }); // PATCH_P1081: trodden, dirty silk
+        navFloors(N, bt, (P) => (P.gate || P.arena) ? null : (P.id === 'hatchery' ? silkFloor : flag), { tile: 4, skirtD: 1.4 });
         N.prims.filter((P) => P.gate && !P.arena).forEach((P) => boxTop(bt.gb(flag, { floor: true }), sunk(P, -0.012), 4, 0.25));
         const gs = bt.gb(soil, { floor: true });
         gs.quad(-36.2, 6.04, 159.8, -11.8, 6.04, 159.8, -11.8, 6.04, 184.2, -36.2, 6.04, 184.2, 0, 1, 0, -36.2 / 3, 159.8 / 3, -11.8 / 3, 184.2 / 3);
@@ -176428,7 +176471,7 @@ composer: null,
         sk.push(...frieze);
         // PATCH_P190: the old skull rosettes are gone (they sat over the niches as a second, older ornament)
         void ros; void rosette;
-        instanced(wingG, skullGeo(), boneM, sk, { cast: false });
+        instanced(wingG, skullGeo(), skullM, sk, { cast: false });
         instanced(wingG, boneGeo(), boneM, bn, { cast: false });
         // ceilings: cloister walks 13, gatehouse 16, chapter / refectory 17, low vaults below ground
         const cg = bt.gb(stone, { noRecv: true }), cw = bt.gb(wood, { noRecv: true });
@@ -176870,11 +176913,13 @@ composer: null,
         [[-6.5, 58], [6.5, 58], [-6.5, 74.5], [6.5, 74.5]].forEach(([x, z]) => {
           const pile = [];
           for (let lv = 0; lv < 5; lv++) { const rr2 = 1.2 - lv * 0.24, n = Math.max(1, Math.round(rr2 * 8)); for (let k = 0; k < n; k++) { const a = k / n * TAU + lv; pile.push([x + Math.sin(a) * rr2, -8 + 0.18 + lv * 0.3, z + Math.cos(a) * rr2, a, 0, 0, 1]); } }
-          instanced(wingG, skullGeo(), boneM, pile, { cast: false });
+          instanced(wingG, skullGeo(), skullM, pile, { cast: false });
         });
         // --- Hatchery: egg clusters, nests, a webbed corpse, glowing ichor pools
         const hr = mulberry(97);
-        clearAngles(N, N.prims.find((P) => P.id === 'hatchery'), [0, 50, 100, 150, 200, 250, 300], 36).forEach((a, i) => eggCluster(T, -30 + Math.sin(a * D2R) * 6.4, -10, 72 + Math.cos(a * D2R) * 6.4, i % 2 ? 1.0 : 1.3, M, hr));
+        const HG = new THREE.Group(); HG.userData.p1081eggs = true; // PATCH_P1081: the clusters collected and fused (one mesh per material)
+        clearAngles(N, N.prims.find((P) => P.id === 'hatchery'), [0, 50, 100, 150, 200, 250, 300], 36).forEach((a, i) => eggCluster(window.__P1081_SHRINE ? HG : T, -30 + Math.sin(a * D2R) * 6.4, -10, 72 + Math.cos(a * D2R) * 6.4, i % 2 ? 1.0 : 1.3, M, hr));
+        if (HG.children.length) window.__P1081_SHRINE.fuse(wingG, HG);
         [[-34, 66.5], [-25, 77.5]].forEach(([x, z]) => part(wingG, shareGeo('p182ichorPool', () => new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2)), ichor, x, -9.97, z, 1.2, 1, 0.9));
         for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + 0.3; webQuad(wg, -30, -3.7, 72, -30 + Math.sin(a) * 10, -3.7, 72 + Math.cos(a) * 10, 2.0, 1.0); }
 
@@ -176933,7 +176978,7 @@ composer: null,
           for (let lv = 0; lv < 6; lv++) for (let q = 0; q < 6; q++) { const aa = q / 6 * TAU + lv * 0.5; scol.push([x + Math.sin(aa) * 0.82, 1.6 + lv * 2.2, z + Math.cos(aa) * 0.82, aa, 0, 0, 1.1]); }
           if (k % 2 && !isLow) webQuad(wg, x, 17.6, z, Math.sin(a + TAU / 12) * 22.3, 17.6, Math.cos(a + TAU / 12) * 22.3, 3.6, 1.4);
         }
-        instanced(wingG, skullGeo(), boneM, scol, { cast: false });
+        instanced(wingG, skullGeo(), skullM, scol, { cast: false });
         // PATCH_P188: the shrine's walls - between the columns, lancet niches with a carved spider in each; every column is
         // clasped by two jointed spider legs that climb it and arch out under the vault
         {
@@ -176986,21 +177031,21 @@ composer: null,
         part(T, UNIT(), silk, 0.3, 0.45 + 1.0, apz - 1.6, 3.1, 0.5, 1.55, 0, 0.06, 0.04);
         const off = [];
         for (let i = 0; i < 7; i++) off.push([-1.2 + i * 0.4, 0.45 + 1.38, apz - 1.6 + (i % 2 ? 0.3 : -0.3), i, 0, 0, 1]);
-        instanced(wingG, skullGeo(), boneM, off, { cast: false });
+        instanced(wingG, skullGeo(), skullM, off, { cast: false });
         [[-2.4, apz + 2.2, 0.4], [2.0, apz + 2.6, -0.5], [-0.2, apz + 3.4, 1.2]].forEach(([x, z, ry]) => part(T, cocoonGeo(), silk, x, 0.45, z, 1.0, 1.0, 1.0, Math.PI / 2, ry, 0));
         [[-1.3, apz - 1.1], [1.3, apz - 1.1]].forEach(([x, z]) => {
           part(T, shareGeo('p182melted', () => new THREE.CylinderGeometry(0.1, 0.16, 0.8, 7).translate(0, 0.4, 0)), wax, x, 1.65, z);
           part(T, shareGeo('p180flameG', () => new THREE.OctahedronGeometry(0.12, 0).scale(1, 2.0, 1)), flame, x, 2.62, z);
         });
         const rood = groupAt(T, 0, 7.6, apz - 7.0, 0);
-        part(rood, skullGeo(), boneM, 0, 0.3, 0.1, 3.2, 3.2, 3.2);
+        part(rood, skullGeo(), skullM, 0, 0.3, 0.1, 3.2, 3.2, 3.2);
         rod(rood, 0, -7.2, 0, 0, -0.4, 0, 0.16, boneM, 6);
         for (let k = 0; k < 8; k++) {
           const side = k < 4 ? -1 : 1, i = k % 4, a = (-55 + i * 30) * D2R;
           const kx = side * (1.5 + i * 0.25), ky = Math.sin(a) * 2.4 + 1.2, fx = side * (3.4 + i * 0.3), fy = ky - 2.2 + i * 0.3;
           rod(rood, side * 0.4, 0.1 + (i - 1.5) * 0.25, 0, kx, ky, 0.05, 0.11, boneM, 6);
           rod(rood, kx, ky, 0.05, fx, fy, 0.1, 0.09, boneM, 6);
-          part(rood, skullGeo(), boneM, kx, ky, 0.05, 0.7, 0.7, 0.7);
+          part(rood, skullGeo(), skullM, kx, ky, 0.05, 0.7, 0.7, 0.7);
         }
         for (let k = 0; k < 7; k++) { const a = (k - 3) / 6 * 2.4; webQuad(wg, Math.sin(a) * 7.2, 17.6, apz - Math.cos(a) * 7.2, 0, 14.6, apz - 1.6, 1.8, 2.4); }
         // the fresco and the hymnal: the brothers' new faith
@@ -177020,7 +177065,7 @@ composer: null,
         const bcs = [], bcf = [];
         for (let k = 0; k < 16; k++) { const a = k / 16 * TAU; bcs.push([Math.sin(a) * 3.4, -0.35, Math.cos(a) * 3.4, a, 0, 0, 1.3]); if (k % 2) bcf.push([Math.sin(a) * 3.4, 0.55, Math.cos(a) * 3.4, 0, 0, 0, 1]); }
         for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; rod(bc, 0, 0.5, 0, Math.sin(a) * 3.4, 0.1, Math.cos(a) * 3.4, 0.08, boneM, 6); }
-        instanced(bc, skullGeo(), boneM, bcs, { cast: false });
+        instanced(bc, skullGeo(), skullM, bcs, { cast: false });
         instanced(bc, shareGeo('p180flameG', () => new THREE.OctahedronGeometry(0.12, 0).scale(1, 2.0, 1)), flame, bcf, { cast: false });
         const bch = chainLine(wingG, 0, 15.4, 0, 0, 20, 0, 0.16, iron);
         bc.userData.noCamCollide = true; if (bch) bch.userData.noCamCollide = true;
@@ -177059,7 +177104,7 @@ composer: null,
 
       window.__PATCH_P182 = {
         version: 1,
-        kit: { lancetGeo, glassMat, roseMat, webMat, webQuad, slab, spandrelGeo, pierParts, blade, bladeMats, hooded, cocoonGeo, eggCluster, skullGeo, rosette }
+        kit: { lancetGeo, glassMat, roseMat, webMat, webQuad, slab, spandrelGeo, pierParts, blade, bladeMats, hooded, cocoonGeo, eggCluster, skullGeo, skullMat, rosette }
       };
     })();
 
