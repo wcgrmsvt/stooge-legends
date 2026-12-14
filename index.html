@@ -174605,12 +174605,21 @@ composer: null,
         p182_bone: (u, v, o) => {
           const rv = v * 6, row = Math.floor(rv), cv = rv - row, n = fbm(u, v, 8, 4, 571);
           if (row % 2 === 0) {
-            const cu = (u * 8 + (row % 4 === 0 ? 0 : 0.5)) % 1, dx = cu - 0.5, dy = cv - 0.5;
-            const r = Math.hypot(dx * 1.1, dy), skull = 1 - sstep((r - 0.38) / 0.06);
-            const eye = Math.max(1 - sstep((Math.hypot(dx - 0.15, dy - 0.04) - 0.08) / 0.03), 1 - sstep((Math.hypot(dx + 0.15, dy - 0.04) - 0.08) / 0.03));
-            const nose = 1 - sstep((Math.hypot(dx * 1.6, dy + 0.15) - 0.05) / 0.03), hole = Math.min(1, eye + nose);
-            setC(o, 0.06, 0.05, 0.04); toward(o, 0.6, 0.54, 0.42, skull * (1 - hole) * (0.85 + n * 0.15));
-            o.h = skull * (0.9 - r) - hole * 0.45; o.ro = 0.62 + hole * 0.3;
+            /* PATCH_P1081: a rounded skull, not a flat disc - domed cranium (wide brow, tapering cheeks and jaw), deep sockets with a lit
+               rim, a nasal notch, a tooth row, baked top-light shading, per-skull tint and grime. v runs up the wall (dy > 0 = up). */
+            const col = Math.floor(u * 8 + (row % 4 === 0 ? 0 : 0.5)), cu = (u * 8 + (row % 4 === 0 ? 0 : 0.5)) % 1, dx = cu - 0.5, dy = cv - 0.5;
+            const sid = hsh(col, row, 1089), wd = 1.25 + 0.55 * sstep((-dy - 0.02) / 0.3);
+            const r = Math.hypot(dx * wd, dy * 1.05), skull = 1 - sstep((r - 0.4) / 0.035), dome = Math.sqrt(Math.max(0, 1 - Math.pow(r / 0.42, 2)));
+            const eyeD = Math.min(Math.hypot((dx - 0.13) * 1.1, dy + 0.02), Math.hypot((dx + 0.13) * 1.1, dy + 0.02));
+            const eye = 1 - sstep((eyeD - 0.075) / 0.025), rim = Math.exp(-Math.pow((eyeD - 0.105) / 0.02, 2));
+            const nose = (1 - sstep((Math.abs(dx) * 2.2 + (dy + 0.13) * 0.9 - 0.06) / 0.02)) * sstep((dy + 0.2) / 0.02) * (1 - sstep((dy + 0.07) / 0.02));
+            const tooth = sstep((-dy - 0.24) / 0.02) * (1 - sstep((-dy - 0.31) / 0.02)) * (1 - sstep((Math.abs(dx) - 0.1) / 0.02)), gap = tooth * Math.pow(Math.abs(Math.sin(dx * 70)), 6);
+            const hole = Math.min(1, eye + nose + gap * 0.8), lit = 0.62 + 0.38 * dome + 0.18 * dy - 0.1 * Math.abs(dx);
+            const tone = 0.85 + sid * 0.25, grime = sstep((fbm(u, v, 14, 3, 1091) - 0.5) / 0.2) * 0.4;
+            setC(o, 0.05, 0.04, 0.035);
+            toward(o, 0.7 * tone, 0.62 * tone, 0.47 * tone, skull * (1 - hole) * Math.min(1, lit + rim * 0.15) * (0.88 + n * 0.12));
+            toward(o, 0.28, 0.2, 0.12, skull * grime * (1 - hole)); mul(o, 1 - 0.35 * skull * sstep((-dy - 0.18) / 0.2) * (1 - tooth));
+            o.h = skull * (0.35 + 0.55 * dome + rim * 0.08) - hole * 0.5; o.ro = 0.6 + hole * 0.3 + grime * 0.15;
           } else {
             const cu = (u * 3 + (row % 4 === 1 ? 0.25 : 0.75)) % 1, fv = Math.abs(cv - 0.5);
             const knob = 1 - sstep((Math.min(cu, 1 - cu) - 0.08) / 0.04), bone = 1 - sstep((fv - (0.2 + knob * 0.16)) / 0.05);
@@ -174643,6 +174652,14 @@ composer: null,
           const n = fbm(u, v, 6, 4, 601), fib = Math.pow(1 - Math.abs(2 * fbm(u + n * 0.3, v, 8, 3, 603) - 1), 6);
           mix3(o, [0.62, 0.63, 0.57], [0.86, 0.86, 0.8], n * 0.5 + fib * 0.4);
           o.h = 0.4 + fib * 0.4 + n * 0.2; o.ro = 0.62 - fib * 0.12;
+        },
+        // PATCH_P1081: aged skull bone - warm ivory, brown grime pooled in blotches, fine pitting and hairline cracks (no green cast)
+        p1081_skull: (u, v, o) => {
+          const n = fbm(u, v, 7, 4, 1081), g = sstep((fbm(u, v, 4, 4, 1083) - 0.45) / 0.2), pit = sstep((fbm(u, v, 30, 2, 1085) - 0.66) / 0.06);
+          const crack = Math.pow(1 - Math.abs(2 * fbm(u + n * 0.2, v, 5, 3, 1087) - 1), 18);
+          mix3(o, [0.76, 0.69, 0.6], [0.93, 0.88, 0.8], n * 0.8);
+          toward(o, 0.46, 0.36, 0.26, g * 0.3); toward(o, 0.2, 0.15, 0.11, Math.min(1, pit * 0.4 + crack * 0.7));
+          o.h = 0.55 + n * 0.15 - pit * 0.25 - crack * 0.35; o.ro = 0.68 + g * 0.1 + pit * 0.1;
         }
       });
 
@@ -176267,18 +176284,18 @@ composer: null,
         const pit = (cx, cy, cz, w) => { const dx = d.x - cx, dy = d.y - cy, dz = d.z - cz; return Math.exp(-(dx * dx + dy * dy + dz * dz) / (w * w)); };
         for (let i = 0; i < n; i++) {
           d.fromBufferAttribute(p, i).normalize();
-          const eye = Math.max(pit(-0.36, 0.05, 0.9, 0.3), pit(0.36, 0.05, 0.9, 0.3)), nose = pit(0, -0.3, 0.95, 0.16);
+          const eye = Math.max(pit(-0.36, 0.06, 0.9, 0.32), pit(0.36, 0.06, 0.9, 0.32)), nose = pit(0, -0.3, 0.95, 0.17);
           const brow = pit(0, 0.32, 0.9, 0.34) * (1 - eye), cheek = pit(-0.66, -0.2, 0.7, 0.24) + pit(0.66, -0.2, 0.7, 0.24);
           const mouth = Math.exp(-Math.pow((d.y + 0.6) / 0.07, 2)) * sstep((d.z - 0.45) / 0.25), temple = pit(-0.8, 0.05, 0.35, 0.3) + pit(0.8, 0.05, 0.35, 0.3);
           const face = sstep((d.z - 0.15) / 0.4) * sstep((0.2 - d.y) / 0.4), under = sstep((-0.55 - d.y) / 0.3) * sstep((0.3 - d.z) / 0.5);
-          const r = 0.17 * (1 - 0.42 * eye - 0.24 * nose + 0.07 * brow + 0.07 * cheek - 0.06 * temple - 0.05 * mouth - 0.22 * under);
+          const r = 0.17 * (1 - 0.55 * eye - 0.3 * nose + 0.07 * brow + 0.07 * cheek - 0.06 * temple - 0.05 * mouth - 0.22 * under);
           p.setXYZ(i, d.x * r * (1 - 0.2 * face - 0.1 * sstep((-0.4 - d.y) / 0.3)), d.y * r * 1.02, d.z * r * (1.12 + 0.12 * sstep(-d.z / 0.6)));
-          const k = 1 - 0.9 * Math.min(1, eye * 1.6) - 0.8 * Math.min(1, nose * 1.5) - 0.55 * mouth - 0.18 * under;
+          const k = 1 - 0.94 * Math.min(1, eye * 1.8) - 0.85 * Math.min(1, nose * 1.6) - 0.55 * mouth - 0.18 * under;
           col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = Math.max(0.1, k);
         }
         g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
       });
-      const skullMat = (hex) => mkMat('p1081skull:' + hex.toString(16), { tex: 'p182_silk', color: hex, metal: 0.02, env: 0.2, envHi: 0.35, ns: 0.6, vc: true });
+      const skullMat = (hex) => mkMat('p1081skull:' + hex.toString(16), { tex: 'p1081_skull', color: hex, metal: 0.02, env: 0.2, envHi: 0.35, ns: 0.6, vc: true });
       const boneGeo = () => shareGeo('p182boneG', () => new THREE.CylinderGeometry(0.05, 0.05, 1, 6));
       const rosette = (rows, x, y, z, nx, nz, r) => {
         const tx = -nz, tz = nx;
@@ -176364,7 +176381,7 @@ composer: null,
         const ichor = mkGlow('p182ichor', 0x84cc16, 0.5, 0x1a2a04);
         const webM = webMat();
         const M = { silk, egg };
-        const skullM = skullMat(0xd8cca8); // PATCH_P1081: the sculpted skulls' bone (boneM's, with the sockets in vertex colour)
+        const skullM = skullMat(0xf6dcd0); // a touch of rose, so the wing's green fill lands on ivory, not olive // PATCH_P1081: the sculpted skulls' bone (boneM's, with the sockets in vertex colour)
         const bt = Batch();
         const T = new THREE.Group();
         const wg = bt.gb(webM, { ud: { noCamCollide: true } });
@@ -239396,7 +239413,7 @@ window.EnemyKit206 = (function () {
     kaelthyr: 'p181_nacre p181_coral p181_sand p181_verdigris p6_damask p6_ivy p6_water p188_poolTile p181_caustic',
     kitava: 'p180_marbleW p180_travertine p180_mosaic p180_fresco p180_dado p180_flute p180_tegula p188_blood p6_ivy p6_lawn p180_tileGrain p6_water p188_hedge p188_gravel p180_coffer p6_damask p188_kstone p269_arena',
     malakor: 'ash_road ash_rock lava p182_basalt p180_walnut',
-    morvath: 'p182_monkStone p182_flag p182_bone p182_silk p180_walnut p188_dirt p180_tegula p188_shrine',
+    morvath: 'p182_monkStone p182_flag p182_bone p182_silk p1081_skull p180_walnut p188_dirt p180_tegula p188_shrine',
     nyxara: 'p181_voidglass p181_warpstone',
     pegasus: 'p6_marble p6_parquet obsid_floor p6_damask p6_panel p6_flag p6_teal p6_concrete p6_belt p6_granite p6_void:c p180_walnut',
     saruman: 'obsid_floor obsid_wall lava',
@@ -249729,6 +249746,7 @@ window.EnemyKit206 = (function () {
     return { goddess, eggs, victim, monk, fuse, put, tube, ballG, eggM,
       mats: () => ({ idol: mkMat('p844idol', { tex: 'p844_idol', vc: true, metal: 0.04, env: 0.25, envHi: 0.5, ns: 1.0 }), leaf: mkMat('p844leaf', { tex: 'p844_leaf', metal: 0.3, env: 0.4, envHi: 0.8, ns: 0.9 }), gem: K.basic('p844gem', { color: 0x128c22 }), silk: mkMat('p844silk2', { tex: 'p182_silk', color: 0x3d3a33, metal: 0, env: 0.15, envHi: 0.3, ns: 0.9 }), veil: mkMat('p844veilM', { tex: 'p182_silk', color: 0x3c3a40, metal: 0, env: 0.1, envHi: 0.2, ns: 1.0, side: THREE.DoubleSide }), dark: mkMat('p844void', { color: 0x030303, rough: 0.95, metal: 0, env: 0, envHi: 0 }), pale: mkMat('p844flesh', { color: 0x5c5444, rough: 0.7, metal: 0, env: 0.15, envHi: 0.3 }), wool: mkMat('p844wool', { tex: 'p844_dressed', color: 0x3a2f26, metal: 0, env: 0.04, envHi: 0.08, ns: 0.6, side: THREE.DoubleSide }) }) };
   })();
+  if (SHRINE) window.__P1081_SHRINE = SHRINE; // PATCH_P1081: P182's hatchery borrows the shrine's sculpted brood (eggs + fuse)
 
   // ================================================================ MORVATH'S SHRINE (the chapel at the end of the Blighted Ossuary)
   // A crypt whose brothers turned to a spider goddess. P182's wing is built as it was; everything it put in the boss room is taken
@@ -249742,7 +249760,7 @@ window.EnemyKit206 = (function () {
     const old = P8.biomes.morvath, X = P8.kit, D2R = Math.PI / 180;
     const { UNIT, Batch, bakeInstances, part, rod, tagNoCam, lerp, clamp, sstep } = X;
     const { mkMat, basic, mkMetal, mkGlow, shareGeo, latheGeo, groupAt, addMesh, mulberry, fbm, instanced } = K;
-    const { taperGeo, emblemDiscGeo } = P1.kit, cv2k = P1.kit.canvasTex, { webMat, webQuad, cocoonGeo, eggCluster, skullGeo } = P2.kit;
+    const { taperGeo, emblemDiscGeo } = P1.kit, cv2k = P1.kit.canvasTex, { webMat, webQuad, cocoonGeo, eggCluster, skullGeo } = P2.kit, skullM = P2.kit.skullMat(0x7a6e50); // PATCH_P1081: the sculpted skulls in the shrine's darker bone
     const hs = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 
     // cold slate: the stone alone, cleft and worn. The slabs themselves are drawn once for the whole floor (floorArt)
@@ -249972,7 +249990,7 @@ window.EnemyKit206 = (function () {
         part(g, UNIT(), ashlar, 0, 0.3, 0.2, 9.4, 0.6, 0.5); part(g, UNIT(), ashlar, 0, 0.66, 0.2, 8.8, 0.2, 0.6); part(g, UNIT(), ashlar, 0, 6.85, 0.2, 9.0, 0.5, 0.6); [-1, 1].forEach((s) => part(g, UNIT(), ashlar, s * 4.22, 3.7, 0.15, 0.42, 6.0, 0.45));
         part(g, UNIT(), gold, 0, 0.8, 0.2, 8.1, 0.08, 0.2); part(g, UNIT(), gold, 0, 6.55, 0.2, 8.1, 0.08, 0.2);
         // burial shelves above the picture
-        [-2.9, 0, 2.9].forEach((x, i) => { part(g, UNIT(), voidM, x, 9.3, 0.04, 2.3, 1.5, 0.1); part(g, UNIT(), ashlar, x, 8.45, 0.3, 2.7, 0.2, 0.7); if ((i + n) % 3) part(g, cocoonGeo(), silk, x, 8.95, 0.3, 0.75, 0.75, 0.75, 0, 0, Math.PI / 2); else [-0.6, 0, 0.6].forEach((o) => part(g, skullGeo(), boneM, x + o, 8.8, 0.35, 1.7)); });
+        [-2.9, 0, 2.9].forEach((x, i) => { part(g, UNIT(), voidM, x, 9.3, 0.04, 2.3, 1.5, 0.1); part(g, UNIT(), ashlar, x, 8.45, 0.3, 2.7, 0.2, 0.7); if ((i + n) % 3) part(g, cocoonGeo(), silk, x, 8.95, 0.3, 0.75, 0.75, 0.75, 0, 0, Math.PI / 2); else [-0.6, 0, 0.6].forEach((o) => part(g, skullGeo(), skullM, x + o, 8.8, 0.35, 1.7)); });
         // webs torn across one corner of the panel
         { const s = k % 2 ? 1 : -1, a = at(b, s * 4.5, 0.5), c = at(b, s * 1.2, 0.35); webQuad(wg, a[0], 7.2, a[1], c[0], 7.2, c[1], 3.4, 0.4); }
       }
@@ -249987,7 +250005,7 @@ window.EnemyKit206 = (function () {
         // at the foot of each: candles, and by turns a heap of skulls
         [[-0.9, 1.35, 0.55], [-0.45, 1.65, 0.8], [0.95, 1.4, 0.65], [0.5, 1.7, 0.4]].forEach(([x, z, hh]) => candleAt(g, x, 0, z, hh));
         glow(s * (VR - 2.4), 0.04, c * (VR - 2.4), 8);
-        if (k % 2) for (let i = 0; i < 9; i++) part(g, skullGeo(), boneM, -0.8 + (i % 4) * 0.5 + (i > 5 ? 0.3 : 0), 0.18 + (i > 5 ? 0.3 : 0), 1.0 + (i > 3 ? 0.4 : 0), 1.6, 1.6, 1.6, 0, i, 0);
+        if (k % 2) for (let i = 0; i < 9; i++) part(g, skullGeo(), skullM, -0.8 + (i % 4) * 0.5 + (i > 5 ? 0.3 : 0), 0.18 + (i > 5 ? 0.3 : 0), 1.0 + (i > 3 ? 0.4 : 0), 1.6, 1.6, 1.6, 0, i, 0);
         else {   // a censer on a long chain over the aisle
           const ch = tagNoCam(rod(wingG, s * 22.9, 4.6, c * 22.9, s * 22.9, 19.6, c * 22.9, 0.045, iron, 5)), cg = groupAt(wingG, s * 22.9, 4.0, c * 22.9, 0);
           part(cg, latheGeo('p844censer', [[0.01, -0.55], [0.2, -0.45], [0.46, -0.1], [0.5, 0.05], [0.42, 0.2], [0.3, 0.45], [0.1, 0.7], [0.01, 0.75]], 10), M.leaf, 0, 0, 0); part(cg, flameG, flame, 0, 0.2, 0, 2.2, 1, 2.2); cg.traverse(tagNoCam); A.hide.push({ g: cg, chn: ch, s: 0.6, y: 4.0 });
@@ -250017,7 +250035,7 @@ window.EnemyKit206 = (function () {
       [[-22.1, 0.28, 9.4], [-22.75, 0.56, 8.6], [-23.4, 0.84, 7.8]].forEach(([z, y, hw], i) => { part(T, UNIT(), i % 2 ? wall : ashlar, 0, y / 2 - 0.05, (z - 33) / 2, hw * 2, y + 0.1, 33 + z); part(T, UNIT(), gold, 0, y - 0.04, z + 0.01, hw * 2 - 0.4, 0.05, 0.04); });
       // altar: a low stone table under a fall of silk; candles and skulls along it, her hands at its corners
       part(T, UNIT(), ashlar, 0, 0.36, -22.95, 6.2, 0.44, 1.1); part(T, UNIT(), wall, 0, 0.62, -22.95, 6.9, 0.12, 1.5); part(T, UNIT(), silk, 0, 0.69, -22.95, 3.2, 0.04, 1.56); part(T, UNIT(), silk, 0, 0.5, -22.18, 3.2, 0.4, 0.05); [-2.35, 2.35].forEach((x) => part(T, UNIT(), gold, x, 0.4, -22.39, 0.9, 0.22, 0.05));
-      [-2.1, -1.75, 1.8, 2.15].forEach((x, i) => candleAt(T, x, 0.68, -22.45 + (i % 2) * 0.22, 0.3 + (i % 2) * 0.3, 1.2)); [-1.5, 1.45, 2.5, -2.5].forEach((x) => part(T, skullGeo(), boneM, x, 0.85, -22.5, 1.5));
+      [-2.1, -1.75, 1.8, 2.15].forEach((x, i) => candleAt(T, x, 0.68, -22.45 + (i % 2) * 0.22, 0.3 + (i % 2) * 0.3, 1.2)); [-1.5, 1.45, 2.5, -2.5].forEach((x) => part(T, skullGeo(), skullM, x, 0.85, -22.5, 1.5));
       for (let i = 0; i < 34; i++) { const e = i % 2 ? 1 : -1, st = i % 3; candleAt(T, e * (3.1 + rng() * 4.4), [0.84, 0.56, 0.28][st], [-23.8, -23.1, -22.45][st] + rng() * 0.2, 0.25 + rng() * 0.75, 1.1); }
       [[-6.3, 0.84, -24.6, 1.0, 1], [6.5, 0.84, -24.8, 1.05, 2], [-10.9, 0, -24.4, 1.0, 3], [10.9, 0, -24.4, 0.95, 4]].forEach(([x, y, z, q, sd]) => SHRINE.eggs(TG, M, x, y, z, q, sd));
       [[-6.9, 0.4, -22.7, 1.2], [7.0, 0.4, -22.7, -1.1]].forEach(([x, y, z, ry]) => part(T, cocoonGeo(), silk, x, y + 0.2, z, 0.85, 0.85, 0.85, Math.PI / 2, 0, ry));
