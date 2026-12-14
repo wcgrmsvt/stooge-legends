@@ -161502,6 +161502,11 @@ composer: null,
         instanced(wingG, shareGeo('p6peakCap', () => new THREE.ConeGeometry(1.02, 1, 7).translate(0, 0.5, 0)), snowM, caps);
 
         // --- Centre Court: striped battle court, ivy wall, stepped stands with a crowd, roof truss ring, royal box, floodlights
+        // PATCH_P1070_ASH_STADIUM: with the championship stadium on (mech/53_ash_arena.js) the court, its markings and Poke Ball, the ivy
+        // wall, the first riser, the royal box and the roof ring (trusses, masts, scoreboard, flags) are its own; the stands, back wall,
+        // facade and the players' tunnel stay
+        const P1070 = !!(window.__PATCH_P1070 && !window.__P1070_OFF);
+        if (!P1070) {
         const court = bt.gb(courtM, { floor: true });
         court.quad(-21.3, 0, -21.3, 21.3, 0, -21.3, 21.3, 0, 21.3, -21.3, 0, 21.3, 0, 1, 0, -21.3 / 8, -21.3 / 8, 21.3 / 8, 21.3 / 8);
         {
@@ -161531,6 +161536,7 @@ composer: null,
           bt.gb(ivyM).quad(a[0], -0.4, a[1], b[0], -0.4, b[1], b[0], 2.6, b[1], a[0], 2.6, a[1], -(a[2] + b[2]) * 0.5, 0, -(a[3] + b[3]) * 0.5, i / 2, 0, (i + 1) / 2, 1.3);
           bt.gb(purpleTrim).quad(a[0], 2.6, a[1], b[0], 2.6, b[1], b[0] + b[2] * 0.7, 2.6, b[1] + b[3] * 0.7, a[0] + a[2] * 0.7, 2.6, a[1] + a[3] * 0.7, 0, 1, 0, 0, 0, 1, 1);
         }
+        } // P1070
         // tiers: tread + riser per row, rounded-square rings sharing one parameterisation
         const TIERS = 14, D0 = 22, DD = 1.6, Y0 = 2.6, DY = 0.95, tunnelTop = 6.6;
         const crowdCand = [];
@@ -161552,7 +161558,7 @@ composer: null,
           for (let i = 0; i < RR_N; i++) {
             const j = (i + 1) % RR_N;
             const over = r0[i][1] > 20 && r0[j][1] > 20 && (Math.min(Math.abs(r0[i][0]), Math.abs(r0[j][0])) < 4.6 || r0[i][0] * r0[j][0] < 0);
-            if (!over) {
+            if (!over && !P1070) {
               bt.gb(standM).quad(r0[i][0], Y0, r0[i][1], r0[j][0], Y0, r0[j][1], r0[j][0], Y0 + DY, r0[j][1], r0[i][0], Y0 + DY, r0[i][1], -r0[i][2], 0, -r0[i][3], 0, 0, 1, 1);
             }
             bt.gb(standM).quad(r1[i][0], yTop, r1[i][1], r1[j][0], yTop, r1[j][1], r1[j][0], yTop + 3.2, r1[j][1], r1[i][0], yTop + 3.2, r1[i][1], -r1[i][2], 0, -r1[i][3], i * 0.5, 0, (i + 1) * 0.5, 0.8);
@@ -161602,7 +161608,7 @@ composer: null,
           instanced(wingG, UNIT(), purpleTrim, caps);
         }
         // royal box over the tunnel: canopy, rail and seats for the League officials
-        {
+        if (!P1070) {
           const rb = groupAt(wingG, 0, 9.4, 28.8, 0);
           const floor = new THREE.Mesh(UNIT(), purpleTrim); floor.scale.set(16, 0.4, 5.6); rb.add(floor);
           const rail = new THREE.Mesh(UNIT(), frameSolid); rail.scale.set(16, 0.12, 0.12); rail.position.set(0, 1.1, -2.7); rb.add(rail);
@@ -161628,7 +161634,7 @@ composer: null,
             { colors: [0xf1c27d, 0xe0ac69, 0x8d5524, 0xc68642, 0xffdbac, 0x5c3a1e] });
         }
         // roof ring: open lattice trusses over the upper stands, floodlight masts, the scoreboard and flags
-        {
+        if (!P1070) {
           const yR = Y0 + DY * TIERS + 5.4, ring = [], rad = [];
           const rA = rrPts(36, 18), rB = rrPts(47, 29);
           for (let i = 0; i < RR_N; i++) {
@@ -255278,7 +255284,9 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
   // shout, his cast bar and the element building over his head. Until the hit the warning names no element and all three pads
   // look alike (clear, pale rims); at the hit the right one turns green and the wrong ones die.
   (function () {
-    const CALL = 0.6, END = 5.6, RAD = 4.4, OUT = 10, SHOW = 1.3, PALE = [0.92, 0.94, 1]; // SHOW: how long the answer stays up after the hit
+    const CALL = 0.6, END = 5.6, RAD = 4.4, SHOW = 1.3, PALE = [0.92, 0.94, 1]; // SHOW: how long the answer stays up after the hit
+    // PATCH_P1070: the three pads sit in the stadium's pitch (53_ash_arena.js sinks them there): fire north-east, water north-west, grass south (Ash opens the fight at the north end, between the two), 10.5 from the centre spot
+    P.ashPadR = RAD; P.ashPads = [{ x: 9.09, z: -5.25 }, { x: -9.09, z: -5.25 }, { x: 0, z: 10.5 }];
     const T = [ // 0 fire, 1 water, 2 grass; type i is beaten by type (i + 1) % 3
       { name: 'Fire', c1: 0xff7a1a, c2: 0xffd24a, core: 0xfff0c8, cell: ['flame', 'ember'], geo: 'flame', bark: 'Now, a Fire attack! Light it up!' },
       { name: 'Water', c1: 0x2fa8ff, c2: 0x9be4ff, core: 0xeafaff, cell: ['droplet', 'bubble'], geo: 'funnel', bark: 'Wash them out! Water attack!' },
@@ -255382,7 +255390,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     const build = () => {
       if (warmed || !root()) return; warmed = true;
       try {
-        for (let k = 0; k < 3; k++) pad(k); for (let k = 0; k < 4; k++) front(k); for (let i = 0; i < 6; i++) orb(i); for (let i = 0; i < 4; i++) ball(i); MBK.zap.warm('ashBolt');
+        if (!(window.__PATCH_P1070 && window.__PATCH_P1070.on && window.__PATCH_P1070.on())) for (let k = 0; k < 3; k++) pad(k); for (let k = 0; k < 4; k++) front(k); for (let i = 0; i < 6; i++) orb(i); for (let i = 0; i < 4; i++) ball(i); MBK.zap.warm('ashBolt');
       } catch (e) { warn(e); }
       if (!VFX._p840ash) { VFX._p840ash = true; const o = VFX.spawn; VFX.spawn = function (ev) { const n = VFX.items ? VFX.items.length : 0, out = o.apply(this, arguments); try { if (S.key === 'ash' && ev && /^pokeball/.test(ev.kind)) { for (let i = n; i < VFX.items.length; i++) { const it = VFX.items[i]; if (it && /^pokeball/.test(it.kind) && it.mesh) it.mesh.visible = false; } if (ev.kind === 'pokeball') A.balls.push({ x1: ev.x1, z1: ev.z1, x: ev.x2, z: ev.z2, d: ev.dur || 0.65, t: 0 }); } } catch (e) { warn(e); } return out; }; }
     };
@@ -255494,9 +255502,9 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
         if (!S.live && S.cd <= 0.1 && monBusy()) S.cd = dt + 0.05;
       },
       start(s) {
-        const a0 = rnd() * TAU, pick = Math.floor(rnd() * 3); last = pick === last ? (pick + 1) % 3 : pick;
+        const pick = Math.floor(rnd() * 3); last = pick === last ? (pick + 1) % 3 : pick;
         s.pub.atk = last; s.pub.ans = (last + 1) % 3; s.pub.r = 0;
-        s.pub.p = [0, 1, 2].map((i) => { const c = clampA(Math.cos(a0 + i * TAU / 3) * OUT, Math.sin(a0 + i * TAU / 3) * OUT, RAD + 0.6); return { x: +c.x.toFixed(2), z: +c.z.toFixed(2) }; });
+        s.pub.p = P.ashPads.map((q) => ({ x: q.x, z: q.z })); // PATCH_P1070: the pads are part of the stadium now, at fixed spots (was a random turn of the ring)
       },
       tick(s) {
         const pub = s.pub;
@@ -255546,11 +255554,13 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       },
       // the three pads: all alike until the hit, then the right one stands with a green rim and the wrong ones die
       pads(pub, t, dt, mem) {
-        const out = pub.r ? clamp01((END + SHOW - t) / 0.3) : 1, m = M('ash');
+        const out = pub.r ? clamp01((END + SHOW - t) / 0.3) : 1, m = M('ash'), st = window.__PATCH_P1070, own = st && st.on && st.on() ? st : null;
         pub.p.forEach((q, i) => {
           const up = clamp01((t - i * 0.12) / 0.4);
-          const g = pad(i), u = mat('ashStand' + i, null).uniforms, fu = mat('ashFloor' + i, null).uniforms, rise = ease(up) * out, lose = pub.r && i !== pub.ans ? clamp01((t - END) / 0.3) : 0;
-          g.visible = rise > 0.01; g.position.set(q.x, -0.9 * (1 - rise), q.z); u.uT.value = fu.uT.value = CLK; u.uUp.value = rise * (1 - 0.78 * lose) * (pub.r && i === pub.ans ? 1.15 : 1); u.uDim.value = fu.uDim.value = lose; fu.uA.value = rise;
+          const rise = ease(up) * out, lose = pub.r && i !== pub.ans ? clamp01((t - END) / 0.3) : 0;
+          if (own) { own.padSet(i, rise * (1 - lose), lose, pub.r && i === pub.ans ? out : 0); hideProps('ashPad' + i); } // PATCH_P1070: the stadium's own sunk pads wake, spend and light up; the risen pads stay away
+          else { const g = pad(i), u = mat('ashStand' + i, null).uniforms, fu = mat('ashFloor' + i, null).uniforms;
+          g.visible = rise > 0.01; g.position.set(q.x, -0.9 * (1 - rise), q.z); u.uT.value = fu.uT.value = CLK; u.uUp.value = rise * (1 - 0.78 * lose) * (pub.r && i === pub.ans ? 1.15 : 1); u.uDim.value = fu.uDim.value = lose; fu.uA.value = rise; }
           const pk = 'e' + i; mem[pk] = (mem[pk] || 0) - dt; if (mem[pk] <= 0 && up >= 1 && out >= 1 && !lose) { mem[pk] = 0.22; play('BU', m, q.x, 0.4, q.z, 4, Object.assign({ r0: RAD - 0.5, spread: 'up', spd: i === 1 ? 4 : 2, grav: i === 0 ? -1.5 : i === 1 ? 8 : 1, life: 0.9, size: 0.26, rotv: 4 }, COL(i))); }
           if (!mem['p' + i] && up > 0) { mem['p' + i] = 1; play('BU', m, q.x, 0.2, q.z, 12, Object.assign({ r0: RAD * 0.7, spread: 'up', spd: 3.5, grav: 3, life: 0.8, size: 0.36 }, COL(i))); }
         });
@@ -255560,10 +255570,12 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
         if (!pub.p) return;
         const called = t >= CALL, m = M('ash'), b = S.boss;
         ink(called && !pub.r); this.pads(pub, t, dt, mem); if (pub.r) A.end = { pub, t, mem };
+        const st70 = window.__PATCH_P1070, own70 = st70 && st70.on && st70.on() ? st70 : null; if (own70) own70.bed(null); // PATCH_P1070: the stadium lays its own bed, pads cut out
         // the whole field is marked; the three pads are clear and alike, so you know to be on one but not which. At the hit only the winner stays clear, rimmed green
         if (called) {
           const k = clamp01((t - CALL) / 0.35) * (pub.r ? clamp01(1 - (t - END - 0.28) / 0.2) : 1); const hs = HALF(); drawField('zoltraak', (pub.r ? [pub.p[pub.ans]] : pub.p).map((q) => ({ x: q.x, z: q.z, r: RAD })), k, null, pub.r ? null : PALE); if (hs && F.mesh) { F.u.uR.value = -hs; F.mesh.scale.set(hs, 1, hs); } // red right into the square stage's corners
-          const f = decal('ashField', 0, fieldTex, hs || R() * 0.72, { ro: 3 }); f.visible = k > 0.01; f.position.set(0, 0.1, 0); f.material.opacity = k * 0.85; // the stadium floor is pale, so the red needs a bed
+          const f = decal('ashField', 0, fieldTex, hs || R() * 0.72, { ro: 3 }); f.visible = k > 0.01 && !own70; f.position.set(0, 0.1, 0); f.material.opacity = k * 0.85; // the stadium floor is pale, so the red needs a bed
+          if (own70) own70.bed(pub.r ? 'w' + pub.ans : 'all', (pub.r ? [pub.p[pub.ans]] : pub.p).map((q) => ({ x: q.x, z: q.z, r: RAD })), hs || R() * 0.72, k * 0.85 * 0.46);
         }
         // the attack's element builds over Ash, faster as it nears
         if (called && b && !pub.r) {
@@ -256163,6 +256175,724 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       return render0.apply(this, arguments);
     };
     P.pit = { live, LIGHT, SUN };
+  })();
+  // ================================================================ ASH'S ARENA: THE CHAMPIONSHIP STADIUM (P1070)
+  // Finals night at the League stadium, from refs/_inbox/2026-12-13/ash_stadium_concept.webp: a flagstone battle pitch with worn
+  // painted markings round the ball emblem, a low ashlar wall with a timber rail, timber stands, four timber floodlight towers on
+  // stone piers with their beams, bunting and element banners, the bracket scoreboard in the north stand, a trainer box on each long
+  // side, red and blue canvas awnings, a starry night sky. No spectators (the user had them removed on 4 December).
+  // The three element pads are sunk flush into the pitch at fixed spots (fire north-east, water north-west, grass south: 51_ash.js
+  // owns where), each with a rim of its own: a deep pool under a limestone coping, ankle-to-shin grass and flowers inside a timber
+  // edging, a crust of basalt plates over lava inside an iron band. They idle quietly, wake when Ash calls his attack (all three
+  // alike, so they give nothing away), and at the hit the losers are spent (the pool drains, the grass wilts, the fire dies to
+  // cinders) while the winner stays lit; then they recover. 51_ash.js drives them through padSet().
+  // Built on top of P156's buildIndigo, which leaves out its own court, ivy wall, royal box and roof ring when this is on; its stands,
+  // facade and the players' tunnel stay (the stands restyled as timber), so the walkable square, the tunnel and the camera rules are
+  // unchanged. Night only while the stadium is what you see (the boss phase, or the camera in the tunnel), through P153's rig as in
+  // Dooku's pit. Pad grass, flames and water never write depth and draw early in the transparent pass, so every ground telegraph lies
+  // over them and P1015's floor bake ignores them. The floodlight beams and the flame licks are left out on Low.
+  (function () {
+    const K = window.__PATCH_P155 && window.__PATCH_P155._kit, C = window.Crawl85, R3 = window.Renderer3D;
+    if (!K || !K.GB || !K.mkMat || !K.RECIPES || !K.tex || !C || !R3 || typeof C.buildAshWing3D !== 'function') return;
+    const { GB, mkMat, mkMetal, mkCloth, fbm, vor, mix3, RECIPES } = K, PADS = P.ashPads, RAD = P.ashPadR;
+    if (!PADS || !RAD) return;
+    const S70 = window.__PATCH_P1070 = { version: 2 };
+    const WALL = 21.3, WRC = 3, WALL_T = 0.6, WALL_H = 1.3, RAIL_H = 1.0, TUN = 4.6;
+    const RIMW = [0.5, 0.55, 0.42], DEEP = [0.3, 1.7, 0.07]; // per pad (fire, water, grass): rim width, basin depth
+    const RR_CA = 6, RR_ST = 10, RR_N = 4 * (RR_CA + 1) + 4 * RR_ST, D2R = Math.PI / 180, TAU2 = Math.PI * 2;
+    const lerp = (a, b, t) => a + (b - a) * t, sst = (t) => { const k = clamp01(t); return k * k * (3 - 2 * k); }, fr = (x) => x - Math.floor(x);
+    const hsh = (a, b) => fr(Math.sin(a * 127.1 + b * 311.7) * 43758.5453), gs = (x, w) => Math.exp(-(x * x) / (w * w));
+    const LIGHT = { hemi: [0x4a5788, 0x120f1a, 0.4], key: [0xf3f5ff, 1.42], rim: [0x8fb0ff, 0.55], fog: [0x0b1024, 0.0062] }, SUN = { x: 9, y: 30, z: 13 }, KEY0 = { x: 17, y: 20, z: 17 };
+    const live = { wing: null, hold: null, sky: null, on: null, pads: [], k: [], grass: null, flames: null };
+    const noCam = (m) => { if (m) m.userData.noCamCollide = true; return m; };
+    const shared = (o) => { if (o) { o.userData = o.userData || {}; o.userData.shared = true; if (o.isMaterial) { o._p118SurfaceEnhanced = true; o._p118Calibrated = true; } } return o; }; // like the P155 kit's: P118's surface pass would lay its brick bump on the art
+    // the rounded square P156 lays its stands on: [x, z, nx, nz] round the ring
+    const rr = (A, rc) => {
+      const out = [], h = A - rc, sg = [[1, 1], [1, -1], [-1, -1], [-1, 1]];
+      for (let q = 0; q < 4; q++) {
+        const cx = sg[q][0] * h, cz = sg[q][1] * h;
+        for (let j = 0; j <= RR_CA; j++) { const a = (q * 90 + j / RR_CA * 90) * D2R; out.push([cx + Math.sin(a) * rc, cz + Math.cos(a) * rc, Math.sin(a), Math.cos(a)]); }
+        const a1 = ((q + 1) * 90) * D2R, nq = (q + 1) % 4, ex = cx + Math.sin(a1) * rc, ez = cz + Math.cos(a1) * rc;
+        const sx = sg[nq][0] * h + Math.sin(a1) * rc, sz = sg[nq][1] * h + Math.cos(a1) * rc;
+        for (let j = 1; j <= RR_ST; j++) { const t = j / (RR_ST + 1); out.push([lerp(ex, sx, t), lerp(ez, sz, t), Math.sin(a1), Math.cos(a1)]); }
+      }
+      return out;
+    };
+    const inTunnel = (a, b, z0) => a[1] > z0 && b[1] > z0 && (Math.min(Math.abs(a[0]), Math.abs(b[0])) < TUN || a[0] * b[0] < 0);
+    // a box w (x) by h by d (z) centred on x, y, z and turned ry about y; uv in world units over tile
+    const box = (g, x, y, z, w, h, d, ry, tile) => {
+      const c = Math.cos(ry || 0), s = Math.sin(ry || 0), T = tile || 1, Pp = (lx, ly, lz) => [x + lx * c + lz * s, y + ly, z - lx * s + lz * c];
+      const X0 = w / 2, Y0 = h / 2, Z0 = d / 2;
+      const f = (a, b, cc, dd, n, uw, vh) => { const N = [n[0] * c + n[2] * s, n[1], -n[0] * s + n[2] * c]; g.quad(...Pp(...a), ...Pp(...b), ...Pp(...cc), ...Pp(...dd), ...N, 0, 0, uw / T, vh / T); };
+      f([-X0, Y0, -Z0], [X0, Y0, -Z0], [X0, Y0, Z0], [-X0, Y0, Z0], [0, 1, 0], w, d); f([-X0, -Y0, -Z0], [X0, -Y0, -Z0], [X0, Y0, -Z0], [-X0, Y0, -Z0], [0, 0, -1], w, h);
+      f([-X0, -Y0, Z0], [X0, -Y0, Z0], [X0, Y0, Z0], [-X0, Y0, Z0], [0, 0, 1], w, h); f([-X0, -Y0, -Z0], [-X0, -Y0, Z0], [-X0, Y0, Z0], [-X0, Y0, -Z0], [-1, 0, 0], d, h);
+      f([X0, -Y0, -Z0], [X0, -Y0, Z0], [X0, Y0, Z0], [X0, Y0, -Z0], [1, 0, 0], d, h); f([-X0, -Y0, -Z0], [X0, -Y0, -Z0], [X0, -Y0, Z0], [-X0, -Y0, Z0], [0, -1, 0], w, d);
+    };
+    const UP = new THREE.Vector3(0, 1, 0), V1 = new THREE.Vector3(), Q0 = new THREE.Quaternion(), M4 = new THREE.Matrix4();
+    const strut = (g, a, b, r, rz) => { // a squared timber between two points, its grain along its length
+      const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L = Math.hypot(dx, dy, dz); if (L < 1e-4) return;
+      Q0.setFromUnitVectors(UP, V1.set(dx / L, dy / L, dz / L)); M4.makeRotationFromQuaternion(Q0);
+      const geo = new THREE.BoxGeometry(r * 2, L, (rz || r) * 2); if (geo.applyMatrix4) geo.applyMatrix4(M4); else geo.applyMatrix(M4);
+      geo.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+      const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv, ix = geo.index, base = g.count();
+      for (let i = 0; i < p.count; i++) g.v(p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i), uv.getX(i) * 0.25, uv.getY(i) * L * 0.4);
+      for (let i = 0; i < ix.count; i += 3) g.tri(base + ix.getX(i), base + ix.getX(i + 1), base + ix.getX(i + 2));
+      geo.dispose();
+    };
+    const add = (parent, g, mat, name, o) => {
+      o = o || {}; const geo = g.build(false); if (!geo) return null;
+      const m = new THREE.Mesh(geo, mat); m.name = name; m.receiveShadow = !o.noRecv; m.castShadow = !!o.cast && R3.quality !== 'low';
+      if (o.ro != null) m.renderOrder = o.ro; if (o.floor) m.userData.p153skip = true; if (!o.solidCam) noCam(m); parent.add(m); return m;
+    };
+
+    // ---------------------------------------------------------------- surfaces (P155 recipes: colour, height for the normal map, roughness)
+    // the pitch: big worn flagstones in staggered courses, chipped grout, a few hairline cracks and polished wear
+    RECIPES.p1070_flag = (u, v, o) => {
+      const rows = 4, r = Math.floor(v * rows), fy = v * rows - r, n = 3 + (r % 2), off = hsh(r, 3.1), x = fr(u + off) * n, i = Math.floor(x), fx = x - i, id = hsh(r * 7 + ((i % n) + n) % n, 1.7);
+      const ex = Math.min(fx, 1 - fx) / n, ey = Math.min(fy, 1 - fy) / rows, chip = (fbm(u, v, 24, 2, 7) - 0.5) * 0.012, e = Math.min(ex, ey) + chip, grout = 1 - sst((e - 0.006) / 0.006);
+      const n1 = fbm(u, v, 6, 4, 11), n2 = fbm(u, v, 32, 2, 13), wear = sst((fbm(u, v, 3, 3, 17) - 0.55) / 0.2), crack = id > 0.7 ? gs(fbm(u, v, 5, 3, 19) - 0.5, 0.008) : 0;
+      const tint = id < 0.18 ? [0.3, 0.31, 0.33] : id > 0.86 ? [0.41, 0.37, 0.32] : [0.37, 0.36, 0.345];
+      mix3(o, tint.map((c) => c * 0.8), tint, n1 * 0.7 + n2 * 0.3); const k = (1 + wear * 0.1) * (1 - 0.45 * crack) * (0.93 + 0.1 * n2); o.r *= k * 0.86; o.g *= k * 0.83; o.b *= k * 0.78;
+      if (grout > 0) { o.r = lerp(o.r, 0.2, grout); o.g = lerp(o.g, 0.19, grout); o.b = lerp(o.b, 0.18, grout); }
+      o.h = 0.6 + 0.12 * n1 + 0.04 * n2 - 0.5 * grout - 0.08 * crack; o.ro = 0.97 - 0.05 * wear; // honed, near matte: the intro's low lens met a grazing sheen off it
+    };
+    // weathered boards, `boards` to the tile across v: grain, knots, end joints and dark gaps
+    const planks = (u, v, o, s, base, hi, boards) => {
+      const b = v * boards, bi = Math.floor(b), fb = b - bi, id = hsh(bi, s), gap = 1 - sst((Math.min(fb, 1 - fb) - 0.03) / 0.03), endj = gs(fr(u + id) - 0.5, 0.004);
+      const gr = fbm(u, v, 4, 3, s + 3), streak = 0.5 + 0.5 * Math.sin((fb * 9 + gr * 7 + id * 30) * Math.PI), knot = id > 0.6 ? gs(Math.hypot((fr(u * 2 + id) - 0.5) * 3, fb - 0.5), 0.12) : 0;
+      mix3(o, base, hi, gr * 0.5 + streak * 0.25 + id * 0.25); const k = (1 - 0.55 * gap) * (1 - 0.4 * knot) * (1 - 0.5 * endj) * (0.9 + 0.15 * fbm(u, v, 24, 2, s + 9)); o.r *= k; o.g *= k; o.b *= k;
+      o.h = 0.55 + 0.1 * streak - 0.45 * gap - 0.2 * endj - 0.1 * knot; o.ro = 0.86;
+    };
+    RECIPES.p1070_bench = (u, v, o) => planks(u, v, o, 41, [0.3, 0.19, 0.11], [0.5, 0.35, 0.21], 3);
+    RECIPES.p1070_boards = (u, v, o) => planks(v, u, o, 43, [0.2, 0.13, 0.08], [0.36, 0.25, 0.15], 4);
+    RECIPES.p1070_wood = (u, v, o) => planks(u, v, o, 47, [0.33, 0.21, 0.12], [0.52, 0.36, 0.22], 2);
+    // ashlar: dressed blocks in courses, tooled faces, deep joints
+    RECIPES.p1070_ashlar = (u, v, o) => {
+      const rows = 2, r = Math.floor(v * rows), fy = v * rows - r, n = 3, x = fr(u + (r % 2) * 0.5 / n) * n, i = Math.floor(x), fx = x - i, id = hsh(r * 5 + i, 2.3);
+      const e = Math.min(Math.min(fx, 1 - fx) / n, Math.min(fy, 1 - fy) / rows), j = 1 - sst((e - 0.012) / 0.01), n1 = fbm(u, v, 5, 4, 23), tool = 0.5 + 0.5 * Math.sin((u * 60 + v * 20 + n1 * 3) * Math.PI);
+      mix3(o, [0.4, 0.38, 0.35], [0.6, 0.57, 0.52], n1 * 0.6 + id * 0.4); const k = (1 - 0.6 * j) * (0.94 + 0.06 * tool); o.r *= k; o.g *= k; o.b *= k;
+      o.h = 0.62 + 0.15 * n1 + 0.03 * tool - 0.55 * j; o.ro = 0.9;
+    };
+    // pale limestone coping round the pool, four blocks to the tile
+    RECIPES.p1070_coping = (u, v, o) => {
+      const x = u * 4, fx = fr(x), id = hsh(Math.floor(x), 5.5), j = gs(Math.min(fx, 1 - fx), 0.012), n1 = fbm(u, v, 6, 4, 29), pit = sst((fbm(u, v, 30, 2, 31) - 0.72) / 0.06);
+      mix3(o, [0.66, 0.63, 0.56], [0.8, 0.77, 0.7], n1 * 0.7 + id * 0.3); const k = (1 - 0.5 * j) * (1 - 0.2 * pit); o.r *= k; o.g *= k; o.b *= k; o.h = 0.6 + 0.12 * n1 - 0.5 * j - 0.1 * pit; o.ro = 0.62;
+    };
+    // the pool's walls and floor: slate-blue stone tiles
+    RECIPES.p1070_pool = (u, v, o) => {
+      const t = 8, x = u * t, y = v * t, fx = fr(x), fy = fr(y), id = hsh(Math.floor(x), Math.floor(y)), j = 1 - sst((Math.min(fx, 1 - fx, fy, 1 - fy) - 0.03) / 0.03), n1 = fbm(u, v, 4, 3, 37);
+      mix3(o, [0.12, 0.26, 0.34], [0.22, 0.42, 0.5], id * 0.6 + n1 * 0.4); const k = 1 - 0.4 * j; o.r *= k; o.g *= k; o.b *= k; o.h = 0.6 - 0.4 * j; o.ro = 0.4;
+    };
+    // loam under the grass, with pebbles and moss
+    RECIPES.p1070_soil = (u, v, o) => {
+      const V = vor(u, v, 18, 41, 1, false), peb = V.id > 0.62 ? sst((0.24 - V.f1) / 0.06) : 0, n1 = fbm(u, v, 8, 4, 43), moss = sst((fbm(u, v, 4, 3, 47) - 0.5) / 0.15);
+      mix3(o, [0.12, 0.08, 0.05], [0.24, 0.17, 0.1], n1); o.r = lerp(o.r, 0.12, moss * 0.6); o.g = lerp(o.g, 0.2, moss * 0.6); o.b = lerp(o.b, 0.06, moss * 0.6);
+      if (peb > 0) { o.r = lerp(o.r, 0.4, peb); o.g = lerp(o.g, 0.37, peb); o.b = lerp(o.b, 0.33, peb); } o.h = 0.4 + 0.3 * n1 + 0.3 * peb; o.ro = 0.95;
+    };
+    // scorched basalt: blocky, sooty, a little glassy where it ran
+    RECIPES.p1070_basalt = (u, v, o) => {
+      const V = vor(u, v, 6, 53, 0.9, false), j = 1 - sst((V.f2 - V.f1 - 0.03) / 0.05), id = V.id, n1 = fbm(u, v, 8, 4, 55), gl = sst((fbm(u, v, 3, 2, 57) - 0.6) / 0.15);
+      mix3(o, [0.045, 0.04, 0.038], [0.15, 0.13, 0.115], n1 * 0.6 + id * 0.4); const k = 1 - 0.6 * j; o.r *= k; o.g *= k; o.b *= k; o.h = 0.55 + 0.25 * n1 - 0.5 * j; o.ro = 0.9 - 0.35 * gl;
+    };
+
+    // ---------------------------------------------------------------- canvas art: the paint, banners, the bracket board, the clock
+    const CV = {}, MT = {}, once = (k, f) => MT[k] || (MT[k] = shared(f())); // canvas textures and the plain materials, made once and shared by every build
+    const canvas = (key, w, h, draw) => {
+      if (CV[key]) return CV[key];
+      const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); draw(g, w, h);
+      const t = new THREE.CanvasTexture(c); t.anisotropy = 4; CV[key] = shared(t); return t;
+    };
+    const rnd2 = K.mulberry(10701);
+    // element icons, drawn in a box of half size s round 0, 0
+    const ICON = {
+      fire: (g, s) => { g.beginPath(); g.moveTo(0, s); g.bezierCurveTo(-s * 0.85, s * 0.9, -s * 0.95, 0, -s * 0.35, -s * 0.55); g.bezierCurveTo(-s * 0.3, -s * 0.15, -s * 0.1, -s * 0.05, 0, -s * 0.15); g.bezierCurveTo(-s * 0.05, -s * 0.6, s * 0.15, -s * 0.85, s * 0.2, -s); g.bezierCurveTo(s * 0.35, -s * 0.55, s * 0.95, -s * 0.2, s * 0.75, s * 0.4); g.bezierCurveTo(s * 0.65, s * 0.85, s * 0.3, s, 0, s); g.fill();
+        g.save(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(0, s * 0.85); g.bezierCurveTo(-s * 0.4, s * 0.8, -s * 0.4, s * 0.25, 0, -s * 0.05); g.bezierCurveTo(s * 0.4, s * 0.3, s * 0.4, s * 0.8, 0, s * 0.85); g.fill(); g.restore(); },
+      water: (g, s) => { g.beginPath(); g.moveTo(0, -s); g.bezierCurveTo(s * 0.25, -s * 0.5, s * 0.8, 0, s * 0.8, s * 0.35); g.arc(0, s * 0.35, s * 0.8, 0, Math.PI); g.bezierCurveTo(-s * 0.8, 0, -s * 0.25, -s * 0.5, 0, -s); g.fill();
+        g.save(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.ellipse(-s * 0.32, s * 0.3, s * 0.14, s * 0.28, 0.3, 0, TAU2); g.fill(); g.restore(); },
+      grass: (g, s) => { g.beginPath(); g.moveTo(-s * 0.1, s); g.bezierCurveTo(-s * 0.95, s * 0.2, -s * 0.6, -s * 0.8, s * 0.7, -s * 0.95); g.bezierCurveTo(s * 0.9, -s * 0.1, s * 0.4, s * 0.75, -s * 0.1, s); g.fill();
+        g.save(); g.globalCompositeOperation = 'destination-out'; g.lineWidth = s * 0.09; g.beginPath(); g.moveTo(-s * 0.05, s * 0.75); g.quadraticCurveTo(0, -s * 0.2, s * 0.55, -s * 0.75); g.stroke(); g.restore(); },
+      bolt: (g, s) => { g.beginPath(); g.moveTo(s * 0.2, -s); g.lineTo(-s * 0.55, s * 0.12); g.lineTo(-s * 0.02, s * 0.12); g.lineTo(-s * 0.25, s); g.lineTo(s * 0.6, -s * 0.2); g.lineTo(s * 0.05, -s * 0.2); g.closePath(); g.fill(); },
+      ball: (g, s, top, low) => { g.fillStyle = top || '#d8343a'; g.beginPath(); g.arc(0, 0, s, Math.PI, TAU2); g.fill(); g.fillStyle = low || '#f4f1ea'; g.beginPath(); g.arc(0, 0, s, 0, Math.PI); g.fill(); g.fillStyle = '#1b1c22'; g.fillRect(-s, -s * 0.11, s * 2, s * 0.22);
+        g.beginPath(); g.arc(0, 0, s * 0.36, 0, TAU2); g.fill(); g.fillStyle = '#f4f1ea'; g.beginPath(); g.arc(0, 0, s * 0.22, 0, TAU2); g.fill(); g.lineWidth = s * 0.08; g.strokeStyle = '#1b1c22'; g.beginPath(); g.arc(0, 0, s, 0, TAU2); g.stroke(); }
+    };
+    const EL = [['fire', '#c9302c', '#7c1515'], ['water', '#2a63c4', '#132e6a'], ['grass', '#3a9a3c', '#16521c'], ['bolt', '#e3b41f', '#8a5d0c'], ['ball', '#b8262c', '#5e0f12'], ['ball', '#1f4fa8', '#0e2557']];
+    // the banner atlas: six swallow-tailed, gold-trimmed banners (256 x 512 each) with an emblem in a roundel; pennant colours along the bottom right
+    const bannerTex = () => canvas('p1070banners', 1024, 1024, (g) => {
+      EL.forEach(([icon, c0, c1], i) => {
+        const ox = (i % 4) * 256, oy = Math.floor(i / 4) * 512; g.save(); g.translate(ox, oy);
+        g.beginPath(); g.moveTo(14, 0); g.lineTo(242, 0); g.lineTo(242, 440); g.lineTo(128, 500); g.lineTo(14, 440); g.closePath(); g.clip();
+        const gr = g.createLinearGradient(0, 0, 256, 0); gr.addColorStop(0, c1); gr.addColorStop(0.18, c0); gr.addColorStop(0.82, c0); gr.addColorStop(1, c1); g.fillStyle = gr; g.fillRect(0, 0, 256, 512);
+        for (let k = 0; k < 900; k++) { g.fillStyle = 'rgba(0,0,0,' + (0.03 + rnd2() * 0.05) + ')'; g.fillRect(rnd2() * 256, rnd2() * 512, 2, 1 + rnd2() * 3); }
+        g.strokeStyle = '#e6c25a'; g.lineWidth = 7; g.beginPath(); g.moveTo(24, 10); g.lineTo(232, 10); g.lineTo(232, 434); g.lineTo(128, 488); g.lineTo(24, 434); g.closePath(); g.stroke();
+        g.lineWidth = 3; g.strokeStyle = 'rgba(255,230,150,0.7)'; g.strokeRect(34, 22, 188, 40); g.fillStyle = '#e6c25a'; for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(56 + k * 36, 42, 6, 0, TAU2); g.fill(); }
+        g.translate(128, 230); g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.arc(4, 6, 84, 0, TAU2); g.fill(); g.fillStyle = '#f3ead3'; g.beginPath(); g.arc(0, 0, 84, 0, TAU2); g.fill(); g.lineWidth = 8; g.strokeStyle = '#e6c25a'; g.stroke();
+        g.fillStyle = c0; if (icon === 'ball') ICON.ball(g, 60, c0); else ICON[icon](g, 58);
+        g.restore();
+      });
+      ['#c9302c', '#2a63c4', '#e3b41f', '#3a9a3c', '#f2efe6', '#d0612b'].forEach((c, i) => { g.fillStyle = c; g.fillRect(512 + i * 80, 600, 80, 300); g.fillStyle = 'rgba(0,0,0,0.12)'; for (let k = 0; k < 60; k++) g.fillRect(512 + i * 80 + rnd2() * 80, 600 + rnd2() * 300, 1.5, 4); });
+    });
+    const BAN = (i) => { const ox = (i % 4) / 4, oy = Math.floor(i / 4) * 0.5; return [ox, 1 - oy - 0.5, ox + 0.25, 1 - oy]; }; // u0, v0 (bottom), u1, v1 (top)
+    const PEN = (i) => [(512 + i * 80 + 8) / 1024, 1 - 900 / 1024, (512 + i * 80 + 72) / 1024, 1 - 600 / 1024];
+    // the pitch's paint, one transparent sheet over the whole pitch: lines and emblem worn through, the wall's shadow line, old scorch and scuffs
+    const paintTex = () => canvas('p1070paint' + (R3.quality === 'low' ? 1 : 2), R3.quality === 'low' ? 1024 : 2048, R3.quality === 'low' ? 1024 : 2048, (g, W) => {
+      const s = W / (WALL * 2), X0 = (x) => (x + WALL) * s, Z0 = (z) => (z + WALL) * s, rng = K.mulberry(10702);
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      const h = WALL - 0.05, rc = WRC * s;
+      for (let k = 0; k < 14; k++) { g.strokeStyle = 'rgba(8,8,12,' + (0.05 * (1 - k / 14)) + ')'; g.lineWidth = (0.2 + k * 0.12) * s * 2; g.beginPath(); g.moveTo(X0(0), Z0(-h)); g.arcTo(X0(h), Z0(-h), X0(h), Z0(h), rc); g.arcTo(X0(h), Z0(h), X0(-h), Z0(h), rc); g.arcTo(X0(-h), Z0(h), X0(-h), Z0(-h), rc); g.arcTo(X0(-h), Z0(-h), X0(h), Z0(-h), rc); g.closePath(); g.stroke(); }
+      { const gr = g.createRadialGradient(X0(0), Z0(0), 9 * s, X0(0), Z0(0), 31 * s); gr.addColorStop(0, 'rgba(6,8,16,0)'); gr.addColorStop(0.5, 'rgba(6,8,16,0.28)'); gr.addColorStop(1, 'rgba(6,8,16,0.62)'); g.fillStyle = gr; g.fillRect(0, 0, W, W); } // the floodlights pool on the middle; the edges fall into the night
+      g.strokeStyle = 'rgba(244,241,232,0.95)'; g.lineWidth = 0.17 * s;
+      const B = 18.4, CH = 4.6, oct = [[-B + CH, -B], [B - CH, -B], [B, -B + CH], [B, B - CH], [B - CH, B], [-B + CH, B], [-B, B - CH], [-B, -B + CH]];
+      g.beginPath(); oct.forEach((p, i) => { if (i) g.lineTo(X0(p[0]), Z0(p[1])); else g.moveTo(X0(p[0]), Z0(p[1])); }); g.closePath(); g.stroke();
+      g.beginPath(); g.moveTo(X0(-B), Z0(0)); g.lineTo(X0(B), Z0(0)); g.stroke();
+      g.beginPath(); g.arc(X0(0), Z0(0), 4.15 * s, 0, TAU2); g.stroke();
+      [-1, 1].forEach((e) => { g.beginPath(); g.moveTo(X0(-3.2), Z0(e * B)); g.lineTo(X0(-3.2), Z0(e * (B - 2.4))); g.lineTo(X0(3.2), Z0(e * (B - 2.4))); g.lineTo(X0(3.2), Z0(e * B)); g.stroke(); g.beginPath(); g.arc(X0(0), Z0(e * (B - 2.4)), 1.2 * s, e > 0 ? Math.PI : 0, e > 0 ? TAU2 : Math.PI); g.stroke(); });
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b]) => { g.beginPath(); g.arc(X0(a * (B - 1.6)), Z0(b * (B - 1.6)), 0.55 * s, 0, TAU2); g.stroke(); });
+      g.save(); g.translate(X0(0), Z0(0)); ICON.ball(g, 3.8 * s, '#9a1c24', '#c9bfa9'); g.restore(); // a deep red and a worn cream; red half north, away from the players' tunnel
+      PADS.forEach((q, k) => { const r0 = (RAD + RIMW[k]) * s, gr = g.createRadialGradient(X0(q.x), Z0(q.z), r0, X0(q.x), Z0(q.z), r0 + 2.2 * s); gr.addColorStop(0, ['rgba(20,10,6,0.45)', 'rgba(20,40,60,0.3)', 'rgba(30,40,12,0.32)'][k]); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.beginPath(); g.arc(X0(q.x), Z0(q.z), r0 + 2.2 * s, 0, TAU2); g.fill(); });
+      g.globalCompositeOperation = 'destination-out'; // wear: paint scuffed through, most in the middle where they fight
+      for (let k = 0; k < 2600; k++) { const a = rng() * TAU2, r = Math.pow(rng(), 0.7) * WALL, x = Math.sin(a) * r, z = Math.cos(a) * r, r0 = (0.05 + rng() * 0.3 * (1 - r / WALL * 0.6)) * s; g.fillStyle = 'rgba(0,0,0,' + (0.15 + rng() * 0.45) + ')'; g.beginPath(); g.ellipse(X0(x), Z0(z), r0, r0 * (0.06 + rng() * 0.16), rng() * 3, 0, TAU2); g.fill(); } // boot scuffs and scrapes
+      g.globalCompositeOperation = 'source-over';
+      for (let k = 0; k < 22; k++) { const x = (rng() - 0.5) * 34, z = (rng() - 0.5) * 34; if (PADS.some((q) => Math.hypot(x - q.x, z - q.z) < RAD + 1.2)) continue; const r0 = (0.6 + rng() * 1.4) * s, gr = g.createRadialGradient(X0(x), Z0(z), 0, X0(x), Z0(z), r0); gr.addColorStop(0, 'rgba(15,12,10,0.36)'); gr.addColorStop(1, 'rgba(15,12,10,0)'); g.fillStyle = gr; g.beginPath(); g.arc(X0(x), Z0(z), r0, 0, TAU2); g.fill(); }
+      g.strokeStyle = 'rgba(20,16,14,0.16)'; for (let k = 0; k < 160; k++) { const x = (rng() - 0.5) * 36, z = (rng() - 0.5) * 36, a = rng() * 3, l = (0.4 + rng() * 1.6) * s; g.lineWidth = (0.03 + rng() * 0.06) * s; g.beginPath(); g.moveTo(X0(x), Z0(z)); g.quadraticCurveTo(X0(x) + Math.cos(a + 0.4) * l * 0.5, Z0(z) + Math.sin(a + 0.4) * l * 0.5, X0(x) + Math.cos(a) * l, Z0(z) + Math.sin(a) * l); g.stroke(); }
+      g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; PADS.forEach((q, k) => { g.beginPath(); g.arc(X0(q.x), Z0(q.z), (RAD + RIMW[k] - 0.02) * s, 0, TAU2); g.fill(); }); g.globalCompositeOperation = 'source-over';
+    });
+    // the bracket board: eight challengers down each side, the final in the middle under a ball emblem
+    const bracketTex = () => canvas('p1070bracket', 1024, 512, (g) => {
+      const gr = g.createLinearGradient(0, 0, 0, 512); gr.addColorStop(0, '#16231f'); gr.addColorStop(1, '#0c1412'); g.fillStyle = gr; g.fillRect(0, 0, 1024, 512);
+      for (let k = 0; k < 2600; k++) { g.fillStyle = 'rgba(255,255,255,' + rnd2() * 0.03 + ')'; g.fillRect(rnd2() * 1024, rnd2() * 512, 2, 2); }
+      g.strokeStyle = 'rgba(230,236,226,0.85)'; g.lineWidth = 4; const icons = ['fire', 'water', 'grass', 'bolt', 'water', 'fire', 'bolt', 'grass'], kinds = ['fire', 'water', 'grass', 'bolt'], cols = ['#c9302c', '#2a63c4', '#3a9a3c', '#e3b41f'];
+      [-1, 1].forEach((sd) => {
+        for (let i = 0; i < 8; i++) {
+          const y = 40 + i * 58, x = sd < 0 ? 40 : 1024 - 40 - 120, ic = icons[(i + (sd > 0 ? 3 : 0)) % 8];
+          g.fillStyle = cols[kinds.indexOf(ic)]; g.fillRect(x, y, 120, 42); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x, y + 34, 120, 8); g.fillStyle = '#f4f1ea'; g.save(); g.translate(x + 26, y + 21); ICON[ic](g, 15); g.restore();
+          g.fillStyle = 'rgba(244,241,234,0.75)'; g.fillRect(x + 50, y + 14, 56, 6); g.fillRect(x + 50, y + 25, 40, 5);
+          const ex = sd < 0 ? x + 120 : x, jx = ex - sd * 30; g.beginPath(); g.moveTo(ex, y + 21); g.lineTo(jx, y + 21); g.stroke();
+          if (i % 2 === 0) { g.beginPath(); g.moveTo(jx, y + 21); g.lineTo(jx, y + 79); g.moveTo(jx, y + 50); g.lineTo(jx - sd * 40, y + 50); g.stroke(); }
+        }
+        for (let i = 0; i < 4; i++) { const y = 70 + i * 116, x = sd < 0 ? 230 : 1024 - 230 - 70; g.strokeRect(x, y - 16, 70, 32); const ex = sd < 0 ? x + 70 : x, jx = ex - sd * 26; g.beginPath(); g.moveTo(ex, y); g.lineTo(jx, y); g.stroke(); if (i % 2 === 0) { g.beginPath(); g.moveTo(jx, y); g.lineTo(jx, y + 116); g.moveTo(jx, y + 58); g.lineTo(jx - sd * 30, y + 58); g.stroke(); } }
+        for (let i = 0; i < 2; i++) { const y = 128 + i * 232, x = sd < 0 ? 356 : 1024 - 356 - 60; g.strokeRect(x, y - 16, 60, 32); const ex = sd < 0 ? x + 60 : x; g.beginPath(); g.moveTo(ex, y); g.lineTo(ex - sd * 24, y); g.stroke(); }
+        const jx = sd < 0 ? 440 : 584; g.beginPath(); g.moveTo(jx, 128); g.lineTo(jx, 360); g.moveTo(jx, 256); g.lineTo(jx - sd * 24, 256); g.stroke();
+      });
+      g.save(); g.translate(512, 256); ICON.ball(g, 62, '#c62f35'); g.restore(); g.strokeStyle = '#e6c25a'; g.lineWidth = 6; g.strokeRect(8, 8, 1008, 496);
+    });
+    const clockTex = () => canvas('p1070clock', 256, 256, (g) => {
+      g.translate(128, 128); const gr = g.createRadialGradient(0, 0, 10, 0, 0, 120); gr.addColorStop(0, '#f6efd9'); gr.addColorStop(1, '#d8c9a0'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 122, 0, TAU2); g.fill();
+      g.strokeStyle = '#2b2116'; for (let i = 0; i < 60; i++) { const a = i / 60 * TAU2, l = i % 5 ? 8 : 20; g.lineWidth = i % 5 ? 2 : 6; g.beginPath(); g.moveTo(Math.sin(a) * 112, -Math.cos(a) * 112); g.lineTo(Math.sin(a) * (112 - l), -Math.cos(a) * (112 - l)); g.stroke(); }
+      const hand = (a, l, w) => { g.lineWidth = w; g.beginPath(); g.moveTo(-Math.sin(a) * 14, Math.cos(a) * 14); g.lineTo(Math.sin(a) * l, -Math.cos(a) * l); g.stroke(); };
+      hand(TAU2 * (11.92 / 12), 62, 9); hand(TAU2 * (55 / 60), 92, 5); g.fillStyle = '#2b2116'; g.beginPath(); g.arc(0, 0, 9, 0, TAU2); g.fill(); g.lineWidth = 10; g.strokeStyle = '#b08a3a'; g.beginPath(); g.arc(0, 0, 121, 0, TAU2); g.stroke();
+    });
+
+    // ---------------------------------------------------------------- shaders (one program each, shared by every build)
+    const NOISE = 'float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }\n';
+    const U = { uT: { value: 0 } };
+    const padU = (q) => ({ uT: U.uT, uWake: { value: 0 }, uSpent: { value: 0 }, uWin: { value: 0 }, uC: { value: new THREE.Vector2(q.x, q.z) }, uR: { value: RAD } });
+    // the pool's surface: swirling ripples, Fresnel sky, floodlight glints, foam at the coping, see-through to the tiles below
+    const waterMat = (u) => new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, fog: true, uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), u),
+      vertexShader: '#include <fog_pars_vertex>\nvarying vec3 vW;\nvoid main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}',
+      fragmentShader: '#include <common>\n#include <fog_pars_fragment>\n' + NOISE + 'uniform float uT, uWake, uSpent, uWin, uR; uniform vec2 uC; varying vec3 vW;\n' +
+        'float hgt(vec2 p, float k){ vec2 d = p - uC; float r = length(d), a = atan(d.y, d.x); float sw = ns(vec2(a * 3.0 + r * 0.9 - uT * (0.4 + 1.4 * k), r * 1.3 - uT * 0.3)); return (sin(r * 4.0 - uT * (1.5 + 3.0 * k)) * 0.35 + sin(dot(p, vec2(1.7, 2.3)) + uT * 1.9) * 0.25 + ns(p * 2.4 + uT * 0.5) * 0.6 + sw * (0.4 + 1.4 * k)) * (0.12 + 0.88 * k) * (1.0 - 0.85 * uSpent); }\n' +
+        'void main(){ float k = uWake; vec2 p = vW.xz; float r = length(p - uC) / uR; float e = 0.06, h0 = hgt(p, k); vec3 N = normalize(vec3(-(hgt(p + vec2(e, 0.0), k) - h0) / e * 0.25, 1.0, -(hgt(p + vec2(0.0, e), k) - h0) / e * 0.25));\n' +
+        ' vec3 V = normalize(cameraPosition - vW); float F = 0.04 + 0.96 * pow(1.0 - max(dot(N, V), 0.0), 5.0); vec3 L = normalize(vec3(0.3, 1.0, 0.45)); float sp = pow(max(dot(reflect(-L, N), V), 0.0), 160.0);\n' +
+        ' vec3 deep = mix(vec3(0.01, 0.07, 0.16), vec3(0.02, 0.18, 0.34), k), shal = mix(vec3(0.04, 0.2, 0.32), vec3(0.03, 0.25, 0.5), k); vec3 c = mix(shal, deep, smoothstep(0.2, 0.9, 1.0 - r * 0.8 + h0 * 0.3));\n' +
+        ' c = mix(c, vec3(0.1, 0.13, 0.24), F); c += vec3(1.0, 0.97, 0.9) * sp * (0.3 + 0.7 * k);\n' +
+        ' float foam = smoothstep(0.86, 1.0, r + (ns(p * 5.0 + uT) - 0.5) * 0.12) * (0.25 + 0.1 * k) + smoothstep(0.7, 1.0, h0 * 1.2 + ns(p * 6.0 - uT * 1.3) * 0.5) * k * 0.14; c = mix(c, vec3(0.86, 0.94, 1.0), clamp(foam, 0.0, 1.0) * (1.0 - uSpent));\n' +
+        ' c = mix(c, c * 0.45, uSpent); c += vec3(0.1, 0.35, 0.8) * uWin * 0.25; gl_FragColor = vec4(c, mix(0.88, 0.97, F) * (1.0 - 0.15 * uSpent));\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n#include <fog_fragment>\n}' });
+    // caustics playing on the pool floor
+    const causticMat = (u) => new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: u,
+      vertexShader: 'varying vec3 vW;\nvoid main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: NOISE + 'uniform float uT, uWake, uSpent, uR; uniform vec2 uC; varying vec3 vW;\nvoid main(){ vec2 p = vW.xz * 1.6; float a = ns(p + vec2(uT * 0.5, uT * 0.3)), b = ns(p * 1.3 - vec2(uT * 0.4, -uT * 0.35) + 5.0); float c = pow(1.0 - abs(a - b), 10.0); float r = length(vW.xz - uC) / uR; gl_FragColor = vec4(vec3(0.35, 0.7, 0.85) * c * (0.25 + 0.6 * uWake) * (1.0 - uSpent) * (1.0 - smoothstep(0.8, 1.0, r)), 1.0); }' });
+    // lava under a crust of basalt plates: the cracks glow and flicker, wider and hotter awake, ash-dead when spent
+    const crustMat = (u) => {
+      const t = K.tex('p1070_basalt'), m = new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughnessMap: t.roughnessMap, roughness: 1, metalness: 0, color: 0xffffff, emissive: 0x000000 });
+      m.onBeforeCompile = (sh) => {
+        Object.assign(sh.uniforms, u);
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 p70W;').replace('#include <begin_vertex>', '#include <begin_vertex>\np70W = (modelMatrix * vec4(position, 1.0)).xyz;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + NOISE + 'uniform float uT, uWake, uSpent, uWin, uR; uniform vec2 uC; varying vec3 p70W; float p70C; float p70G; float p70F;\n' +
+          'vec2 h22(vec2 p){ return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }\n' +
+          'void p70Crack(){ vec2 g = p70W.xz * 0.95, i = floor(g); float m = 9.0, m2 = 9.0; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 o = i + vec2(float(x), float(y)); vec2 q = o + 0.15 + 0.7 * h22(o); float dd = distance(g, q); if (dd < m) { m2 = m; m = dd; } else if (dd < m2) m2 = dd; }\n' +
+          ' float d = m2 - m, w = 0.035 + 0.06 * uWake; p70C = 1.0 - smoothstep(w * 0.3, w, d); p70G = 1.0 - smoothstep(0.0, w * 4.0 + 0.1, d); p70F = 0.65 + 0.35 * ns(p70W.xz * 2.0 + vec2(uT * 1.7, -uT * 1.3)) + 0.25 * sin(uT * 7.0 + p70W.x * 3.0); }\n')
+          .replace('#include <map_fragment>', '#include <map_fragment>\np70Crack(); diffuseColor.rgb *= mix(1.0, 0.22, max(p70C, p70G * 0.55)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.29, 0.27), uSpent * 0.75); diffuseColor.rgb *= 1.0 - 0.5 * smoothstep(0.75, 1.0, length(p70W.xz - uC) / uR) * (1.0 - uSpent);')
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float ember = smoothstep(0.9, 1.0, ns(p70W.xz * 6.0 + uT * 0.25)); vec3 core = mix(vec3(1.0, 0.3, 0.03), vec3(1.5, 0.85, 0.3), uWake * p70F), glow = vec3(0.6, 0.09, 0.01);\n totalEmissiveRadiance += (core * p70C * (0.75 + 0.75 * uWake) + glow * p70G * p70G * (0.35 + 0.95 * uWake) + vec3(0.7, 0.16, 0.02) * ember * (0.2 + 0.5 * uWake)) * p70F * (1.0 - uSpent) + vec3(0.55, 0.3, 0.05) * uWin * p70C; }');
+      };
+      // the seams: white-hot only in their hearts, a red glow bleeding onto the plate edges
+      m.customProgramCacheKey = () => 'p1070crust'; m._p118SurfaceEnhanced = m._p118Calibrated = true; return m;
+    };
+    // low licks of flame standing in the cracks: turned to the camera round their upright, noise-eroded, white-hot at the root when it wakes
+    const flameMat = (u) => new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, toneMapped: false, uniforms: u,
+      vertexShader: 'attribute vec4 aF; uniform float uT, uWake, uSpent; varying vec2 vU; varying float vS;\nvoid main(){ vU = uv; vS = aF.w; vec3 c = vec3(aF.x, 0.0, aF.y); vec3 f = cameraPosition - c; f.y = 0.0; f = normalize(f + vec3(1e-4)); vec3 r = vec3(f.z, 0.0, -f.x);\n' +
+        ' float h = aF.z * (0.2 + 0.8 * uWake) * (1.0 - uSpent) * (0.85 + 0.25 * sin(uT * 6.0 + aF.w * 40.0)); vec3 p = c + r * (uv.x - 0.5) * aF.z * 0.62 + vec3(0.0, uv.y * h - 0.04, 0.0); p.x += sin(uT * 4.0 + aF.w * 9.0) * 0.08 * uv.y * uv.y; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }',
+      fragmentShader: NOISE + 'uniform float uT, uWake, uSpent; varying vec2 vU; varying float vS;\nvoid main(){ vec2 q = vU - vec2(0.5, 0.0); float n = ns(vec2(vU.x * 4.0 + vS * 20.0, vU.y * 3.0 - uT * 3.5)), n2 = ns(vec2(vU.x * 9.0 - vS * 7.0, vU.y * 6.0 - uT * 6.0));\n' +
+        ' float w = 0.5 * sqrt(max(1.0 - vU.y, 0.0)) * smoothstep(-0.15, 0.3, vU.y) * (0.75 + 0.35 * n); float a = (1.0 - smoothstep(w * 0.15, w, abs(q.x))) * (1.0 - smoothstep(0.55, 1.0, vU.y + (n2 - 0.5) * 0.45)) * smoothstep(0.0, 0.08, vU.y); float core = (1.0 - smoothstep(0.0, w * 0.6, abs(q.x))) * (1.0 - smoothstep(0.1, 0.55, vU.y));\n' +
+        ' vec3 c = mix(vec3(0.85, 0.12, 0.01), vec3(1.0, 0.55, 0.06), smoothstep(0.0, 0.7, (1.0 - vU.y) * (0.6 + 0.6 * n))); c = mix(c, vec3(1.5, 1.25, 0.8), core * uWake); a *= smoothstep(0.1, 0.45, uWake) * (1.0 - uSpent); if (a < 0.01) discard; gl_FragColor = vec4(c, a * 0.9); }' });
+    // grass: per-blade sway and height on the lit standard material; spent, it browns and lies down
+    const grassMat = (u) => {
+      const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0, side: THREE.DoubleSide, transparent: true, depthWrite: false });
+      m.onBeforeCompile = (sh) => {
+        Object.assign(sh.uniforms, u);
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aG; uniform float uT, uWake, uSpent; varying float p70t;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\n{ float t = aG.x; p70t = t; float base = -0.07; float hs = mix(0.62, 1.0, uWake) * (1.0 - 0.45 * uSpent); transformed.y = base + (transformed.y - base) * hs; vec2 dir = vec2(cos(aG.z), sin(aG.z));\n' +
+            ' float sw = sin(uT * 1.6 + aG.y * 6.28 + position.x * 0.5) * (0.07 + 0.12 * uWake) + sin(uT * 3.1 + aG.y * 11.0) * 0.03; transformed.xz += dir * t * t * (aG.w + 0.3 * uSpent) + vec2(sw, sw * 0.6) * t * t; transformed.y -= t * t * 0.1 * uSpent; }');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSpent, uWake; varying float p70t;')
+          .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);') // both faces of a blade lit alike (the near-upright normal), never black from behind
+          .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.28, 0.12) * (0.6 + 0.6 * p70t), uSpent * 0.85); diffuseColor.rgb *= 0.85 + 0.25 * uWake;');
+      };
+      m.customProgramCacheKey = () => 'p1070grass'; m._p118SurfaceEnhanced = m._p118Calibrated = true; return m;
+    };
+    // the floodlight beams: tapered volumes from each lamp bank, faded at their silhouette and toward the pitch, dust drifting in them
+    const shaftMat = () => new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: U.uT },
+      vertexShader: 'attribute float aS; varying float vS; varying vec3 vW, vN;\nvoid main(){ vS = aS; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: NOISE + 'uniform float uT; varying float vS; varying vec3 vW, vN;\nvoid main(){ vec3 V = normalize(cameraPosition - vW); float edge = pow(abs(dot(normalize(vN), V)), 2.2);\n' +
+        ' float dust = 0.55 + 0.45 * ns(vec2(vW.x * 0.5 + vW.z * 0.3 + uT * 0.25, vW.y * 0.6 - uT * 0.4)) * ns(vW.xz * 1.7 - uT * 0.2 + vW.y);\n' +
+        ' float a = 0.3 * edge * pow(1.0 - vS, 0.8) * smoothstep(3.0, 9.0, vW.y) * smoothstep(5.0, 12.0, distance(cameraPosition, vW)) * dust; gl_FragColor = vec4(vec3(0.95, 0.96, 1.0) * a, 1.0); }' });
+    // the night: deep navy, a haze off the stadium's lights round the rim, stars
+    const skyMat = () => new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uT: U.uT },
+      vertexShader: 'varying vec3 vD;\nvoid main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z = gl_Position.w * 0.9999; }',
+      fragmentShader: NOISE + 'uniform float uT; varying vec3 vD;\nvoid main(){ vec3 d = normalize(vD); float el = d.y;\n' +
+        ' vec3 c = mix(vec3(0.05, 0.075, 0.17), vec3(0.012, 0.02, 0.06), smoothstep(0.0, 0.7, el)); c += vec3(0.16, 0.14, 0.2) * pow(1.0 - clamp(el, 0.0, 1.0), 6.0) * 0.6;\n' +
+        ' vec2 p = d.xz / (max(el, 0.0) + 0.25) * 60.0; vec2 i = floor(p); float h = h2(i), st = step(0.982, h) * (1.0 - smoothstep(0.0, 0.35, distance(fract(p), vec2(0.5) + (vec2(h2(i + 3.1), h2(i + 7.7)) - 0.5) * 0.5)));\n' +
+        ' st *= (0.6 + 0.4 * sin(uT * (1.0 + h * 3.0) + h * 50.0)) * smoothstep(0.05, 0.3, el); float mw = ns(d.xz * 3.0 + 4.0) * ns(d.xz * 7.0) * smoothstep(0.1, 0.6, el); c += vec3(0.6, 0.65, 0.8) * mw * 0.06 + vec3(1.0, 0.97, 0.9) * st * 1.1; gl_FragColor = vec4(c, 1.0);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}' });
+
+    // ---------------------------------------------------------------- the build
+    const build = (Cr, wingG, isLow) => {
+      const rng = K.mulberry(1070), hold = new THREE.Group(); hold.name = 'p1070_stadium';
+      const flagM = mkMat('p1070flag', { tex: 'p1070_flag', metal: 0, env: 0.15, envHi: 0.3, ns: 0.9 });
+      const ashM = mkMat('p1070ashlar', { tex: 'p1070_ashlar', metal: 0, env: 0.12, envHi: 0.2, ns: 1.0 });
+      const woodM = mkMat('p1070wood', { tex: 'p1070_wood', metal: 0, env: 0.12, envHi: 0.2, ns: 0.9 });
+      const woodCut = mkMat('p1070woodCut', { tex: 'p1070_wood', metal: 0, env: 0.12, envHi: 0.2, ns: 0.9, cut: true }), ashCut = mkMat('p1070ashlarCut', { tex: 'p1070_ashlar', metal: 0, env: 0.12, envHi: 0.2, ns: 1.0, cut: true }); // the towers open round the lens like the stands do
+      const benchM = mkMat('p1070bench', { tex: 'p1070_bench', metal: 0, env: 0.12, envHi: 0.2, ns: 0.9, cut: true });
+      const boardM = mkMat('p1070boards', { tex: 'p1070_boards', metal: 0, env: 0.12, envHi: 0.2, ns: 0.9, cut: true });
+      const copM = mkMat('p1070coping', { tex: 'p1070_coping', metal: 0, env: 0.2, envHi: 0.4, ns: 0.8 });
+      const poolM = mkMat('p1070pool', { tex: 'p1070_pool', metal: 0, env: 0.3, envHi: 0.5, ns: 0.6 });
+      const soilM = mkMat('p1070soil', { tex: 'p1070_soil', metal: 0, env: 0.08, envHi: 0.1, ns: 1.0 });
+      const basM = mkMat('p1070basalt', { tex: 'p1070_basalt', metal: 0, env: 0.15, envHi: 0.3, ns: 1.1 });
+      const ironM = mkMetal('p1070iron', 0x55545a, 0.5, 0.45), brassM = mkMetal('p1070brass', 0xb08a3a, 0.38, 0.45);
+      const clothR = mkCloth('p1070clothR', 0xa8262b), clothB = mkCloth('p1070clothB', 0x1f4a9e), clothG = mkCloth('p1070clothG', 0x2f7d34), clothY = mkCloth('p1070clothY', 0xc9971f);
+      const copCut = mkMat('p1070copingCut', { tex: 'p1070_coping', metal: 0, env: 0.2, envHi: 0.4, ns: 0.8, cut: true });
+      const glassM = once('lantern', () => new THREE.MeshStandardMaterial({ color: 0x3a2410, emissive: 0xffa848, emissiveIntensity: 1.6, roughness: 0.35, metalness: 0 }));
+      const lensM = once('lens', () => new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.3, 2.05), toneMapped: false }));
+      const banM = once('ban', () => new THREE.MeshStandardMaterial({ map: bannerTex(), roughness: 0.85, metalness: 0, side: THREE.DoubleSide, alphaTest: 0.5 }));
+      const penM = once('pen', () => new THREE.MeshStandardMaterial({ map: bannerTex(), roughness: 0.85, metalness: 0, side: THREE.DoubleSide }));
+
+      // ---- the pitch: one slab of flagstones with the pads cut out, and its painted sheet
+      {
+        const sh = new THREE.Shape(); sh.moveTo(-WALL, -WALL); sh.lineTo(WALL, -WALL); sh.lineTo(WALL, WALL); sh.lineTo(-WALL, WALL); sh.closePath();
+        PADS.forEach((q, k) => { const h = new THREE.Path(); h.absarc(q.x, -q.z, RAD + RIMW[k], 0, TAU2, true); sh.holes.push(h); });
+        const geo = new THREE.ShapeGeometry(sh, 64).rotateX(-Math.PI / 2), uv = geo.attributes.uv, pa = geo.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, pa.getX(i) / 5.2, -pa.getZ(i) / 5.2);
+        const m = new THREE.Mesh(geo, flagM); m.name = 'p1070_pitch'; m.receiveShadow = true; m.userData.p153skip = true; noCam(m); hold.add(m);
+        const pm = once('paint' + R3.quality, () => new THREE.MeshLambertMaterial({ map: paintTex(), transparent: true, /* Lambert: no specular, so the paint keeps its colour at the intro's grazing lens (a standard material's sheen washed the red to pink and the black to navy) */ depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+        const d = new THREE.Mesh(new THREE.PlaneGeometry(WALL * 2, WALL * 2).rotateX(-Math.PI / 2), pm); d.position.y = 0.006; d.name = 'p1070_paint'; d.renderOrder = -6; d.receiveShadow = true; d.userData.p153skip = true; noCam(d); hold.add(d);
+      }
+      // ---- the pads: a rim each, a basin, and the living surface
+      live.pads = []; live.k = PADS.map(() => ({ wake: 0, spent: 0, win: 0, tw: 0, ts: 0, tn: 0, at: 0 }));
+      {
+        const rim = [GB(), GB(), GB()], wallG = [GB(), GB(), GB()], bedG = [GB(), GB(), GB()], rivet = GB(), stake = GB(), band = GB(), n = 72;
+        // each rim's profile, (r, y) from the pad's lip out to the pitch: fire scorched basalt inside an iron band, water a rounded limestone coping, grass a timber edging
+        const PROF = [[[RAD, -0.16], [RAD, 0.05], [RAD + 0.14, 0.05], [RAD + 0.14, 0.025], [RAD + RIMW[0], 0.025], [RAD + RIMW[0], 0.0]],
+          [[RAD, -0.22], [RAD, -0.08], [RAD + 0.05, 0.0], [RAD + 0.16, 0.045], [RAD + RIMW[1] - 0.04, 0.045], [RAD + RIMW[1], 0.0]],
+          [[RAD, -0.08], [RAD, 0.07], [RAD + 0.08, 0.08], [RAD + RIMW[2] - 0.06, 0.08], [RAD + RIMW[2], 0.05], [RAD + RIMW[2], 0.0]]];
+        PADS.forEach((q, k) => {
+          const prof = PROF[k], D = DEEP[k], tile = [6, 7, 10][k], ring = rim[k], bed = bedG[k], c0i = bed.v(q.x, -D, q.z, 0, 1, 0, q.x / 4, q.z / 4);
+          for (let i = 0; i < n; i++) {
+            const a0 = i / n * TAU2, a1 = (i + 1) / n * TAU2, s0 = Math.sin(a0), c0 = Math.cos(a0), s1 = Math.sin(a1), c1 = Math.cos(a1), u0 = i / n * tile, u1 = (i + 1) / n * tile;
+            for (let j = 0; j < prof.length - 1; j++) {
+              const [ra, ya] = prof[j], [rb, yb] = prof[j + 1], nx = -(yb - ya), ny = rb - ra, nl = Math.hypot(nx, ny) || 1;
+              ring.quad(q.x + s0 * ra, ya, q.z + c0 * ra, q.x + s1 * ra, ya, q.z + c1 * ra, q.x + s1 * rb, yb, q.z + c1 * rb, q.x + s0 * rb, yb, q.z + c0 * rb, (s0 + s1) * 0.5 * nx / nl, ny / nl, (c0 + c1) * 0.5 * nx / nl, u0, j / 5, u1, (j + 1) / 5);
+            }
+            wallG[k].quad(q.x + s0 * RAD, prof[0][1], q.z + c0 * RAD, q.x + s1 * RAD, prof[0][1], q.z + c1 * RAD, q.x + s1 * RAD, -D, q.z + c1 * RAD, q.x + s0 * RAD, -D, q.z + c0 * RAD, -(s0 + s1), 0, -(c0 + c1), u0 * 1.4, 0, u1 * 1.4, (D + prof[0][1]) / 1.6);
+            bed.v(q.x + s0 * RAD, -D, q.z + c0 * RAD, 0, 1, 0, (q.x + s0 * RAD) / 4, (q.z + c0 * RAD) / 4);
+            if (k === 0 && i % 3 === 0) box(rivet, q.x + s0 * (RAD + 0.07), 0.075, q.z + c0 * (RAD + 0.07), 0.07, 0.05, 0.07, a0);
+            if (k === 2 && i % 4 === 0) box(stake, q.x + s0 * (RAD + RIMW[2] - 0.13), 0.06, q.z + c0 * (RAD + RIMW[2] - 0.13), 0.15, 0.2, 0.15, a0, 0.5);
+            if (k === 0) { const ra = RAD + 0.005, rb = RAD + 0.13; band.quad(q.x + s0 * ra, 0.07, q.z + c0 * ra, q.x + s1 * ra, 0.07, q.z + c1 * ra, q.x + s1 * rb, 0.07, q.z + c1 * rb, q.x + s0 * rb, 0.07, q.z + c0 * rb, 0, 1, 0, u0, 0, u1, 0.2);
+              band.quad(q.x + s0 * ra, -0.1, q.z + c0 * ra, q.x + s1 * ra, -0.1, q.z + c1 * ra, q.x + s1 * ra, 0.07, q.z + c1 * ra, q.x + s0 * ra, 0.07, q.z + c0 * ra, -(s0 + s1), 0, -(c0 + c1), u0, 0, u1, 0.3); }
+          }
+          for (let i = 0; i < n; i++) bed.tri(c0i, c0i + 1 + i, c0i + 1 + ((i + 1) % n)); // wound to face up (it was culled: the sky showed through)
+          const mats = [basM, copM, woodM], inner = [basM, poolM, soilM];
+          add(hold, ring, mats[k], 'p1070_rim' + k, { floor: true }); add(hold, wallG[k], inner[k], 'p1070_basin' + k); add(hold, bed, inner[k], 'p1070_bed' + k, { floor: true });
+        });
+        add(hold, rivet, ironM, 'p1070_rivets'); add(hold, stake, woodM, 'p1070_stakes'); add(hold, band, ironM, 'p1070_band');
+        // water: the surface, and caustics on the tiles below
+        { const q = PADS[1], u = padU(q);
+          const w = new THREE.Mesh(new THREE.CircleGeometry(RAD + 0.02, 72).rotateX(-Math.PI / 2), waterMat(u)); w.position.set(q.x, -0.14, q.z); w.renderOrder = -5; w.name = 'p1070_water'; noCam(w); hold.add(w);
+          const ca = new THREE.Mesh(new THREE.CircleGeometry(RAD, 48).rotateX(-Math.PI / 2), causticMat(u)); ca.position.set(q.x, -DEEP[1] + 0.02, q.z); ca.renderOrder = -7; noCam(ca); hold.add(ca);
+          live.pads[1] = { u, surf: w }; }
+        // fire: the crust, and the flame licks along its cracks
+        { const q = PADS[0], u = padU(q);
+          const geo = new THREE.CircleGeometry(RAD, 72).rotateX(-Math.PI / 2), uv = geo.attributes.uv, pa = geo.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, (pa.getX(i) + q.x) / 3, (pa.getZ(i) + q.z) / 3);
+          const cr = new THREE.Mesh(geo, crustMat(u)); cr.position.set(q.x, -0.03, q.z); cr.name = 'p1070_crust'; cr.receiveShadow = true; cr.userData.p153skip = true; noCam(cr); hold.add(cr);
+          live.pads[0] = { u };
+          if (!isLow) {
+            const N = 46, Pp = [], UV = [], AF = [], IX = [];
+            for (let i = 0; i < N; i++) { const a = i * 2.39996 + rng() * 0.6, r = Math.sqrt((i + 0.5) / N) * (RAD - 0.5), x = q.x + Math.sin(a) * r, z = q.z + Math.cos(a) * r, h = 0.55 + rng() * 0.75, s = rng(), b = i * 4;
+              [[0, 0], [1, 0], [1, 1], [0, 1]].forEach(([uu, vv]) => { Pp.push(x, 0, z); UV.push(uu, vv); AF.push(x, z, h, s); }); IX.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+            const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute('aF', new THREE.Float32BufferAttribute(AF, 4)); g.setIndex(IX);
+            const fl = new THREE.Mesh(g, flameMat(u)); fl.frustumCulled = false; fl.renderOrder = -3; fl.name = 'p1070_flames'; noCam(fl); hold.add(fl); live.flames = fl;
+          } }
+        // grass: blades in a disc, drawn far to near for the usual northward view, a few flowers at the tips
+        { const q = PADS[2], u = padU(q), base = -DEEP[2];
+          const N = isLow ? 2600 : R3.quality === 'high' ? 5600 : 3600, Pp = [], Nn = [], Cc = [], AG = [], IX = [], bl = [];
+          for (let i = 0; i < N; i++) { const a = rng() * TAU2, r = Math.sqrt(rng()) * (RAD - 0.08); bl.push([q.x + Math.sin(a) * r, q.z + Math.cos(a) * r]); }
+          bl.sort((A, B) => A[1] - B[1]);
+          const col = (t, v, f) => { const lo = [0.07 + 0.02 * v, 0.17 + 0.05 * v, 0.04], hi = [0.22 + 0.1 * v, 0.42 + 0.1 * v, 0.09 + 0.03 * v]; return [lerp(lo[0], hi[0], t) * f, lerp(lo[1], hi[1], t) * f, lerp(lo[2], hi[2], t) * f]; };
+          bl.forEach(([x, z]) => {
+            const h = 0.34 + rng() * 0.26, w = 0.03 + rng() * 0.025, dir = rng() * TAU2, bend = 0.05 + rng() * 0.14, sd = rng(), v = rng(), f = 0.88 + rng() * 0.18, yaw = rng() * Math.PI, cx = Math.cos(yaw) * w, cz = Math.sin(yaw) * w, nl = Math.hypot(cz * 3, 1, cx * 3), b = Pp.length / 3;
+            [[-1, 0], [1, 0], [-0.6, 0.5], [0.6, 0.5], [0, 1]].forEach(([s, t]) => { Pp.push(x + cx * s, base + t * h, z + cz * s); Nn.push(-cz * 3 / nl, 1 / nl, cx * 3 / nl); Cc.push(...col(t, v, f)); AG.push(t, sd, dir, bend); });
+            IX.push(b, b + 1, b + 3, b, b + 3, b + 2, b + 2, b + 3, b + 4);
+            if (rng() < 0.05) { const fb = Pp.length / 3, fc = [[0.98, 0.96, 0.9], [1.0, 0.84, 0.25], [0.95, 0.5, 0.65], [0.7, 0.6, 1.0]][Math.floor(rng() * 4)], pr = 0.07, top = base + h;
+              Pp.push(x, top + 0.01, z); Nn.push(0, 1, 0); Cc.push(1, 0.85, 0.3); AG.push(1, sd, dir, bend);
+              for (let k = 0; k < 5; k++) { const pa = k / 5 * TAU2; Pp.push(x + Math.sin(pa) * pr, top + 0.03, z + Math.cos(pa) * pr); Nn.push(0, 1, 0); Cc.push(...fc); AG.push(1, sd, dir, bend); }
+              for (let k = 0; k < 5; k++) IX.push(fb, fb + 1 + k, fb + 1 + (k + 1) % 5); }
+          });
+          const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.setAttribute('aG', new THREE.Float32BufferAttribute(AG, 4)); g.setIndex(IX);
+          const gm = new THREE.Mesh(g, grassMat(u)); gm.frustumCulled = false; gm.renderOrder = -4; gm.name = 'p1070_grass'; noCam(gm); hold.add(gm); live.grass = gm;
+          live.pads[2] = { u }; }
+        // the winner's safe glow: green filling the pad inside 51_ash's green ring (red for harm, green for safe)
+        { const st = canvas('p1070safe', 128, 128, (g) => { const gr = g.createRadialGradient(64, 64, 8, 64, 64, 64); gr.addColorStop(0, 'rgba(70,235,110,0.35)'); gr.addColorStop(0.8, 'rgba(70,235,110,0.55)'); gr.addColorStop(1, 'rgba(70,235,110,0.8)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); });
+          PADS.forEach((q, i) => { const d = new THREE.Mesh(new THREE.CircleGeometry(RAD, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: st, transparent: true, depthWrite: false, opacity: 0 })); d.position.set(q.x, 0.12, q.z); d.renderOrder = 12; d.visible = false; d.name = 'p1070_safe' + i; noCam(d); hold.add(d); live.pads[i].safe = d; }); }
+      }
+      // ---- the pitch wall: ashlar with a dressed coping, a timber rail on posts; behind it the stands' front face up to the first row
+      {
+        const st = GB(), cap = GB(), wd = GB(), w0 = rr(WALL, WRC), w1 = rr(22.08, 4.08), f0 = rr(22, 4); let L = 0; // the coping runs under the stands' front face, no slit between
+        for (let i = 0; i < RR_N; i++) {
+          const j = (i + 1) % RR_N, a = w0[i], b = w0[j], c = w1[j], d = w1[i], seg = Math.hypot(b[0] - a[0], b[1] - a[1]); L += seg;
+          if (inTunnel(a, b, 20)) continue;
+          const na = -(a[2] + b[2]), nb = -(a[3] + b[3]), uA = (L - seg) / 2.6, uB = L / 2.6;
+          st.quad(a[0], -0.2, a[1], b[0], -0.2, b[1], b[0], WALL_H, b[1], a[0], WALL_H, a[1], na, 0, nb, uA, -0.2 / 1.3, uB, 1);
+          const o = 0.1, ai = [a[0] - a[2] * o, a[1] - a[3] * o], bi = [b[0] - b[2] * o, b[1] - b[3] * o], yc = WALL_H + 0.14;
+          cap.quad(ai[0], yc, ai[1], bi[0], yc, bi[1], c[0], yc, c[1], d[0], yc, d[1], 0, 1, 0, uA, 0, uB, 0.3);
+          cap.quad(ai[0], WALL_H, ai[1], bi[0], WALL_H, bi[1], bi[0], yc, bi[1], ai[0], yc, ai[1], na, 0, nb, uA, 0, uB, 0.06);
+          cap.quad(ai[0], WALL_H, ai[1], bi[0], WALL_H, bi[1], b[0], WALL_H, b[1], a[0], WALL_H, a[1], 0, -1, 0, uA, 0, uB, 0.05);
+          const e = f0[i], f = f0[j]; st.quad(e[0], WALL_H, e[1], f[0], WALL_H, f[1], f[0], 2.6, f[1], e[0], 2.6, e[1], -(e[2] + f[2]), 0, -(e[3] + f[3]), uA, 1, uB, 2);
+          const p0 = [(a[0] + d[0]) / 2, (a[1] + d[1]) / 2], p1 = [(b[0] + c[0]) / 2, (b[1] + c[1]) / 2];
+          if (i % 3 === 0) { strut(wd, [p0[0], yc, p0[1]], [p0[0], yc + RAIL_H + 0.08, p0[1]], 0.11); box(wd, p0[0], yc + RAIL_H + 0.14, p0[1], 0.3, 0.1, 0.3, Math.atan2(a[2], a[3])); }
+          strut(wd, [p0[0], yc + RAIL_H, p0[1]], [p1[0], yc + RAIL_H, p1[1]], 0.08, 0.1); strut(wd, [p0[0], yc + RAIL_H * 0.5, p0[1]], [p1[0], yc + RAIL_H * 0.5, p1[1]], 0.05);
+        }
+        add(hold, st, ashM, 'p1070_wall', { cast: true, solidCam: true }); add(hold, cap, copM, 'p1070_wallCap'); add(hold, wd, woodM, 'p1070_rail');
+      }
+      // ---- the stands: P156's tiers, re-dressed as timber benches on board risers
+      {
+        const seat = mkMat('p6seats', {}), stand = mkMat('p6standConc', {});
+        wingG.traverse((o) => { if (!o.isMesh) return; if (o.material === seat) { o.material = benchM; noCam(o); } else if (o.material === stand) { o.material = boardM; noCam(o); } });
+      }
+      // ---- the players' tunnel mouth in the stadium's stone, a timber deck over its roof (P156's purple arch and grey slab)
+      {
+        const pt = mkMat('p6purpleTrim', {}), cd = mkMat('p6concDk', {}), deck = GB(), cw = GB(); let cheek = false;
+        wingG.children.slice().forEach((o) => {
+          if (!o.isMesh) return;
+          if (o.isInstancedMesh) { // P174's cheek walls at the arena end and their caps
+            if (o.material === pt) o.material = copM;
+            else if (o.material === cd && o.count === 2) { const m4 = new THREE.Matrix4(), v = new THREE.Vector3(); o.getMatrixAt(0, m4); v.setFromMatrixPosition(m4); if (Math.abs(v.z - 24.925) < 0.5) { o.visible = false; cheek = true; } } // their unit box stretched the ashlar sevenfold into three dark panels: laid again below with the stone at its own size (the hidden copy still answers the camera's rays)
+            return;
+          }
+          if (o.material === pt && Math.abs(o.position.x) < 8 && o.position.z > 19 && o.position.z < 51) { if (o.geometry.type === 'ExtrudeGeometry' || o.geometry.type === 'ExtrudeBufferGeometry') { const g = o.geometry.clone(), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 2.6, uv.getY(i) / 1.3); o.geometry = g; } o.material = ashM; }
+          else if (o.material === cd && Math.abs(o.position.z - 23.2) < 0.5 && Math.abs(Math.abs(o.position.x) - 4.85) < 0.3) o.material = ashM;
+        });
+        const mtn = mkMat('p6mtn', {}), snow = mkMat('p6snow', {}); ashM.userData.p1070 = copM.userData.p1070 = true;
+        wingG.traverse((o) => { if (o.isInstancedMesh && (o.material === mtn || o.material === snow)) o.visible = false; }); // the far peaks: stands and awnings close the skyline now
+        deck.quad(-4.8, 7.12, 22.15, 4.8, 7.12, 22.15, 4.8, 7.12, 48.65, -4.8, 7.12, 48.65, 0, 1, 0, 0, 0, 9.6 / 2.4, 26.5 / 2.4);
+        add(hold, deck, boardM, 'p1070_tunnelDeck');
+        if (cheek) { [-1, 1].forEach((sx) => box(cw, sx * 5.6, 3.35, 24.925, 2.0, 7.5, 7.35, 0, 1.3)); add(hold, cw, ashM, 'p1070_tunnelCheeks', { cast: true, solidCam: true }); }
+      }
+      // ---- floodlight towers: a stone pier rising through the corner treads, a timber lattice on it, an iron lamp bank aimed at the pitch
+      const towers = [];
+      {
+        const lampF = [], lensI = [], H = 22, PY = 6.6, foot = 1.25, top = 0.75;
+        [[1, 1], [1, -1], [-1, -1], [-1, 1]].forEach(([sx, sz]) => {
+          const cx = sx * 22.6, cz = sz * 22.6, pier = GB(), tw = GB();
+          box(pier, cx, (PY - 0.5) / 2 - 0.25, cz, 2.9, PY - 0.5 + 0.5, 2.9, 0, 1.3); box(pier, cx, PY - 0.25, cz, 3.3, 0.5, 3.3, 0, 1.3);
+          [[1, 1], [1, -1], [-1, -1], [-1, 1]].forEach(([a, b]) => strut(tw, [cx + a * foot, PY, cz + b * foot], [cx + a * top, H, cz + b * top], 0.17));
+          for (let y = PY + 0.4; y < H - 1; y += 3.0) {
+            const r0 = lerp(foot, top, (y - PY) / (H - PY)), r1 = lerp(foot, top, Math.min(1, (y + 3 - PY) / (H - PY)));
+            [[1, 1, 1, -1], [1, -1, -1, -1], [-1, -1, -1, 1], [-1, 1, 1, 1]].forEach(([a, b, c, d]) => { strut(tw, [cx + a * r0, y, cz + b * r0], [cx + c * r0, y, cz + d * r0], 0.08); if (y + 3 < H) strut(tw, [cx + a * r0, y, cz + b * r0], [cx + c * r1, y + 3, cz + d * r1], 0.06); });
+          }
+          box(tw, cx, H + 0.1, cz, 2.4, 0.25, 2.4, 0, 1);
+          [[1, 1], [1, -1], [-1, -1], [-1, 1]].forEach(([a, b]) => strut(tw, [cx + a * 1.1, H + 0.2, cz + b * 1.1], [cx + a * 1.1, H + 1.1, cz + b * 1.1], 0.05));
+          [[1, 1, 1, -1], [1, -1, -1, -1], [-1, -1, -1, 1], [-1, 1, 1, 1]].forEach(([a, b, c, d]) => strut(tw, [cx + a * 1.1, H + 1.1, cz + b * 1.1], [cx + c * 1.1, H + 1.1, cz + d * 1.1], 0.04)); // the platform's rail
+          const T = [cx * 0.25, 0, cz * 0.25], Lp = [cx - sx * 0.25, H + 2.4, cz - sz * 0.25], yaw = Math.atan2(T[0] - Lp[0], T[2] - Lp[2]), pitch = Math.atan2(Lp[1] - T[1], Math.hypot(T[0] - Lp[0], T[2] - Lp[2]));
+          const o3 = new THREE.Object3D(); o3.position.set(Lp[0], Lp[1], Lp[2]); o3.rotation.set(pitch, yaw, 0, 'YXZ'); o3.updateMatrix(); const MB = o3.matrix.clone();
+          lampF.push(MB.clone().multiply(new THREE.Matrix4().makeScale(5.4, 3.4, 0.5)));
+          for (let i = 0; i < 12; i++) lensI.push(MB.clone().multiply(new THREE.Matrix4().makeTranslation(-1.95 + (i % 4) * 1.3, -1.0 + Math.floor(i / 4) * 1.0, 0.25)));
+          strut(tw, [cx, H + 0.2, cz], [Lp[0] + sx * 0.1, Lp[1] - 1.2, Lp[2] + sz * 0.1], 0.12); // the bank's bracket
+          const tg = new THREE.Group(); tg.name = 'p1070_tower'; add(tg, pier, ashCut, 'p1070_pier', { cast: true }); add(tg, tw, woodCut, 'p1070_lattice', { cast: true }); hold.add(tg);
+          towers.push({ x: cx, z: cz, sx, sz, H, Lp, T, g: tg });
+        });
+        const frames = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), ironM, lampF.length); lampF.forEach((m, i) => frames.setMatrixAt(i, m)); frames.name = 'p1070_lampFrames'; noCam(frames); hold.add(frames);
+        const rimG = new THREE.CylinderGeometry(0.5, 0.56, 0.3, 14, 1, true).rotateX(Math.PI / 2), lensG = new THREE.CircleGeometry(0.46, 14);
+        const rims = new THREE.InstancedMesh(rimG, ironM, lensI.length), lens = new THREE.InstancedMesh(lensG, lensM, lensI.length);
+        lensI.forEach((m, i) => { rims.setMatrixAt(i, m.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, 0.05))); lens.setMatrixAt(i, m.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, 0.12))); });
+        rims.name = 'p1070_lampRims'; lens.name = 'p1070_lamps'; [rims, lens].forEach((m) => { noCam(m); hold.add(m); });
+      }
+      // ---- the beams (not on Low)
+      if (!isLow) {
+        const Pp = [], Nn = [], AS = [], IX = [], seg = 20, len = 8;
+        towers.forEach(({ Lp, T }) => {
+          const ax = new THREE.Vector3(T[0] - Lp[0], T[1] - Lp[1], T[2] - Lp[2]), L = ax.length(); ax.normalize(); const uu = new THREE.Vector3().crossVectors(ax, UP).normalize(), vv = new THREE.Vector3().crossVectors(uu, ax).normalize(), b0 = Pp.length / 3;
+          for (let j = 0; j <= len; j++) { const t = j / len, r = lerp(2.2, 8.5, t); for (let i = 0; i <= seg; i++) { const a = i / seg * TAU2, ca = Math.cos(a), sa = Math.sin(a), nx = uu.x * ca + vv.x * sa, ny = uu.y * ca + vv.y * sa, nz = uu.z * ca + vv.z * sa;
+            Pp.push(Lp[0] + ax.x * L * t + nx * r, Lp[1] + ax.y * L * t + ny * r, Lp[2] + ax.z * L * t + nz * r); Nn.push(nx, ny, nz); AS.push(t); } }
+          for (let j = 0; j < len; j++) for (let i = 0; i < seg; i++) { const a = b0 + j * (seg + 1) + i, c = a + seg + 1; IX.push(a, c, a + 1, a + 1, c, c + 1); }
+        });
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(AS, 1)); g.setIndex(IX);
+        const m = new THREE.Mesh(g, shaftMat()); m.frustumCulled = false; m.renderOrder = 30; m.name = 'p1070_beams'; noCam(m); hold.add(m);
+      }
+      { const hm = once('halo', () => new THREE.SpriteMaterial({ map: canvas('p1070halo', 128, 128, (g) => { const gr = g.createRadialGradient(64, 64, 2, 64, 64, 63); gr.addColorStop(0, 'rgba(255,250,235,1)'); gr.addColorStop(0.12, 'rgba(255,240,210,0.55)'); gr.addColorStop(0.4, 'rgba(255,220,170,0.12)'); gr.addColorStop(1, 'rgba(255,220,170,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); }), color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+        towers.forEach((t) => { const sp = new THREE.Sprite(hm); sp.position.set(t.Lp[0] - t.sx * 1.6, t.Lp[1] - 0.7, t.Lp[2] - t.sz * 1.6); sp.scale.set(7.5, 7.5, 1); sp.renderOrder = 31; sp.name = 'p1070_halo'; t.g.add(sp); }); } // the lamp banks glow at night
+      // ---- bunting from tower to tower high over the camera, a banner down each tower's face, banners hung along the wall
+      {
+        const line = GB(), pen = GB(), ban = GB();
+        towers.forEach((t, i) => {
+          const u = towers[(i + 1) % 4], a = [t.x - t.sx * 0.9, t.H - 1.2, t.z - t.sz * 0.9], b = [u.x - u.sx * 0.9, u.H - 1.2, u.z - u.sz * 0.9], sag = 2.4, nseg = 40;
+          const at = (s) => [lerp(a[0], b[0], s), lerp(a[1], b[1], s) - sag * 4 * s * (1 - s), lerp(a[2], b[2], s)];
+          for (let k = 0; k < nseg; k++) {
+            const P0 = at(k / nseg), P1 = at((k + 1) / nseg); strut(line, P0, P1, 0.025);
+            if (Math.abs(P0[0]) < 7 && P0[2] > 20) continue; // none over the tunnel's mouth
+            const dx = (P1[0] - P0[0]) * 0.45, dz = (P1[2] - P0[2]) * 0.45, nl = Math.hypot(dx, dz) || 1, mx = (P0[0] + P1[0]) / 2, my = (P0[1] + P1[1]) / 2, mz = (P0[2] + P1[2]) / 2, [u0, v0, u1, v1] = PEN((k + i) % 6), tw = (rng() - 0.5) * 0.25;
+            pen.v(mx - dx, my, mz - dz, -dz / nl, 0, dx / nl, u0, v1); pen.v(mx + dx, my, mz + dz, -dz / nl, 0, dx / nl, u1, v1); pen.v(mx + tw, my - 0.85, mz + tw, -dz / nl, 0, dx / nl, (u0 + u1) / 2, v0); const c0 = pen.count() - 3; pen.tri(c0, c0 + 1, c0 + 2);
+          }
+          // the tower's banner, as in the concept: hung clear of the lattice from a pole on an arm off the pitch-side leg, the cloth in a gentle wave, a sleeve at its head and brass finials
+          const fx = -t.sx * 0.7071, fz = -t.sz * 0.7071, rx = fz, rz = -fx, OFF = 2.55, bx = t.x + fx * OFF, bz = t.z + fz * OFF, [u0, v0, u1, v1] = BAN(i), y1 = 16.4, y0 = 10.2, hw = 1.25;
+          const tb = GB(), tl = GB(), tp = GB(), tc = GB();
+          for (let k = 0; k < 6; k++) { const a0 = k / 6, a1 = (k + 1) / 6, w0 = Math.sin(a0 * TAU2 + i) * 0.07, w1 = Math.sin(a1 * TAU2 + i) * 0.07, xa = lerp(-hw, hw, a0), xb = lerp(-hw, hw, a1);
+            tb.quad(bx + rx * xa + fx * w0, y1, bz + rz * xa + fz * w0, bx + rx * xb + fx * w1, y1, bz + rz * xb + fz * w1, bx + rx * xb + fx * w1, y0, bz + rz * xb + fz * w1, bx + rx * xa + fx * w0, y0, bz + rz * xa + fz * w0, fx, 0, fz, lerp(u0, u1, a0), v1, lerp(u0, u1, a1), v0); }
+          const pe = hw + 0.32, ry = Math.atan2(-rz, rx);
+          strut(tl, [bx - rx * pe, y1 + 0.12, bz - rz * pe], [bx + rx * pe, y1 + 0.12, bz + rz * pe], 0.065); // the pole
+          strut(tl, [t.x + fx * 1.2, y1 + 0.12, t.z + fz * 1.2], [bx, y1 + 0.12, bz], 0.09); strut(tl, [t.x + fx * 1.25, y1 - 1.5, t.z + fz * 1.25], [t.x + fx * 2.15, y1 + 0.08, t.z + fz * 2.15], 0.06); // its arm and brace
+          [-1, 1].forEach((e) => { box(tp, bx + rx * e * (pe + 0.08), y1 + 0.12, bz + rz * e * (pe + 0.08), 0.2, 0.2, 0.2, ry, 1); box(tp, bx + rx * e * (pe + 0.2), y1 + 0.12, bz + rz * e * (pe + 0.2), 0.12, 0.12, 0.12, ry + 0.785, 1); });
+          box(tc, bx, y1 + 0.06, bz, hw * 2, 0.26, 0.16, ry, 1); // the sleeve the pole runs through
+          add(t.g, tb, banM, 'p1070_towerBanner'); add(t.g, tl, woodCut, 'p1070_towerBar'); add(t.g, tp, brassM, 'p1070_towerFinials'); add(t.g, tc, [clothR, clothB, clothG, clothY][i], 'p1070_towerSleeve');
+        });
+        const w1 = rr(WALL - 0.03, WRC); let c = 0;
+        for (let i = 3; i < RR_N; i += 6) { const a = w1[i]; if (Math.abs(a[0]) < 7 && a[1] > 19) continue; const rx = a[3], rz = -a[2], x = a[0], z = a[1], [u0, v0, u1, v1] = BAN([4, 0, 5, 1, 4, 2, 5, 3][c++ % 8]);
+          ban.quad(x - rx * 0.55, WALL_H + 0.1, z - rz * 0.55, x + rx * 0.55, WALL_H + 0.1, z + rz * 0.55, x + rx * 0.55, 0.05, z + rz * 0.55, x - rx * 0.55, 0.05, z - rz * 0.55, -a[2], 0, -a[3], u0, v1, u1, v1 - (v1 - v0) * 0.42); }
+        add(hold, line, woodM, 'p1070_lines'); add(hold, pen, penM, 'p1070_pennants'); add(hold, ban, banM, 'p1070_banners');
+      }
+      // ---- the scoreboard: the bracket board in a timber frame on posts in the north stand, a clock on its crest, a crystal of each element on top
+      {
+        const fr1 = GB(), bk = GB(), z = -31.4, y0 = 9.4, W = 20, Hh = 9.6, tread = (r) => 2.6 + 0.95 * Math.max(0, Math.floor((r - 22) / 1.6));
+        box(fr1, 0, y0 - 0.25, z, W + 1.2, 0.5, 1.2, 0, 1); box(fr1, 0, y0 + Hh + 0.25, z, W + 1.2, 0.5, 1.2, 0, 1); box(fr1, -W / 2 - 0.35, y0 + Hh / 2, z, 0.7, Hh + 1, 1.2, 0, 1); box(fr1, W / 2 + 0.35, y0 + Hh / 2, z, 0.7, Hh + 1, 1.2, 0, 1);
+        box(bk, 0, y0 + Hh / 2, z - 0.45, W, Hh, 0.3, 0, 2);
+        [-W / 2 + 1, -W / 6, W / 6, W / 2 - 1].forEach((x) => { strut(fr1, [x, tread(31.4) - 0.1, z], [x, y0 - 0.5, z], 0.24); strut(fr1, [x, y0 + Hh - 0.6, z - 0.7], [x, tread(36.2) - 0.05, z - 4.8], 0.2); });
+        const cy = y0 + Hh + 2.2; box(fr1, 0, cy - 1.6, z, 7, 0.6, 1.1, 0, 1); for (let k = -1; k <= 1; k += 2) strut(fr1, [k * 3.0, cy - 1.3, z], [k * 1.4, cy + 1.2, z], 0.22);
+        add(hold, fr1, woodM, 'p1070_boardFrame', { cast: true }); add(hold, bk, ironM, 'p1070_boardBack');
+        const bm = once('board', () => new THREE.MeshStandardMaterial({ map: bracketTex(), roughness: 0.55, metalness: 0, emissive: 0xffffff, emissiveMap: bracketTex(), emissiveIntensity: 0.22 }));
+        const bd = new THREE.Mesh(new THREE.PlaneGeometry(W, Hh), bm); bd.position.set(0, y0 + Hh / 2, z + 0.32); bd.name = 'p1070_bracket'; noCam(bd); hold.add(bd);
+        const ck = new THREE.Mesh(new THREE.CircleGeometry(1.9, 40), once('clock', () => new THREE.MeshStandardMaterial({ map: clockTex(), roughness: 0.5, metalness: 0, emissive: 0xfff2d0, emissiveMap: clockTex(), emissiveIntensity: 0.3 }))); ck.position.set(0, cy, z + 0.36); ck.name = 'p1070_clock'; noCam(ck); hold.add(ck);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(2.0, 0.16, 8, 40), brassM); ring.position.set(0, cy, z + 0.34); noCam(ring); hold.add(ring);
+        const disc = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 0.5, 40).rotateX(Math.PI / 2), woodM); disc.position.set(0, cy, z); noCam(disc); hold.add(disc);
+        const gemG = new THREE.OctahedronGeometry(0.55, 0); [[-W / 2 - 0.35, 0xff5030], [-W / 4, 0x40a0ff], [W / 4, 0x50e060], [W / 2 + 0.35, 0xe8c040]].forEach(([x, c]) => { const gm = new THREE.Mesh(gemG, once('gem' + c, () => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.55, roughness: 0.2, metalness: 0.1 }))); gm.position.set(x, y0 + Hh + 1.15, z); gm.scale.set(0.8, 1.5, 0.8); noCam(gm); hold.add(gm); });
+      }
+      // ---- the trainer boxes: a raised timber box over the front rows of each long side; the west one canopied with the judge's chair, the east one with the referee's lectern and flags
+      {
+        const g = GB(), cl = [GB(), GB(), GB(), GB()], Y = 5.6;
+        [-1, 1].forEach((sx, si) => {
+          const x0 = sx * 22.15, x1 = sx * 27.4, xm = (x0 + x1) / 2;
+          box(g, xm, Y - 0.12, 0, 5.25, 0.24, 8.4, 0, 1.6); box(g, xm, (Y - 0.24 + 2.4) / 2, 0, 5.0, Y - 0.24 - 2.4, 8.0, 0, 1.6);
+          for (let z = -4; z <= 4.01; z += 2) { strut(g, [x0, Y, z], [x0, Y + 1.15, z], 0.09); box(g, x0, Y + 1.2, z, 0.26, 0.08, 0.26, 0, 1); }
+          strut(g, [x0, Y + 1.12, -4], [x0, Y + 1.12, 4], 0.07, 0.09); strut(g, [x0, Y + 0.55, -4], [x0, Y + 0.55, 4], 0.05);
+          [-4.1, 4.1].forEach((z) => { strut(g, [x0, Y + 1.12, z], [x1, Y + 1.12, z], 0.07); strut(g, [x0, Y, z], [x0, Y + 1.12, z], 0.09); });
+          [[x0 + sx * 0.1, -3.9], [x0 + sx * 0.1, 3.9], [x1 - sx * 0.1, -3.9], [x1 - sx * 0.1, 3.9]].forEach(([x, z]) => strut(g, [x, Y, z], [x, Y + 3.9, z], 0.13));
+          strut(g, [x0, Y + 3.9, -3.9], [x0, Y + 3.9, 3.9], 0.1); strut(g, [x1, Y + 4.4, -3.9], [x1, Y + 4.4, 3.9], 0.1);
+          { const c = sx < 0 ? cl[0] : cl[1]; for (let k = 0; k < 8; k++) { const z0 = -4.2 + k * 1.05, z1 = z0 + 1.05; c.quad(x0 - sx * 0.25, Y + 3.95, z0, x0 - sx * 0.25, Y + 3.95, z1, x1 + sx * 0.2, Y + 4.5, z1, x1 + sx * 0.2, Y + 4.5, z0, 0, 1, 0, 0, 0, 1, 1); c.v(x0 - sx * 0.25, Y + 3.95, z0, -sx, 0, 0, 0, 0); c.v(x0 - sx * 0.25, Y + 3.95, z1, -sx, 0, 0, 1, 0); c.v(x0 - sx * 0.25, Y + 3.45, (z0 + z1) / 2, -sx, 0, 0, 0.5, 1); const b = c.count() - 3; c.tri(b, b + 1, b + 2); } }
+          if (sx < 0) {
+            const chx = xm + sx * 0.9; box(g, chx, Y + 0.45, 0, 1.2, 0.9, 1.3, 0, 1); box(g, chx + sx * 0.6, Y + 1.6, 0, 0.22, 2.4, 1.3, 0, 1); box(g, chx + sx * 0.6, Y + 2.95, 0, 0.24, 0.5, 0.9, 0, 1); [-0.62, 0.62].forEach((z) => box(g, chx, Y + 1.15, z, 1.2, 0.14, 0.14, 0, 1));
+            box(cl[0], chx - sx * 0.05, Y + 0.95, 0, 1.05, 0.12, 1.1, 0, 1); // the judge's cushion
+          } else {
+            box(g, xm - 0.4, Y + 0.6, 1.6, 0.9, 1.2, 1.0, 0, 1); box(g, xm - 0.55, Y + 1.25, 1.6, 1.1, 0.12, 1.2, 0, 1); // the lectern
+            [-1, 1].forEach((sz) => { // a League standard at each front corner: a pole on the first row, an arm, the banner hung facing the pitch, a brass finial
+              const px = x0 + sx * 0.12, pz = sz * 4.75, [b0, c0, b1, c1] = BAN(5), za = pz + sz * 0.12, zb = pz + sz * 1.5, zl = Math.min(za, zb), zr = Math.max(za, zb), xb = px - sx * 0.03;
+              strut(g, [px, 3.55, pz], [px, Y + 6.5, pz], 0.09); strut(g, [px, Y + 6.25, pz], [px, Y + 6.25, pz + sz * 1.62], 0.05);
+              box(cl[3], px, Y + 6.62, pz, 0.2, 0.24, 0.2, 0.785, 1); box(cl[3], px, Y + 6.25, pz + sz * 1.66, 0.12, 0.12, 0.12, 0, 1);
+              cl[2].quad(xb, Y + 6.2, zl, xb, Y + 6.2, zr, xb, Y + 2.5, zr, xb, Y + 2.5, zl, -sx, 0, 0, b0, c1, b1, c0);
+            });
+          }
+          const [u0, v0, u1, v1] = BAN(si ? 5 : 4), bx = x0 - sx * 0.12; cl[2].quad(bx, Y + 1.1, -1.0, bx, Y + 1.1, 1.0, bx, Y - 1.6, 1.0, bx, Y - 1.6, -1.0, -sx, 0, 0, u0, v1, u1, v1 - (v1 - v0) * 0.62);
+        });
+        add(hold, g, woodCut, 'p1070_trainerBoxes', { cast: true }); add(hold, cl[0], clothR, 'p1070_canopy'); add(hold, cl[1], clothB, 'p1070_canopyB'); add(hold, cl[3], brassM, 'p1070_standardFinials'); add(hold, cl[2], banM, 'p1070_boxBanners');
+      }
+      // ---- lanterns, the gate and the stands' furniture share these: timber (cut round the lens), iron, the lanterns' warm glass
+      const fW = GB(), fI = GB(), fGl = GB();
+      const lantern = (x, y, z) => { // an iron lantern standing on y: base plate, four corner bars round the glass, a hipped cap and a ring
+        box(fI, x, y + 0.03, z, 0.42, 0.06, 0.42, 0, 1); box(fGl, x, y + 0.28, z, 0.27, 0.44, 0.27, 0, 1);
+        [[1, 1], [1, -1], [-1, -1], [-1, 1]].forEach(([a, b]) => strut(fI, [x + a * 0.165, y + 0.05, z + b * 0.165], [x + a * 0.165, y + 0.52, z + b * 0.165], 0.022));
+        box(fI, x, y + 0.55, z, 0.46, 0.06, 0.46, 0, 1); box(fI, x, y + 0.64, z, 0.3, 0.12, 0.3, 0.785, 1); strut(fI, [x, y + 0.7, z], [x, y + 0.86, z], 0.028);
+      };
+      // ---- the players' gate, as in the concept: voussoirs and jamb quoins of dressed stone round P156's arch (its face at z 20.64, the
+      // opening 4.6 round, squashed to 0.72 high), a timber lintel on stone corbels capping it, a railed gallery on the tunnel's roof
+      // with League banners on its rail and down its flanks, an iron lantern on a bracket each side of the mouth
+      {
+        const vs = GB(), fil = GB(), SY = 0.72, Zf = 20.7, NV = 13, AP = (r, a) => [r * Math.cos(a), (5 + r * Math.sin(a)) * SY];
+        for (let k = 0; k < NV; k++) {
+          const key = k === (NV - 1) / 2, a0 = Math.PI * (1 - k / NV) - 0.011, a1 = Math.PI * (1 - (k + 1) / NV) + 0.011, ro = key ? 5.2 : 5.0, z0 = Zf - (key ? 0.36 : 0.24), am = (a0 + a1) / 2;
+          const i0 = AP(4.55, a0), i1 = AP(4.55, a1), o0 = AP(ro, a0), o1 = AP(ro, a1), hc = [-Math.cos(am), -Math.sin(am)];
+          vs.quad(i0[0], i0[1], z0, i1[0], i1[1], z0, o1[0], o1[1], z0, o0[0], o0[1], z0, 0, 0, -1, 0, 0, 0.55, 0.45);
+          vs.quad(i0[0], i0[1], z0, i1[0], i1[1], z0, i1[0], i1[1], Zf, i0[0], i0[1], Zf, hc[0], hc[1], 0, 0, 0, 0.55, 0.15);
+          vs.quad(o0[0], o0[1], z0, o1[0], o1[1], z0, o1[0], o1[1], Zf, o0[0], o0[1], Zf, -hc[0], -hc[1], 0, 0, 0, 0.55, 0.15);
+          vs.quad(i0[0], i0[1], z0, o0[0], o0[1], z0, o0[0], o0[1], Zf, i0[0], i0[1], Zf, -Math.sin(a0), Math.cos(a0), 0, 0, 0, 0.3, 0.15);
+          vs.quad(i1[0], i1[1], z0, o1[0], o1[1], z0, o1[0], o1[1], Zf, i1[0], i1[1], Zf, Math.sin(a1), -Math.cos(a1), 0, 0, 0, 0.3, 0.15);
+        }
+        [-1, 1].forEach((sx) => {
+          for (let j = 0; j < 4; j++) { const w = j % 2 ? 0.5 : 0.78; box(vs, sx * (4.55 + w / 2), j * 0.9 + 0.44, Zf - 0.12, w, 0.86, 0.24, 0, 1); } // the jambs' quoins up to the springing
+          box(vs, sx * 6.42, 7.12, 20.5, 0.55, 0.5, 0.7, 0, 1); box(vs, sx * 6.42, 6.78, 20.6, 0.42, 0.2, 0.5, 0, 1); // the corbels under the lintel's ends
+          const lx = sx * 5.72; strut(fI, [lx, 5.45, 20.66], [lx, 5.45, 19.95], 0.04); strut(fI, [lx, 4.85, 20.66], [lx, 5.42, 20.25], 0.03); strut(fI, [lx, 5.43, 19.98], [lx, 5.17, 19.98], 0.015); lantern(lx, 4.3, 19.98);
+        });
+        box(fil, 0, 7.13, 20.95, 12.4, 0.44, 0.5, 0, 1.3); // stone over the arch's crown, up to the lintel
+        box(fW, 0, 7.6, 20.72, 13.7, 0.52, 1.1, 0, 1); [-5.6, -2.6, 2.6, 5.6].forEach((x) => box(fI, x, 7.6, 20.72, 0.12, 0.56, 1.14, 0, 1)); // the lintel and its iron straps
+        // the gallery on the tunnel's roof: a rail along the lintel and back along both flanks until the stands rise past it
+        const post = (x, y, z, top) => { strut(fW, [x, y, z], [x, top, z], 0.075); box(fW, x, top + 0.03, z, 0.2, 0.06, 0.2, 0, 1); };
+        const RT = 8.75;
+        for (let x = -6.55; x <= 6.56; x += 1.31) post(x, 7.86, 20.5, RT);
+        strut(fW, [-6.55, RT - 0.05, 20.5], [6.55, RT - 0.05, 20.5], 0.06, 0.07); strut(fW, [-6.55, 8.3, 20.5], [6.55, 8.3, 20.5], 0.045);
+        [-1, 1].forEach((sx) => {
+          for (let z = 22.0; z <= 28.1; z += 1.5) post(sx * 6.5, 7.28, z, RT);
+          strut(fW, [sx * 6.55, RT - 0.05, 20.5], [sx * 6.5, RT - 0.05, 28.0], 0.06, 0.07); strut(fW, [sx * 6.55, 8.1, 20.5], [sx * 6.5, 8.1, 28.0], 0.045);
+        });
+        add(hold, vs, copCut, 'p1070_gateStones', { cast: true }); add(hold, fil, ashCut, 'p1070_gateCrown');
+        const gb = GB(), [u0, v0, u1, v1] = BAN(4), [p0, q0, p1, q1] = BAN(5);
+        [-4.3, 4.3].forEach((x, n) => { const [a, b, c, d] = n ? [p0, q0, p1, q1] : [u0, v0, u1, v1]; // the League's two banners over the gate, hung from the gallery rail in front of the lintel
+          gb.quad(x + 0.7, RT - 0.08, 20.12, x - 0.7, RT - 0.08, 20.12, x - 0.7, 5.9, 20.12, x + 0.7, 5.9, 20.12, 0, 0, -1, a, d, c, b); });
+        [-1, 1].forEach((sx) => { const x = sx * 6.66, [a, b, c, d] = BAN(sx < 0 ? 0 : 1), zl = sx < 0 ? 22.35 : 23.75, zr = sx < 0 ? 23.75 : 22.35; // and one down each flank, facing the side stands
+          gb.quad(x, 8.1, zl, x, 8.1, zr, x, 4.6, zr, x, 4.6, zl, sx, 0, 0, a, d, c, b); });
+        add(hold, gb, banM, 'p1070_gateBanners');
+      }
+      // ---- the stands' furniture, as in the concept: two aisle stairs up each side with a handrail along both edges, a front rail on
+      // posts over the first row (open at the aisles, the tunnel and the trainer boxes), element drapes on it with League shields, a
+      // lantern on a post at each aisle's foot. Every tier's straight run sits at its ring distance d from the middle (P156's rings
+      // all keep their corner centres at 18)
+      {
+        const sh = GB(), dc = { R: GB(), B: GB(), G: GB(), Y: GB() }, TYk = (k) => 2.6 + 0.95 * (k + 1), Y1 = TYk(0), RD = 22.25, AIS = 12.5;
+        const SIDES = [[0, -1, 'G', 'Y'], [1, 0, 'B', 'B'], [0, 1, 'Y', 'G'], [-1, 0, 'R', 'R']], ELI = { R: 0, B: 1, G: 2, Y: 3 };
+        const rail = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / 1.8));
+          for (let j = 0; j <= n; j++) { const x = lerp(a[0], b[0], j / n), z = lerp(a[1], b[1], j / n); strut(fW, [x, Y1, z], [x, Y1 + 1.02, z], 0.075); box(fW, x, Y1 + 1.05, z, 0.22, 0.06, 0.22, 0, 1); }
+          strut(fW, [a[0], Y1 + 0.96, a[1]], [b[0], Y1 + 0.96, b[1]], 0.06, 0.07); strut(fW, [a[0], Y1 + 0.5, a[1]], [b[0], Y1 + 0.5, b[1]], 0.045); };
+        SIDES.forEach(([nx, nz, c0, c1], si) => {
+          const ax = -nz, az = nx, at = (u, d) => [ax * u + nx * d, az * u + nz * d], ry = nx ? Math.PI / 2 : 0;
+          [-AIS, AIS].forEach((u) => {
+            for (let k = 0; k < 14; k++) {
+              const d0 = 22 + 1.6 * k, y = TYk(k); let p = at(u, d0 + 0.8);
+              box(fW, p[0], y + 0.02, p[1], 1.5, 0.04, 1.6, ry, 1); p = at(u, d0 + 1.2); box(fW, p[0], y + 0.2575, p[1], 1.5, 0.475, 0.8, ry, 1); // the aisle's boards and its half step
+              [-0.82, 0.82].forEach((e) => { const q = at(u + e, d0 + 0.3); strut(fW, [q[0], y, q[1]], [q[0], y + 0.95, q[1]], 0.05); if (k < 13) { const q2 = at(u + e, d0 + 1.9); strut(fW, [q[0], y + 0.92, q[1]], [q2[0], TYk(k + 1) + 0.92, q2[1]], 0.04); } });
+            }
+            const lp = at(u + 0.85 * Math.sign(u), RD); strut(fI, [lp[0], Y1, lp[1]], [lp[0], Y1 + 1.35, lp[1]], 0.05); lantern(lp[0], Y1 + 1.35, lp[1]); // the lantern at its foot
+          });
+          const gap = si === 2 ? 7.4 : si % 2 ? 5.2 : 0, runs = [];
+          [[-18, -AIS - 0.85], [AIS + 0.85, 18]].forEach((r) => runs.push(r));
+          if (gap) { runs.push([-AIS + 0.85, -gap], [gap, AIS - 0.85]); } else runs.push([-AIS + 0.85, AIS - 0.85]);
+          runs.forEach(([ua, ub]) => rail(at(ua, RD), at(ub, RD)));
+          [[-9.2, c0], [9.2, c1]].forEach(([u, c]) => { // a drape swagged between two posts, the element's shield hung at its middle
+            const g = dc[c], N = 12, dd = 21.95;
+            for (let j = 0; j < N; j++) { const t0 = j / N, t1 = (j + 1) / N, s0 = 4 * t0 * (1 - t0), s1 = 4 * t1 * (1 - t1), A = at(u - 1.55 + 3.1 * t0, dd), B = at(u - 1.55 + 3.1 * t1, dd);
+              g.quad(A[0], Y1 + 0.93 - 0.42 * s0, A[1], B[0], Y1 + 0.93 - 0.42 * s1, B[1], B[0], Y1 + 0.55 - 0.5 * s1, B[1], A[0], Y1 + 0.55 - 0.5 * s0, A[1], -nx, 0, -nz, t0, 1, t1, 0); }
+            [-1.55, 1.55].forEach((e) => { const q = at(u + e, RD); strut(fW, [q[0], Y1, q[1]], [q[0], Y1 + 1.02, q[1]], 0.075); });
+            const [b0, v0, b1, v1] = BAN(ELI[c]), U = (px) => b0 + px / 1024, V = (py) => v1 - py / 1024, dz = 21.92, P5 = [[-0.48, 3.98, 30, 110], [0.48, 3.98, 226, 110], [0.48, 3.0, 226, 330], [0, 2.7, 128, 395], [-0.48, 3.0, 30, 330]];
+            const base = sh.count(); P5.forEach(([lu, y, px, py]) => { const q = at(u + lu, dz); sh.v(q[0], y, q[1], -nx, 0, -nz, U(px), V(py)); });
+            sh.tri(base, base + 1, base + 2); sh.tri(base, base + 2, base + 3); sh.tri(base, base + 3, base + 4);
+          });
+        });
+        [[18, 18], [18, -18], [-18, -18], [-18, 18]].forEach(([cx, cz], q) => { const pts = []; for (let j = 0; j <= 6; j++) { const a = (q * 90 + j * 15) * D2R; pts.push([cx + Math.sin(a) * (RD - 18), cz + Math.cos(a) * (RD - 18)]); } for (let j = 0; j < 6; j++) rail(pts[j], pts[j + 1]); });
+        add(hold, sh, banM, 'p1070_shields'); add(hold, dc.R, clothR, 'p1070_drapesR'); add(hold, dc.B, clothB, 'p1070_drapesB'); add(hold, dc.G, clothG, 'p1070_drapesG'); add(hold, dc.Y, clothY, 'p1070_drapesY');
+      }
+      add(hold, fW, woodCut, 'p1070_furniture', { cast: true }); add(hold, fI, ironM, 'p1070_ironwork'); add(hold, fGl, glassM, 'p1070_lanterns');
+      // ---- awnings: red and blue canvas slopes on timber frames over the top rows, a scalloped valance along the front edge
+      {
+        const r0 = rr(44.9, 26.9), r1 = rr(39.6, 21.6), yB = 2.6 + 0.95 * 14 + 5.4, yF = yB - 2.0, cv = [GB(), GB()], fr2 = GB(), ty = 2.6 + 0.95 * 11;
+        for (let i = 0; i < RR_N; i++) {
+          const j = (i + 1) % RR_N, a = r0[i], b = r0[j], c = r1[j], d = r1[i], g = cv[Math.floor(i / 2) % 2];
+          g.quad(a[0], yB, a[1], b[0], yB, b[1], c[0], yF, c[1], d[0], yF, d[1], -(a[2] + b[2]) * 0.3, 1, -(a[3] + b[3]) * 0.3, 0, 0, 1, 1);
+          const ln = Math.hypot(c[0] - d[0], c[1] - d[1]), ns = Math.max(1, Math.round(ln / 1.2));
+          for (let s = 0; s < ns; s++) { const t0 = s / ns, t1 = (s + 1) / ns, x0 = lerp(d[0], c[0], t0), z0 = lerp(d[1], c[1], t0), x1 = lerp(d[0], c[0], t1), z1 = lerp(d[1], c[1], t1); g.v(x0, yF, z0, -d[2], 0, -d[3], 0, 0); g.v(x1, yF, z1, -d[2], 0, -d[3], 1, 0); g.v((x0 + x1) / 2, yF - 0.55, (z0 + z1) / 2, -d[2], 0, -d[3], 0.5, 1); const bb = g.count() - 3; g.tri(bb, bb + 1, bb + 2); }
+          if (i % 4 === 0) { strut(fr2, [d[0], ty, d[1]], [d[0], yF, d[1]], 0.14); strut(fr2, [d[0], yF, d[1]], [a[0], yB, a[1]], 0.1); strut(fr2, [a[0], yB - 2.4, a[1]], [a[0], yB, a[1]], 0.14); }
+        }
+        add(hold, cv[0], clothR, 'p1070_awningR'); add(hold, cv[1], clothB, 'p1070_awningB'); add(hold, fr2, woodCut, 'p1070_awningFrames', { cast: true });
+      }
+      // ---- the night sky, shown while the stadium is all there is to see
+      { const s = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), skyMat()); s.frustumCulled = false; s.renderOrder = -100; s.visible = false; s.name = 'p1070_sky'; noCam(s); hold.add(s); live.sky = s; }
+
+      hold.traverse((o) => { if (o.isMesh && o !== live.sky) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
+      if (live.pads[1]) live.pads[1].surf.matrixAutoUpdate = true;
+      wingG.add(hold); live.wing = wingG; live.hold = hold; live.on = null; live.towers = towers; live.beds = null; live.tun = 0;
+      return hold;
+    };
+
+    // ---------------------------------------------------------------- the pads' state, from the mechanic: each call holds for a moment, then they settle back to idle
+    S70.on = () => !!(live.wing && C.wingGroup === live.wing);
+    S70.bed = (key, holes, half, op) => { // key null: hide them all
+      const B = live.beds || (live.beds = {}); let m = key && B[key];
+      if (key && !m && live.hold) { const sh = new THREE.Shape(); sh.moveTo(-half, -half); sh.lineTo(half, -half); sh.lineTo(half, half); sh.lineTo(-half, half); sh.lineTo(-half, -half);
+        holes.forEach((h) => { const p = new THREE.Path(); p.absarc(h.x, -h.z, h.r + 0.15, 0, TAU2, true); sh.holes.push(p); });
+        m = new THREE.Mesh(new THREE.ShapeGeometry(sh, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x960a12, transparent: true, depthWrite: false, opacity: 0 })); m.position.y = 0.1; m.renderOrder = 3; m.name = 'p1070_bed_' + key; noCam(m); live.hold.add(m); B[key] = m; }
+      for (const k in B) B[k].visible = false; if (m) { m.visible = op > 0.01; m.material.opacity = op; } return m;
+    };
+    S70.padSet = (i, wake, spent, win) => { const k = live.k[i]; if (!k) return; k.tw = wake; k.ts = spent; k.tn = win; k.at = performance.now(); };
+    const stepPads = (dt) => {
+      const now = performance.now();
+      live.k.forEach((k, i) => {
+        const fresh = now - k.at < 350, tw = fresh ? k.tw : 0, ts = fresh ? k.ts : 0, tn = fresh ? k.tn : 0;
+        k.wake += (tw - k.wake) * Math.min(1, dt * (tw > k.wake ? 7 : 1.6)); k.spent += (ts - k.spent) * Math.min(1, dt * (ts > k.spent ? 4 : 0.7)); k.win += (tn - k.win) * Math.min(1, dt * 6);
+        const p = live.pads[i]; if (!p) return; p.u.uWake.value = k.wake; p.u.uSpent.value = k.spent; p.u.uWin.value = k.win; if (p.safe) { p.safe.visible = k.win > 0.01; p.safe.material.opacity = k.win; }
+        if (p.surf) p.surf.position.y = lerp(-0.16, -0.09, k.wake) - 0.6 * k.spent;
+      });
+    };
+    // ---------------------------------------------------------------- night, while the stadium is what you see (Dooku's pattern, through P153's rig)
+    const p153 = () => window.__PATCH_P153, setSun = (v) => { const k = window.__PATCH_P118 && window.__PATCH_P118.keyOffset211; if (k) Object.assign(k, v); };
+    const night = () => {
+      const Q = p153(); if (!Q || !Q.rig || !R3.sunLight || (R3.sunLight.color.getHex() === LIGHT.key[0] && Q.rig.key === LIGHT.key[1])) return;
+      const rig = Q.rig; rig.hemi = LIGHT.hemi[2]; rig.key = LIGHT.key[1]; rig.rim = LIGHT.rim[1];
+      if (R3.hemiLight) { R3.hemiLight.color.setHex(LIGHT.hemi[0]); R3.hemiLight.groundColor.setHex(LIGHT.hemi[1]); R3.hemiLight.intensity = rig.hemi; }
+      R3.sunLight.color.setHex(LIGHT.key[0]); R3.sunLight.intensity = rig.key;
+      if (R3.rimLight) { R3.rimLight.color.setHex(LIGHT.rim[0]); if (!window._slCinematicActive) R3.rimLight.intensity = rig.rim; }
+      const f = R3.scene && R3.scene.fog; if (f && f.isFogExp2) { f.color.setHex(LIGHT.fog[0]); f.density = LIGHT.fog[1]; }
+    };
+    // P153's own generic light shafts give way to the floodlight beams while the stadium is up (they are laid out once per wing, so they are hidden, not re-laid)
+    const hideP153Shafts = () => {
+      const m = p153() && p153().atm && p153().atm.shaft && p153().atm.shaft.mesh; if (!m || m.userData.p1070) return;
+      m.userData.p1070 = true; let v = m.visible; Object.defineProperty(m, 'visible', { configurable: true, get: () => v && !live.on, set: (x) => { v = x; } });
+    };
+    const setOn = (on) => {
+      const was = live.on; live.on = on; if (live.sky) live.sky.visible = on; if (R3.skyMesh) R3.skyMesh.visible = !on; setSun(on ? SUN : KEY0);
+      if (live.grass) live.grass.visible = on; if (live.flames) live.flames.visible = on;
+      if (on) { try { hideP153Shafts(); } catch (_e) {} }
+      if (was && !on) { try { p153().apply(false); } catch (_e) {} }
+    };
+    let last = 0;
+    const DIR = new THREE.Vector3(), DK = {}, BB = new THREE.Box3();
+    const darkTunnel = (wing) => { // the tunnel's inside in shadow and its gate pane near opaque: it lit like a pale box behind the bars
+      wing.updateMatrixWorld(true);
+      wing.traverse((o) => { if (!o.isMesh || o.isInstancedMesh) return; for (let p = o; p; p = p.parent) if (p === live.hold) return; const m = o.material; if (!m || Array.isArray(m) || !m.color || (m.userData && m.userData.p1070)) return; BB.setFromObject(o);
+        if (!(BB.min.x > -6.7 && BB.max.x < 6.7 && BB.min.z > 20.3 && BB.max.z < 51 && BB.max.y < 9)) return;
+        o.material = DK[m.uuid] || (DK[m.uuid] = (() => { const c = m.clone(); c.color.multiplyScalar(0.32); if (c.emissive) c.emissive.multiplyScalar(0.3); if (c.transparent) c.opacity = Math.max(c.opacity, 0.9); c.userData = Object.assign({}, m.userData, { shared: true, p1070: true }); return c; })()); });
+    };
+    const between = (p, cam, t) => { // the tower stands on the line from the lens to the ground point it looks at
+      cam.getWorldDirection(DIR); if (DIR.y > -0.05) return false; const k = -p.y / DIR.y, fx = p.x + DIR.x * k, fz = p.z + DIR.z * k, dx = fx - p.x, dz = fz - p.z, L2 = dx * dx + dz * dz; if (L2 < 1) return false;
+      const u = ((t.x - p.x) * dx + (t.z - p.z) * dz) / L2; if (u < 0 || u > 1) return false; return Math.hypot(p.x + dx * u - t.x, p.z + dz * u - t.z) < 3.0;
+    };
+    const render0 = R3.render;
+    R3.render = function () {
+      const w = live.wing;
+      if (w && C.wingGroup === w) {
+        try {
+          const now = performance.now(), dt = Math.min(0.1, last ? (now - last) / 1000 : 0); last = now; U.uT.value = (now / 1000) % 1000;
+          const cam = this.camera, inT = cam && Math.abs(cam.position.x) < 8 && cam.position.z > 19 && cam.position.z < 52, on = !(C.active && C.phase === 'crawl') || !!inT;
+          if (on !== live.on) setOn(on);
+          if (on && cam && live.towers) for (let i = 0; i < live.towers.length; i++) { const t = live.towers[i], p = cam.position; t.g.visible = !!window._slCinematicActive || !(Math.abs(p.x - t.x) < 3.2 && Math.abs(p.z - t.z) < 3.2 && p.y < t.H + 4 || between(p, cam, t)); } // the lens never sits inside a tower's lattice, nor looks through one at the fight
+          if (on && !live.tun && live.wing) { live.tun = 1; darkTunnel(live.wing); }
+          if (on) { night(); if (live.sky && cam) { live.sky.position.copy(cam.position); live.sky.updateMatrix(); live.sky.updateMatrixWorld(true); } stepPads(dt); }
+        } catch (e) { warn(e); }
+      } else if (w && C.wingGroup !== w) { // gone: give the sun and sky back
+        setSun(KEY0); if (R3.skyMesh) R3.skyMesh.visible = true; live.on = null; live.wing = live.hold = live.sky = live.grass = live.flames = live.towers = live.beds = null; live.pads = []; live.k = [];
+      }
+      return render0.apply(this, arguments);
+    };
+
+    const prev = C.buildAshWing3D;
+    C.buildAshWing3D = function (wingG, kit, layout, theme, floorTex, clothTex, isLow) {
+      const out = prev.apply(this, arguments);
+      try { if (!window.__P1070_OFF && layout && layout.archetype === 'p156_indigo' && layout.p155) build(this, wingG, !!isLow); } catch (e) { warn(e); }
+      return out;
+    };
+    S70.build = build; S70.live = live; S70.LIGHT = LIGHT;
   })();
   // ================================================================ REX AND PEGASUS: bodies for the attacks they already have (visuals only)
   // P750 owns Rex's chess clock and P39/P284 own Pegasus's cards; nothing here changes a rule, a hit or a timer. Host and guests read
