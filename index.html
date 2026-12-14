@@ -178203,6 +178203,103 @@ composer: null,
 
       window.__PATCH_P184 = { version: 1, shrines: DEF, shrineState: SH, buildShrine, readability, pushOut };
     })();
+    /* PATCH_P1092_SHRINE_STATUE_GHOST
+       The P184 side-room shrines (the Font of Dawn and the 14 others) stand a solid centrepiece in the middle of their dais, where the
+       party gathers to use them. At the game camera it hid whoever stood behind it (viewcheck, Solarius grotto dais: 15 of 16 frames,
+       one hero at 7-40% visible). P730's camera cut-out cannot open it: the statue stands at the camera focus, and the cut-out opens
+       only what lies between the lens and the focus (to 93% of the way); the statue surface hiding a unit lies at 86% and beyond.
+       Like the P1084 canopies, the statue now thins to a ghost while a living unit stands behind it as seen from the lens.
+       - The statue's parts (everything standing over the dais; not the dais, its rim or the ground sigil) take material copies,
+         transparent from the build on at opacity 1, with the same program key: at runtime only opacity and depthWrite (render
+         state) change, so nothing compiles mid-run. A ghost writes no depth, so the telegraphs under it still draw.
+       - It eases (0.25 s smoothstep) to 0.3 while a unit's sight line from the lens passes through the statue, holding 0.4 u
+         farther out once ghosted. The shrine's available/claimed glow follows the core's copy.
+       - Copies are shared per source material and reset to whole when a later wing reuses them.
+       window.__P1092_OFF (before the wing is built) skips it; window.__PATCH_P1092.st = the live statue record. */
+    (function applyPatchP1092() {
+      'use strict';
+      if (window.__PATCH_P1092) return;
+      const S = window.__PATCH_P1092 = { version: 2, st: null };
+      const Cr = window.Crawl85, P184 = window.__PATCH_P184, P55 = window.__PATCH_P155, R3 = window.Renderer3D;
+      const K = P55 && P55._kit;
+      if (!Cr || !P184 || !P184.shrineState || !R3 || typeof Cr.buildWing3D !== 'function' || typeof R3.render !== 'function') return;
+      const SH = P184.shrineState, copies = new Map(), GHOST = 0.3, RATE = 4, HOLD = 0.4;
+      const solid = (m) => !!m && !Array.isArray(m) && m.blending === THREE.NormalBlending && !m.transparent && m.depthWrite !== false;
+      const ghostCopy = (m) => {
+        let c = copies.get(m);
+        if (c) { c.opacity = m.opacity; c.depthWrite = true; return c; }   // reused by a later wing: whole again
+        c = m.clone();
+        c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey;
+        c.userData = Object.assign({}, m.userData, { shared: true, p1092: true });
+        ['_p118SurfaceEnhanced', '_p118Calibrated', '_p120BaseEmissiveInt'].forEach((k) => { if (m[k] != null) c[k] = m[k]; });
+        c.transparent = true; c.depthWrite = true;
+        const r = K && K.REG && K.REG.find((e) => e.m === m); if (r) K.REG.push(Object.assign({}, r, { m: c }));
+        copies.set(m, c);
+        return c;
+      };
+      const B = new THREE.Box3();
+      const ghostShrine = () => {
+        S.st = null;
+        const G = SH.G;
+        if (!G || window.__P1092_OFF) return;
+        G.updateMatrixWorld(true);
+        const P = G.position, parts = [], base = [];
+        let R = 0.6, top = 0;
+        G.traverse((o) => {
+          if (!o.isMesh || o === SH.sig || !solid(o.material)) return;
+          B.setFromObject(o);
+          if (B.max.y - P.y < 0.5) return;   // the dais and its rim lie under everyone's feet
+          R = Math.max(R, Math.hypot(B.min.x - P.x, B.min.z - P.z), Math.hypot(B.max.x - P.x, B.max.z - P.z)) ;
+          top = Math.max(top, B.max.y - P.y);
+          const m0 = o.material, c = ghostCopy(m0);
+          o.material = c; parts.push(o); base.push(c.opacity);
+          if (SH.core && SH.core.m === m0) SH.core.m = c;   // the available/claimed glow drives what is drawn
+        });
+        if (!parts.length) return;
+        // a corner-to-centre box radius overstates a round statue; take 80% of it, never under the solid pillar (1.05)
+        S.st = { G, x: P.x, y: P.y, z: P.z, r: Math.max(1.05, R * 0.8), top: Math.max(1, top), parts, base, p: 0, t: 0 };
+      };
+      // the sight line from the lens to a unit's chest passes through the statue (an upright cylinder) before it reaches the unit
+      const hides = (st, cx, cy, cz, u, rr, r0) => {
+        const ux = u.x, uz = u.z, uy = st.y + 1.0, dx = ux - cx, dz = uz - cz, L2 = dx * dx + dz * dz;
+        if (L2 < 1e-4) return false;
+        const s = ((st.x - cx) * dx + (st.z - cz) * dz) / L2;
+        if (s <= 0 || s >= 1) return false;   // the statue is not between the lens and the unit
+        const qx = cx + dx * s - st.x, qz = cz + dz * s - st.z;
+        if (qx * qx + qz * qz > rr * rr) return false;
+        // where the line, rising into the lens, enters the statue's footprint it must still be under the statue's top
+        const sIn = Math.max(0, s - r0 / Math.sqrt(L2));   // the hold band widens the footprint only, never the height test
+        return cy + (uy - cy) * sIn < st.y + st.top;
+      };
+      const fade = (dt, cam) => {
+        const st = S.st;
+        if (!st || !cam || !st.G.parent || SH.G !== st.G) return;
+        const G = window.Game, cx = cam.x, cy = cam.y, cz = cam.z, rr = st.r + (st.p > 0 ? HOLD : 0), reach = st.r + 6;
+        let under = false;
+        const UL = [G.players, G.enemies, G.minions, G.allies];
+        for (let l = 0; l < UL.length && !under; l++) { const U = UL[l]; if (!U || !U.length) continue;
+          for (let i = 0; i < U.length && !under; i++) { const u = U[i];
+            if (!u || u.alive === false || u.hp <= 0 || Math.abs(u.x - st.x) > reach || Math.abs(u.z - st.z) > reach) continue;
+            const ur = Math.min(0.6, u.radius || 0.5); if (hides(st, cx, cy, cz, u, rr + ur, st.r + ur)) under = true; } }
+        const k = Math.max(0, dt) * RATE, p = Math.min(1, Math.max(0, st.p + (under ? k : -k)));
+        if (p === st.p) return;
+        st.p = p; const a = 1 - (1 - GHOST) * p * p * (3 - 2 * p);
+        st.parts.forEach((o, j) => { const m = o.material; if (!m) return; if (!m.transparent) m.transparent = true; m.opacity = st.base[j] * a; m.depthWrite = a > 0.98; });
+      };
+      const prevBW = Cr.buildWing3D;
+      Cr.buildWing3D = function () {
+        const r = prevBW.apply(this, arguments);
+        try { ghostShrine(); } catch (e) { try { console.warn('[P1092]', e); } catch (_e) {} }
+        return r;
+      };
+      const prevRender = R3.render;
+      R3.render = function () {
+        try {
+          if (S.st && window.Game && Game.inRun) { const n = performance.now(), st = S.st; fade(Math.min(0.1, (n - (st.t || n)) / 1000), this.camera && this.camera.position); st.t = n; }
+        } catch (e) { try { console.warn('[P1092] fade', e); } catch (_e) {} }
+        return prevRender.apply(this, arguments);
+      };
+    })();
     /* PATCH_P185_TRUE_ENEMY_FORCES_AND_SHARD_RAISE
        1) Enemy Forces now measure what was really killed. The wing's packs were authored with hand-set values that added
           up to ~150% (plus 2% per extra pack from the rebuilt biomes), and the counter was clamped at 100, so 100% came
@@ -243397,7 +243494,7 @@ window.EnemyKit206 = (function () {
     return c;
   }
   const canCut = (m) => !!m && !(recOf(m) || {}).anim && !Array.isArray(m) && !!(m.isMeshStandardMaterial || m.isMeshBasicMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial)
-    && m.blending === THREE.NormalBlending && !(m.userData && m.userData.p730cut);
+    && m.blending === THREE.NormalBlending && !(m.userData && (m.userData.p730cut || m.userData.p1092));   // PATCH_P1092: the shrine statue ghosts instead (a cut edge inside a ghost is a seam, and a copy of the ghost would take the glow and the fade with it)
   // an undrawn pane across a gate, facing the party: the arm stops at it instead of looking in through the bars
   function gatePane(wingG, w, h, x, y, z) {
     if (wingG.getObjectByName('p762_gatePane')) return;
