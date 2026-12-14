@@ -51765,7 +51765,7 @@ composer: null,
           { name: 'Brushed Chrome-Tech',    desc: 'Polished chrome chassis and gleaming titanium carbine.',                                 pri: 0xcbd5e1, acc: 0x38bdf8, trim: 0x475569, ring: 0x38bdf8, metal: 'chrome' },
           { name: 'Heimerdinger',           desc: 'Towering fluffy blonde hair, giant brass goggles, scientist vest & brass H-28G turrets.',pri: 0xfacc15, acc: 0x38bdf8, trim: 0x78350f, ring: 0xfbbf24, propId: 'heimerdinger' },
           { name: 'Marshal Jim Raynor',     desc: 'Deep-blue Terran CMC powered armor, glowing visor, Gauss rifle & Terran auto-turrets.',  pri: 0x1e3a8a, acc: 0x38bdf8, trim: 0x334155, ring: 0x60a5fa, propId: 'raynor', align: 'dark', vfxPri: 0x38bdf8, vfxAcc: 0xfbbf24 },
-          { name: 'Ultramarine Space Marine',desc: 'Colossal cobalt-and-gold Power Armor pauldrons, red-eyed grill helm, heavy Bolter & Bolter SFX!', pri: 0x1d4ed8, acc: 0xfacc15, trim: 0x991b1b, ring: 0x38bdf8, legendId: 'space_marine', sfxTheme: 'space_marine_bolter', vfxPri: 0x38bdf8, vfxAcc: 0xfacc15 }
+          { name: 'Blood Angel Space Marine',desc: 'Colossal crimson-and-gold Power Armor, winged blood-drop heraldry, emerald-lensed grill helm, heavy Bolter & Bolter SFX!', pri: 0x8e141c, acc: 0xe5b842, trim: 0x181b22, ring: 0xfacc15, legendId: 'space_marine', sfxTheme: 'space_marine_bolter', vfxPri: 0x38bdf8, vfxAcc: 0xfacc15 }
         ),
         beastmaster: mk(
           { name: 'Tundra White-Wolf',      desc: 'Snowy white wolf-pelt hood and glacial teal hatchets.',                                  pri: 0xe2e8f0, acc: 0x38bdf8, trim: 0x475569, ring: 0x7dd3fc },
@@ -54461,7 +54461,7 @@ composer: null,
           s('m8_chrome',      'm8',  'Brushed Chrome-Tech',   'Polished chrome chassis and gleaming titanium carbine.', 0xcbd5e1, 0x38bdf8, 0x475569, 0x38bdf8, { metal: 'chrome' }),
           s('m10_heimer',     'm10', 'Heimerdinger',          'Towering fluffy blonde hair, giant brass goggles, scientist vest & brass H-28G turrets.', 0x78350f, 0xfacc15, 0x38bdf8, 0xfbbf24, { refStyle: true, propId: 'heimerdinger' }),
           s('m12_raynor',     'm12', 'Marshal Jim Raynor',    'Deep-blue Terran CMC powered armor, glowing visor, Gauss rifle & Terran auto-turrets.', 0x1e3a8a, 0x38bdf8, 0x334155, 0x60a5fa, { refStyle: true, propId: 'raynor', vfxPri: 0x38bdf8, vfxAcc: 0xfbbf24 }),
-          s('m15_marine',     'm15', 'Ultramarine Space Marine','Colossal cobalt-and-gold Power Armor pauldrons, red-eyed grill helm, heavy Bolter & Bolter SFX!', 0x1d4ed8, 0xfacc15, 0x1e3a8a, 0x38bdf8, { refStyle: true, legendId: 'space_marine', sfxTheme: 'space_marine_bolter', vfxPri: 0x38bdf8, vfxAcc: 0xfacc15 })
+          s('m15_marine',     'm15', 'Blood Angel Space Marine','Colossal crimson-and-gold Power Armor, winged blood-drop heraldry, emerald-lensed grill helm, heavy Bolter & Bolter SFX!', 0x8e141c, 0xe5b842, 0x181b22, 0xfacc15, { refStyle: true, legendId: 'space_marine', sfxTheme: 'space_marine_bolter', vfxPri: 0x38bdf8, vfxAcc: 0xfacc15 })
         ],
         beastmaster: [
           s('m5_tundra',      'm5',  'Tundra White-Wolf',     'Snowy white wolf-pelt hood and glacial teal hatchets.', 0xe2e8f0, 0x38bdf8, 0x475569, 0x7dd3fc),
@@ -69472,7 +69472,7 @@ composer: null,
         patchDesc('engineer', {
           m10_heimer: { desc: 'Matte brown scientist vest, towering fluffy blonde hair, giant brass goggles, mustache & brass H-28G Apex Turrets.' },
           m12_raynor: { desc: 'Brushed cobalt Terran CMC-300 Powered Marine Armor, smoked cyan visor, Gauss rifle, Terran Auto-Turrets & Yamato VFX.' },
-          m15_marine: { desc: 'Brushed Macragge Cobalt Mk.X Power Armor, gold-trimmed pauldrons, red-eyed grill helm, Bolter, Tarantula Turrets & Orbital Lance VFX.' }
+          m15_marine: { desc: 'Baal-crimson Mk.X Power Armor, gold-trimmed pauldrons, emerald-lensed grill helm, Bolter, Tarantula Turrets & Orbital Lance VFX.' }
         });
         patchDesc('beastmaster', {
           m15_mononoke: { desc: 'Matte indigo forest tunic, white wolf-pelt cape, crimson-and-white clay mask, bone spear, White Moro Wolves & spirit VFX.' }
@@ -74342,7 +74342,7 @@ composer: null,
         setDesc62('woodland_queen', 'm8_victoria', 'Black-silk Victorian mourning gown, lace veil & widow crown — summoning Victorian Silver-Ironwood Sentinels and a wrought-iron Conservatory Grove.');
         setDesc62('engineer', 'm10_heimer', 'Fluffy blonde hair, brass magnifying goggles & scientist coat — deploying iconic H-28G Evolution & H-28Q Apex brass-and-hextech turrets.');
         setDesc62('engineer', 'm12_raynor', 'StarCraft II matte-black CMC-300 Marine armor & skull-visor helmet — deploying Terran Raven Auto-Turrets & Arclite Siege Cannon emplacements.');
-        setDesc62('engineer', 'm15_marine', 'Macragge-blue Mk.X Power Armor & Bolter — deploying Warhammer 40k Tarantula Twin-Bolter Sentry Guns & Whirlwind-Thunderfire artillery batteries.');
+        setDesc62('engineer', 'm15_marine', 'Baal-crimson Mk.X Power Armor & Bolter — deploying Warhammer 40k Tarantula Twin-Bolter Sentry Guns & Whirlwind-Thunderfire artillery batteries.');
         setDesc62('machinegunner', 'm15_prussian', 'Full WW1 Imperial German Stormtrooper kit & MG 08/15 — digging a timber-and-barbed-wire WW1 Trench (upgrading to a Concrete Pillbox) & piloting an A7V Mephisto Tank.');
         setDesc62('beastmaster', 'm15_mononoke', 'Authentic San of the Wolf Tribe in white pinafore, navy dress, white wolf-pelt hooded cape, red cheek warpaint, 3-eyed clay mask & bone spear — fighting beside Moro’s White Mountain Wolves (evolving into Moro & Okkoto!).');
         setDesc62('fencer', 'm8_musketeer', 'Royal-blue Musketeer tabard, feathered cavalier hat, flowing chestnut hair & gilded fleur-de-lis swept-hilt steel rapier.');
@@ -87943,7 +87943,7 @@ composer: null,
         // 6) Engineer M+15: Ultramarine Space Marine -> BLOOD ANGEL SPACE MARINE!
         updateCatalogEntry71('engineer', 'm15_marine', {
           name: 'Blood Angel Space Marine',
-          desc: 'Son of Sanguinius in Baal-crimson Mk.X Power Armor with gold-trimmed pauldrons, winged blood-drop heraldry, emerald-lensed helm, purity seals, Iron Halo jump-pack, crimson Heavy Bolter & Blood Angels sentry turrets!',
+          desc: 'Son of Sanguinius in Baal-crimson Mk.X Power Armor with gold-trimmed pauldrons, winged blood-drop heraldry, emerald-lensed helm, purity seals, winged jump-pack, black-cased Heavy Bolter & Blood Angels sentry turrets!',
           pri: 0x8e141c, acc: 0xe5b842, trim: 0x181b22, ring: 0xfacc15,
           vfxPri: 0xfacc15, vfxAcc: 0xf97316, refStyle: true,
           legendId: 'space_marine', sfxTheme: 'space_marine_bolter'
@@ -182987,6 +182987,18 @@ window.HeroNGKit198 = (function () {
       bun = 0.5 + 0.5 * Math.sin((u * 7 + w * 1.4) * TAU), cl = sm(0.6, 0.82, fbm(u, v, 9, 3, 93)), k = (0.62 + 0.3 * rid + 0.1 * bun) * (1 - 0.35 * cl);
       return [k, k * 0.9, k * 0.92, rid * 0.7 + bun * 0.3 - cl * 0.25, 0.28 + 0.22 * (1 - rid) + 0.4 * sm(0.5, 0.72, fbm(u, v, 4, 3, 95))]; }, 1.6, [1, 1]), rough: 1, metal: 0.08 },
     glaze: { tex: () => gPlainTex(57, 3, 0.14), rough: 1, metal: 0 },   // glazed porcelain / ceramic
+    /* P1078 painted ceramite (power armour): a satin coat of paint with a faint orange-peel ripple, soft darker mottling where it has been
+       touched up, sparse chips knocked through to a dark undercoat (matte, slightly sunk) with a thin bright scratched rim, and fine
+       hairline scuffs; never brushed-metal streaks. Metalness stays at 0, so it reads the same on Standard */
+    ceramite: { tint: true, tex: (hex) => { const r0 = ((hex >> 16) & 255) / 255, g0 = ((hex >> 8) & 255) / 255, b0 = (hex & 255) / 255;
+      /* P1078 r2 baked in the paint's own colour (the kind is tinted per colour, its material white), so the chips show bare silver ceramite
+         under the paint with a bright scratched rim, dark panel seams cross the tile, and the paint is satin, rougher than the chips */
+      return texSet(256, 256, (u, v) => { const n = fbm(u, v, 5, 3, 1078), op = vnoise(u * 90, v * 90, 90, 1079, 90), c = fbm(u, v, 14, 3, 1081) * (0.5 + 0.7 * fbm(u, v, 3, 2, 1087)),
+        chip = sm(0.705, 0.72, c), rim = sm(0.66, 0.705, c) * (1 - chip), sc = sm(0.93, 0.99, vnoise(u * 40 + v * 6, v * 3, 40, 1083, 3)) * sm(0.55, 0.75, fbm(u, v, 3, 2, 1085)),
+        su = Math.abs(((u * 2) % 1) - 0.5), sv = Math.abs(((v * 3 + 0.17) % 1) - 0.5), seam = Math.max(sm(0.488, 0.497, su), sm(0.488, 0.497, sv) * (Math.abs(((u * 4) % 1) - 0.5) < 0.38 ? 1 : 0)), lip = Math.max(sm(0.47, 0.486, su), sm(0.47, 0.486, sv)) * (1 - seam);
+        const k = (0.92 + (n - 0.5) * 0.1 + (op - 0.5) * 0.015) * (1 - 0.6 * seam) + lip * 0.12 + sc * 0.06, sil = 0.46 + 0.14 * n;
+        const R = r0 * k * (1 - chip) + sil * chip + rim * 0.12, G = g0 * k * (1 - chip) + sil * 1.01 * chip + rim * 0.1, B = b0 * k * (1 - chip) + sil * 1.06 * chip + rim * 0.1;
+        return [R, G, B, 0.25 + op * 0.04 + (n - 0.5) * 0.06 - chip * 0.1 - seam * 0.12 + rim * 0.03, 0.66 + (n - 0.5) * 0.1 - chip * 0.3 - rim * 0.15 + seam * 0.2 + sc * 0.05]; }, 1.0, [1, 1]); }, rough: 1, metal: 0 },
     lantern: { tex: null, rough: 0.38, metal: 0 },   // P1025 lit glass (gLanternEm)
     stone: { tex: () => texSet(128, 128, (u, v) => { const n = fbm(u, v, 8, 4, 61), p = fbm(u, v, 22, 2, 63), pit = p > 0.74 ? 0.88 : 1, seam = (v * 4) % 1 < 0.02 ? 0.86 : 1;
       const k = (0.86 + (n - 0.5) * 0.14) * pit * seam; return [k, k, k, n * 0.5 * pit * seam, 0.94]; }, 1.0, [1, 1]), rough: 1, metal: 0 },   // cast concrete / dressed stone (form seams, pits)
@@ -183511,6 +183523,20 @@ window.HeroNGKit198 = (function () {
   const featherFx = (part, mk, g) => { const key = mk + '_fw'; if (!MAT[key]) { const m = new FeatherStdMaterial(); m.copy(MAT[mk]); m.uniforms = { uBh: { value: new THREE.Vector4(0, 0, 0, 0) } }; m.vertexColors = true;
       m.userData = Object.assign({}, MAT[mk].userData, { shared: true, rigid: true, noCast: true, live: true, gate: 'feather' }); m.name = 'p1064feather'; MAT[key] = m; }
     const k = 'fx_' + part + '|' + key; if (!BUCKETS.has(k)) BUCKETS.set(k, []); BUCKETS.get(k).push(g); };
+  /* P1078 SWAYING CABLES (swayFx(part, mk, geometry)): a standard lit material whose vertices drift on a slow figure-of-eight, scaled by how
+     far along its cable each vertex is (aSw.x, 0 at the root to 1 at the tip, squared) and offset by the cable's own phase (aSw.y): the
+     Tech-Priest's mechadendrites hang and stir like living things. Off on Low (they stand still). ONE program ('p1078sway'). */
+  const SWAY_VS = '  { float w = aSw.x * aSw.x * uQ; transformed += vec3(sin(uT * 1.7 + aSw.y * 6.0 + aSw.x * 2.2), 0.45 * sin(uT * 1.2 + aSw.y * 4.0 + aSw.x * 1.5), cos(uT * 1.4 + aSw.y * 5.0 + aSw.x * 1.8)) * 0.022 * w; }';
+  class SwayStdMaterial extends THREE.MeshStandardMaterial {
+    constructor(p) { super(p); this._sw(); }
+    _sw() { this.onBeforeCompile = (sh) => { sh.uniforms.uT = FIRE_T; sh.uniforms.uQ = FIRE_Q;
+      sh.vertexShader = 'uniform float uT, uQ; attribute vec4 aSw;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + SWAY_VS); };
+      this.customProgramCacheKey = () => 'p1078sway'; }
+    copy(s) { super.copy(s); this._sw(); return this; }
+  }
+  const swayFx = (part, mk, g) => { const key = mk + '_sw'; if (!MAT[key]) { const m = new SwayStdMaterial(); m.copy(MAT[mk]); m.vertexColors = false;
+      m.userData = Object.assign({}, MAT[mk].userData, { shared: true, rigid: true, noCast: true }); m.name = 'p1078sway'; MAT[key] = m; }
+    const k = 'fx_' + part + '|' + key; if (!BUCKETS.has(k)) BUCKETS.set(k, []); BUCKETS.get(k).push(g); };
   /* PATCH_P1064 a plain rigid piece on a joint, with the living pieces it carries (the wing's frame: it moves with the feathers' joint, not with the cloth) */
   const jointFx = (part, mk, g) => { const k = 'fx_' + part + '|' + mk; if (!BUCKETS.has(k)) BUCKETS.set(k, []); BUCKETS.get(k).push(g); };
   const orbit = (part, mk, g) => { const key = mk + '_orb'; if (!MAT[key]) { const om = new OrbitStdMaterial(); om.copy(MAT[mk]); om.userData = Object.assign({}, MAT[mk].userData, { shared: true, rigid: true, noCast: true }); MAT[key] = om; }
@@ -183548,7 +183574,7 @@ window.HeroNGKit198 = (function () {
     if (MAT[key]) return key;
     const K = GKINDS[kind] || GKINDS.linen;
     let T = null;
-    if (K.tex) T = GKIND_TEX[kind] || (GKIND_TEX[kind] = K.tex());
+    if (K.tex) T = K.tint ? (GKIND_TEX[kind + hex] || (GKIND_TEX[kind + hex] = K.tex(hex))) : (GKIND_TEX[kind] || (GKIND_TEX[kind] = K.tex()));   /* P1078 K.tint: a kind baked per colour (ceramite) */
     const o = Object.assign(T ? set(T) : {}, { roughness: K.rough, metalness: K.metal });
     if (kind === 'gem') Object.assign(o, { flatShading: true, emissive: opt.emissive != null ? opt.emissive : hex, emissiveIntensity: opt.ei != null ? opt.ei : 0.5 });
     else if (opt.emissive != null) Object.assign(o, { emissive: opt.emissive, emissiveIntensity: opt.ei != null ? opt.ei : 0.4 });
@@ -183562,7 +183588,7 @@ window.HeroNGKit198 = (function () {
         for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { g.beginPath(); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, rr = r * (0.55 + 0.6 * rn()); g[i ? 'lineTo' : 'moveTo'](cx + ox + Math.cos(a) * rr, cy + oy + Math.sin(a) * rr * el); } g.closePath(); g.fill(); } }
       const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.userData = { shared: true }; return t; })()); o.alphaTest = 0.5; }
     const m = std(o);
-    m.color.setHex(hex).convertSRGBToLinear();
+    m.color.setHex(K.tint && T ? 0xffffff : hex).convertSRGBToLinear();
     if (kind === 'etched') m.color.multiplyScalar(1.15);
     // P950: real dyes, not paint. Past a certain strength a cloth or leather colour is held back, and everything woven sits a shade deeper
     if (DYED[kind]) { const q = m.color.clone().convertLinearToSRGB(), hs = {}; q.getHSL(hs); const s = hs.s < 0.4 ? hs.s : 0.4 + (hs.s - 0.4) * 0.58; q.setHSL(hs.h, s, hs.l > 0.75 ? hs.l - (hs.l - 0.75) * 0.3 : hs.l * 0.95); m.color.copy(q.convertSRGBToLinear()); }
@@ -185498,10 +185524,14 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
           return true;
         }
         if (/^(gatling|mortar):marine$/.test(k)) {
-          const RDm = gmat('metal', 0x8e141c, { rigid: true }), GDm = gmat('metal', 0xe5b842, { rigid: true }), GN = gmat('metal', 0x343c48, { rigid: true }), EYE = gmat('gem', 0x4ade80, { emissive: 0x22c55e, ei: 0.62 });
+          const RDm = gmat('ceramite', 0x8e141c, { rigid: true }), GDm = gmat('metal', 0xe5b842, { rigid: true }), GN = gmat('metal', 0x343c48, { rigid: true }), EYE = gmat('gem', 0x4ade80, { emissive: 0x22c55e, ei: 0.62 });
           b.add('body', RDm, lathe([[0.001, 0], [0.56, 0], [0.56, 0.2], [0.46, 0.34], [0.001, 0.34]], 8, { p0: Math.PI / 8 }));
           for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + Math.PI / 4; box(RDm, 0.13, 0.18, 0.5, crM(Math.sin(a) * 0.62, 0, Math.cos(a) * 0.62, 0, a, 0), 5); box(GDm, 0.14, 0.05, 0.1, crM(Math.sin(a) * 1.02, 0.14, Math.cos(a) * 1.02, 0, a, 0), 6); }
           box(RDm, 0.42, 0.58, 0.48, crM(0, 0.42, 0), 7);
+          /* P1078 the traverse ring the head turns on (it floated a hand above the base), dark steel with a gilt lip and bolt heads */
+          b.add('body', GN, lathe([[0.001, 0.3], [0.4, 0.3], [0.42, 0.33], [0.4, 0.37], [0.37, 0.45], [0.001, 0.45]], 24));
+          b.add('body', GDm, lathe([[0.415, 0.325], [0.432, 0.34], [0.415, 0.355]], 24));
+          for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; bolt(Math.sin(a) * 0.392, 0.385, Math.cos(a) * 0.392, 0.016, GDm); }
           [0.44, 0.98].forEach((y) => b.add('body', GDm, loft([{ y: 0, rx: 0.43, rzf: 0.49 }, { y: 0.04, rx: 0.43, rzf: 0.49 }], { seg: 16, p: 7 }), crM(0, y, 0)));
           [1, -1].forEach((sd) => b.add('body', GDm, extrude([[0, 0], [0.12, 0.06], [0.24, 0.12], [0.2, 0.06], [0.22, 0.02], [0.16, -0.01], [0.18, -0.05], [0.1, -0.05], [0.04, -0.08]].map(([x, y]) => [x * sd, y]), 0.02, 0.006), crM(0, 0.76, 0.48)));
           b.add('body', gmat('gem', 0xb91c1c, { emissive: 0x7f1d1d, ei: 0.4 }), sphere(0.05, 12, 10).scale(1, 1.4, 0.6), crM(0, 0.74, 0.5));
@@ -185511,12 +185541,22 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
             [1, -1].forEach((sd) => { box(GN, 0.11, 0.26, 0.42, crM(sd * 0.56, 0.72, 0.1), 6); box(RDm, 0.13, 0.18, 0.28, crM(sd * 0.56, 0.74, -0.02), 6);
               b.add('body', GN, taper([V3(sd * 0.4, 0.85, 0.0), V3(sd * 0.5, 0.85, 0.0)], () => 0.05, { n: 2, rad: 10 }));
               const M = crM(sd * 0.56, 0.86, 0.5, Math.PI / 2);
-              b.add('body', GN, lathe([[0.05, 0], [0.07, 0.02], [0.065, 0.38], [0.085, 0.4], [0.085, 0.5], [0.05, 0.5]], 14), M.clone());
-              ringAt(GDm, 0.068, 0.04, M.clone().multiply(crM(0, 0.2, 0))); });
+              /* P1078 a rotary cluster of three barrels in a vented shroud with a gilt muzzle ring (it was one stub tube) */
+              b.add('body', GN, lathe([[0.001, 0], [0.085, 0], [0.09, 0.02], [0.088, 0.2], [0.075, 0.22], [0.001, 0.22]], 16), M.clone());
+              for (let v = 0; v < 6; v++) { const a = v / 6 * TAU; b.add('body', RDm, lathe([[0.001, 0], [0.012, 0], [0.012, 0.12], [0.001, 0.12]], 6), M.clone().multiply(crM(Math.sin(a) * 0.088, 0.05, Math.cos(a) * 0.088))); }
+              for (let q = 0; q < 3; q++) { const a = q / 3 * TAU; b.add('body', GN, lathe([[0.024, 0.2], [0.026, 0.2], [0.026, 0.56], [0.03, 0.58], [0.03, 0.62], [0.018, 0.62], [0.018, 0.21]], 10), M.clone().multiply(crM(Math.sin(a) * 0.04, 0, Math.cos(a) * 0.04))); }
+              b.add('body', GN, lathe([[0.001, 0.36], [0.07, 0.36], [0.07, 0.4], [0.001, 0.4]], 12), M.clone());
+              ringAt(GDm, 0.086, 0.04, M.clone().multiply(crM(0, 0.21, 0)));
+              ringAt(GDm, 0.07, 0.03, M.clone().multiply(crM(0, 0.6, 0))); });
           } else {
             const PM = crM(0, 1.0, -0.02, -0.42);
             box(RDm, 0.6, 0.66, 0.36, PM, 7);
             [0, 0.62].forEach((y) => box(GDm, 0.62, 0.05, 0.38, PM.clone().multiply(crM(0, y, 0)), 7));
+            /* P1078 armoured cheeks on the launcher pod: bevelled red plates with a gilt top edge, and an ammunition hopper behind */
+            [1, -1].forEach((sd) => { box(RDm, 0.06, 0.6, 0.4, PM.clone().multiply(crM(sd * 0.66, 0.03, 0)), 6); box(GDm, 0.065, 0.04, 0.41, PM.clone().multiply(crM(sd * 0.66, 0.6, 0)), 6);
+            });
+            box(GN, 0.4, 0.3, 0.16, PM.clone().multiply(crM(0, 0.18, -0.5)), 6);
+            [-0.24, 0, 0.24].forEach((x) => b.add('body', GDm, lathe([[0.001, 0], [0.04, 0], [0.04, 0.02], [0.001, 0.02]], 10), PM.clone().multiply(crM(x, 0.32, -0.66, -Math.PI / 2))));
             for (let r = 0; r < 2; r++) for (let c = -1; c <= 1; c++) { const M = PM.clone().multiply(crM(c * 0.36, 0.18 + r * 0.3, 0.3, Math.PI / 2));
               b.add('body', GN, lathe([[0.1, 0], [0.115, 0.02], [0.115, 0.1], [0.1, 0.1]], 14), M.clone());
               b.add('body', RDm, lathe([[0.001, 0.02], [0.09, 0.02], [0.088, 0.1], [0.06, 0.15], [0.02, 0.18], [0.001, 0.185]], 12), M.clone());
@@ -185550,6 +185590,11 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
           b.add('body', GDm, lathe([[0.745, 0.07], [0.765, 0.1], [0.745, 0.13]], 8, { p0: Math.PI / 8 }));
           b.add('body', RDm, lathe([[0.001, 0.42], [0.32, 0.42], [0.2, 1.95], [0.001, 1.95]], 8, { p0: Math.PI / 8 }));
           [0.8, 1.3, 1.75].forEach((y) => { const r = 0.32 - (y - 0.42) / 1.53 * 0.12 + 0.01; b.add('body', GDm, lathe([[r, y - 0.03], [r + 0.02, y], [r, y + 0.03]], 8, { p0: Math.PI / 8 })); });
+          /* P1078 not a bare cone: four gilt-edged buttress fins up the column, and between the bands stacked ceramic insulator skirts */
+          for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + Math.PI / 8;
+            b.add('body', RDm, extrude([[0, 0.42], [0.36, 0.42], [0.3, 0.7], [0.12, 1.5], [0, 1.6]], 0.03, 0.008), crM(Math.sin(a) * 0.2, 0, Math.cos(a) * 0.2, 0, a - Math.PI / 2, 0));
+            b.add('body', GDm, taper([V3(Math.sin(a) * 0.56, 0.42, Math.cos(a) * 0.56), V3(Math.sin(a) * 0.5, 0.7, Math.cos(a) * 0.5), V3(Math.sin(a) * 0.32, 1.5, Math.cos(a) * 0.32)], () => 0.016, { n: 10, rad: 6 })); }
+          [0.95, 1.08, 1.45, 1.58].forEach((y) => { const r = 0.3 - (y - 0.42) / 1.53 * 0.12; b.add('body', BNm, lathe([[r - 0.02, -0.02], [r + 0.07, 0.0], [r + 0.075, 0.012], [r - 0.02, 0.03]], 16), crM(0, y, 0)); });
           [1, -1].forEach((sd) => b.add('body', CBm, taper([V3(sd * 0.5, 0.3, -0.32), V3(sd * 0.3, 0.9, -0.24), V3(sd * 0.2, 1.5, -0.18), V3(sd * 0.12, 1.9, -0.12)], () => 0.03, { n: 12, rad: 8 })));
           cog(GDm, 0.4, 0.08, 14, crM(0, 2.3, 0, Math.PI / 2));
           b.add('body', IRm, lathe([[0.001, -0.06], [0.28, -0.06], [0.28, 0.06], [0.001, 0.06]], 24), crM(0, 2.3, 0, Math.PI / 2));
@@ -190848,8 +190893,8 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
         hat: 0x0d0d10, hatBand: 0x2e3136, visor: 0x060607, armour: 0x15161a, armourRim: 0x2a2c31, belt: 0x16171a, saber: 0xb00404, hiltMetal: 0xc9ced6 } },
     // ---- PALADIN namesake: Uther the Lightbringer (an homage) - bareheaded and white-bearded in silver plate under great gilt-edged
     // pauldrons, a royal-blue tabard and cloak, the great two-handed warhammer
-    paladin_uther: { chest: { id: 'plate_cuirass', p: { sleeve: 'mail', tabard: true, etch: true } }, shoulders: { id: 'lightbringer_pauldrons', p: { size: 1.5 } }, neck: 'holy_scarf', bracers: 'plate_vambraces', gloves: 'plate_gauntlets', belt: 'belt_leather', legs: 'plate_legs', feet: 'plate_sabatons',
-      back: { id: 'cloak', p: { len: 0.9 } }, mainhand: { id: 'lightbringer', p: { len: 0.86, hs: 1.0 } }, grip: true, gripL: true, gripThumb: [1.1, 1.0, 0.7, -0.9, -0.6], gripThumbL: [1.1, 1.0, 0.7, -0.9, -0.6], gripSpread: 0.45,   /* P1009 the thumbs wrap the haft (stood out, the fist read as an open hand at the game camera) */
+    paladin_uther: { chest: { id: 'plate_cuirass', p: { sleeve: 'mail', tabard: true, etch: true } }, shoulders: { id: 'lightbringer_pauldrons', p: { size: 1.5, wings: 'L' } }, neck: 'holy_scarf', bracers: 'plate_vambraces', gloves: 'plate_gauntlets', belt: 'belt_leather', legs: 'plate_legs', feet: 'plate_sabatons',
+      back: { id: 'cloak', p: { len: 0.9, shield: 'silverhand' } }, mainhand: { id: 'lightbringer', p: { len: 0.86, hs: 1.0, holy: true } }, grip: true, gripL: true, gripThumb: [1.1, 1.0, 0.7, -0.9, -0.6], gripThumbL: [1.1, 1.0, 0.7, -0.9, -0.6], gripSpread: 0.45,   /* P1009 the thumbs wrap the haft (stood out, the fist read as an open hand at the game camera) */
       pal: { metal: 0xd6dbe2, trimMetal: 0xe8b84a, gold2: 0xc99a32, mail: 0xa8b0ba, cloth: 0x1e4fb0, under: 0x163a86, cloak: 0x1e4fb0, scarf: 0x2558c4, trim: 0xe8b84a, leather: 0x4a3020, pants: 0x1a2a50, gem: 0x60a5fa,
         shField: 0x1e4fb0, wpnMetal: 0xd6dbe2, wpnTrim: 0xe8b84a, wpnGem: 0x7cc4ff, wpnWood: 0x4a3020, wpnStone: 0xf2f3f5, wpnStone2: 0xe2e6ec } },
     // ---- DRUID namesake: Radagast the Brown (an homage) - a battered brown pointed hat, layered brown robes under a fur mantle, a rope
@@ -190885,10 +190930,10 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
       pal: { coat: 0xb4ad98, facing: 0x9d9680, lining: 0x7a745f, plastron: 0x5a4a2a, button: 0xc9a04a, kerchief: 0xe8e4da, leather: 0x15161a, accent: 0x15161a, strap: 0x2a1d14, apron: 0x1d1a1a, apronTie: 0x3a2414, pants: 0x2c2a2a, boot: 0x17120e, glove: 0x15161a,
         brass: 0xc9a04a, copper: 0xb06a3a, glass: 0xfde68a, trimMetal: 0xc9a04a, gem: 0x9ad4f0 } },
     // the tech-priest (an homage): a crimson hooded robe over a respirator, cog pauldron, servo-arms rising from a reactor pack, the cog axe
-    art_admech: { helmet: { id: 'hood_cowl', p: { drape: 2.6, void: true, mask: 'admech', point: true, deep: 0.022 } }, chest: { id: 'robe_top', p: { collar: 'cowl', sleeve: 'bell', embroid: true } }, gloves: 'plate_gauntlets', legs: { id: 'robe_skirt', p: { embroid: true } }, shoulders: 'gear_pauldron',
-      back: 'servo_arms', belt: { id: 'sash_cloth', p: { rope: true } }, mainhand: 'cog_axe', offhand: { id: 'pressure_gauge', p: { palm: true } }, grip: true,
+    art_admech: { helmet: { id: 'hood_cowl', p: { drape: 2.6, void: true, mask: 'admech', point: true, deep: 0.022 } }, chest: { id: 'robe_top', p: { collar: 'cowl', sleeve: 'bell', embroid: true } }, gloves: 'plate_gauntlets', legs: { id: 'robe_skirt', p: { embroid: true, torn: true } }, shoulders: 'gear_pauldron',
+      back: { id: 'servo_arms', p: { dendrites: true } }, belt: { id: 'sash_cloth', p: { rope: true } }, mainhand: { id: 'cog_axe', p: { mars: true } }, offhand: { id: 'pressure_gauge', p: { palm: true } }, grip: true,
       pal: { robe: 0x8a1c1c, under: 0x5a1010, trim: 0x3a3d44, hat: 0x8a1c1c, hatBand: 0x5a1010, hatLining: 0x1a0808, brass: 0xb08d57, copper: 0x8a6a3a, glass: 0x22e06a, trimMetal: 0xb08d57,
-        mask: 0x2a2d33, filter: 0xb08d57, servo: 0x7a6a52, joint: 0x5a1010, gem: 0x22e06a, metal: 0x4a4d54, hose: 0x1c1c20, strap: 0x2a1d14, wpnMetal: 0x2a2d33, wpnTrim: 0xb08d57 } },
+        mask: 0x5a5e66, filter: 0xb08d57, servo: 0x7a6a52, joint: 0x5a1010, gem: 0x22e06a, metal: 0x4a4d54, hose: 0x1c1c20, strap: 0x2a1d14, wpnMetal: 0x2a2d33, wpnTrim: 0xb08d57 } },
     // ---- BASTION namesake skins
     // the gem knight (an homage): radiant silver plate with cobalt pauldrons studded with star crystals, flowing chestnut hair, a crystal
     // mace and a star-crystal shield
@@ -190976,10 +191021,10 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     // captain, the bolt rifle
     // P390 Blood-angel homage: crimson ceramite power armour in glazed paint, gilt eagle, rims and wings, sealed helm with emerald lenses and a
     // winged blood drop, purity seals, winged jump pack with a rayed halo; a crimson-and-gilt bolter and a chainsword
-    eng_marine: { helmet: { id: 'helm_astartes', p: { brow: 'wings' } }, chest: 'power_armour', shoulders: 'power_pauldrons', gloves: 'power_gauntlets', legs: 'power_legs', feet: 'power_boots',
-      back: 'jump_pack', mainhand: 'bolter', offhand: 'chainsword', grip: true, gripL: true,
-      pal: { armour: 0x8e1515, hat: 0x8e1515, trimMetal: 0xd9ac3c, helmDark: 0x1e1f24, suit: 0x141518, lens: 0x18c24e, drop: 0xc01818, seal: 0x7a0c0c, parchment: 0xe6d8b0,
-        thrust: 0x9bd8ff, wpnMetal: 0x8e1717, wpnTrim: 0xd9ac3c, wpnGrip: 0x1a1a1e } },
+    eng_marine: { helmet: { id: 'helm_astartes', p: { brow: 'wings', mat: 'ceramite', facet: true, gorget: true } }, chest: 'power_armour', shoulders: 'power_pauldrons', gloves: 'power_gauntlets', legs: 'power_legs', feet: 'power_boots',
+      back: { id: 'jump_pack', p: { halo: false, wings: false, jets: true } }, mainhand: { id: 'bolter', p: { s: 1.3, belt: true } }, grip: true, gripL: true,   /* P1078 painted ceramite, no halo (it stood over the helm as a spiked crown), the black-cased bolter at Astartes size in both hands with its ammo belt (the reference; the chainsword is gone), idle jets */
+      pal: { armourKind: 'ceramite', armour: 0x8e1515, hat: 0x8e1515, trimMetal: 0xd9ac3c, helmDark: 0x1e1f24, suit: 0x141518, lens: 0xe0201c, drop: 0xc01818, seal: 0x7a0c0c, parchment: 0xe6d8b0,
+        thrust: 0x9bd8ff, wpnMetal: 0x1c1d21, wpnCase: 0x2c2d32, wpnTrim: 0xd9ac3c, wpnGrip: 0x1a1a1e } },
     // ---- BEASTMASTER namesake skins
     // the wolf princess (an homage): a white wolf-pelt hood and mantle, a dark blue tunic, a cord of fangs, a bone spear and a knife
     beast_mononoke: { fem: 1, helmet: { id: 'band_wild', p: { mask: true } }, chest: 'wolf_dress', back: 'wolf_mantle', neck: 'fang_necklace',
@@ -191811,7 +191856,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
       // glowing optic lenses in brass bezels (two eyes and a third set high on the brow), a grilled breathing canister over the mouth and
       // ribbed hoses curving down from it into the collar; brass rivets round its edge. Palette: mask, glass, brass, filter.
       if (P.mask) {
-        const mk = gmat('metal', pal.mask || 0x2a2d33, { rigid: true }), br = gmat('metal', pal.brass || 0xb08d57, { rigid: true }), gl = gmat('gem', pal.glass || 0x22e06a, { ei: 0.55 }), hose = gmat('hide', pal.hose || 0x1c1c20);
+        const mk = gmat('helmsteel', pal.mask || 0x2a2d33, { rigid: true }), br = gmat('polished', pal.brass || 0xb08d57, { rigid: true }),   /* P1078 r2 helmsteel and polished brass: the legend finish engraves 'metal', and its damask read as wallpaper on the face */ gl = gmat('gem', pal.glass || 0x22e06a, { ei: 0.55 }), hose = gmat('hide', pal.hose || 0x1c1c20);
         const a0 = -1.25, a1 = 1.25, s0 = Math.min(0.62, eyeDir(1).s + 0.36), s1 = -0.72, G = yield* shellGrid(0.012, s0, s1, a0, a1, 18, 14);
         push(mk, rowsGeo(G, false, null)); push(mk, rowsGeo(G.map((r) => r.map((q) => q.clone().addScaledVector(q.clone().sub(O).normalize(), -0.006))).map((r) => r.slice().reverse()), false, null));
         const near = (a, s) => gridNear(G, a0, a1, s0, s1, a, s);
@@ -193155,34 +193200,47 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     if (HAT.type === 'fullhelm' && P.style === 'astartes') {
       const S0 = 0.999, S1 = P.bot != null ? P.bot : -0.7, nS = Math.max(8, K + 6), nA = N;
       const fr = (a) => Math.max(0, Math.cos(a));
-      const bump = (a, s) => 0.026 * Math.pow(fr(a), 5) * Math.exp(-((s + 0.38) ** 2) / 0.018) + 0.008 * Math.pow(fr(a), 2) * Math.exp(-((s - 0.32) ** 2) / 0.01);
+      const bump = (a, s) => 0.026 * Math.pow(fr(a), 5) * Math.exp(-((s + 0.38) ** 2) / 0.018) + 0.008 * Math.pow(fr(a), 2) * Math.exp(-((s - 0.32) ** 2) / 0.01)
+        + (P.style === 'astartes' ? 0.026 * sm(0.0, -0.45, s) * (0.35 + 0.65 * Math.abs(Math.sin(a))) * sm(-0.98, -0.6, Math.cos(a) - 0.4) : 0);   /* P1078 the Mk VII's broad jaw: the cheeks flare out low so the helm sits wide on the gorget (it read as an egg) */
       const G = yield* shellGrid(0.016 + (P.off || 0), S0, S1, 0, TAU, nA, nS, bump), drk = gmat('metal', pal.helmDark || 0x24262b, { rigid: true }), lensM = gmat('gem', pal.lens || 0x22e06a, { ei: 0.45 });
-      push(hatM, rowsGeo(G.map((r) => r.slice(0, nA)), true, C));
+      /* P1078 r2 the Mk VII is plated, not an egg: the visible shell is a coarse grid (14 round, 9 down) cut flat between its rows, so it
+         reads as angular ceramite plates with a ridge down the face - on a snouted race the housing runs out along the muzzle as flat plates;
+         the fine grid G still seats the lenses, brow, crest and vents */
+      if (P.facet) { const Gc = yield* shellGrid(0.016 + (P.off || 0), S0, S1, 0, TAU, 14, 9, bump), fg = rowsGeo(Gc.map((r) => r.slice(0, 14)), true, C).toNonIndexed(); fg.computeVertexNormals(); push(hatM, fg); }
+      else push(hatM, rowsGeo(G.map((r) => r.slice(0, nA)), true, C));
       // gorget: the shell's lower edge rolls in to a ribbed collar ring
       const last = G[nS].slice(0, nA), inner = last.map((q) => V3(C.x + (q.x - C.x) * 0.8, q.y - 0.03, C.z + (q.z - C.z) * 0.8));
       push(drk, rowsGeo([last, inner], true, C));
       push(metM, tube(last.map((q, j) => q.clone().addScaledVector(outDir(j), 0.004)), 0.007, nA * 2, 6, true));
       [0.012, 0.024].forEach((dy) => push(drk, tube(inner.map((q) => V3(C.x + (q.x - C.x) * 1.05, q.y + 0.03 - dy - 0.006, C.z + (q.z - C.z) * 1.05)), 0.006, nA * 2, 5, true)));
+      /* P1078 r2 p.gorget: the raised armoured collar the helm sinks into (the reference's helm is dwarfed by it): a thick plated ring flaring
+         out round the helm's lower edge and rising past it, a gilt lip on top */
+      if (P.gorget) { const ring = (f, dy) => last.map((q) => V3(C.x + (q.x - C.x) * f, q.y + dy, C.z + (q.z - C.z) * f));
+        const R0 = ring(1.02, -0.05), R1 = ring(1.3, -0.035), R2 = ring(1.3, 0.012), R3 = ring(1.16, 0.03), R4 = ring(1.03, 0.02);
+        const gg = rowsGeo([R0, R1, R2, R3, R4], true, C).toNonIndexed(); gg.computeVertexNormals(); push(hatM, gg);
+        push(metM, tube(R3.map((q) => q.clone()), 0.0055, nA * 2, 6, true)); }
       const near = (a, s) => gridNear(G, 0, TAU, S0, S1, ((a % TAU) + TAU) % TAU, s);
       // lenses: slanted almonds, the inner corner lower (the helm's scowl), in recessed dark bezels
       [-1, 1].forEach((sd) => { const e = eyeDir(sd), [k, j] = near(e.a, e.s + 0.02), { p, n } = gridFrame(G, k, j);
         const lens = [[-0.024, 0.0], [-0.012, 0.01], [0.006, 0.016], [0.024, 0.014], [0.03, 0.0], [0.024, -0.013], [0.004, -0.017], [-0.016, -0.012]].map(([x, y]) => [x * sd, y]);
         push(drk, extrude(lens.map(([x, y]) => [x * 1.28, y * 1.4]), 0.008, 0.002).applyMatrix4(onNormal(p, n, M4(0, 0, -0.001))));
-        push(lensM, extrude(lens, 0.006, 0.0012).applyMatrix4(onNormal(p, n, M4(0, 0, 0.004)))); });
+        push(lensM, extrude(lens, 0.006, 0.0012).applyMatrix4(onNormal(p, n, M4(0, 0, 0.004, 0, 0, 0, P.style === 'astartes' ? 0.86 : 1, P.style === 'astartes' ? 0.86 : 1, 1)))); });
       // brow ridge over the lenses, dipping to a point over the nose
       { const e = eyeDir(1), pts = []; for (let i = 0; i <= 20; i++) { const t = lerp(-1, 1, i / 20), a = t * 1.15, s = e.s + 0.2 - 0.06 * Math.exp(-(t * t) / 0.02) + 0.04 * t * t; pts.push(G[near(a, s)[0]][near(a, s)[1]].clone().addScaledVector(dirAS2(a, s), 0.004)); }
-        push(hatM, tube(pts, 0.009, 40, 6)); }
+        push(hatM, P.facet ? tube(pts, 0.014, 40, 4) : tube(pts, 0.009, 40, 6)); }   /* P1078 r2 faceted: a heavier squared brow ridge */
       // crest seam from the brow over the crown to the nape
       { const pts = []; for (let i = 0; i <= 16; i++) { const s = lerp(eyeDir(1).s + 0.3, 0.995, i / 16), [k, j] = near(0, s); pts.push(G[k][j].clone().addScaledVector(dirAS2(0, s), 0.003)); }
         for (let i = 1; i <= 14; i++) { const s = lerp(0.995, -0.2, i / 14), [k, j] = near(Math.PI, s); pts.push(G[k][j].clone().addScaledVector(dirAS2(Math.PI, s), 0.003)); }
         push(hatM, tube(pts, 0.006, 60, 6)); }
       if (P.style === 'astartes') {
         // rebreather: a jutting four-sided snout over the mouth, its front face slatted in dark grille bars and rimmed in gilt
-        { const [k, j] = near(0, -0.42), { p, n } = gridFrame(G, k, j), nn = n.clone().add(V3(0, -0.3, 0)).normalize(), m = onNormal(p, nn, M4(0, 0, -0.006, Math.PI / 2, Math.PI / 4, 0));
-          push(hatM, lathe([[0.001, -0.004], [0.044, -0.004], [0.04, 0.016], [0.03, 0.03], [0.001, 0.032]], 4).applyMatrix4(mul(m, M4(0, 0, 0, 0, 0, 0, 1, 1, 0.85))));
-          const fm = onNormal(p, nn, M4(0, -0.002, 0.025));
-          push(drk, extrude([[-0.022, -0.018], [0.022, -0.018], [0.022, 0.016], [-0.022, 0.016]], 0.004, 0.001).applyMatrix4(fm));
-          for (let i = -2; i <= 2; i++) push(metM, extrude([[-0.0022, -0.016], [0.0022, -0.016], [0.0022, 0.014], [-0.0022, 0.014]], 0.003, 0.0006).applyMatrix4(mul(fm, M4(i * 0.0085, 0, 0.003))));
+        /* P1078 the Mk VII beak: bigger and higher, jutting well out under the lenses (it sat small at the chin and the helm read as an egg) */
+        { const [k, j] = near(0, -0.3), { p, n } = gridFrame(G, k, j), nn = n.clone().add(V3(0, -0.75, 0)).normalize(), m = onNormal(p, nn, M4(0, 0, -0.008, Math.PI / 2, Math.PI / 4, 0));
+          const BK = P.facet ? [1.5, 1.6, 1.3] : [1.3, 1.35, 1.05];   /* P1078 r2 the beak juts further on the plated helm */
+          push(hatM, lathe([[0.001, -0.004], [0.044, -0.004], [0.04, 0.016], [0.03, 0.03], [0.001, 0.032]], 4).applyMatrix4(mul(m, M4(0, 0, 0, 0, 0, 0, BK[0], BK[1], BK[2]))));
+          const fm = onNormal(p, nn, M4(0, -0.002, P.facet ? 0.044 : 0.037));
+          push(drk, extrude([[-0.03, -0.024], [0.03, -0.024], [0.03, 0.021], [-0.03, 0.021]], 0.004, 0.001).applyMatrix4(fm));
+          for (let i = -3; i <= 3; i++) push(metM, extrude([[-0.0022, -0.021], [0.0022, -0.021], [0.0022, 0.018], [-0.0022, 0.018]], 0.003, 0.0006).applyMatrix4(mul(fm, M4(i * 0.0082, 0, 0.003))));
           // round cheek vents on either side of the snout, and an auditory disc over each ear
           [-1, 1].forEach((sd) => { [[0.62, -0.32, 0.017], [1.45, 0.02, 0.026]].forEach(([aa, ss, r]) => { const [k2, j2] = near(sd * aa, ss), f = gridFrame(G, k2, j2);
             push(drk, lathe([[0.001, -0.004], [r, -0.004], [r * 1.1, 0.004], [r * 0.9, 0.009], [0.001, 0.007]], 16).applyMatrix4(onNormal(f.p, f.n, M4(0, 0, 0.002, Math.PI / 2, 0, 0))));
@@ -193261,7 +193319,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     /* P970 a horn through a hat: every hat piece opens round each horn (nothing of the hat inside it), and where a horn leaves the
        shell a metal hat gets a rolled, riveted collar round it and a cloth one a bound, stitched slit, the same on every horned race */
     if (HORN_AX.length && hatCovers()) {
-      const hard = /^(metal|plate|steel|bronze|brass|gold|iron|horn|glaze|bone)/.test(P.mat || 'wool');
+      const hard = /^(metal|plate|steel|bronze|brass|gold|iron|horn|glaze|bone|ceramite)/.test(P.mat || 'wool');
       // a horn that ends inside the hat (a ram's curl grazing the shell) is housed: the shell is pressed out over it; one that ends outside goes through a hole
       const tipIn = HORN_AX.map((h) => h.p[h.p.length - 1].y < h.p[0].y - 0.01);   // a horn that curls back down below its own root (a ram's) is housed under the hat, not opened round
       // on cloth a curling horn keeps its old look (a felt lump over it read worse than the horn through the crown): set aside for this pass
@@ -193866,8 +193924,12 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
         add('chest', M.dark, lathe([[0.04, 0.0], [0.05, -0.02], [0.064, -0.07], [0.058, -0.072], [0.042, -0.03], [0.03, -0.005]], 18), m);
         add('chest', glow, lathe([[0.001, -0.06], [0.04, -0.062], [0.028, -0.02], [0.001, -0.018]], 16), m);
         add('chest', M.gilt, lathe([[0.053, 0.1], [0.058, 0.11], [0.053, 0.12]], 18), m); });
+      /* P1078 p.jets (the Space Marine's one living effect): the thrusters idle - thin blue-white pilot jets flicker down out of each throat
+         and die within a hand's length, the pack's own light; off on Low graphics */
+      if (p.jets) live('chest', 'packjet', { k: 'flame', A: 0xffffff, B: 0x8fd0ff, C: 0x2a56ff, mv: [-0.07, 0, 0.003, 0], sz: [0.05, 0.014, 2.4, 0.004], fl: 3.4, cov: 0.4, al: 1.1, al2: 1 },
+        [-1, 1].map((sd) => ({ p: [sd * 0.143, 1.125, zb - 0.075], d: [sd * 0.18, -1, -0.25], n: 4, r: 0 })));
       // gilt wings: feather blades fanned up and out from the pack's upper corners
-      [-1, 1].forEach((sd) => { for (let f = 0; f < 7; f++) { const ang = lerp(0.35, 1.35, f / 6), L = 0.34 - f * 0.028, pts = [], nr = [];
+      if (p.wings !== false) [-1, 1].forEach((sd) => { for (let f = 0; f < 7; f++) { const ang = lerp(0.35, 1.35, f / 6), L = 0.34 - f * 0.028, pts = [], nr = [];
         for (let i = 0; i <= 8; i++) { const t = i / 8; pts.push(V3(sd * (0.12 + Math.sin(ang) * L * t), 1.52 + Math.cos(ang) * L * t + 0.04 * Math.sin(Math.PI * t), zb - 0.09 - 0.05 * t)); nr.push(V3(0, 0, -1)); }
         add('chest', M.gilt, ribbon(pts, nr, (t) => lerp(0.04, 0.012, t), 0.006, { vLen: 0.05 })); } });
       // rayed halo behind the head: a gilt disc with a skull boss and alternating long and short rays (no bare hoop)
@@ -195536,6 +195598,43 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
         add('chest', ho, tube(pts, 0.012, 40, 6)); pts.forEach((q, i) => { if (i % 2 && i < 14) add('chest', br, sphere(0.0145, 8, 6), M4(q.x, q.y, q.z, 0, 0, 0, 1, 0.45, 1)); });
         const tip = pts[14]; add('chest', mt, lathe([[0.012, 0], [0.008, -0.05], [0.001, -0.08]], 10), M4(tip.x, tip.y, tip.z, 0.4, 0, 0)); add('chest', gl, sphere(0.006, 8, 6), M4(tip.x, tip.y - 0.004, tip.z));
       });
+      /* P1078 p.dendrites (the Tech-Priest of the reference): four more mechadendrites snake up out of the drum in S-curves and stand over
+         the shoulders and head - ribbed cable, a brass collar every hand's breadth, a tool at each tip: a three-fingered claw, a fluted drill,
+         a plasma torch and a sensor eye. The torch burns (his one living effect: a blue cutting jet, off on Low graphics) */
+      if (p.dendrites) {
+        const AL = (a, d) => new THREE.Matrix4().compose(a, new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.clone().normalize()), V3(1, 1, 1));
+        const D = [
+          { c: [[-0.05, 1.42, -0.31], [-0.16, 1.62, -0.44], [-0.3, 1.86, -0.46], [-0.33, 2.1, -0.33], [-0.27, 2.24, -0.18], [-0.2, 2.24, -0.06]], tip: 'claw' },
+          { c: [[0.05, 1.42, -0.31], [0.17, 1.6, -0.45], [0.33, 1.82, -0.46], [0.38, 2.04, -0.32], [0.34, 2.14, -0.16], [0.3, 2.1, -0.04]], tip: 'torch' },
+          { c: [[-0.07, 1.3, -0.32], [-0.26, 1.38, -0.48], [-0.48, 1.56, -0.46], [-0.6, 1.78, -0.32], [-0.62, 1.9, -0.18]], tip: 'drill' },
+          { c: [[0.07, 1.3, -0.32], [0.27, 1.36, -0.5], [0.5, 1.52, -0.44], [0.62, 1.7, -0.3], [0.66, 1.78, -0.16]], tip: 'eye' }];
+        /* P1078 the cables sway (swayFx): every piece of a dendrite is weighted by how far along it each vertex lies */
+        const SWG = (mat, g, m, pts, ph, wFix) => { if (m) g.applyMatrix4(m); const pa = g.attributes.position, a = new Float32Array(pa.count * 4), N = pts.length;
+          for (let i = 0; i < pa.count; i++) { let w = wFix; if (w == null) { let bi = 0, bd = 1e9; for (let j = 0; j < N; j++) { const dx = pa.getX(i) - pts[j].x, dy = pa.getY(i) - pts[j].y, dz = pa.getZ(i) - pts[j].z, d = dx * dx + dy * dy + dz * dz; if (d < bd) { bd = d; bi = j; } } w = bi / (N - 1); }
+            a[i * 4] = w; a[i * 4 + 1] = ph; }
+          g.setAttribute('aSw', new THREE.BufferAttribute(a, 4)); (SWL[mat] = SWL[mat] || []).push(g); }, SWL = {};
+        D.forEach((dd, di) => { const pts = smoothPath(dd.c.map(([x, y, z]) => V3(x, y, z)), 30), N = pts.length, ph = di * 1.37 + 0.4, add = (part, mat, g, m) => SWG(mat, g, m, pts, ph, null);
+          { const R0 = 0.019, R1 = 0.012; add('chest', ho, taperTube(pts, R0, R1, 60, 8, 0xffffff, 0xffffff, 0, 0.7));
+            for (let i = 1; i < N - 2; i += 2) { const t = i / (N - 1), r = lerp(R0, R1, t) + 0.0048, a = pts[i], b = pts[i].clone().lerp(pts[i + 1], 0.5); add('chest', i % 4 === 1 ? br : mt, tube([a, b], r, 2, 10)); } }
+          const e = pts[N - 1], d = e.clone().sub(pts[N - 3]).normalize(), M0 = AL(e, d);
+          add('chest', jt, sphere(0.022, 12, 10), M4(e.x, e.y, e.z));
+          add('chest', br, lathe([[0.019, -0.012], [0.024, 0.0], [0.021, 0.022], [0.015, 0.028]], 12), M0);
+          if (dd.tip === 'claw') for (let k = 0; k < 3; k++) { const ang = k / 3 * TAU, o = V3(Math.cos(ang), 0, Math.sin(ang));
+            add('chest', mt, taperTube([o.clone().multiplyScalar(0.012).add(V3(0, 0.02, 0)), o.clone().multiplyScalar(0.03).add(V3(0, 0.06, 0)), o.clone().multiplyScalar(0.014).add(V3(0, 0.1, 0))], 0.0075, 0.0025, 10, 6, 0xffffff, 0xffffff, 0, 0.6).applyMatrix4(M0)); }
+          if (dd.tip === 'drill') { add('chest', dk, lathe([[0.016, 0.02], [0.014, 0.04], [0.001, 0.11]], 14), M0);
+            const sp = []; for (let i = 0; i <= 30; i++) { const t = i / 30, r = lerp(0.016, 0.002, t) + 0.002; sp.push(V3(Math.cos(t * 4.5 * TAU) * r, 0.02 + 0.088 * t, Math.sin(t * 4.5 * TAU) * r)); } add('chest', mt, tube(sp, 0.0028, 60, 4).applyMatrix4(M0)); }
+          if (dd.tip === 'torch') { add('chest', dk, lathe([[0.012, 0.02], [0.013, 0.06], [0.009, 0.075], [0.006, 0.08]], 12), M0);
+            [0.034, 0.046, 0.058].forEach((y) => add('chest', br, lathe([[0.012, y - 0.003], [0.019, y], [0.012, y + 0.003]], 12), M0));
+            const q = V3(0, 0.083, 0).applyMatrix4(M0);
+            live('chest', 'admechtorch', { k: 'flame', A: 0xffffff, B: 0x8fd8ff, C: 0x2a56ff, mv: [0.02, 0.3, 0.004, 0], sz: [0.05, 0.014, 2.6, 0.004], fl: 3.4, cov: 0.45, al: 1.2, al2: 1 }, [{ p: [q.x, q.y, q.z], d: [d.x, d.y, d.z], n: 5, r: 0 }]); }
+          if (dd.tip === 'eye') { add('chest', dk, lathe([[0.018, 0.02], [0.022, 0.035], [0.018, 0.05], [0.001, 0.052]], 14), M0); add('chest', gl, sphere(0.012, 12, 10), mul(M0, M4(0, 0.046, 0, 0, 0, 0, 1, 0.5, 1))); }
+        });
+        const mergeSw = (list) => { const at = ['position', 'normal', 'uv', 'aSw'], out = new THREE.BufferGeometry(), idx = []; let vo = 0;
+          list.forEach((g) => { if (!g.attributes.normal) g.computeVertexNormals(); const n = g.attributes.position.count; if (g.index) for (let i = 0; i < g.index.count; i++) idx.push(g.index.getX(i) + vo); else for (let i = 0; i < n; i++) idx.push(i + vo); vo += n; });
+          at.forEach((k) => { const sz = { position: 3, normal: 3, uv: 2, aSw: 4 }[k], arr = new Float32Array(vo * sz); let o = 0; list.forEach((g) => { const a = g.attributes[k], n = g.attributes.position.count; if (a) for (let i = 0; i < n * sz; i++) arr[o + i] = a.array[i]; o += n * sz; }); out.setAttribute(k, new THREE.BufferAttribute(arr, sz)); });
+          out.setIndex(vo > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1)); return out; };
+        Object.keys(SWL).forEach((mk) => swayFx('chest', mk, mergeSw(SWL[mk])));   /* one mesh per material, not one per piece */
+      }
     };
     // rosary (neck slot): a loop of turned wooden beads round the neck, falling to a small wooden cross on the chest
     GEARB.rosary = (p, pal) => {
@@ -197243,11 +197342,27 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
       const P = WPN(slot, p), hf = gmat('metal', pal.wpnMetal || 0x3a3d44, { rigid: true }), cg = gmat('metal', pal.wpnTrim || 0xb08d57, { rigid: true }), bl = gmat('metal', 0xc8ced6, { rigid: true }), rd = gmat('leather', pal.wpnGrip || 0x7f1d1d), bn = gmat('horn', 0xe8dcc0);
       add(P, hf, lathe([[0.012, -0.6], [0.016, -0.58], [0.014, 0.0], [0.013, 0.92], [0.008, 1.02], [0.001, 1.06]], 12));
       for (let k = 0; k < 5; k++) add(P, rd, lathe([[0.015, -0.01], [0.017, 0], [0.015, 0.01]], 10), M4(0, -0.06 + k * 0.03, 0));
-      const g = []; for (let k = 0; k < 48; k++) { const a = k / 48 * TAU, r = (k % 4 < 2) ? 0.13 : 0.105; g.push([Math.sin(a) * r, Math.cos(a) * r]); }
-      add(P, cg, extrude(g, 0.022, 0.004), M4(0, 0.8, 0.06, 0, Math.PI / 2, 0));
-      add(P, bl, extrude([[0.0, -0.12], [0.05, -0.09], [0.07, 0.0], [0.05, 0.09], [0.0, 0.12], [0.0, 0.08], [0.03, 0.0], [0.0, -0.08]], 0.01, 0.002), M4(0, 0.8, 0.17, 0, -Math.PI / 2, 0));
-      add(P, bn, sphere(0.036, 14, 10), M4(0.016, 0.8, 0.06, 0, 0, 0, 0.6, 1, 1));
-      add(P, gmat('gem', pal.gem || 0x22e06a, { ei: 0.5 }), sphere(0.008, 8, 6), M4(0.035, 0.81, 0.06));
+      /* P1078 p.mars (the Tech-Priest of the reference): the head half as big again, a long crescent blade, and the axe's power field drawn
+         as razor-thin blue arcs crawling over the cog's faces from a lit blue cell at its hub */
+      const S = p.mars ? 1.45 : 1, HM = (x, y, z, rx, ry, rz) => mul(M4(0, 0.8, 0.06), mul(M4(0, 0, 0, 0, 0, 0, S, S, S), M4(x, y - 0.8, z - 0.06, rx, ry, rz)));
+      const CS = p.mars ? 0.7 : 1;   /* P1078 r2 the Mars cog 30% smaller in its plane (it read as a toy wheel on a stick); the blade leads */
+      const g = []; for (let k = 0; k < 48; k++) { const a = k / 48 * TAU, r = ((k % 4 < 2) ? 0.13 : 0.105) * CS; g.push([Math.sin(a) * r, Math.cos(a) * r]); }
+      if (p.mars) {   /* a forged cog, not a flat plate: thick polished brass teeth, a sunk dark web pierced by spokes, a raised riveted hub */
+        const br = gmat('polished', 0xc89a48, { rigid: true }), dk = gmat('metal', 0x2a2c30, { rigid: true }), CM = (x, y, z) => HM(x, y, z, 0, Math.PI / 2, 0);
+        add(P, br, extrude(g, 0.03, 0.009), CM(0, 0.8, 0.06));
+        add(P, dk, extrude(Array.from({ length: 32 }, (_, k) => [Math.sin(k / 32 * TAU) * 0.062, Math.cos(k / 32 * TAU) * 0.062]), 0.036, 0.002), CM(0, 0.8, 0.06));
+        for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; add(P, br, extrude([[-0.008, 0.021], [0.008, 0.021], [0.006, 0.064], [-0.006, 0.064]], 0.038, 0.003), mul(CM(0, 0.8, 0.06), M4(0, 0, 0, 0, 0, a))); }
+        add(P, br, lathe([[0.001, -0.028], [0.026, -0.028], [0.03, -0.018], [0.03, 0.018], [0.026, 0.028], [0.001, 0.028]], 24), mul(HM(0, 0.8, 0.06, 0, 0, 0), M4(0, 0, 0, 0, 0, Math.PI / 2)));
+        for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + 0.5; [-1, 1].forEach((sx) => add(P, dk, sphere(0.005, 6, 5), HM(sx * 0.026, 0.8 + Math.sin(a) * 0.044, 0.06 + Math.cos(a) * 0.044, 0, 0, 0))); }
+      } else
+      add(P, cg, extrude(g, 0.022, 0.004), HM(0, 0.8, 0.06, 0, Math.PI / 2, 0));
+      add(P, p.mars ? gmat('polished', 0xd6dce4, { rigid: true }) : bl, extrude(p.mars ? [[0.0, -0.15], [0.05, -0.12], [0.085, -0.05], [0.095, 0.0], [0.085, 0.05], [0.05, 0.12], [0.0, 0.15], [0.0, 0.1], [0.035, 0.0], [0.0, -0.1]].map(([x, y]) => [x * 1.45, y * 1.45]) : [[0.0, -0.12], [0.05, -0.09], [0.07, 0.0], [0.05, 0.09], [0.0, 0.12], [0.0, 0.08], [0.03, 0.0], [0.0, -0.08]], p.mars ? 0.013 : 0.01, 0.002), HM(0, 0.8, p.mars ? 0.135 : 0.17, 0, -Math.PI / 2, 0));
+      if (!p.mars) add(P, bn, sphere(0.036, 14, 10), mul(HM(0.016, 0.8, 0.06, 0, 0, 0), M4(0, 0, 0, 0, 0, 0, 0.6, 1, 1)));
+      if (!p.mars) add(P, gmat('gem', pal.gem || 0x22e06a, { ei: 0.5 }), sphere(0.008, 8, 6), HM(0.035, 0.81, 0.06));
+      if (p.mars) { let sd0 = 1078; const fx = gmat('gem', 0x7cc8ff, { ei: 0.7 }), rr = () => { sd0 = (sd0 * 16807) % 2147483647; return sd0 / 2147483647; };
+        [-1, 1].forEach((sx) => { for (let k = 0; k < 5; k++) { const a0 = k / 5 * TAU + rr() * 0.6, pts = []; for (let i = 0; i <= 7; i++) { const t = i / 7, r = lerp(0.03, 0.09, t), a = a0 + (i % 2 ? 0.16 : -0.1) * (0.5 + rr());
+            pts.push(V3(sx * 0.027, Math.cos(a) * r, Math.sin(a) * r)); } add(P, fx, tube(pts, 0.0011, 21, 3), HM(0, 0.8, 0.06, 0, 0, 0)); } });
+        add(P, fx, sphere(0.012, 12, 10), HM(0.031, 0.8, 0.06, 0, 0, 0, 1, 1, 1)); }
     };
     // goblet (palm): a gilt chalice on a knopped stem and a spreading foot, a ring of garnets round its cup, dark wine within
     GEARB.goblet = (p, pal, slot) => {
@@ -197268,17 +197383,25 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     // ---- engineer / beastmaster / necromancer / fencer namesake items
     // heavy bolt rifle: a slab-sided receiver with a gilt plate, a squared barrel shroud and muzzle brake, a box magazine before the grip, a
     // sight block and a stubby stock
+    /* P1078 p.s: the whole gun scaled about the grip (the Space Marine carries it at Astartes size) */
     GEARB.bolter = (p, pal, slot) => {
-      const P = WPN(slot, p), bd = gmat('metal', pal.wpnMetal || 0x2a2d33, { rigid: true }), cs = gmat('leather', pal.wpnCase || 0x3a3d44), gd = gmat('metal', pal.wpnTrim || 0xd4a438, { rigid: true }), ry = 0.09;
-      add(P, cs, extrude([[-0.012, -0.08], [0.02, -0.08], [0.024, 0.02], [-0.016, 0.03]], 0.036, 0.006), M4(0, 0, -0.01, 0, -Math.PI / 2, 0));
-      add(P, bd, extrude([[-0.16, -0.04], [0.22, -0.04], [0.24, -0.02], [0.24, 0.05], [-0.1, 0.06], [-0.18, 0.02]], 0.07, 0.008), M4(0, ry, 0, 0, -Math.PI / 2, 0));
-      add(P, bd, extrude([[0.22, -0.03], [0.42, -0.03], [0.42, 0.035], [0.22, 0.035]], 0.05, 0.006), M4(0, ry, 0, 0, -Math.PI / 2, 0));
-      add(P, gd, lathe([[0.018, 0], [0.024, 0.005], [0.024, 0.05], [0.018, 0.055]], 12), M4(0, ry + 0.003, 0.42, Math.PI / 2, 0, 0));
-      for (let k = 0; k < 3; k++) add(P, bd, extrude([[-0.004, -0.02], [0.004, -0.02], [0.004, 0.02], [-0.004, 0.02]], 0.054, 0), M4(0, ry + 0.003, 0.29 + k * 0.035, 0, 0, 0));
-      add(P, cs, extrude([[-0.03, 0], [0.03, 0], [0.034, -0.13], [-0.024, -0.13]], 0.044, 0.004), M4(0, ry - 0.04, 0.12, 0, -Math.PI / 2, 0));
-      add(P, bd, extrude([[-0.02, 0], [0.02, 0], [0.02, 0.03], [-0.02, 0.03]], 0.03, 0.003), M4(0, ry + 0.06, 0.02));
-      [-1, 1].forEach((sd) => add(P, gd, extrude([[-0.05, -0.016], [0.05, -0.016], [0.06, 0], [0.05, 0.016], [-0.05, 0.016], [-0.06, 0]], 0.004, 0.001), M4(sd * 0.037, ry + 0.01, 0.04, 0, sd * Math.PI / 2, 0)));
-      add(P, cs, extrude([[-0.03, -0.035], [0.03, -0.035], [0.03, 0.03], [-0.03, 0.03]], 0.12, 0.008), M4(0, ry, -0.2, 0, 0, 0));
+      const P0 = WPN(slot, p), SC = p.s || 1, P = null, A = (mat, g, m) => { if (m) g.applyMatrix4(m); if (SC !== 1) g.scale(SC, SC, SC); add(P0, mat, g); }, bd = gmat('metal', pal.wpnMetal || 0x2a2d33, { rigid: true }), cs = gmat('leather', pal.wpnCase || 0x3a3d44), gd = gmat('metal', pal.wpnTrim || 0xd4a438, { rigid: true }), ry = 0.09;
+      A(cs, extrude([[-0.012, -0.08], [0.02, -0.08], [0.024, 0.02], [-0.016, 0.03]], 0.036, 0.006), M4(0, 0, -0.01, 0, -Math.PI / 2, 0));
+      A(bd, extrude([[-0.16, -0.04], [0.22, -0.04], [0.24, -0.02], [0.24, 0.05], [-0.1, 0.06], [-0.18, 0.02]], 0.07, 0.008), M4(0, ry, 0, 0, -Math.PI / 2, 0));
+      A(bd, extrude([[0.22, -0.03], [0.42, -0.03], [0.42, 0.035], [0.22, 0.035]], 0.05, 0.006), M4(0, ry, 0, 0, -Math.PI / 2, 0));
+      A(gd, lathe([[0.018, 0], [0.024, 0.005], [0.024, 0.05], [0.018, 0.055]], 12), M4(0, ry + 0.003, 0.42, Math.PI / 2, 0, 0));
+      for (let k = 0; k < 3; k++) A(bd, extrude([[-0.004, -0.02], [0.004, -0.02], [0.004, 0.02], [-0.004, 0.02]], 0.054, 0), M4(0, ry + 0.003, 0.29 + k * 0.035, 0, 0, 0));
+      A(cs, extrude([[-0.03, 0], [0.03, 0], [0.034, -0.13], [-0.024, -0.13]], 0.044, 0.004), M4(0, ry - 0.04, 0.12, 0, -Math.PI / 2, 0));
+      A(bd, extrude([[-0.02, 0], [0.02, 0], [0.02, 0.03], [-0.02, 0.03]], 0.03, 0.003), M4(0, ry + 0.06, 0.02));
+      [-1, 1].forEach((sd) => A(gd, extrude([[-0.05, -0.016], [0.05, -0.016], [0.06, 0], [0.05, 0.016], [-0.05, 0.016], [-0.06, 0]], 0.004, 0.001), M4(sd * 0.037, ry + 0.01, 0.04, 0, sd * Math.PI / 2, 0)));
+      A(cs, extrude([[-0.03, -0.035], [0.03, -0.035], [0.03, 0.03], [-0.03, 0.03]], 0.12, 0.008), M4(0, ry, -0.2, 0, 0, 0));
+      /* P1078 p.belt: the ammo belt of the reference - a leather feed strap looping down from the magazine and back up to the stock, a
+         brass round clipped across it every finger's width */
+      if (p.belt) { const lea = gmat('leather', pal.wpnGrip || 0x1a1a1e), br = gmat('metal', 0xc8a050, { rigid: true }),
+          pts = smoothPath([V3(0.012, ry - 0.15, 0.12), V3(0.03, ry - 0.2, 0.07), V3(0.04, ry - 0.215, -0.03), V3(0.038, ry - 0.19, -0.13), V3(0.03, ry - 0.1, -0.2)], 26);
+        A(lea, ribbon(pts, pts.map(() => V3(1, 0, 0)), 0.03, 0.004, { vLen: 0.05 }));
+        for (let i = 1; i < pts.length - 1; i += 2) { const q = pts[i], tg = pts[i + 1].clone().sub(pts[i - 1]).normalize(), nz = V3(1, 0, 0).cross(tg).normalize();
+          A(br, lathe([[0.001, -0.017], [0.0055, -0.017], [0.0055, 0.012], [0.003, 0.018], [0.001, 0.019]], 8), new THREE.Matrix4().compose(q.clone().addScaledVector(nz, 0.005), new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), V3(1, 0, 0)), V3(1, 1, 1))); } }
     };
     // frag grenade (palm): a segmented steel egg, a spoon lever down one side and a ring pin
     GEARB.frag_grenade = (p, pal, slot) => {
@@ -198822,7 +198945,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
       const P = WPN(slot, p), wd = gmat('wood', pal.wpnWood || 0x2a1a12), lea = gmat('leather', 0x3a2618),
         gd = gmat('metal', pal.wpnTrim || 0xe0b04a, { rigid: true }), gdE = gmat('etched', 0xd2a03e, { rigid: true }), gdD = gmat('metal', 0x9a7024, { rigid: true }),
         mb = gmat('marble', pal.wpnStone || 0xcfc7b8, { rigid: true }), mb2 = gmat('marble', 0xa8a194, { rigid: true }),
-        en = gmat('enamel', pal.wpnEnamel || 0x2a62bc, { rigid: true }), rn = gmat('glaze', 0xe8f0fa, { emissive: 0xbfe0ff, ei: 0.3, rigid: true });
+        en = gmat('enamel', pal.wpnEnamel || 0x2a62bc, { rigid: true }), rb = gmat('gem', 0x2456d6, { ei: 0.22 }), rn = gmat('glaze', 0xe8f0fa, { emissive: 0xbfe0ff, ei: 0.3, rigid: true });
       const L = p.len || 1.0, S = p.hs || 1, TAU2 = Math.PI * 2, UVK = { [gdE]: 3, [mb]: 2.5, [mb2]: 2.5 };
       // ---- the haft
       add(P, wd, lathe([[0.023, -0.31], [0.025, 0.0], [0.023, L]], 16));
@@ -198863,7 +198986,12 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
       const glyph = () => { const out = [], spiral = (sd) => { const pts = [V3(sd * 0.95, -1, 0), V3(sd * 0.95, 0.2, 0)]; for (let i = 0; i <= 22; i++) { const t = i / 22, th = Math.PI - t * 1.65 * Math.PI, r = 0.45 - 0.33 * t; pts.push(V3(sd * (0.5 + r * Math.cos(th)) * -1 * -1, 0.35 + r * Math.sin(th), 0)); } return pts.map((q, k) => k < 2 ? q : V3(sd < 0 ? -0.5 + (q.x * -1 - 0.5) * -1 : q.x, q.y, 0)); };
         const L1 = [V3(-0.95, -1, 0), V3(-0.95, 0.2, 0)]; for (let i = 0; i <= 22; i++) { const t = i / 22, th = Math.PI - t * 1.65 * Math.PI, r = 0.45 - 0.33 * t; L1.push(V3(-0.5 + r * Math.cos(th), 0.35 + r * Math.sin(th), 0)); }
         out.push(L1, L1.map((q) => V3(-q.x, q.y, 0)), [V3(-0.24, 0.6, 0), V3(-0.08, -0.05, 0), V3(0, -0.4, 0), V3(0.08, -0.05, 0), V3(0.24, 0.6, 0)], [V3(0, -0.4, 0), V3(0, -1, 0)]); return out; };
-      const GL = glyph();
+      /* P1078 the reference's runes are swirls, not letters: one flowing double scroll - a spiral curling out on each side, joined by a
+         swag below and a drop rising between them */
+      const swirl = () => { const sp = (sd) => { const o = []; for (let i = 0; i <= 26; i++) { const t = i / 26, th = -Math.PI / 2 - (1 - t) * 2.1 * Math.PI, r = 0.07 + 0.35 * t; o.push(V3(sd * (0.5 + r * Math.cos(th)), 0.3 + r * Math.sin(th), 0)); } return o; };
+        const Lc = sp(-1), Rc = sp(1).reverse(), mid = [V3(-0.42, -0.4, 0), V3(-0.2, -0.72, 0), V3(0, -0.8, 0), V3(0.2, -0.72, 0), V3(0.42, -0.4, 0)];
+        return [Lc.concat(mid.slice(1, 4), Rc), [V3(0, -0.45, 0), V3(-0.07, -0.05, 0), V3(0, 0.45, 0), V3(0.07, -0.05, 0), V3(0, -0.45, 0)]]; };
+      const GL = p.swirl === false ? glyph() : swirl();
       // the two marble blocks
       [-1, 1].forEach((sd) => {
         const xm = (xc + xs) / 2 * sd, xw = (xs - xc) / 2, fw = 0.026 * S;
@@ -198873,8 +199001,8 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
         bx(mb, xi, 0, 0, inn / 2 + 0.0005 * S, hb, hb, 0.008 * S);
         bx(mb, xl, 0, 0, lip / 2 + 0.0005 * S, hb, hb, lip * 0.4);
         bx(mb, xb, 0, 0, bw, hb - 0.004 * S, hb - 0.004 * S, 0.002 * S);
-        bx(en, xb, 0, 0, bw - 0.003 * S, hb - 0.0015 * S, hb - 0.0015 * S, 0.0015 * S);
-        [-1, 1].forEach((e) => { const xe = xb + e * bw;
+        bx(p.swirl !== false ? mb : en, xb, 0, 0, bw - 0.003 * S, hb - 0.0015 * S, hb - 0.0015 * S, 0.0015 * S);   /* P1078 r2 with the swirls the band is white marble carrying a big blue swirl (the reference), not a blue stripe */
+        if (p.swirl === false) [-1, 1].forEach((e) => { const xe = xb + e * bw;   /* P1078 r2 with the swirls the band's rims go: one white marble face */
           bx(enD, xe - e * 0.0062 * S, 0, 0, 0.0036 * S, hb - 0.0011 * S, hb - 0.0011 * S, 0.0008 * S);
           bx(gdP, xe, 0, 0, 0.0034 * S, hb + 0.0035 * S, hb + 0.0035 * S, 0.0022 * S);
           bx(gdB, xe, 0, 0, 0.0012 * S, hb + 0.0047 * S, hb + 0.0047 * S, 0.0009 * S); });
@@ -198886,7 +199014,8 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
         const off = hb - 0.0015 * S, tr = 0.0034 * S, gx = bw - 0.0062 * S, gy = gx * 1.15;
         [M4(0, 0, off), M4(0, 0, -off, 0, Math.PI, 0), M4(0, off, 0, -Math.PI / 2, 0, 0), M4(0, -off, 0, Math.PI / 2, 0, 0)].forEach((fm) => {
           const F = (q) => H(mul(M4(xb, 0, 0), mul(fm, q)));
-          GL.forEach((ln) => add(P, rn, tube(ln.map((q) => V3(q.x * gx, -q.y * gy, 0.002 * S)), tr,   /* the mark stands upright with the head hanging below the haft, as at rest and in the menu */ ln.length * 3, 5, false), F(M4(0, 0, 0))));
+          if (p.swirl !== false) GL.forEach((ln) => add(P, rb, tube(ln.map((q) => V3(q.x * xw * 0.82, -q.y * hb * 0.8, 0.0026 * S)), 0.0068 * S, ln.length * 3, 6, false), H(mul(M4(xm, 0, 0), mul(fm, M4(0, 0, 0))))));   /* one big blue swirl across each white face */
+          else GL.forEach((ln) => add(P, rn, tube(ln.map((q) => V3(q.x * gx, -q.y * gy, 0.002 * S)), tr,   /* the mark stands upright with the head hanging below the haft, as at rest and in the menu */ ln.length * 3, 5, false), F(M4(0, 0, 0))));
         });
         // the striking face: shallow tiers down to a low truncated pyramid
         const st1 = 0.016 * S, st2 = 0.013 * S, py = 0.03 * S;
@@ -198894,6 +199023,10 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
         bx(mb, (xs + st1 + st2 / 2) * sd, 0, 0, st2 / 2, hb * 0.76, hb * 0.76, 0.003 * S);
         add(P, mb2, lathe([[0.001, 0], [hb * 0.66 * 1.414, 0], [hb * 0.3 * 1.414, py], [0.001, py]], 4), H(mul(M4((xs + st1 + st2) * sd, 0, 0, 0, 0, -sd * Math.PI / 2), M4(0, 0, 0, 0, Math.PI / 4, 0))));
       });
+      /* P1078 p.holy (Uther's one living effect): motes of holy light drift up off the hammer's head and its blue swirls, gold and white,
+         dying within a hand's breadth; off on Low graphics */
+      if (p.holy) live(P, 'utherholy', { k: 'spark', A: 0xffffff, B: 0xffe7a0, C: 0xd99a2a, mv: [0.14, 0.04, 0.012, 0], sz: [0.012, 0.004, 1, 0.06], al: 0.9, cov: 0, fl: 2.2, al2: 1 },
+        [-1, 1].map((sd) => ({ p: [sd * (xc + xs) / 2, hy, 0], d: [0, 1, 0], n: 5, r: hb * 0.9 })));
     };
     // the great pauldrons (shoulders slot). P950: rebuilt - they were wide shallow dishes standing straight out from the neck. Now each is a deep
     // gilt cup that sits on the shoulder and wraps down over the arm: a rolled, riveted rim, a silver band, a raised keel over the crown, four
@@ -198915,8 +199048,37 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
         const sun = []; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, r = i % 2 ? 0.026 : 0.046; sun.push([Math.sin(a) * r, Math.cos(a) * r]); }
         put(sv, extrude(sun, 0.01, 0.003), on(M4(0.131, -0.012, 0, 0, Math.PI / 2, 0)));
         put(gd, sphere(0.017, 12, 8), on(M4(0.143, -0.012, 0)));
+        /* P1078 the reference's winged crest: a fan of gilt feathers rising off the keel and sweeping up and back over the shoulder, each
+           blade with a raised quill and a darker split between the vanes, the longest at the back, so the pauldron reads as a sculpted wing */
+        if (p.wings !== false && (p.wings !== 'L' || sd > 0)) { const gdB = gmat('polished', 0xf2d27c, { rigid: true }), NF = p.wings === 'L' ? 6 : 7;
+          for (let f = 0; f < NF; f++) { const t = f / (NF - 1), K = p.wings === 'L' ? 1.5 : 1, L = p.wings === 'L' ? (0.12 + 0.13 * t - 0.03 * t * t) * 1.45 : (0.15 + 0.13 * Math.sin(Math.PI * (0.25 + 0.6 * t))) * K, w = (0.034 + 0.01 * t) * (p.wings === 'L' ? 1.9 : 1), x = lerp(0.07, 0.02, t), y = 0.1 - 0.012 * t;
+            const sh = [[0, 0], [w * 0.55, L * 0.12], [w, L * 0.42], [w * 0.82, L * 0.72], [w * 0.3, L * 0.95], [0, L], [-w * 0.5, L * 0.8], [-w * 0.62, L * 0.45], [-w * 0.4, L * 0.12]];
+            const fm = p.wings === 'L' ? on(M4(0.085 - 0.01 * t, 0.085, -0.02 - 0.045 * t, -0.62, 0.12, -0.12 - 1.15 * t))   /* P1078 r2 one great wing swept back and out over the shoulder blade, not a crest standing behind the head */
+              : on(M4(x, y, 0.03 - 0.07 * t, -0.2 - 0.75 * t, 0.1, -0.35 - 0.55 * t));
+            put(f % 2 ? gd2 : gd, extrude(sh, 0.0055, 0.0018), fm);
+            put(gdB, tube([V3(0, 0.004, 0.004), V3(0.002, L * 0.5, 0.0048), V3(0, L * 0.9, 0.004)], 0.0026, 8, 5), fm);
+            [0.35, 0.62].forEach((q) => put(gd2, extrude([[-w * 0.7, -0.0012], [w * 0.8, -0.0012], [w * 0.75, 0.0012], [-w * 0.68, 0.0012]], 0.0062, 0), mul(fm, M4(0, L * q, 0, 0, 0, 0.35)))); } }
       });
     };
+    /* P1078 p.shield (cloak, back slot): the reference's shield slung on his back over the cloak - a round blue enamel field in a heavy
+       rolled gilt rim set with studs, a raised gilt hand of the Silver Hand in its middle (palm out, fingers up) on a pale disc */
+    { const cloak0 = GEARB.cloak; GEARB.cloak = (p, pal) => { cloak0(p, pal); if (p.shield !== 'silverhand') return;
+      const en = gmat('enamel', pal.shField || 0x1d4fc4, { rigid: true, ds: true }), gd = gmat('metal', pal.trimMetal || 0xe8b84a, { rigid: true }), gdB = gmat('polished', 0xf2d27c, { rigid: true }), sv = gmat('metal', pal.metal || 0xd6dbe2, { rigid: true });
+      const SM = mul(M4(0, 1.28, -0.32, 0, Math.PI, 0.12), M4(0, 0, 0, Math.PI / 2, 0, 0)), R = 0.25;   /* on the back, its face to the rear, tipped a little */
+      add('chest', en, lathe([[0.001, 0.016], [R * 0.6, 0.012], [R, 0.0]], 40), SM);
+      add('chest', gd, lathe([[R - 0.012, -0.004], [R + 0.008, -0.002], [R + 0.014, 0.008], [R + 0.006, 0.016], [R - 0.012, 0.01]], 40), SM);
+      add('chest', gdB, lathe([[R + 0.008, 0.004], [R + 0.013, 0.009], [R + 0.007, 0.013]], 40), SM);
+      for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; add('chest', gdB, sphere(0.008, 8, 6), mul(SM, M4(Math.sin(a) * (R - 0.004), 0.012, Math.cos(a) * (R - 0.004)))); }
+      add('chest', sv, lathe([[0.001, 0.022], [0.088, 0.017], [0.094, 0.012], [0.09, 0.01]], 36), SM);
+      add('chest', gd, lathe([[0.094, 0.009], [0.1, 0.016], [0.094, 0.022], [0.088, 0.017]], 36), SM);
+      const HM = mul(SM, M4(0, 0.024, 0.004, -Math.PI / 2, 0, 0)), hand = (pts, d) => add('chest', gdB, extrude(pts, d || 0.006, 0.002), HM);
+      hand([[-0.036, -0.058], [0.036, -0.058], [0.04, -0.02], [0.038, 0.012], [-0.038, 0.012], [-0.04, -0.02]]);
+      [[-0.027, 0.046], [-0.009, 0.058], [0.009, 0.055], [0.027, 0.042]].forEach(([x, h]) => hand([[x - 0.0075, 0.004], [x + 0.0075, 0.004], [x + 0.007, h - 0.004], [x, h + 0.003], [x - 0.007, h - 0.004]]));
+      hand([[-0.036, -0.036], [-0.03, -0.012], [-0.058, 0.014], [-0.068, 0.008], [-0.05, -0.026]]);
+      add('chest', gd, extrude([[-0.03, -0.075], [0.03, -0.075], [0.034, -0.058], [-0.034, -0.058]], 0.007, 0.002), HM);
+      // the strap that holds it: a leather band from the left shoulder to the right hip, under the shield
+      const st = gmat('leather', 0x3a2618), path = smoothPath([V3(-0.15, 1.6, -0.17), V3(-0.05, 1.42, -0.27), V3(0.12, 1.18, -0.28), V3(0.2, 1.06, -0.2)], 20);
+      add('chest', st, ribbon(path, path.map(() => V3(0, 0, -1)), 0.036, 0.005, { vLen: 0.06 })); }; }
     // the blue scarf (neck slot): a heavy blue wool scarf wound round the gorget and thrown over the right shoulder, its long tail falling
     // down the back, the other end tucked under the belt in front, gold-fringed
     GEARB.holy_scarf = (p, pal) => {
@@ -203656,7 +203818,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     engineer: { outfit: 'engineer_classic', skinOutfits: {
       m10_heimer: { outfit: 'eng_heimer', look: { hair: { style: 'none' }, brow: 0xf3e3a0, specs: { shape: 'round', col: 0xc81e1e, r: 0.034, thick: 4.5, lens: 0x4fb8ff }, beard: { len: 0.2, mOnly: true, cols: [0xe0c878, 0xf0dc98, 0xfaf0c8] } } },
       m12_raynor: { outfit: 'eng_raynor', look: { hair: { style: 'short', cols: [0x3a2414, 0x4a3020, 0x5a3c28] }, brow: 0x3a2414, beard: { len: 0.025, cols: [0x3a2414, 0x4a3020, 0x5a3c28] } } },
-      m15_marine: { outfit: 'eng_marine', look: { ownPose: true, pose: TWIN_POSE, noHead: true, plainFinish: true, hair: { style: 'none' } } }
+      m15_marine: { outfit: 'eng_marine', look: { noHead: true, plainFinish: true, hair: { style: 'none' } } }
     }, offHand: true, emptyOff: true, palmUp: true, levelPalm: true, dropHoops: true, palmMax: 0.12, pose: TOOL_PALM_POSE },
     chemist: { outfit: 'chemist_classic', skinOutfits: {
       m10_madsci: { outfit: 'chem_madsci', look: { hair: { style: 'tuft', len: 2.3, volume: 2, recede: 0.3, cols: [0x7c7c78, 0xbcbcb8, 0xecece8] }, brow: 0xb8b8b4 } },
@@ -203695,7 +203857,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     // plate: weapon low in the right fist, shield strapped on the left forearm (like the warrior's)
     // hold: legacy held items rescaled about the grip (r / l) to sit in proportion with the hand
     paladin: { outfit: 'paladin_classic', skinOutfits: {
-      m15_uther: { outfit: 'paladin_uther', look: { hair: { style: 'short', cols: [0xb8b8b4, 0xd8d8d4, 0xf0f0ec] }, brow: 0xc8c8c4, beard: { len: 0.2, cols: [0xb0b0ac, 0xd4d4d0, 0xf0f0ec] } } }
+      m15_uther: { outfit: 'paladin_uther', look: { hair: { style: 'long', len: 1.0, volume: 1.05, wave: 0.3, swept: 0.95, cols: [0x77756f, 0xa8a69f, 0xd6d4cd] }, brow: 0x8a8882, beard: { len: 0.16, full: 1, cols: [0xb4b2ac, 0xd6d4ce, 0xf0efea] } } }   /* P1078 the reference's silver-grey mane combed straight back to the shoulders, a full white beard (was a white mop and a long beard) */
     }, pose: ARM_R },
     bastion: { outfit: 'bastion_classic', skinOutfits: {
       m12_taric: { outfit: 'bastion_taric', look: { hair: { style: 'long', len: 1.3, cols: [0x6b3a1e, 0x8a4e2a, 0xa8643a] }, brow: 0x6b3a1e } },
@@ -203821,7 +203983,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     m15_holy_unholy: { fem: 1, youth: 0.1, frown: 0.05, smile: 0.15, shape: { jawW: 0.93, chinW: 0.93, faceL: 0.95, noseS: 0.9, noseW: 0.88, noseLen: 0.94, lipFull: 0.92, lipDepth: 0.82, lipW: 1.06, eyeR: 1.06, browR: 0.8 }, brow: { thick: 0.85, tilt: 0.003, arch: 0.002 }, makeup: { lip: 0xb06a6a, lipA: 0.16 }, skin: { age: 0.1 } },   /* P1009 she is a woman: a cool, poised face; r2 a calm closed mouth in a natural lip colour (the full berry lips read as a swollen pout) */
     m15_mercy: { fem: 1, youth: 0.12, frown: 0.05, smile: 0.2, shape: { jawW: 0.95, chinW: 0.95, faceL: 0.95, noseS: 0.9, noseW: 0.88, noseLen: 0.94, lipFull: 1.08, lipW: 1.08, eyeR: 1.07, browR: 0.85 }, brow: { tilt: 0.002 }, makeup: { lip: 0xb06868, lipA: 0.25 }, skin: { age: 0.06, red: 0.6 } }, m15_guardian: { fem: 1, youth: 0.25, frown: 0, smile: 0.65, shape: { jawW: 0.93, chinW: 0.95, faceL: 0.93, noseS: 0.84, noseW: 0.86, noseLen: 0.9, lipFull: 1.08, lipW: 1.1, eyeR: 1.12, browR: 0.7 }, eyes: { lidU: 1.1 }, brow: { arch: 0.002, thick: 0.85 }, makeup: { lip: 0xc06070, lipA: 0.35 }, skin: { age: 0.04 } },   /* P1009 a strong-boned shieldmaiden; a warm, smiling healer */ m15_prussian: CAST.veteran, m5_redcoat: CAST.young, m8_admiral: { tone: [0.76, 0.6, 0.48], iris: 0x3a2818, age: 0.6, hollow: 0.5, bone: 1.45, frown: 1.05, shape: { jawW: 1.08, chinW: 1.1, faceL: 1.03, noseBr: 1.1, lipFull: 0.8, eyeR: 0.9 }, eyes: { lidU: 0.6, lidL: 1.22, hood: 1.4 }, brow: { thick: 1.45, y: -0.0018, tilt: 0.007 }, stubble: true, skin: { age: 0.95, red: 0.05 } },   /* P1064 a stern, weathered, sun-tanned soldier with a narrow glare */
     m10_napoleon: { hollow: 0.25, shape: { noseLen: 1.08, chinW: 1.08 }, add: { hook: 0.35 }, brow: { tilt: 0.004 }, skin: { age: 0.25 } }, m12_zhukov: { age: 0.5, shape: { jawW: 1.07, chinW: 1.1 } }, m12_meiji: CAST.veteran,
-    m15_uther: { age: 0.6, bone: 1.25, shape: { jawW: 1.04 }, brow: { thick: 1.25 } }, m12_taric: { youth: 0.15, bone: 1.2, shape: { chinW: 1.06 } }, m15_avenger: Object.assign({}, CAST.hero, { skin: { age: 0.15 } }), m10_spartan: CAST.veteran,
+    m15_uther: { age: 0.95, hollow: 0.18, bone: 1.4, shape: { jawW: 1.08 }, brow: { thick: 1.45 } }, m12_taric: { youth: 0.15, bone: 1.2, shape: { chinW: 1.06 } }, m15_avenger: Object.assign({}, CAST.hero, { skin: { age: 0.15 } }), m10_spartan: CAST.veteran,
     m12_shepherd: CAST.sage, m12_vladimir: { hollow: 0.6, add: { tilt: 0.08 }, brow: { tilt: 0.006 }, skin: { age: 0.1, red: 0 } }, m15_dracula: { age: 0.3, hollow: 0.75, add: { hook: 0.5, tilt: 0.08 }, brow: { tilt: 0.008 }, skin: { red: 0 } },
     m8_moltengold: { tone: [0.9, 0.72, 0.6], age: 1.15, hollow: 0.6, bone: 1.35, frown: 1.15, shape: { jawW: 1.06, chinW: 1.06, noseLen: 1.1, noseBr: 1.15, eyeR: 0.9 }, eyes: { lidU: 0.62, hood: 1.45 }, add: { browZ: 0.0025, mouthDown: 0.55 }, brow: { thick: 1.8, bushy: 1.8, y: -0.002, tilt: 0.007 }, iris: 0x6a4a1a, skin: { age: 0.95, red: 0.4 } },   /* P1064 an old forge-king scowling under heavy brows */ m10_fireopal: CAST.young, m12_hellfire: CAST.rake, m15_zuko: { youth: 0.14, hollow: 0.2, shape: { jawW: 0.95 }, brow: { tilt: 0.007, y: -0.001, arch: -0.002 }, iris: 0x8a6a1a },
     m10_aquaman: { bone: 1.25, brow: { thick: 1.15 } }, m12_katara: { fem: 0.95, youth: 0.2, tone: [0.7, 0.57, 0.48], iris: 0x3d8fe0, shape: { eyeR: 1.14 } }, m15_poseidon: { age: 0.62, bone: 1.3, shape: { noseBr: 1.15 }, brow: { bushy: 1.4, thick: 1.2 } },
@@ -204143,7 +204305,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
   /* P953: the engraving is a drawn pattern that suits the skin (was one spiral for everyone): a tile of crisp vector strokes, the line in
      the red channel and a soft shadow beside it in the green, made once per motif and shared. One shader for all of them. */
   const LEG_THEME = { m15_violet: 0, m15_guts: 0, m15_ramsay: 0, m15_frankenstein: 0, m15_angel: 'sun', m15_ezio: 'fleur', m15_hanzo: 'scales', m15_acdc: 0, m15_hendrix: 0, m15_gandalf: 0, m15_avatar: 'wind',
-    m15_radagast: 'vine', m15_admech: 'cog', m15_walter: 0, m15_superstar: 'star', m15_mercy: 'wings', m15_prussian: 'laurel', m15_commissar: 'laurel', m15_uther: 'cross', m15_reaper: 0, m15_dracula: 'thorn',
+    m15_radagast: 'vine', m15_admech: 'cog', m15_walter: 0, m15_superstar: 'star', m15_mercy: 'wings', m15_prussian: 'laurel', m15_commissar: 'laurel', m15_uther: 'scroll', m15_reaper: 0, m15_dracula: 'thorn',
     m15_zuko: 'flame', m15_poseidon: 'wave', m15_yugi: 'glyph', m15_hearts: 'heart', m15_mononoke: 'claw' };
   const LEG_DRAW = (() => {
     const P = (c, d) => { c.beginPath(); for (let i = 0; i < d.length;) { const k = d[i++]; if (k === 'M') c.moveTo(d[i++], d[i++]); else if (k === 'L') c.lineTo(d[i++], d[i++]); else if (k === 'C') c.bezierCurveTo(d[i++], d[i++], d[i++], d[i++], d[i++], d[i++]); else if (k === 'Q') c.quadraticCurveTo(d[i++], d[i++], d[i++], d[i++]); else if (k === 'Z') c.closePath(); } c.stroke(); };
@@ -208454,8 +208616,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
   // Pyromancer Zuko: the dao in the right hand, the left fist for firebending (signature below)
   // Engineer Heimer: a wrench staff (no carbine to steady); the free hand takes the haft when a clip brings it in
   def('engineer', 'm10_heimer', hold('wrench_staff', 'none', { sup: { item: -0.28 } }));
-  // Engineer Space Marine: a bolter and a chainsword in the off hand - the off hand never leaves its sword for the bolter's barrel
-  def('engineer', 'm15_marine', (B) => ({ sup: null, idle: P(B.idle, { aL: BLADE_LOW, sh: 0 }), stance: P(B.stance, { aL: BLADE_READY_L, sh: 0 }), run: { k: P(B.run && B.run.k, { aL: BLADE_LOW, sh: 0 }) } }));
+  // Engineer Space Marine (P1078): the bolter in both hands like the class's carbine (the reference), so the class motion serves; no override
   // Beastmaster Mononoke: a bone spear and a dagger
   def('beastmaster', 'm15_mononoke', hold('bone_spear', 'dagger'));
   // P970 the king of games wears his duel disk strapped on the off forearm, the arm raised across his chest about 30 degrees from level, the
