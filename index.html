@@ -148425,6 +148425,18 @@ composer: null,
       def('eh_fire', 0.85, 2.2, 'hall', b => { noise(b, { t: 0, d: 1.8, color: 'brown', f: [260, 900], q: 0.6, mode: 'bp', amp: 0.45, a: 0.05, h: 0.5, tau: 0.5 }); noise(b, { t: 0.02, d: 1.2, color: 'pink', f: [1200, 2600], q: 0.7, mode: 'bp', amp: 0.18, a: 0.08, tau: 0.35 }); crackle(b, { t: 0.05, d: 1.3, rate: 55, amp: 0.3, f: 2600, mode: 'bp', q: 0.8, len: 0.004, tau: 0.45 }); whoosh(b, 0, 0.7, 180, 1400, 0.4, 0.9, 'brown'); });
       def('eh_dawn', 0.75, 2.6, 'hall', b => { strings(b, 0, ['D3', 'F#3', 'A3', 'D4'], 2.0, 0.18, 0.5); shimmer(b, 0.2, 1.4, ['D6', 'F#6', 'A6'], 0.16, 0.3); for (let k = 0; k < 5; k++) osc(b, { t: 0.35 + k * 0.17 + (k % 2) * 0.04, d: 0.09, f: [3100 + 300 * (k % 3), 3900 + 250 * (k % 2)], w: 'sine', amp: 0.08, a: 0.004, tau: 0.04 }); });
       def('eh_revive', 0.7, 1.8, 'cathedral', b => { harp(b, 0, ['D5', 'F#5', 'A5', 'D6', 'F#6', 'A6'], 0.05, 0.2, 0.4, 0.996); bell(b, 0.3, 'A5', 0.14, 0.7); });
+      // Four Seasons (P1055): the staff driven into the earth (a woody thump, then the vines creaking up with a rustle), summer's bloom (a
+      // harp rising), noon (a bright held chord with a sizzle), the leaves (a rushing rustle sweeping past), the stamp and the frost (a
+      // glassy crackle racing out), the snap (one dry finger snap in the hush), the shatter (ice bursting into ringing glass over a low
+      // boom), and the petals (a soft falling harp)
+      def('fs_stab', 0.8, 2.0, 'hall', b => { thud(b, 0, 110, 45, 0.12, 0.7); wood(b, 0, 180, 0.4, 1); creak(b, 0.1, 0.9, 70, 140, 0.25); noise(b, { t: 0.06, d: 0.9, color: 'pink', f: [900, 2400], q: 0.9, mode: 'bp', amp: 0.12, a: 0.2, tau: 0.3 }); });
+      def('fs_bloom', 0.7, 2.4, 'hall', b => { harp(b, 0, ['G4', 'B4', 'D5', 'G5', 'B5'], 0.05, 0.3, 0.45); shimmer(b, 0.1, 1.2, ['G5', 'D6'], 0.14, 0.3); });
+      def('fs_noon', 0.85, 2.6, 'hall', b => { strings(b, 0, ['G3', 'D4', 'G4', 'B4'], 1.6, 0.18, 0.15); shimmer(b, 0, 1.3, ['G6', 'B6', 'D7'], 0.16, 0.05); crackle(b, { t: 0.15, d: 0.9, amp: 0.14, rate: 70 }); });
+      def('fs_leaves', 0.85, 1.6, 'hall', b => { whoosh(b, 0, 0.7, 500, 2600, 0.45, 0.9); crackle(b, { t: 0.02, d: 0.7, amp: 0.22, rate: 140 }); whoosh(b, 0.18, 0.5, 2400, 700, 0.25); });
+      def('fs_frost', 0.8, 1.8, 'hall', b => { thud(b, 0, 90, 40, 0.1, 0.5); crackle(b, { t: 0.02, d: 0.6, amp: 0.3, rate: 200 }); for (let k = 0; k < 6; k++) glass(b, 0.05 + k * 0.07, 2400 + 520 * k, 0.12, 0.6); noise(b, { t: 0, d: 1.2, color: 'white', f: [3000, 1200], q: 0.7, mode: 'bp', amp: 0.1, a: 0.1, tau: 0.5 }); });
+      def('fs_snap', 0.9, 0.6, 'hall', b => { tick(b, 0, 2600, 0.9, 0.004); noise(b, { t: 0, d: 0.05, color: 'white', f: [3200, 1800], q: 1.4, mode: 'bp', amp: 0.5, a: 0.0005, tau: 0.012 }); });
+      def('fs_shatter', 1, 2.4, 'hall', b => { boom(b, 0, 0.7, 1); noise(b, { t: 0, d: 0.3, color: 'white', f: [8000, 3000], q: 0.7, mode: 'bp', amp: 0.5, a: 0.0005, tau: 0.08 }); for (let k = 0; k < 10; k++) glass(b, 0.01 + 0.035 * k + 0.01 * (k % 3), 1800 + 410 * k, 0.2, 0.8); bell(b, 0.05, 'E6', 0.12, 0.6); });
+      def('fs_petals', 0.6, 2.6, 'hall', b => { harp(b, 0, ['E6', 'B5', 'G5', 'E5', 'B4', 'G4'], 0.09, 0.22, 0.4); shimmer(b, 0.1, 1.8, ['E6', 'B6'], 0.1, 0.4); });
 /* PATCH_P900_COMBO_SOUNDS_END */
 /* PATCH_P947_BOSS_SOUNDS_BEGIN */
       // Zilean (P1083): his phase change gets a clockwork stinger of his own (it was the shared brass stinger), and his lines,
@@ -260083,7 +260095,10 @@ body.sl-cinematic-active #win-combo900{display:none}
      every value it wrote, on every tier.
      'eclipse' (Eclipse Hymn): the same mechanism toward silhouettes: the lights nearly out and drawn toward a cold indigo, the fog and the
      background toward a deep violet-indigo that stays lighter than the darkened bodies (so near things read as black shapes against it),
-     and on Med and High the view desaturated with a little more contrast. Switching preset mid-scene keeps the same saved bases. */
+     and on Med and High the view desaturated with a little more contrast. Switching preset mid-scene keeps the same saved bases.
+     Four Seasons (P1055): 'spring' (fresh green-white), 'summer' (hot gold: the lights a little up, never past 1.3x), 'autumn' (amber dusk),
+     'winter' (blue-white, drained). These four describe their screen grade as numbers (g), so CB.lookMix(a, b, u) can blend two presets
+     for a crossfade, and lookSet takes such a blended preset object as well as a name. */
   const NI = { on: false, L: null, E: null, fog: null, fogW: null, bg: null, bgW: null, el: null };
   const NIGHT = new THREE.Color(0x05080f), MOON = new THREE.Color(0x8fa6ff), nC = new THREE.Color();
   const LOOKS = {
@@ -260092,7 +260107,21 @@ body.sl-cinematic-active #win-combo900{display:none}
       vig: (k) => 'radial-gradient(ellipse at 50% 46%,rgba(4,8,20,0) 38%,rgba(2,4,12,' + (0.62 * k).toFixed(3) + ') 100%)' },
     eclipse: { dim: 0.8, tint: new THREE.Color(0x6a5cff), tk: 0.75, sky: new THREE.Color(0x1d1846), fk: 0.9, bk: 0.92, env: 0.92, id: 'cb1055-night',
       css: (k, hi) => 'saturate(' + (1 - 0.6 * k).toFixed(3) + ') contrast(' + (1 + 0.28 * k).toFixed(3) + ') brightness(' + (1 - (hi ? 0.18 : 0.08) * k).toFixed(3) + ')',
-      vig: (k) => 'radial-gradient(ellipse at 50% 44%,rgba(10,6,30,0) 42%,rgba(5,3,16,' + (0.7 * k).toFixed(3) + ') 100%)' } };
+      vig: (k) => 'radial-gradient(ellipse at 50% 44%,rgba(10,6,30,0) 42%,rgba(5,3,16,' + (0.7 * k).toFixed(3) + ') 100%)' },
+    spring: { dim: 0.12, tint: new THREE.Color(0xe4ffd8), tk: 0.45, sky: new THREE.Color(0x9fc8a8), fk: 0.35, bk: 0.3, env: 0.1, id: 'cb1055-night', g: { sat: 0.12, con: 0.04, bri: 0.04, hue: 0, v: [14, 32, 12], va: 0.35 } },
+    summer: { dim: 0.2, tint: new THREE.Color(0xffd27a), tk: 0.6, sky: new THREE.Color(0xd8a050), fk: 0.45, bk: 0.4, env: 0, id: 'cb1055-night', g: { sat: 0.18, con: 0.16, bri: 0.06, hue: -4, v: [60, 28, 0], va: 0.4 } },
+    autumn: { dim: 0.3, tint: new THREE.Color(0xff9a48), tk: 0.65, sky: new THREE.Color(0x3a1c10), fk: 0.7, bk: 0.7, env: 0.5, id: 'cb1055-night', g: { sat: 0.05, con: 0.14, bri: -0.06, hue: -6, v: [40, 12, 4], va: 0.6 } },
+    winter: { dim: 0.38, tint: new THREE.Color(0xb8d8ff), tk: 0.7, sky: new THREE.Color(0x1a2a40), fk: 0.75, bk: 0.75, env: 0.45, id: 'cb1055-night', g: { sat: -0.45, con: 0.12, bri: -0.04, hue: 6, v: [8, 18, 40], va: 0.55 } } };
+  // a preset's screen grade from its numbers (g): saturation, contrast, brightness (each a change at k = 1), hue in degrees, vignette colour and strength
+  const gcss = (g, k, hi) => 'saturate(' + (1 + g.sat * k).toFixed(3) + ') contrast(' + (1 + g.con * k).toFixed(3) + ') brightness(' + (1 + g.bri * (hi ? 1.4 : 1) * k).toFixed(3) + ') hue-rotate(' + (g.hue * k).toFixed(1) + 'deg)';
+  const gvig = (g, k) => 'radial-gradient(ellipse at 50% 45%,rgba(' + g.v.join(',') + ',0) 40%,rgba(' + g.v.join(',') + ',' + (g.va * k).toFixed(3) + ') 100%)';
+  // two numeric presets blended (u 0: a, 1: b): one object, reused (no garbage per frame)
+  const MIX = { tint: new THREE.Color(), sky: new THREE.Color(), id: 'cb1055-night', g: { sat: 0, con: 0, bri: 0, hue: 0, v: [0, 0, 0], va: 0 } };
+  const lookMix = (a, b, u) => { const A = LOOKS[a] || LOOKS.spring, B = LOOKS[b] || A; u = c01(u); const L = (p, q) => p + (q - p) * u;
+    ['dim', 'tk', 'fk', 'bk', 'env'].forEach((k) => { MIX[k] = L(A[k], B[k]); }); MIX.tint.copy(A.tint).lerp(B.tint, u); MIX.sky.copy(A.sky).lerp(B.sky, u);
+    const ga = A.g, gb = B.g || ga; if (ga) { ['sat', 'con', 'bri', 'hue', 'va'].forEach((k) => { MIX.g[k] = L(ga[k], gb[k]); }); for (let i = 0; i < 3; i++) MIX.g.v[i] = Math.round(L(ga.v[i], gb.v[i])); }
+    return MIX; };
+  CB.lookMix = lookMix;
   const nightClear = () => {
     if (!NI.on) return; NI.on = false;
     (NI.L || []).forEach((q) => { if (q.l.intensity === q.w) q.l.intensity = q.b; if (q.l.color && q.l.color.getHex() === q.cw) q.l.color.setHex(q.cb); }); NI.L = null;
@@ -260104,7 +260133,7 @@ body.sl-cinematic-active #win-combo900{display:none}
     if (NI.el) { NI.el.style.display = 'none'; NI.el.style.backdropFilter = NI.el.style.webkitBackdropFilter = ''; NI.el.style.background = ''; }
   };
   const lookSet = (name, k) => {
-    const LK = LOOKS[name] || LOOKS.night;
+    const LK = (name && typeof name === 'object') ? name : (LOOKS[name] || LOOKS.night);
     k = c01(k); if (k <= 0.001) { nightClear(); return; }
     const sc = Renderer3D.scene; if (!sc) return;
     if (!NI.on) { NI.on = true; NI.L = []; NI.E = []; const seen = new Set();
@@ -260119,8 +260148,8 @@ body.sl-cinematic-active #win-combo900{display:none}
     if (!NI.el) { NI.el = document.createElement('div'); NI.el.id = 'cb1055-night'; NI.el.style.cssText = 'position:fixed;inset:0;z-index:2;pointer-events:none;display:none'; document.body.appendChild(NI.el); }
     const hi = !!(sc.environment);
     NI.el.style.display = 'block';
-    NI.el.style.backdropFilter = NI.el.style.webkitBackdropFilter = LK.css(k, hi);
-    NI.el.style.background = LK.vig(k);
+    NI.el.style.backdropFilter = NI.el.style.webkitBackdropFilter = LK.css ? LK.css(k, hi) : gcss(LK.g, k, hi);
+    NI.el.style.background = LK.vig ? LK.vig(k) : gvig(LK.g, k);
   };
   const nightSet = (k) => lookSet('night', k);
   /* P1055 music duck (Eclipse Hymn's "the sound drops out", the lead 15 Dec): duckSet(k), k 0..1 how far the music falls toward silence.
@@ -260320,7 +260349,7 @@ body.sl-cinematic-active #win-combo900{display:none}
       // P1026: the film grade (see gradeSet); at: the world point the colour bleeds out from, r: how far it has spread (0..1)
       // P1055: the night style (see nightSet)
       night(k) { nightSet(k || 0); },
-      style(name, k) { lookSet(name, k || 0); },   /* P1055: a named graded look ('night', 'eclipse'); x.look is the camera's aim */
+      style(name, k) { lookSet(name, k || 0); },   /* P1055: a named graded look ('night', 'eclipse', the four seasons) or a CB.lookMix blend; x.look is the camera's aim */
       duck(k) { duckSet(k || 0); },   /* P1055: the music toward silence (see duckSet) */
       /* P1055: one more hero in the cast (opt-in; Eclipse Hymn's revived hero): shown, posed and placed like the stars, put back at the end */
       actor(u) { if (!u) return null; const ex = x.extra || (x.extra = []), f = ex.find((a) => a.u === u); if (f) return f; const a = actor(u); if (!a) return null; ex.push(a); if (x.act) x.act.add(u.id); return a; },
@@ -265236,6 +265265,480 @@ body.sl-cinematic-active #win-combo900{display:none}
     land: { dmg: 0.08, heal: 0.35, dur: 10, buff: { healRec: 0.15, hot: 0.01 },
       extra: (x) => { const u = x.rev && !x.rev.alive ? x.rev : fallen(x); if (!u) return; revive((x.B && x.B.u) || (x.A && x.A.u) || u, u);
         try { Combat.addBuff(u, { id: x.pair.buffId, icon: '\u{1F311}', remaining: 10, healRec: 0.15, hotTick: Math.round(u.maxHp * 0.01), _p88HotScaled: true, sourceId: ((x.B && x.B.u) || u).id }); } catch (_e) {} } },
+    build, scene: { start, tick, end }
+  });
+})();
+/* PATCH_P1055_FOUR_SEASONS: Druid + Woodland Queen. One unbroken shot circling the boss, a season each quarter turn, the two heroes
+   circling with it. Spring: the Druid walks the ring and drives his staff into the earth; vines burst up and bind the boss. Summer: he
+   sweeps his arms up, the buds flower and noon falls on it (thin rays from overhead, the vines scorched from the tips). Autumn: the Queen
+   glides in and flings her hand; streams of leaves slash through the boss and out the far side. Winter: she lands and stamps; frost races
+   over the floor and ice climbs the boss. The camera dollies in on her free hand: she snaps her fingers, the ice shatters and the shards
+   turn to petals, which fall over the party. Then about ten seconds of healing over time.
+   The Druid brings spring and summer, the Queen autumn and winter and the snap (the user). The lead's GO (15 Dec): the heroes circle with
+   the camera (no foot-skate: the Druid's step cadence is driven by the distance he walks, the Queen glides), in frame at every season beat;
+   the push-in on the hand is a continuous dolly, not a cut; everything scales to the boss; the grades go through the core's graded looks.
+   The build (the lead's notes on the block-out): the vines climb and cling to the boss's own surface (bark, thorns, leaves, buds), noon is
+   the P152 kit's razor-thin beams, veined leaf cards, faceted ice, frost-fern linework, petals in her palette; the snap is shot from her
+   front three-quarter; round a giant the camera's circle closes in on the heroes and lifts past any limb in the way. Sounds in the .sfx.js. */
+(function () {
+  'use strict';
+  const CB = window.Combo900; if (!CB || !CB.def) return;
+  const { ease, lerp, cl, c01 } = CB, PI = Math.PI, TAU = 2 * PI;
+  const V = (a, b, c) => new THREE.Vector3(a, b, c);
+  const v1 = V(), v2 = V(), v3 = V();
+  const sm = (a, b, t) => { const k = c01((t - a) / (b - a)); return k * k * (3 - 2 * k); };
+  const G = (window.HeroMotion303 && HeroMotion303.G) || ((u, f, b, o) => Object.assign({ u, f, b }, o || {}));
+
+  // ---------------------------------------------------------------- the moments (scene seconds)
+  // the Druid walks (spring), stabs (the vines cinch), raises the crown (summer: flowers, then noon); the Queen glides in and flings (autumn),
+  // lands and stamps (winter); the orbit ends, the dolly in, the snap, the blow, the pull back and the petals
+  const T = { ti: 0.1, walk0: 0.15, walk1: 0.78, stab: 0.8, cinch: 1.0, crown: 1.25, bloom: 1.5, noon: 1.85, glide0: 1.95, glide1: 2.75, fling: 2.55, slash: 2.85,
+    land: 2.95, stamp: 3.25, freeze: 3.7, orb: 3.85, snap: 4.15, hit: 4.2, open: 4.55, dur: 5.3 };
+  const ORB = 1.8 * PI;   // the camera's turn (the last fifth is the dolly in on the Queen, then the pull back)
+
+  // ---------------------------------------------------------------- the heroes (HeroMotion303 clips; R is the weapon side, L the off hand)
+  // a walking step cycle: each foot planted (sliding back under the hips at exactly the walking speed: the scene drives the clip's time by the
+  // distance walked), then swung forward with a lift. a: half a step in leg lengths; the body travels 4a leg lengths per cycle
+  const WA = 0.26, WALK = (() => {
+    const k = [], n = 8;
+    for (let i = 0; i <= n; i++) {
+      const ph = i / n, f = (p) => { p = ((p % 1) + 1) % 1; return p < 0.5 ? [WA * (1 - 4 * p), 0] : [-WA + 4 * WA * (p - 0.5), 0.13 * Math.sin(PI * (p - 0.5) * 2)]; };
+      const L = f(ph), R = f(ph + 0.5), bob = -0.035 * Math.abs(Math.cos(TAU * ph));
+      k.push({ t: ph, fL: [0.06, L[1], L[0]], fR: [0.08, R[1], R[0]], pp: [0, bob - 0.06, 0], sp: [0.12, 0.07 * Math.sin(TAU * ph), 0], nk: [-0.08, -0.05 * Math.sin(TAU * ph), 0] });
+    }
+    return { d: 1, full: 1, loop: 1, k };
+  })();
+  // the Druid: the staff whirled up and driven into the earth, one knee down, the free claw yanked down (the vines take it)
+  const ST_SKY = G([0.45, 0.88, 0.1], [-0.65, 0.35, 0.3], [0.05, 1, 0.12]), ST_PLANT = G([0.3, -0.55, 0.78], [0.1, -0.4, 0.91], [0.03, 1, 0.08]);
+  const STAB = { d: 0.45, full: 1, k: [
+    { t: 0, sp: [0.12, 0, 0], pp: [0, -0.06, 0], fL: [0.06, 0, 0.1], fR: [0.08, 0, -0.1] },
+    { t: 0.1, aR: ST_SKY, aL: [0.3, 0.2, 0.93, 1.0], sp: [-0.2, 0, 0], pp: [0, -0.02, 0] },
+    { t: 0.2, aR: ST_PLANT, aL: [0.25, -0.55, 0.8, 1.4], sp: [0.6, 0, 0], nk: [-0.4, 0, 0], pp: [0, -0.5, 0.05], fL: [0.08, 0, 0.36], fR: [0.15, 0, -0.42] },
+    { t: 0.45, aR: ST_PLANT, aL: [0.25, -0.65, 0.7, 1.3], sp: [0.62, 0, 0], nk: [-0.42, 0, 0], pp: [0, -0.5, 0.05], fL: [0.08, 0, 0.36], fR: [0.15, 0, -0.42], s: 1 }] };
+  // ...then up out of the kneel, both arms swept up and wide like a crown spreading, face turned up into the noon
+  const CROWN = { d: 0.7, full: 1, k: [
+    { t: 0, aR: ST_PLANT, aL: [0.25, -0.65, 0.7, 1.3], sp: [0.62, 0, 0], nk: [-0.42, 0, 0], pp: [0, -0.5, 0.05], fL: [0.08, 0, 0.36], fR: [0.15, 0, -0.42] },
+    { t: 0.3, aR: G([0.8, 0.55, 0.2], [0.6, 0.75, 0.25], [0.1, 0.97, 0.2]), aL: [0.8, 0.55, 0.2, 0.2], sp: [-0.35, 0, 0], nk: [-0.5, 0, 0], pp: [0, 0, 0], fL: [0.12, 0, 0.12], fR: [0.15, 0, -0.12] },
+    { t: 0.7, aR: G([0.75, 0.62, 0.2], [0.55, 0.8, 0.25], [0.1, 0.97, 0.2]), aL: [0.75, 0.62, 0.2, 0.2], sp: [-0.4, 0, 0], nk: [-0.6, 0, 0], pp: [0, 0, 0], fL: [0.12, 0, 0.12], fR: [0.15, 0, -0.12], s: 1 }] };
+  // the Queen: lifted off the floor and gliding, the gown trailing, the sceptre at the shoulder and the free hand drawn back
+  const WQ_SC = G([0.35, -0.7, 0.45], [-0.05, 0.6, 0.8], [0, 0.95, 0.3]);
+  const GLIDE = { d: 0.5, full: 1, k: [
+    { t: 0, sp: [0.1, 0, 0], rt: [0, 0, 0] },
+    { t: 0.25, aR: WQ_SC, aL: [0.35, -0.55, -0.6, 0.3], sp: [0.16, 0, 0], nk: [-0.1, 0, 0], rt: [0, 0.22, 0], fL: [0.02, 0.06, -0.05], fR: [0.06, 0.03, -0.12] },
+    { t: 0.5, aR: WQ_SC, aL: [0.35, -0.55, -0.6, 0.3], sp: [0.16, 0, 0], nk: [-0.1, 0, 0], rt: [0, 0.22, 0], fL: [0.02, 0.06, -0.05], fR: [0.06, 0.03, -0.12], s: 1 }] };
+  // the fling: the free hand wound across the body, then swept open toward the boss (the leaves pour from it)
+  const FLING = { d: 0.4, full: 1, k: [
+    { t: 0, aR: WQ_SC, aL: [0.35, -0.55, -0.6, 0.3], sp: [0.16, 0, 0], rt: [0, 0.22, 0], fL: [0.02, 0.06, -0.05], fR: [0.06, 0.03, -0.12] },
+    { t: 0.12, aR: WQ_SC, aL: [-0.2, -0.1, 0.97, 1.4], sp: [0.05, -0.35, 0], rt: [0, 0.24, 0] },
+    { t: 0.24, aR: WQ_SC, aL: [0.9, 0.12, 0.4, 0.12], sp: [0.12, 0.32, 0], nk: [-0.1, 0.15, 0], rt: [0, 0.2, 0] },
+    { t: 0.4, aR: WQ_SC, aL: [0.88, 0.1, 0.45, 0.15], sp: [0.12, 0.3, 0], rt: [0, 0.18, 0], s: 1 }] };
+  // she lands, the sceptre raised and driven down at the floor, the foot stamped (the frost runs from it)
+  const STAMP = { d: 0.55, full: 1, k: [
+    { t: 0, aR: WQ_SC, aL: [0.88, 0.1, 0.45, 0.15], sp: [0.12, 0.3, 0], rt: [0, 0.18, 0] },
+    { t: 0.2, aR: G([0.45, 0.75, 0.3], [0.2, 0.95, 0.2], [0, 1, 0.1]), aL: [0.6, -0.3, 0.3, 0.6], sp: [-0.2, 0, 0], rt: [0, 0, 0], fL: [0.02, 0.14, 0.14] },
+    { t: 0.3, aR: G([0.2, -0.45, 0.87], [0.05, -0.8, 0.6], [0, -0.95, 0.3]), aL: [0.6, -0.4, 0.2, 0.6], sp: [0.45, 0, 0], nk: [-0.3, 0, 0], pp: [0, -0.24, 0.06], fL: [0.02, 0, 0.2] },
+    { t: 0.55, aR: G([0.2, -0.45, 0.87], [0.05, -0.8, 0.6], [0, -0.95, 0.3]), aL: [0.6, -0.4, 0.2, 0.6], sp: [0.4, 0, 0], nk: [-0.25, 0, 0], pp: [0, -0.2, 0.05], fL: [0.02, 0, 0.2], s: 1 }] };
+  // the snap: up out of the stamp, chin up, the free hand raised beside the face... and the flick
+  const SNAP = { d: 0.6, full: 1, k: [
+    { t: 0, aR: G([0.2, -0.45, 0.87], [0.05, -0.8, 0.6], [0, -0.95, 0.3]), aL: [0.6, -0.4, 0.2, 0.6], sp: [0.4, 0, 0], nk: [-0.25, 0, 0], pp: [0, -0.2, 0.05], fL: [0.02, 0, 0.2] },
+    { t: 0.25, aR: WQ_SC, aL: [0.4, 0.5, 0.75, 1.7], sp: [-0.12, 0.12, 0], nk: [-0.25, 0.1, 0], pp: [0, -0.02, 0], fL: [0.02, 0, 0.06], fR: [0.06, 0, -0.06] },
+    { t: 0.3, aL: [0.5, 0.58, 0.64, 1.15], sp: [-0.16, 0.16, 0], nk: [-0.3, 0.12, 0] },
+    { t: 0.6, aR: WQ_SC, aL: [0.5, 0.5, 0.7, 1.3], sp: [-0.14, 0.14, 0], nk: [-0.28, 0.1, 0], fL: [0.02, 0, 0.06], fR: [0.06, 0, -0.06], s: 1 }] };
+
+  // ---------------------------------------------------------------- the props
+  // cached canvas textures drawn with vector strokes, white-based so each instance is tinted (leaves, petals), shared by every run
+  const TX = {};
+  const ctex = (key, w, h, draw) => { if (TX[key]) return TX[key]; const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+    const t = new THREE.CanvasTexture(c); if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace; else if (THREE.sRGBEncoding) t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t.userData = t.userData || {}; t.userData.shared = true; return (TX[key] = t); };
+  // a leaf: a pointed, finely serrated oval with its stalk, midrib and paired curving veins
+  const leafTex = () => ctex('leaf', 128, 192, (g, w, h) => {
+    const cx = w / 2, y0 = h * 0.9, y1 = h * 0.03, half = w * 0.43, wd = (v) => half * Math.pow(Math.sin(PI * v), 0.8) * (1 - 0.3 * v);
+    g.beginPath(); g.moveTo(cx, y0);
+    for (const sg of [1, -1]) for (let i = 0; i <= 30; i++) { const v = sg > 0 ? i / 30 : 1 - i / 30; g.lineTo(cx + sg * (wd(v) + ((i % 2) ? 0 : 2.5 * Math.sin(PI * v))), lerp(y0, y1, v)); }
+    g.closePath(); const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#cfcfcf'); gr.addColorStop(0.5, '#ffffff'); gr.addColorStop(1, '#c6c6c6'); g.fillStyle = gr; g.fill();
+    g.strokeStyle = 'rgba(60,60,60,0.9)'; g.lineWidth = 2; g.stroke();
+    g.strokeStyle = 'rgba(80,80,80,0.9)'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(cx, h); g.lineTo(cx, y1 + 12); g.stroke();
+    g.lineWidth = 1.6; for (let k = 1; k <= 6; k++) { const v = k / 7.4, y = lerp(y0, y1, v), r = wd(v) * 0.86; for (const sg of [1, -1]) { g.beginPath(); g.moveTo(cx, y); g.quadraticCurveTo(cx + sg * r * 0.5, y - 5, cx + sg * r, y - 20); g.stroke(); } }
+  });
+  // a petal: a soft teardrop with a notched tip and faint veins
+  const petalTex = () => ctex('petal', 96, 128, (g, w, h) => {
+    g.beginPath(); g.moveTo(w / 2, h * 0.97); g.bezierCurveTo(w * 1.02, h * 0.6, w * 0.95, h * 0.05, w * 0.62, h * 0.04); g.lineTo(w / 2, h * 0.14); g.lineTo(w * 0.38, h * 0.04);
+    g.bezierCurveTo(w * 0.05, h * 0.05, -w * 0.02, h * 0.6, w / 2, h * 0.97); g.closePath();
+    const gr = g.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, '#bdb3b8'); gr.addColorStop(0.35, '#ffffff'); gr.addColorStop(1, '#f2f2f2'); g.fillStyle = gr; g.fill();
+    g.strokeStyle = 'rgba(150,135,142,0.5)'; g.lineWidth = 1.2; for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(w / 2, h * 0.92); g.quadraticCurveTo(w / 2 + k * 9, h * 0.5, w / 2 + k * 13, h * 0.17); g.stroke(); }
+  });
+  // a five-petalled blossom with a gold heart (summer's flowers on the vines)
+  const bloomTex = () => ctex('bloom', 128, 128, (g, w) => { const c = w / 2;
+    for (let k = 0; k < 5; k++) { g.save(); g.translate(c, c); g.rotate(k * TAU / 5); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(27, -18, 23, -58, 5, -61); g.lineTo(0, -54); g.lineTo(-5, -61); g.bezierCurveTo(-23, -58, -27, -18, 0, 0);
+      const gr = g.createLinearGradient(0, 0, 0, -60); gr.addColorStop(0, '#ff6fa4'); gr.addColorStop(0.45, '#ffcfe1'); gr.addColorStop(1, '#fff6fa'); g.fillStyle = gr; g.fill(); g.strokeStyle = 'rgba(190,70,120,0.6)'; g.lineWidth = 1.2; g.stroke(); g.restore(); }
+    for (let k = 0; k < 14; k++) { const a = k * TAU / 14; g.strokeStyle = '#f2c24a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(c, c); g.lineTo(c + 15 * Math.cos(a), c + 15 * Math.sin(a)); g.stroke(); g.fillStyle = '#ffe27a'; g.beginPath(); g.arc(c + 16 * Math.cos(a), c + 16 * Math.sin(a), 2.2, 0, TAU); g.fill(); }
+    g.fillStyle = '#d89418'; g.beginPath(); g.arc(c, c, 6, 0, TAU); g.fill(); });
+  // green bark: streaks along the stem, pale ridges (they glow as embers when noon scorches it) and dark nodes ringing it
+  const barkTex = () => { const fresh = !TX.bark, t = ctex('bark', 256, 64, (g, w, h) => { g.fillStyle = '#56652e'; g.fillRect(0, 0, w, h);
+      for (let k = 0; k < 110; k++) { const y = rn(k) * h, x0 = rn(k + 300) * w, L = 20 + 60 * rn(k + 600); g.strokeStyle = rn(k + 900) < 0.6 ? 'rgba(28,32,12,0.7)' : 'rgba(170,180,100,0.5)'; g.lineWidth = 1 + 2 * rn(k + 1200);
+        g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + L, y + (rn(k + 1500) - 0.5) * 4); g.stroke(); }
+      for (let k = 0; k < 4; k++) { const x0 = (k + 0.5) * w / 4; g.strokeStyle = 'rgba(24,26,10,0.85)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, 0); g.lineTo(x0 + 6, h); g.stroke(); } });
+    if (fresh) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(10, 1); } return t; };
+  // the frost: ferns of hoar-frost branching out from the centre, crystal ticks round the rim, a faint rime under it all
+  const frostTex = () => ctex('frost', 512, 512, (g, w) => { const c = w / 2;
+    const rg = g.createRadialGradient(c, c, 0, c, c, c); rg.addColorStop(0, 'rgba(255,255,255,0.32)'); rg.addColorStop(0.7, 'rgba(255,255,255,0.1)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = rg; g.fillRect(0, 0, w, w);
+    g.lineCap = 'round';
+    const fern = (x0, y0, a, L, lw, d) => { if (L < 5 || d > 3) return; g.lineWidth = lw; g.strokeStyle = 'rgba(255,255,255,' + (0.95 - 0.17 * d).toFixed(2) + ')'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + L * Math.cos(a), y0 + L * Math.sin(a)); g.stroke();
+      const n = Math.max(2, Math.round(L / 15)); for (let k = 1; k <= n; k++) { const u = k / (n + 1), px = x0 + u * L * Math.cos(a), py = y0 + u * L * Math.sin(a), sl = L * 0.4 * (1 - 0.7 * u); for (const sg of [1, -1]) fern(px, py, a + sg * 1.05, sl, lw * 0.6, d + 1); } };
+    for (let k = 0; k < 12; k++) { const a = (k / 12) * TAU + 0.2 * rn(k); fern(c + 8 * Math.cos(a), c + 8 * Math.sin(a), a, c * (0.7 + 0.22 * rn(k + 4)), 3.2, 0); }
+    g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 1.2; for (let k = 0; k < 72; k++) { const a = (k / 72) * TAU, r0 = c * (0.84 + 0.08 * rn(k + 30)); g.beginPath(); g.moveTo(c + r0 * Math.cos(a), c + r0 * Math.sin(a)); g.lineTo(c + (r0 + 10) * Math.cos(a), c + (r0 + 10) * Math.sin(a)); g.stroke(); } });
+
+  // ice, round a six-sided crystal (u round it, v base to tip): deep blue at the root rising to white, a razor-bright line down each facet
+  // edge, fine cracks across the faces
+  const iceTex = () => ctex('ice', 256, 256, (g, w, h) => { const gr = g.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, '#24508a'); gr.addColorStop(0.45, '#6fa6dc'); gr.addColorStop(1, '#e8f6ff'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let k = 0; k < 6; k++) { const xx = (k + 0.5) * w / 6, cg = g.createLinearGradient(xx - w / 12, 0, xx + w / 12, 0); cg.addColorStop(0, 'rgba(10,30,70,0)'); cg.addColorStop(0.5, 'rgba(10,30,70,0.35)'); cg.addColorStop(1, 'rgba(10,30,70,0)'); g.fillStyle = cg; g.fillRect(xx - w / 12, 0, w / 6, h); }
+    g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 2.5; for (let k = 0; k <= 6; k++) { const xx = k * w / 6; g.beginPath(); g.moveTo(xx, 0); g.lineTo(xx, h); g.stroke(); }
+    g.lineWidth = 1; for (let k = 0; k < 26; k++) { let xx = rn(k + 40) * w, y = rn(k + 70) * h; g.strokeStyle = 'rgba(235,248,255,' + (0.45 + 0.4 * rn(k + 90)).toFixed(2) + ')'; g.beginPath(); g.moveTo(xx, y);
+      for (let j = 0; j < 4; j++) { xx += (rn(k * 7 + j) - 0.5) * 34; y += (rn(k * 11 + j) - 0.3) * 30; g.lineTo(xx, y); } g.stroke(); } });
+  const NV = 8, NL = 140, NI = 64, NS = 160, NP = 110, NT = NV * 9, NVL = NV * 6, NF = NV * 4;
+  const build = (kit, grp) => {
+    const out = {}, leaf = leafTex();
+    const im = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; grp.add(m); return m; };
+    // the vines: bark-skinned tapering stems (rebuilt round each boss in start), thorns, leaves and buds along them
+    out.vineMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: barkTex(), roughness: 0.85, metalness: 0, emissive: new THREE.Color(0xff5a10), emissiveMap: barkTex(), emissiveIntensity: 0 });
+    out.vines = []; for (let i = 0; i < NV; i++) { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(V(0, 0, 0), V(0, 1, 0)), 4, 0.1, 7), out.vineMat); m.frustumCulled = false; grp.add(m); out.vines.push(m); }
+    const tg = new THREE.ConeGeometry(0.5, 1, 5); tg.translate(0, 0.5, 0);
+    out.thorns = im(tg, new THREE.MeshStandardMaterial({ color: 0x3a2a16, roughness: 0.55 }), NT);
+    const lc = new THREE.PlaneGeometry(0.62, 1); lc.translate(0, 0.5, 0);   // a leaf card hinged at its stalk
+    const lm = () => new THREE.MeshStandardMaterial({ map: leaf, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 });
+    out.vleaves = im(lc, lm(), NVL);
+    out.blooms = im(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: bloomTex(), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.7, emissive: new THREE.Color(0x3a1020), emissiveIntensity: 0.4 }), NF);
+    // autumn's leaves, in fire colours
+    out.leaves = im(new THREE.PlaneGeometry(0.62, 1), Object.assign(lm(), { emissive: new THREE.Color(0xff7a30), emissiveMap: leaf, emissiveIntensity: 0.6 }), NL);
+    const LC = [0xd9531e, 0xe8892a, 0xb8321c, 0xf0b13a, 0x9c3a18, 0xe06a20], VC = [0x4f8a2a, 0x6aa236, 0x3f7424], col = new THREE.Color();
+    for (let i = 0; i < NL; i++) out.leaves.setColorAt(i, col.setHex(LC[i % LC.length]));
+    for (let i = 0; i < NVL; i++) out.vleaves.setColorAt(i, col.setHex(VC[i % 3]));
+    // winter: faceted ice crystals (six-sided, pointed) and the frost-fern bloom over the floor
+    const ig = new THREE.LatheGeometry([new THREE.Vector2(0, -0.12), new THREE.Vector2(0.2, 0), new THREE.Vector2(0.17, 0.85), new THREE.Vector2(0, 1.35)], 6);
+    const iceM = new THREE.MeshStandardMaterial({ map: iceTex(), color: 0xffffff, roughness: 0.08, metalness: 0.1, flatShading: true, emissive: new THREE.Color(0x9fd4ff), emissiveMap: iceTex(), emissiveIntensity: 0.35 });
+    // the Fresnel rim: edge-on facets light up white-blue (one shared program)
+    iceM.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  { float fsF = 1.0 - abs(dot(normalize(vViewPosition), normal)); totalEmissiveRadiance += vec3(0.7, 0.88, 1.0) * pow(fsF, 3.0) * 1.6; }'); };
+    iceM.customProgramCacheKey = () => 'p1055-fs-ice';
+    out.ice = im(ig, iceM, NI); out.shards = im(ig, iceM, NS);
+    out.frost = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: frostTex(), color: 0xd4ecff, transparent: true, opacity: 0, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    out.frost.rotation.x = -PI / 2; out.frost.frustumCulled = false; grp.add(out.frost);
+    // the petals, in the Queen's palette: blush, white, rose and pale gold
+    out.petals = im(new THREE.PlaneGeometry(0.8, 1), new THREE.MeshStandardMaterial({ map: petalTex(), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.7, emissive: new THREE.Color(0x401828), emissiveIntensity: 0.35 }), NP);
+    const PC = [0xffc7dc, 0xfff2f6, 0xffa9c8, 0xf6e2a8]; for (let i = 0; i < NP; i++) out.petals.setColorAt(i, col.setHex(PC[i % PC.length]));
+    // everything stays visible here so the core's prewarm compiles it (start() hides it all)
+    return out;
+  };
+  const hideAll = (P) => { (P.vines || []).forEach((m) => { m.visible = false; }); ['thorns', 'vleaves', 'blooms', 'leaves', 'ice', 'shards', 'frost', 'petals'].forEach((k) => { if (P[k]) P[k].visible = false; }); };
+
+  // ---------------------------------------------------------------- the stage
+  const RC = new THREE.Raycaster(), UP = V(0, 1, 0), D3 = new THREE.Object3D();
+  const camW = (x, p, l, fov) => { x.camSet = true; x.pos.copy(p); x.look.copy(l); x.fov = fov || 45; x.roll = 0; if (Renderer3D.clampToArena) { const c = Renderer3D.clampToArena(x.pos.x, x.pos.z, 1.5); x.pos.x = c.x; x.pos.z = c.z; } };
+  const fF = V(), fR = V(), fU = V(), fD = V();
+  const fit = (x, pts, mg) => { if (!x.camSet) return; fF.copy(x.look).sub(x.pos); const L = fF.length(); if (L < 0.1) return; fF.multiplyScalar(1 / L); fR.crossVectors(fF, UP); if (fR.lengthSq() < 1e-6) return; fR.normalize(); fU.crossVectors(fR, fF);
+    const asp = (Renderer3D.camera && Renderer3D.camera.aspect) || 16 / 9; let tv = Math.tan(x.fov * PI / 360);
+    for (const p of pts) { if (!p) continue; fD.copy(p).sub(x.pos); const z = fD.dot(fF); if (z < 0.3) continue; tv = Math.max(tv, Math.abs(fD.dot(fU) / z) / 0.82 * (1 + 0.5 * mg), Math.abs(fD.dot(fR)) / (z * asp) * (1 + mg)); }
+    x.fov = Math.min(80, 2 * Math.atan(tv) * 180 / PI); };
+  const fitC = (x, pts, mg) => { if (!x.camSet) return; fF.copy(x.look).sub(x.pos); const L = fF.length(); if (L < 0.1) return; fF.multiplyScalar(1 / L); fR.crossVectors(fF, UP); if (fR.lengthSq() < 1e-6) return; fR.normalize(); fU.crossVectors(fR, fF);
+    let lo = 1e9, hi = -1e9, l2 = 1e9, h2 = -1e9; for (const p of pts) { if (!p) continue; fD.copy(p).sub(x.pos); const z = fD.dot(fF); if (z < 0.3) continue; const a = fD.dot(fU) / z, b = fD.dot(fR) / z; lo = Math.min(lo, a); hi = Math.max(hi, a); l2 = Math.min(l2, b); h2 = Math.max(h2, b); }
+    if (hi > lo) { x.look.addScaledVector(fU, 0.5 * (lo + hi) * L).addScaledVector(fR, (0.5 * (l2 + h2) - 0.1 * (h2 - l2)) * L); } fit(x, pts, mg); };
+  // a point on the circle round the boss: angle th from the party's side, radius r, height y (out: optional)
+  const ring = (x, th, r, y, out) => x.at(r * Math.cos(th), r * Math.sin(th), y, out);
+  // a value sampled round the circle (N evenly spaced angles, wrapped), read at any angle
+  const prof = (A, th) => { const N = A.length, f = ((((th / TAU) % 1) + 1) % 1) * N, i0 = Math.floor(f) % N, i1 = (i0 + 1) % N; return lerp(A[i0], A[i1], f - Math.floor(f)); };
+  // a little deterministic noise
+  const rn = (i) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+
+  const start = (x) => {
+    const P = x.P = CB.stage(x.pair) || CB.props(x.pair); if (!P) return; hideAll(P);
+    const dr = x.A, qn = x.B;
+    [dr, qn].forEach((a) => { if (!a) return; a.joint('neck', v1); a.hH = cl((v1.y - a.m.position.y) * 1.13, 0.6, 3.6); a.joint('pelvis', v1); a.ls = cl((v1.y - a.m.position.y) / 0.97, 0.3, 2.4);
+      // the motion system's own leg-length unit (its foot offsets are in it), in world metres: the walk's planted foot then keeps still exactly
+      try { const h = a.inst && a.inst.h3 && a.inst.h3.m, par = a.inst.J.pelvis.parent; if (h && h.ls && par) { par.getWorldScale(v2); a.ls = h.ls * v2.y; } } catch (_e) {} });
+    const hH = x.hH = Math.max(dr ? dr.hH : 1.9, qn ? qn.hH : 1.9);
+    // the boss's real outline, angle by angle: rays from far out toward its axis (low, where the heroes walk; and up its body, where the camera
+    // flies). A giant sprawled over the floor (Kitava) is far wider than its nominal radius in some directions
+    const N = 36, far = 45, bLo = [], bHi = [];
+    for (let i = 0; i < N; i++) {
+      const th = (i / N) * TAU; let lo = 0.6 * x.br, hi = 0.6 * x.br;
+      if (x.bm) for (const [y, which] of [[0.35, 0], [0.9 * hH, 0], [0.3 * x.bh, 1], [0.6 * x.bh, 1], [0.9 * x.bh, 1]]) {
+        ring(x, th, far, y, v1); v3.subVectors(ring(x, th, 0, y, v2), v1); const L = v3.length(); RC.set(v1, v3.normalize()); RC.far = L; RC.camera = Renderer3D.camera;
+        try { const h = RC.intersectObject(x.bm, true).find((q) => q.object.isMesh && q.object.visible && !(q.object.material && q.object.material.transparent));
+          if (h) { const r = far - h.distance; if (which === 0) lo = Math.max(lo, r); hi = Math.max(hi, r); } } catch (_e) {}
+      } else { lo = hi = x.br; }
+      bLo.push(Math.min(lo, 30)); bHi.push(Math.max(Math.min(hi, 30), lo));
+    }
+    // the widest spot nearby wins (nobody steps into the boss), then smoothed so the ring never jumps
+    const mx5 = (A) => A.map((_, i) => Math.max(...[-2, -1, 0, 1, 2].map((d) => A[(i + d + N) % N]))), av5 = (A) => A.map((_, i) => [-2, -1, 0, 1, 2].reduce((q, d) => q + A[(i + d + N) % N], 0) / 5);
+    // the heroes' ring, just outside the boss's feet and body
+    x.bLo = av5(mx5(bLo)); x.rhA = x.bLo.map((r) => r + 0.6 * hH + 0.45);
+    x.yC = cl(0.42 * x.bh, 1.25 * hH, 7.5);
+    // the camera's circle: out past the heroes and the boss's body; pulled in where a wall or a pillar is nearer (and raised to look over)
+    const need = bHi.map((r, i) => Math.max(x.rhA[i] + Math.max(2.7 * hH, 0.62 * x.bh), r + 1.8 * hH));
+    const own = P.g, U = new Set(Renderer3D.meshMap ? Renderer3D.meshMap.values() : []);
+    const ours = (o) => { for (let q = o; q; q = q.parent) { if (U.has(q) || q === own || q === x.bm) return true; } return false; };
+    // the distance from a to the first wall, rail or prop toward b (the boss and the party ignored)
+    const wall = (a, b) => { v3.subVectors(b, a); const L = v3.length(); RC.set(a, v3.normalize()); RC.far = L; RC.camera = Renderer3D.camera;
+      try { for (const h of RC.intersectObject(Renderer3D.scene, true)) { const o = h.object; if (o.visible && o.isMesh && !ours(o) && !(o.material && o.material.transparent)) return h.distance; } } catch (_e) {} return L; };
+    const rA = [];
+    for (let i = 0; i < N; i++) {
+      const th = (i / N) * TAU, R0 = need[i], r1 = x.rhA[i] + 0.5; let r = R0;
+      ring(x, th, R0, x.yC, v1); if (Renderer3D.clampToArena) { const c = Renderer3D.clampToArena(v1.x, v1.z, 1.5); r = Math.min(r, Math.hypot(c.x - x.O.x, c.z - x.O.z)); }
+      try { ring(x, th, r1, x.yC, v2); v3.subVectors(v1, v2); const L = v3.length(); RC.set(v2, v3.normalize()); RC.far = L; RC.camera = Renderer3D.camera;
+        for (const h of RC.intersectObject(Renderer3D.scene, true)) { const o = h.object; if (o.visible && o.isMesh && !ours(o) && !(o.material && o.material.transparent)) { r = Math.min(r, r1 + h.distance - 1.0); break; } } } catch (_e) {}
+      rA.push(Math.max(x.rhA[i] + 1.6 * hH, r));
+    }
+    // the tightest spot nearby wins for the walls, then smoothed
+    x.rC = av5(rA.map((_, i) => Math.min(...[-2, -1, 0, 1, 2].map((d) => rA[(i + d + N) % N]))));
+    x.need = av5(need);
+    // a giant (Kitava sprawled over the floor): the camera's circle is pulled in round the heroes' own ring so they read at a hero's size,
+    // framing the near part of the boss; the per-frame occlusion lift (tick) keeps the body from coming between
+    x.giant = x.bh >= 9 || Math.max(...x.bLo) > 7.5;
+    if (x.giant) x.rC = x.rC.map((r, i) => Math.min(r, x.rhA[i] + 4.2 * hH));
+    // the camera's height round the circle: the lowest of a few that is clear of the boss's body there (its outline at that height, with a
+    // margin) and sees the heroes' ring past it; a giant crowding a small arena gets a crane's orbit, looking down
+    const outR = (th, y) => { if (!x.bm) return x.br; ring(x, th, far, y, v1); v3.subVectors(ring(x, th, 0, y, v2), v1); const L = v3.length(); RC.set(v1, v3.normalize()); RC.far = L; RC.camera = Renderer3D.camera;
+      try { const h = RC.intersectObject(x.bm, true).find((q) => q.object.isMesh && q.object.visible && !(q.object.material && q.object.material.transparent)); return h ? far - h.distance : 0; } catch (_e) { return 0; } };
+    const sees = (p, q) => { if (!x.bm) return true; v3.subVectors(q, p); const L = v3.length(); RC.set(p, v3.normalize()); RC.far = L - 0.4; RC.camera = Renderer3D.camera;
+      try { return !RC.intersectObject(x.bm, true).some((h) => h.object.isMesh && h.object.visible && !(h.object.material && h.object.material.transparent)); } catch (_e) { return true; } };
+    const ys = [x.yC, x.yC + 0.25 * x.bh, x.yC + 0.5 * x.bh, x.bh + 2 * hH, 1.35 * x.bh + 2 * hH], yA = [];
+    for (let i = 0; i < N; i++) {
+      const th = (i / N) * TAU, r = x.rC[i]; let y = ys[ys.length - 1];
+      for (const yy of ys) { if (yy < x.bh && (r < x.rhA[i] + 1.5 * hH || outR(th, yy) + hH > r)) continue;   /* low: only from outside the heroes and the body */ const cp = ring(x, th, r, yy, V()), hp = ring(x, th + 0.2, x.rhA[i], 0.6 * hH, V()), hq = ring(x, th - 0.2, x.rhA[i], 0.6 * hH, V());
+        if (sees(cp, hp) || sees(cp, hq)) { y = yy; break; } }
+      yA.push(y);
+    }
+    x.yA = av5(mx5(yA));
+    // the Druid's walk (a purposeful pace, scaled to his size) and the Queen's glide (capped, so a giant boss's ring never turns it into a dash)
+    // where each hero ends up: near their quarter, but between a sprawled giant's limbs rather than out on one (the tightest outline nearby)
+    const aRad = (th) => { if (!Renderer3D.clampToArena) return 1e9; const p = ring(x, th, 60, 0, V()), c = Renderer3D.clampToArena(p.x, p.z, 1.5); return Math.min(Math.hypot(c.x - x.O.x, c.z - x.O.z), wall(ring(x, th, 0, 0.6, V()), ring(x, th, 60, 0.6, V()))); };
+    if (x.giant) x.rhA = x.rhA.map((r, i) => Math.min(r, aRad((i / N) * TAU) - 1.2));   // on the floor, never out on the rim (a giant's limb may lie near)
+    const spot = (a, b, nom) => { if (x.giant) { a = nom - 0.45 * PI; b = nom + 0.45 * PI; } let best = nom, bc = 1e9; for (let k = 0; k <= 24; k++) { const th = lerp(a, b, k / 24), c = prof(x.bLo, th) + 1.5 * hH * Math.abs(th - nom) + (prof(x.bLo, th) + 0.5 * hH > aRad(th) - 1.2 ? 40 : 0); if (c < bc) { bc = c; best = th; } } return best; };
+    x.vD = 1.0 * (dr ? dr.hH : hH); x.thD1 = spot(0.45 * PI, 0.8 * PI, 0.62 * PI); x.thD0 = x.thD1 - x.vD * (T.walk1 - T.walk0) / prof(x.rhA, x.thD1);
+    x.thQ1 = spot(1.35 * PI, 1.7 * PI, 1.55 * PI); x.thQ0 = x.thQ1 - Math.min(0.32 * PI, 4.2 * (T.glide1 - T.glide0) / prof(x.rhA, x.thQ1));
+    // the snap's close-up: she turns her back on the boss and snaps her fingers; the camera stands out in front of her three-quarter side,
+    // her snapping hand toward it beside her face and the iced boss behind her. Her hand's place is measured once from the pose itself (in
+    // her own frame), then the first camera angle that sees it clear of a giant's limbs is taken
+    { const qh = qn ? qn.hH : hH, rq = prof(x.rhA, x.thQ1), q0 = ring(x, x.thQ1, rq, 0, V()), out = V(q0.x - x.O.x, 0, q0.z - x.O.z).normalize(), sd = V(-out.z, 0, out.x);
+      const oe = ring(x, ORB, prof(x.rC, ORB), 0, V()); if (sd.dot(v2.subVectors(oe, q0)) < 0) sd.negate();   // the side the circle ends on: the dolly never crosses her
+      let hl = [0.12 * qh, 0.28 * qh, 1.32 * qh];   // the hand in her frame: forward, to her left, up
+      if (qn) try { const yw = Math.atan2(out.x, out.z), lf = V().crossVectors(UP, out); qn.place(V(q0.x, 0, q0.z), yw); qn.pose(SNAP, 0.3); const h = qn.joint('hand_l', V()), q = qn.m.position;
+        hl = [(h.x - q.x) * out.x + (h.z - q.z) * out.z, (h.x - q.x) * lf.x + (h.z - q.z) * lf.z, h.y - x.O.y]; } catch (_e) {}
+      x.snapCam = null;
+      for (const al of [0.6, 0.95, 1.25, 0.3, 1.5]) {
+        const cd = V().copy(out).multiplyScalar(Math.cos(al)).addScaledVector(sd, Math.sin(al));
+        // her facing: turned about 40 degrees from the camera, the side her snapping hand is on toward it
+        let f = null; for (const be of [0.7, -0.7]) { const ff = V().copy(cd).applyAxisAngle(UP, be), lf = V().crossVectors(UP, ff), hand = V(q0.x, x.O.y + hl[2], q0.z).addScaledVector(ff, hl[0]).addScaledVector(lf, hl[1]);
+          const sc = v3.subVectors(hand, q0).setY(0).dot(cd); if (!f || sc > f.sc) f = { ff, hand, sc }; }
+        const D0 = Math.max(2.3 * qh, 2.1), D = Math.min(D0, wall(f.hand, V().copy(f.hand).addScaledVector(cd, D0 + 1)) - 0.9), p = V().copy(f.hand).addScaledVector(cd, Math.max(D, 0.8)).addScaledVector(UP, -0.12 * qh);
+        let inA = true; if (Renderer3D.clampToArena) { const c = Renderer3D.clampToArena(p.x, p.z, 1.5); inA = Math.hypot(c.x - p.x, c.z - p.z) < 0.2; }
+        const thp = Math.atan2(v2.subVectors(p, x.O).dot(x.Sd), v2.dot(x.F)), rp = Math.hypot(p.x - x.O.x, p.z - x.O.z), ok = inA && D > 1.5 * qh && sees(p, f.hand) && outR(thp, p.y - x.O.y) + 0.3 < rp;
+        if (!x.snapCam || ok) x.snapCam = { p, hand: f.hand, yaw: Math.atan2(f.ff.x, f.ff.z) }; if (ok) break; } }
+    if (x.giant) { const pick = (th, hh) => { const a = ring(x, th, prof(x.rhA, th), 1.1 * hh, V()), ov = V(a.x - x.O.x, 0, a.z - x.O.z).normalize(); let best = null;
+        for (const phi of [0, 0.6, -0.6, 1.0, -1.0, 1.4, -1.4, 1.8, -1.8]) { const d = V().copy(ov).applyAxisAngle(UP, phi), want = 3.4 * hh, k = Math.max(1.2 * hh, Math.min(want, wall(a, V().copy(a).addScaledVector(d, want + 1)) - 0.8)), p = V().copy(a).addScaledVector(d, k).setY(x.O.y + 1.7 * hh);
+          const sc = k / want + (sees(p, a) ? 1 : 0) - 0.08 * Math.abs(phi); if (!best || sc > best.sc) best = { sc, phi, k: k / hh }; } return best; };
+      const gd = pick(x.thD1, dr ? dr.hH : hH), gq = pick(x.thQ1, qn ? qn.hH : hH); x.gD = gd.phi; x.gDk = gd.k; x.gQ = gq.phi; x.gQk = gq.k;
+      const a = ring(x, x.thQ1, prof(x.rhA, x.thQ1), 0, V()), qh = qn ? qn.hH : hH, d = V(a.x - x.O.x, 0, a.z - x.O.z).normalize().applyAxisAngle(UP, x.gQ); x.gSnap = null;
+      for (const k of [1, 0.85, 0.7, 1.2, 0.55, 1.4]) { const p = V().copy(a).addScaledVector(d, k * x.gQk * qh).setY(x.O.y + 2.4 * qh); if (!occl(x, p, V(p.x, p.y + 40, p.z))) { x.gSnap = p; break; } }
+      if (!x.gSnap) x.gSnap = V().copy(a).addScaledVector(d, x.gQk * qh).setY(x.O.y + 2.4 * qh); }
+    // the vines: rooted in the floor just out from the boss's feet, then climbing its body and clinging to it (each step a ray against its
+    // mesh at that height), twisting a little way round as they go; tapering stems with thorns, leaves and buds along them
+    const bh = x.bh, br = x.br, vr = cl(0.012 * bh + 0.012 * br, 0.06, 0.2);
+    x.vn = []; x.orn = { th: [], lf: [], bl: [] };
+    P.vines.forEach((m, i) => {
+      const a0 = (i / NV) * TAU + 0.3 + 0.3 * rn(i), sg = i % 2 ? 1 : -1, top = (0.5 + 0.4 * rn(i)) * bh, r0 = prof(x.bLo, a0) + 0.5 * vr + 0.25, pts = [ring(x, a0, r0 + 0.4, -0.25, V()), ring(x, a0, r0, 0.08, V())];
+      let lr = r0, ly = 0.08;
+      for (let j = 1; j <= 10; j++) { const u = j / 10, th = a0 + sg * 0.5 * PI * u + 0.12 * Math.sin(7 * u + i), y = 0.08 + u * top, r = outR(th, y);
+        if (r < 0.1 * br) break; lr = r + 0.8 * vr; ly = y; pts.push(ring(x, th, lr, y, V())); }
+      if (pts.length < 4) pts.push(ring(x, a0 + 0.05 * sg, lr * 0.97, ly + 0.25 * bh, V()));
+      const cv = new THREE.CatmullRomCurve3(pts), rad = vr * (0.8 + 0.4 * rn(i + 3)), geo = new THREE.TubeGeometry(cv, 64, rad, 7, false), pa = geo.attributes.position;
+      for (let k = 0; k <= 64; k++) { const c = cv.getPointAt(k / 64), s = 1 - 0.6 * (k / 64); for (let q = 0; q <= 7; q++) { const id = k * 8 + q; v3.fromBufferAttribute(pa, id).sub(c).multiplyScalar(s).add(c); pa.setXYZ(id, v3.x, v3.y, v3.z); } }
+      pa.needsUpdate = true; if (m.geometry) m.geometry.dispose(); m.geometry = geo; geo.setDrawRange(0, 0); x.vn.push({ n: geo.index.count });
+      // along the stem: thorns jutting out alternately, leaves on their stalks, buds facing out (to open in summer)
+      const at = (u) => { const c = cv.getPointAt(u), tg = cv.getTangentAt(u), nr = V(c.x - x.O.x, 0, c.z - x.O.z).normalize(), sv = V().crossVectors(tg, nr).normalize(); return { c, tg, nr, sv, s: rad * (1 - 0.6 * u) }; };
+      for (let k = 0; k < 9; k++) { const u = 0.06 + 0.86 * (k + 0.5) / 9, A = at(u), dir = V().copy(A.nr).multiplyScalar(0.75).addScaledVector(A.sv, k % 2 ? 0.65 : -0.65).normalize();
+        x.orn.th.push({ v: i, u, p: V().copy(A.c).addScaledVector(dir, 0.6 * A.s), q: new THREE.Quaternion().setFromUnitVectors(UP, dir), s: V(1.5 * A.s, 3.6 * A.s, 1.5 * A.s) }); }
+      for (let k = 0; k < 6; k++) { const u = 0.12 + 0.8 * (k + 0.3) / 6, A = at(u), dir = V().copy(A.nr).multiplyScalar(0.5).addScaledVector(A.sv, k % 2 ? 0.8 : -0.8).addScaledVector(A.tg, 0.4).normalize(), L = Math.max(7 * A.s, 0.35);
+        x.orn.lf.push({ v: i, u, p: V().copy(A.c).addScaledVector(dir, 0.5 * A.s), q: new THREE.Quaternion().setFromUnitVectors(UP, dir), s: V(L, L, L) }); }
+      for (let k = 0; k < 4; k++) { const u = 0.2 + 0.75 * (k + 0.5) / 4, A = at(u), L = Math.max(6.5 * A.s, 0.32);
+        x.orn.bl.push({ v: i, u, i: i * 4 + k, p: V().copy(A.c).addScaledVector(A.nr, 1.3 * A.s), q: new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), A.nr), s: V(L, L, L) }); }
+    });
+    // the ice: crystals growing out of the boss itself (from its surface by ray, pointing out and up, their roots sunk in), and a fringe
+    // of them from the floor right at its feet, leaning out; slender, sized to the boss (to a hero on a giant)
+    const isz = Math.min(cl(0.13 * bh, 0.45, 1.9), x.giant ? 0.7 * hH : 9);
+    x.ice = []; for (let i = 0; i < NI; i++) { const base = i < 20, th = (i / (base ? 20 : NI - 20)) * TAU + rn(i) * 0.35; let u = base ? 0 : 0.1 + 0.75 * rn(i + 7), r = base ? prof(x.bLo, th) : outR(th, u * bh);
+      if (!base && r < 0.1 * br) { u = 0; r = prof(x.bLo, th); }
+      const s = isz * (0.55 + 0.7 * rn(i + 5)), ov = ring(x, th, 1, 0, V()).sub(ring(x, th, 0, 0, v1)).setY(u ? 0.25 + 0.5 * rn(i + 2) : 0.9 + 0.6 * rn(i + 2)).normalize();
+      x.ice.push({ p: ring(x, th, r - 0.15 * s, u * bh, V()), out: ov, s, d: u }); }
+    // none grows between the snap's camera and her (it would wall off the close-up)
+    if (x.snapCam) { const a = x.snapCam.p, b = x.snapCam.hand; x.ice.forEach((c) => { const ab = v1.set(b.x - a.x, 0, b.z - a.z), L2 = ab.lengthSq() || 1, k = cl(((c.p.x - a.x) * ab.x + (c.p.z - a.z) * ab.z) / L2, 0, 1);
+      if (Math.hypot(a.x + ab.x * k - c.p.x, a.z + ab.z * k - c.p.z) < 0.7 * c.s + 0.6) c.s = 0; }); }
+  };
+
+  // the P152 kit's beams and starbursts (when the scene has it)
+  const kit = (x, fn) => { try { if (x.L && x.M) fn(x.L, x.M); } catch (_e) {} };
+  // does the boss's body stand between p and q
+  const occl = (x, p, q) => { v3.subVectors(q, p); const L = v3.length(); if (L < 0.6 || !x.bm) return false; RC.set(p, v3.normalize()); RC.far = L - 0.4; RC.camera = Renderer3D.camera;
+    try { return RC.intersectObject(x.bm, true).some((h) => h.object.isMesh && h.object.visible && !(h.object.material && h.object.material.transparent)); } catch (_e) { return false; } };
+  const SC_DARK = new THREE.Color(0x40281a), Z = V(0, 0, 1);
+  const hideI = (mesh, i) => { D3.position.set(0, -999, 0); D3.quaternion.identity(); D3.scale.setScalar(0); D3.updateMatrix(); mesh.setMatrixAt(i, D3.matrix); };
+
+  const tick = (x, t, dt) => {
+    const P = x.P; if (!P) return;
+    const dr = x.A, qn = x.B, hH = x.hH, bh = x.bh, br = x.br, O = x.O;
+    const face = (p) => Math.atan2(O.x - p.x, O.z - p.z);
+    // ---- the Druid: walking the ring (the clip's time is the distance walked: the planted foot keeps still on the floor), the stab, the crown
+    if (dr) {
+      const w = c01((t - T.walk0) / (T.walk1 - T.walk0)), th = lerp(x.thD0, x.thD1, w), p = ring(x, th, prof(x.rhA, th), 0, v1);
+      const tg = ring(x, th + 0.05, prof(x.rhA, th + 0.05), 0, v2).sub(p), yw = Math.atan2(tg.x, tg.z), yb = face(p);
+      const turn = sm(T.walk1 - 0.1, T.stab + 0.12, t), d = shortAng(yw, yb);
+      dr.place(V(p.x, 0, p.z), yw + d * turn);
+      if (t < T.stab) dr.pose(WALK, (0.5 * (prof(x.rhA, x.thD0) + prof(x.rhA, th)) * Math.abs(th - x.thD0)) / (4 * WA * dr.ls));
+      else if (t < T.crown) dr.pose(STAB, t - T.stab); else dr.pose(CROWN, t - T.crown);
+    }
+    // ---- the Queen: gliding in along the ring, the fling, down to the floor, the stamp; then she turns her back on the boss and snaps
+    if (qn) {
+      const w = ease.io(c01((t - T.glide0) / (T.glide1 - T.glide0))), th = lerp(x.thQ0, x.thQ1, w), p = ring(x, th, prof(x.rhA, th), 0, v1);
+      const tg = ring(x, th + 0.05, prof(x.rhA, th + 0.05), 0, v2).sub(p), yw = Math.atan2(tg.x, tg.z), yb = face(p);
+      const turn = sm(T.fling - 0.15, T.fling + 0.1, t), d = shortAng(yw, yb);
+      let yaw = yw + d * turn; if (x.snapCam) yaw += shortAng(yaw, x.snapCam.yaw) * sm(T.snap - 0.65, T.snap - 0.25, t);
+      qn.place(V(p.x, 0, p.z), yaw);
+      if (t < T.fling) qn.pose(GLIDE, t - T.glide0 + 0.5); else if (t < T.land) qn.pose(FLING, t - T.fling);
+      else if (t < T.snap - 0.25) qn.pose(STAMP, t - T.land); else qn.pose(SNAP, t - T.snap + 0.25);
+    }
+    // ---- the seasons' grades (crossfaded), the music held low under them and hushed for the snap
+    let a = 'spring', b = 'spring', u = 0;
+    if (t < T.crown - 0.1) { a = b = 'spring'; } else if (t < T.glide0) { a = 'spring'; b = 'summer'; u = sm(T.crown - 0.1, T.crown + 0.15, t); }
+    else if (t < T.land) { a = 'summer'; b = 'autumn'; u = sm(T.glide0, T.glide0 + 0.3, t); } else if (t < T.hit) { a = 'autumn'; b = 'winter'; u = sm(T.land, T.stamp + 0.1, t); }
+    else { a = 'winter'; b = 'spring'; u = sm(T.hit, T.open, t); }
+    x.style(CB.lookMix(a, b, u), t < T.hit ? sm(0, 0.25, t) : 1 - 0.6 * sm(T.open, T.dur, t));
+    x.duck(t < T.hit ? 0.4 * sm(0, 0.3, t) + 0.4 * sm(T.snap - 0.35, T.snap - 0.05, t) : 0.4 * (1 - sm(T.hit, T.open + 0.3, t)));
+
+    // ---- spring: the vines climb the boss and cinch tight (and hold); summer: the buds open, then noon scorches them from the tips;
+    // autumn's leaves shred them back down to the earth
+    const gv = ease.out3(c01((t - T.stab - 0.03) / (T.cinch - T.stab - 0.03))), shred = sm(T.slash - 0.08, T.slash + 0.32, t), sq = 1 - 0.06 * sm(T.cinch - 0.08, T.cinch + 0.02, t);
+    const gvi = (i) => c01(gv * 1.15 - 0.12 * rn(i)) * (1 - shred);
+    P.vines.forEach((m, i) => { const g = gvi(i); m.visible = g > 0.01; if (!m.visible) return; m.geometry.setDrawRange(0, Math.min(x.vn[i].n, Math.floor(g * 64) * 42)); m.scale.set(sq, 1, sq); m.position.set(O.x * (1 - sq), 0, O.z * (1 - sq)); });
+    const orn = (mesh, list, gate) => { let any = false; list.forEach((o, i) => { const k = gate(o); if (k <= 0.001) { hideI(mesh, i); return; } any = true;
+      D3.position.set(O.x + (o.p.x - O.x) * sq, o.p.y, O.z + (o.p.z - O.z) * sq); D3.quaternion.copy(o.q); D3.scale.copy(o.s).multiplyScalar(k); D3.updateMatrix(); mesh.setMatrixAt(i, D3.matrix); });
+      mesh.visible = any; mesh.instanceMatrix.needsUpdate = true; };
+    orn(P.thorns, x.orn.th, (o) => c01((gvi(o.v) - o.u) * 10));
+    orn(P.vleaves, x.orn.lf, (o) => c01((gvi(o.v) - o.u) * 8) * (1 - 0.5 * sm(T.noon, T.noon + 0.3, t)));
+    orn(P.blooms, x.orn.bl, (o) => c01((gvi(o.v) - o.u) * 8) * ease.out3(c01((t - T.bloom - 0.15 * rn(o.i)) / 0.25)) * (1 - sm(T.noon + 0.05, T.noon + 0.35, t)));
+    const scorch = sm(T.noon - 0.12, T.noon + 0.12, t);
+    P.vineMat.color.setHex(0xffffff).lerp(SC_DARK, scorch); P.vineMat.emissiveIntensity = 2.4 * scorch * (1 - sm(T.noon + 0.2, T.slash, t));
+    // noon: razor-thin beams of sunlight straight down onto the boss, a starburst on its crown (the kit's 3 beats: wind-up, peak, dissolve)
+    x.cue(T.noon - 0.14, () => kit(x, (L, M) => { const top = O.y + bh + 10, wb = Math.min(Math.max(1, bh / 5), 1.6);
+      for (let i = 0; i < 7; i++) { const th = (i / 7) * TAU + 0.4, q = ring(x, th, i ? 0.4 * br * (0.5 + 0.5 * rn(i + 11)) : 0, i ? 0.7 * bh : 1.02 * bh, V());
+        L.BM(M, { abs: 1, ax: q.x, ay: top, az: q.z, bx: q.x, by: q.y, bz: q.z, width: (i ? 0.2 : 0.38) * wb, w: 0.12, p: 0.32, d: 0.32, c1: 0xffb848, core: 0xffffff, pat: 0, amp: 0, dash: 0 }); }
+      L.node(M, O.x, O.y + 1.02 * bh, O.z, Math.min(0.7 * br, 2.4), { abs: 1, c1: 0xffe2a0, w: 0.05, p: 0.2, d: 0.3, s0: 0.4, s1: 1.4, spin: 0 }); }));
+    // ---- autumn: four streams of leaves from the Queen's hand, arcing through the boss and out the far side, fluttering
+    const qp = qn ? qn.m.position : ring(x, x.thQ1, prof(x.rhA, x.thQ1), 0, v1);
+    let vis = false;
+    for (let i = 0; i < NL; i++) {
+      const s = i % 4, j = (i / 4) | 0, t0 = T.fling + 0.06 + 0.07 * s + 0.011 * j, k = (t - t0) / 0.42;
+      if (k < 0 || k > 1) { hideI(P.leaves, i); continue; }
+      vis = true;
+      const h = (0.25 + 0.17 * s) * bh, a0 = v2.set(qp.x, O.y + 0.6 * hH + 0.2 * s, qp.z), b0 = v3.set(O.x + (O.x - qp.x) * 1.6, O.y + h + (0.1 * bh) * (s - 1.5), O.z + (O.z - qp.z) * 1.6);
+      D3.position.copy(a0).lerp(b0, k); D3.position.x += (rn(i) - 0.5) * 0.5 * br; D3.position.y += (rn(i + 50) - 0.5) * 0.25 * bh + 0.12 * bh * Math.sin(PI * k); D3.position.z += (rn(i + 90) - 0.5) * 0.5 * br;
+      D3.rotation.set(t * 9 + i, t * 7 + 2 * i, t * 5); D3.scale.setScalar(1.3 * cl(0.08 * bh, 0.3, 1.1) * (0.7 + 0.6 * rn(i + 3)) * (1 - sm(0.8, 1, k))); D3.updateMatrix(); P.leaves.setMatrixAt(i, D3.matrix);
+    }
+    P.leaves.visible = vis; P.leaves.instanceMatrix.needsUpdate = true;
+    // ---- winter: frost ferns race out over the floor from her stamp, ice crystals grow round and up the boss; the snap: it all shatters
+    const fr = ease.out3(sm(T.stamp + 0.03, T.freeze, t));
+    P.frost.visible = fr > 0.01 && t < T.open + 0.2; if (P.frost.visible) { const rr = Math.hypot(qp.x - O.x, qp.z - O.z) + 1.3 * br + 1.5; P.frost.position.set(qp.x, O.y + 0.04, qp.z); P.frost.rotation.z = 0.7; P.frost.scale.setScalar(Math.max(0.01, rr * fr)); P.frost.material.opacity = 0.9 * (1 - sm(T.hit, T.open + 0.2, t)); }
+    vis = false;
+    x.ice.forEach((c, i) => {
+      const g = ease.out3(c01((t - T.stamp - 0.1 - 0.35 * c.d) / 0.3)), bk = c01((t - T.hit) / 0.07);
+      if (g <= 0 || bk >= 1 || !c.s) { hideI(P.ice, i); return; }
+      vis = true;
+      D3.position.copy(c.p); D3.quaternion.setFromUnitVectors(UP, c.out); D3.rotateY(rn(i + 3) * 6);
+      D3.scale.set(c.s * g * (1 - bk), c.s * g * (1 + 0.15 * bk), c.s * g * (1 - bk)); D3.updateMatrix(); P.ice.setMatrixAt(i, D3.matrix);
+    });
+    P.ice.visible = vis; P.ice.instanceMatrix.needsUpdate = true;
+    // the shatter: each crystal bursts into small spinning shards thrown out and falling, gone in half a second
+    vis = false;
+    for (let k = 0; k < NS; k++) { const c = x.ice[k % NI], e = t - T.hit;
+      if (e < 0 || e > 0.55 || !c.s) { hideI(P.shards, k); continue; } vis = true;
+      const sp = (3.5 + 5 * rn(k + 29)) * cl(0.15 * bh, 0.8, 2.2), dx = c.out.x + rn(k + 21) - 0.5, dy = c.out.y + rn(k + 23), dz = c.out.z + rn(k + 27) - 0.5;
+      D3.position.set(c.p.x + dx * sp * e, Math.max(O.y + 0.05, c.p.y + c.s * 0.6 * rn(k + 31) + (dy * sp - 4.5 * e) * e), c.p.z + dz * sp * e);
+      D3.rotation.set(e * (8 + 9 * rn(k)), e * (6 + 7 * rn(k + 1)), rn(k + 2) * 6); D3.scale.setScalar(c.s * (0.12 + 0.16 * rn(k + 33)) * (1 - sm(0.25, 0.55, e))); D3.updateMatrix(); P.shards.setMatrixAt(k, D3.matrix); }
+    P.shards.visible = vis; P.shards.instanceMatrix.needsUpdate = true;
+    // ...and the shards turn to petals, thrown up and out, drifting down over the party; each fades as it settles (all gone by the end)
+    vis = false;
+    const pr = prof(x.rhA, x.thQ1) + 1.2;
+    for (let i = 0; i < NP; i++) {
+      const c = x.ice[i % NI], k0 = T.hit + 0.03 + 0.15 * rn(i + 7), e = t - k0;
+      if (e < 0) { hideI(P.petals, i); continue; }
+      const th = rn(i + 13) * TAU, rr = pr * Math.sqrt(rn(i + 17)), out = 1 - Math.exp(-3 * e), fall = 1.1 * e * cl(0.12 * bh, 0.8, 2), y0 = c.p.y + 0.4 * bh * out, y = y0 - fall;
+      const land = y < O.y + 0.05 ? c01((O.y + 0.05 - y) / (0.3 * cl(0.12 * bh, 0.8, 2))) : 0, k = (1 - land) * (1 - sm(T.dur - 0.45, T.dur, t));
+      if (k <= 0.01) { hideI(P.petals, i); continue; }
+      vis = true;
+      D3.position.set(lerp(c.p.x, O.x + rr * Math.cos(th), out) + 0.3 * Math.sin(3 * e + i), Math.max(O.y + 0.05, y), lerp(c.p.z, O.z + rr * Math.sin(th), out) + 0.3 * Math.cos(2.6 * e + i));
+      D3.rotation.set(e * 3 + i, e * 2.2 + 2 * i, e * 1.7); D3.scale.setScalar(cl(0.035 * bh, 0.12, 0.45) * (0.7 + 0.6 * rn(i + 3)) * k); D3.updateMatrix(); P.petals.setMatrixAt(i, D3.matrix);
+    }
+    P.petals.visible = vis; P.petals.instanceMatrix.needsUpdate = true;
+
+    // ---- the peaks: a hot flash at each season's beat; the snap is a starburst at her fingers, the blow a white-hot one on the boss
+    const bc = V(O.x, O.y + 0.5 * bh, O.z), hand = qn ? qn.joint('hand_l', V()) : bc;
+    const pk = (at, w) => (t >= at && t < at + w ? 1 - (t - at) / w : 0);
+    const fs = [[pk(T.cinch, 0.15) * 0.3, bc], [pk(T.noon, 0.2) * 0.35, bc], [pk(T.slash, 0.15) * 0.3, bc], [pk(T.freeze, 0.15) * 0.3, bc], [pk(T.snap, 0.1) * 0.25, hand], [pk(T.hit, 0.22) * 0.5, bc]];
+    const f = fs.reduce((m, q) => (q[0] > m[0] ? q : m), [0, bc]); x.flash(f[0], null, f[1]);
+    x.cue(T.snap, () => kit(x, (L, M) => { const qh = qn ? qn.hH : hH, tip = V().copy(hand); if (qn) tip.addScaledVector(v1.subVectors(hand, qn.joint('forearm_l', V())).normalize(), 0.1 * qh); L.node(M, tip.x, tip.y, tip.z, 0.2 * qh, { abs: 1, c1: 0xcfeaff, w: 0.02, p: 0.1, d: 0.2, s0: 0.3, s1: 1.5, spin: 0 }); }));
+    x.cue(T.hit, () => kit(x, (L, M) => L.node(M, bc.x, bc.y, bc.z, Math.min(1.1 * br, 3.5), { abs: 1, c1: 0xffc6de, w: 0.02, p: 0.16, d: 0.35, s0: 0.5, s1: 1.6, spin: 0 })));
+    x.shake(pk(T.hit, 0.3) * 1.2 + pk(T.cinch, 0.15) * 0.3 + pk(T.stamp, 0.15) * 0.25);
+    x.title(t < T.ti ? 0 : t < T.crown ? sm(T.ti, T.ti + 0.25, t) : 1 - sm(T.crown, T.crown + 0.2, t));
+    // ---- sound (P151 synth): the stab and the vines, the bloom, noon, the leaves, the stamp and frost, the snap in the hush, the shatter, the petals
+    x.sfx(T.stab + 0.08, 'fs_stab'); x.sfx(T.bloom - 0.05, 'fs_bloom', 0.8); x.sfx(T.noon - 0.15, 'fs_noon', 0.8); x.sfx(T.fling + 0.05, 'fs_leaves');
+    x.sfx(T.stamp + 0.08, 'fs_frost'); x.sfx(T.snap, 'fs_snap'); x.sfx(T.hit, 'fs_shatter'); x.sfx(T.hit + 0.25, 'fs_petals', 0.7);
+
+    // ---- the camera: one unbroken circle round the boss, the season's hero in the foreground; then the dolly in to her snap, and back out
+    const qs = [0.02, T.cinch, T.noon, T.slash, T.orb], qi = t < qs[1] ? 0 : t < qs[2] ? 1 : t < qs[3] ? 2 : 3, qu = c01((t - qs[qi]) / (qs[qi + 1] - qs[qi]));
+    const thc = (ORB / 4) * (qi + (qi === 0 ? 0.55 * qu + 0.45 * ease.out3(qu) : 0.5 * qu + 0.5 * ease.io(qu)));
+    const gcam = (anc, ah, sw, dk, hk) => { const ov = V(anc.x - O.x, 0, anc.z - O.z).normalize().applyAxisAngle(UP, sw); return V().copy(anc).addScaledVector(ov, dk * ah).setY(O.y + hk * ah); };
+    const wq = sm(T.noon - 0.1, T.glide0 + 0.45, t), anc = V().copy(dr ? dr.m.position : O).lerp(qn ? qn.m.position : O, wq), ah = lerp(dr ? dr.hH : hH, qn ? qn.hH : hH, wq);
+    const tha = Math.atan2(v2.subVectors(anc, O).dot(x.Sd), v2.dot(x.F));
+    const orbP = x.giant ? gcam(anc, ah, lerp(x.gD, x.gQ, wq) + cl(shortAng(tha, thc), -0.9, 0.9) * 0.3, lerp(x.gDk, x.gQk, wq), 1.7) : ring(x, thc, prof(x.rC, thc), prof(x.yA, thc), V());
+    const hero = t < T.glide0 + 0.15 ? dr : qn, hd = hero ? hero.joint('head', V()) : V(O.x, O.y + bh, O.z);
+    const hp = hero ? [V().copy(hd).addScaledVector(UP, 0.25 * hero.hH), V(hero.m.position.x, O.y, hero.m.position.z)] : [];
+    // the boss whole; round a giant, the near part of it (the heroes stay the subject, at a hero's size)
+    const boss = x.giant ? [V().copy(anc).lerp(V(O.x, O.y + 0.55 * bh, O.z), 0.35)] : [V(O.x, O.y + bh * 1.02, O.z), ring(x, thc + PI / 2, br, 0.1 * bh, V()), ring(x, thc - PI / 2, br, 0.1 * bh, V())];
+    let tgt = hd;
+    if (t < T.orb) {
+      camW(x, orbP, x.giant ? V().copy(anc).setY(O.y + 1.1 * ah).lerp(V(O.x, O.y + 0.5 * bh, O.z), 0.25) : V(O.x, O.y + 0.42 * bh, O.z), 46); fitC(x, boss.concat(hp), 0.1); if (x.giant) x.fov = cl(x.fov, 40, 58);
+    } else {
+      // the dolly: from the circle's end to her front three-quarter (her hand beside her face, the iced boss behind her), then back out to
+      // the circle a little past her (a spot the circle already proved clear) as the ice bursts and the petals fall
+      const sc = x.snapCam, pin = c01((t - T.orb) / (T.snap - T.orb)), pout = sm(T.hit + 0.02, T.open + 0.25, t), qh = qn ? qn.hH : hH, qpos = qn ? qn.m.position : orbP;
+      const tw = x.thQ1 + 0.3 * Math.sign(shortAng(x.thQ1, thc) || 1), wide = x.giant ? gcam(qpos, qh, x.gQ, x.gQk, 2.2) : ring(x, tw, prof(x.rC, tw), prof(x.yA, tw), V());
+      const p = V().copy(orbP).lerp(x.giant ? x.gSnap : sc.p, ease.io(pin)).lerp(wide, ease.io(pout)).addScaledVector(UP, 0.9 * qh * Math.sin(PI * pout));
+      const fc = V().copy(hand).lerp(hd, 0.45); tgt = pout > 0.5 ? hd : hand;
+      const l = V(O.x, O.y + 0.42 * bh, O.z).lerp(fc, ease.io(pin)).lerp(V(O.x, O.y + 0.3 * bh, O.z), pout);
+      camW(x, p, l, 46);
+      if (pout > 0) { fitC(x, boss.concat([V(qpos.x, O.y, qpos.z), V(qpos.x, O.y + 1.2 * qh, qpos.z)]), 0.12 * pout); if (x.giant) x.fov = cl(x.fov, 40, 58); }
+      else x.fov = lerp(46, 38, ease.io(pin));
+    }
+    // the occlusion lift: when the boss's body stands between the camera and the subject (a giant's limb), the camera rises and steps out
+    // until it sees past it, eased (up quickly, back down slowly) so it never jumps
+    if (x.bm && x.camSet) {
+      const t0 = performance.now(), ov = V(x.pos.x - O.x, 0, x.pos.z - O.z).normalize(); let k = 0;
+      for (; k < 6; k++) { v1.copy(x.pos).addScaledVector(UP, k * 0.14 * bh).addScaledVector(ov, k * 0.06 * bh); if (!occl(x, v1, tgt)) break; }
+      x.oz = x.oz == null ? k : x.oz + (k - x.oz) * Math.min(1, (dt || 0.016) * (k > x.oz ? 14 : 3));
+      if (x.oz > 0.01) { x.pos.addScaledVector(UP, x.oz * 0.14 * bh).addScaledVector(ov, x.oz * 0.06 * bh); if (Renderer3D.clampToArena) { const c = Renderer3D.clampToArena(x.pos.x, x.pos.z, 1.5); x.pos.x = c.x; x.pos.z = c.z; } }
+      const ms = performance.now() - t0; x.ozN = (x.ozN || 0) + 1; x.ozMs = (x.ozMs || 0) + ms; x.ozMax = Math.max(x.ozMax || 0, ms);
+    }
+  };
+  const shortAng = (a, b) => { let d = (b - a) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; return d; };
+
+  const end = (x) => { if (x.P) hideAll(x.P); };
+
+  CB.def({
+    id: 'four_seasons', name: 'Four Seasons', a: 'druid', b: 'woodland_queen', theme: 'druid', color: '#f9a8d4', emoji: '\u{1F338}',
+    icon: '<path d="M12 3c2.2 2.6 2.2 5.4 0 8-2.2-2.6-2.2-5.4 0-8zM21 12c-2.6 2.2-5.4 2.2-8 0 2.6-2.2 5.4-2.2 8 0zM12 21c-2.2-2.6-2.2-5.4 0-8 2.2 2.6 2.2 5.4 0 8zM3 12c2.6-2.2 5.4-2.2 8 0-2.6 2.2-5.4 2.2-8 0z" fill="currentColor"/>',
+    short: 'Spring binds, summer scorches, autumn slices, winter shatters.',
+    line: 'The Druid brings spring and summer and the Woodland Queen autumn and winter, all round the boss in one turn; she snaps her fingers and it shatters into petals.',
+    effect: 'Four Seasons: healing over time as the petals fall.',
+    dur: T.dur, hitAt: T.hit,
+    land: { dmg: 0.08, heal: 0.1, dur: 10, buff: { hot: 0.015 } },
     build, scene: { start, tick, end }
   });
 })();
