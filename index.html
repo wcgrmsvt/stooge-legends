@@ -263451,7 +263451,11 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
      beats (Katara, Poseidon and the rest, through P152/P896) are kept. Gameplay is untouched: hit lanes, timing and damage.
    - Cost: one program (and P1015's patched copy, compiled at its bake through a pooled wash kept under the VFX root), compiled
      off-screen when the patch starts; per-instance material clones share it. Pools: 4 tsunamis, one wake per surfer. Low quality
-     drops the second layers and thins the spray. No lights are added or toggled (P152's pooled flash only). */
+     drops the second layers and thins the spray. No lights are added or toggled (P152's pooled flash only).
+   PATCH_P1067 (the user: he hovered on after the wave was gone): the hover follows his surf state (surfTimer, or his own riptide_surf
+   buff, which P84 lengthens by 2.2 s), so the wave now runs on that same remaining time (hoverRem): it holds for the whole hover and
+   dissolves in its last 0.25 s, ending as he lands. When the hover is cut short (cancel, stun, death, the buff purged) his wave
+   collapses into a foam burst at that moment (seen by his floor wake's frame hook). Gameplay is untouched. */
 (function () {
   'use strict';
   if (window.__PATCH_P1016 || typeof THREE === 'undefined') return;
@@ -263686,6 +263690,7 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
     const me = new T3.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 3; me.visible = false; me.name = 'p1016_surf_wake'; me.userData.noCamCollide = true;
     const S = { me, px: new Float32Array(NTR), pz: new Float32Array(NTR), py: new Float32Array(NTR), dx: new Float32Array(NTR), dz: new Float32Array(NTR), t: new Float64Array(NTR), w: new Float32Array(NTR), n: 0, last: 0 };
     hookP189(me, function () {
+      if (S.on && S.u) { const r = hoverRem(S.u); if (r <= 0) { S.on = false; if (S.rem > 0.3) collapse(S.u); } }   /* PATCH_P1067: cut short: the wave collapses now */
       const tn = now(); let live = 0;
       for (let i = 0; i < S.n; i++) if (tn - S.t[i] < TR_LIFE) live++;
       if (!live) { this.visible = false; S.n = 0; return; }
@@ -263711,6 +263716,9 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
   const TRAILS = new Map();
   const trailFor = (u, grp) => { const key = u ? u.id : grp.uuid; let S = TRAILS.get(key); if (!S) { if (TRAILS.size > 12) { const k0 = TRAILS.keys().next().value; const o = TRAILS.get(k0); try { if (o.me.parent) o.me.parent.remove(o.me); o.me.geometry.dispose(); } catch (_e) {} TRAILS.delete(k0); } S = makeTrail(); TRAILS.set(key, S); } return S; };
   const W3 = new T3.Vector3(), Q3 = new T3.Quaternion(), F3 = new T3.Vector3();
+  // PATCH_P1067: the hover's remaining time, by the same rule that lifts him (Renderer3D's surf hover: surfTimer or his riptide_surf buff, alive, no countdown)
+  const hoverRem = (u) => { if (!u || !u.alive || (window.Game && Game.countdownTimer > 0)) return 0; let r = Number.isFinite(u.surfTimer) ? Math.max(0, u.surfTimer) : 0;
+    const B = u.buffs; if (Array.isArray(B)) for (let i = 0; i < B.length; i++) { const b = B[i]; if (b && b.id === 'riptide_surf' && b.remaining > r) r = b.remaining; } return r; };
   const surfWave = (grp) => {
     const g = geos(), R3 = window.Renderer3D;
     if (g.surf.userData.h == null) { g.surf.userData.h = swellH(g.surf); g.surfM.userData.h = swellH(g.surfM); }
@@ -263731,9 +263739,9 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
           if (cf && ud0.body) { cf.getWorldPosition(W3); const ky = W3.y; ud0.body.getWorldPosition(W3); const kh = ky - W3.y; if (kh > 0.1 && kh < 1.5) crest = Math.min(1.25, Math.max(0.55, kh / 0.56)); }
         }
         const mega = !!(u && (u.surfMega || (u.abilityRanks && u.abilityRanks[1] >= 4)));
-        // the wave rises in 0.28 s with a foam burst when the ride starts, and collapses into eroding foam over the ride's last 0.4 s
+        // the wave rises in 0.28 s with a foam burst when the ride starts, and collapses into eroding foam over the hover's last 0.25 s (P1067: the hover's time, not surfTimer's)
         if (tn - lastR > 1.0) { rise0 = tn; uCheck = 0; } lastR = tn;   /* a gap of over a second (hidden between rides) starts a new rise */
-        const rise = sm(0, 0.28, tn - rise0), st = u && Number.isFinite(u.surfTimer) ? u.surfTimer : 9, fall = 1 - Math.min(1, Math.max(0, st / 0.4));
+        const rise = sm(0, 0.28, tn - rise0), st = u ? hoverRem(u) : 9, fall = 1 - Math.min(1, Math.max(0, st / 0.25));
         // his soles are at the body's lift (every race: the rig's feet sit at the body origin), so the swell's top is set right under
         // them each frame and heaves with his bob; the crest, the lip and the slopes scale with it
         const geo = mega ? g.surfM : g.surf, bd = grp.parent && grp.parent.userData && grp.parent.userData.body;
@@ -263751,6 +263759,7 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
         // the floor wake, sampled every 0.3u of travel
         if (!R3 || !R3.vfxGroup) return;
         if (!trail && (u || tn - rise0 > 0.6)) { trail = trailFor(u, grp); grp.userData.p1016trail = trail; }
+        if (trail && u) { trail.u = u; trail.on = true; trail.rem = st; }   /* PATCH_P1067: the wake watches the hover for an early end */
         if (!trail) return;
         if (trail.me.parent !== R3.vfxGroup) R3.vfxGroup.add(trail.me);
         grp.getWorldPosition(W3); grp.getWorldQuaternion(Q3); F3.set(0, 0, 1).applyQuaternion(Q3); F3.y = 0; if (F3.lengthSq() < 1e-6) F3.set(0, 0, 1); F3.normalize();
@@ -263811,6 +263820,10 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
     later(0.2, () => { if (L.SM) L.SM(M, x + fx * 0.8, 0.6, z + fz * 0.8, low ? 2 : 4, { r: 0.9 * s, size: 1.2, rise: 0.9, out: 0.7, life: 0.7, a: 0.24, tint: 0xf0f9ff, glow: 0x7dd3fc, glowK: 0.15 }); });
   };
   const splash = (a, u) => { const K = kitFor(u); if (!K) return; try { K.L.BU(K.M, a.x || 0, 0.5, a.z || 0, lowQ() ? 5 : 9, { cells: [K.cell('splash'), K.cell('droplet')], spread: 'up', spd: 4.5, upb: 1.1, grav: 12, size: 0.28, life: 0.5, hot: 0.1 }); } catch (_e) {} };
+  // PATCH_P1067: the wave cut short (cancel, stun, death, purge) falls apart where he lands: a ring of foam and spray at his feet, a thin mist
+  const collapse = (u) => { const K = kitFor(u); if (!K) return; const low = lowQ(), x = Number.isFinite(u.renderX) ? u.renderX : (u.x || 0), z = Number.isFinite(u.renderZ) ? u.renderZ : (u.z || 0), s = (u.surfMega || (u.abilityRanks && u.abilityRanks[1] >= 4)) ? 1.25 : 1;
+    try { K.L.BU(K.M, x, 0.45, z, low ? 7 : 14, { cells: [K.cell('foam'), K.cell('splash'), K.cell('droplet')], spread: 'ring', spd: 3.6 * s, upb: 1.1, grav: 10, size: 0.3, life: 0.42, hot: 0 }); } catch (_e) {}
+    try { if (K.L.SM && !low) K.L.SM(K.M, x, 0.35, z, 3, { r: 0.8 * s, size: 1.1, rise: 0.5, out: 0.9, life: 0.5, a: 0.2, tint: 0xf0f9ff }); } catch (_e) {} };
   const near = (r, v) => Math.abs((Number(r) || 0) - v) < 0.02;
   const installRings = () => {
     if (!window.VFX || typeof VFX._create !== 'function' || VFX._create._p1016) return !!(window.VFX && VFX._create && VFX._create._p1016);
