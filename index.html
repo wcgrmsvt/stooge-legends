@@ -257135,9 +257135,16 @@ body.sl-cinematic-active #win-combo900{display:none}
   CB.setScenes = (on) => { try { localStorage.setItem('sl_combo_scenes', on ? '1' : '0'); } catch (_e) {} S.prefSent = 0; drawSwitch(); };
   const addSwitch = () => {
     const at = document.getElementById('p120-pause-bright-row') || document.getElementById('p118-pause-vis-row'); if (!at || document.getElementById('p900-pause-row')) return;
+    /* P1068: what the switch does, on the whole row (label and toggle), in the game's styled tooltip (every title becomes one). True to the
+       code: the fight is frozen while a combo plays; Off plays the short version from the player's own camera; in co-op the full scene
+       runs when any human partner has it on (wantScenes), the Off player keeping their own view. */
     const row = document.createElement('div'); row.id = 'p900-pause-row'; row.style.cssText = at.style.cssText;
-    row.innerHTML = '<span style="font-weight:700;white-space:nowrap" title="Off: combos flash by in about a second">Combo Cutscenes</span><button id="p900-pause-btn" type="button" style="padding:4px 10px;border-radius:6px;border:1px solid rgba(250,204,21,0.85);font-size:11.5px;font-weight:800;cursor:pointer;min-width:48px"></button>';
+    row.title = 'When two heroes join their ultimates in a combo, the fight pauses for a short cinematic. Off: the combo lands in about a second and your camera stays put; in co-op the scene still runs in full if a partner has it On.';
+    row.innerHTML = '<span style="font-weight:700;white-space:nowrap">Combo Cutscenes</span><button id="p900-pause-btn" type="button" style="padding:4px 10px;border-radius:6px;border:1px solid rgba(250,204,21,0.85);font-size:11.5px;font-weight:800;cursor:pointer;min-width:48px"></button>';
     at.insertAdjacentElement('afterend', row); const b = row.querySelector('button');
+    // the shared tooltip sits under the pause card (z 90 against 99968): lifted over it while the pointer is on this row
+    const lift = (on) => { const t = document.getElementById('game-tooltip'); if (t) t.style.zIndex = on ? '99975' : ''; };
+    row.addEventListener('mouseenter', () => lift(true)); row.addEventListener('mouseleave', () => lift(false));
     b.addEventListener('mousedown', (e) => e.stopPropagation()); b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); CB.setScenes(!CB.scenesOn()); });
     drawSwitch();
   };
