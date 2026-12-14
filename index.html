@@ -114988,7 +114988,7 @@ composer: null,
           cd: 13.0,
           steps: [
             { profile: 'tank', m1Pct: 0.20, m15Pct: 0.52, label: '🔥 Staff of Orthanc', textCol: '#fdba74', fxCol: 0xf97316 },
-            { profile: 'random', m1Pct: 0.09, m15Pct: 0.15, label: '👁️ Palantír Dread', textCol: '#fca5a5', fxCol: 0xef4444, dot: { debId: 'palantir_dread', icon: '👁️', dotName: 'Palantír Dread', m1Dot: 0.018, m15Dot: 0.024, dur: 5.0, interval: 1.6 } },   // PATCH_P1050: was m1Pct 0.14 / m15Pct 0.36, ticks 0.035 / 0.085; a missed fireball clamps to 70% of a non-tank's health at +12 and +15, so Dread with its three ticks stays at about 23-24% there: 94% at most (P868's rule: one unavoidable hit and one mistake can't kill from full)
+            { profile: 'random', m1Pct: 0.11, m15Pct: 0.18, label: '👁️ Palantír Dread', textCol: '#fca5a5', fxCol: 0xef4444, dot: { debId: 'palantir_dread', icon: '👁️', dotName: 'Palantír Dread', m1Dot: 0.021, m15Dot: 0.028, dur: 5.0, interval: 1.6 } },   // PATCH_P1076: a third of P1050's cut back (the user: 'JUST slightly more in favour of Saruman'); was m1Pct 0.09 / m15Pct 0.15, ticks 0.018 / 0.024; a missed fireball (70% clamp) plus Dread is 97.7% at +12 and 98.4% at +15, still under P868's 100%. PATCH_P1050: was m1Pct 0.14 / m15Pct 0.36, ticks 0.035 / 0.085; a missed fireball clamps to 70% of a non-tank's health at +12 and +15, so Dread with its three ticks stays at about 23-24% there: 94% at most (P868's rule: one unavoidable hit and one mistake can't kill from full)
             { profile: 'dps', count: 2, m1Pct: 0.12, m15Pct: 0.32, label: '✨ Arcane Rebuke', textCol: '#e2e8f0', fxCol: 0xf8fafc },
             { profile: 'party', m1Pct: 0.12, m15Pct: 0.36, label: '🔥 Isengard Blaze', textCol: '#fb923c', fxCol: 0xea580c, dot: { debId: 'isengard_ash', icon: '🔥', dotName: 'Isengard Ash', m1Dot: 0.030, m15Dot: 0.075, dur: 4.5, interval: 1.6 } }
           ]
@@ -252064,9 +252064,11 @@ window.EnemyKit206 = (function () {
   // ================================================================ SARUMAN: BOMB RUNNER (P840)
   // Saruman wards himself. An Uruk with a sparking bomb on its back sprints in after one hero. Lead it to Saruman and kill it
   // beside him: the blast breaks the ward and lays him open. Kill it anywhere else and the bomb is a dud; let it catch
-  // its prey, or let the fuse run out, and it goes off on the whole party. Tank extra kept: the life tether.
+  // its prey, or let the fuse run out, and it goes off on the whole party (PATCH_P1076: if that happens beside him it
+  // still breaks the ward: at +15 the runner holds 4.5% of his health, more than a party can cut down in its 14 s fuse,
+  // so leading it into him is the play and killing it there is the clean version that spares the party the blast). Tank extra kept: the life tether.
   (function () {
-    const ID = 'saruman', FUSE = 14, NEAR = 7, TOUCH = 1.5, SPEED = 4.8, WARD = 0.78, LINGER = 2.5, VULN = 0.16, HP = 0.045;
+    const ID = 'saruman', FUSE = 14, NEAR = 7, TOUCH = 1.5, SPEED = 4.8, WARD = 0, LINGER = 2.5, VULN = 0.16, HP = 0.045;
     const FIRE = { c1: 0xff5a0a, core: 0xfff3c4 };
     const mot = () => { try { return __PATCH_P152.motifs.b_saruman; } catch (_e) { return null; } };
     const unit = (id) => Game.players.find((p) => p && p.id === id);
@@ -252307,11 +252309,18 @@ window.EnemyKit206 = (function () {
     const nearIt = (s, e) => { const b = S.boss; return !!(b && e && dist(b, e) <= NEAR); };
     const due = (s) => S.t > FUSE - 3.5;
     const linger = (s, secs) => { s.pub.st = 'linger'; s.mem.end = S.t + secs; publish(); };
+    // PATCH_P1076: the ward is a shield, not a cushion (the user, +15: "saruman still takes damage despite having a shield bubble"). It
+    // was a 0.78 multiplier on Combat.dealDamage; now 0 there (every hit, DoT tick, pet and AoE goes through that), and any health lost
+    // some other way while it stands (a direct write, a reflect) is put back each tick, and a death while warded is refused. Only the
+    // bomb, killed beside him, breaks it
+    const warded = (s) => !!(s && s.pub && (s.pub.st === 'run' || s.pub.st === 'linger') && !s.pub.broke);
+    const holdHp = (s) => { const b = S.boss; if (!b || !b.alive) return; if (!warded(s)) { s.mem.wardHp = null; return; } if (s.mem.wardHp == null || b.hp > s.mem.wardHp) s.mem.wardHp = b.hp; else if (b.hp < s.mem.wardHp) { stats.hits.ward_held = (stats.hits.ward_held || 0) + 1; b.hp = s.mem.wardHp; } };
+    if (!Combat._p1076Death) { Combat._p1076Death = true; const oDeath = Combat.handleEntityDeath; if (typeof oDeath === 'function') Combat.handleEntityDeath = function (t) { try { const L = S.live; if (P.enabled && S.key === ID && L && t && t === S.boss && warded(L)) { t.hp = Math.max(1, L.mem.wardHp || 1); t.alive = true; return; } } catch (e) { warn(e); } return oDeath.apply(this, arguments); }; }
 
     MECHS[ID] = {
       first: 14, every: 30, tank: { heroic: 1 },
       patterns: ['saruman_fireball', 'saruman_avalanche', 'saruman_fireball', 'saruman_voice'],
-      summary: 'Bomb runner: kill it beside Saruman to break his ward • Dodge fireballs • Hide from the avalanche • Uruk armies (75/25%) • Wormtongue (50%) • Tank: life tether',
+      summary: 'Bomb runner: lead it to Saruman to break his ward • Dodge fireballs • Hide from the avalanche • Uruk armies (75/25%) • Wormtongue (50%) • Tank: life tether',
       engage() { fx.sar = {}; warm(); publish(); },
       always(dt) { const b = S.boss; if (b && b.sarumanInvisible && !(b._p52TankGap > 2)) b._p52TankGap = 2; /* a vanished wizard strikes nobody */ if (b && S.live) { if (b._p49bTbCd < 1) b._p49bTbCd = 1; if (b._p49bHeroicCd < 1) b._p49bHeroicCd = 1; } else if (b && S.cd < 0.4 && (b._p49bTbCd > 14 || b._p49bHeroicCd > 17.5)) S.cd = 0.4; /* one call at a time */ if (b) { const T = Game.telegraphs || [], tk = T.some((t) => t && (t.kind === 'tankbuster' || t.kind === 'tank_tether')) || b._p49bTbCd > 14 || b._p49bHeroicCd > 18, own = !!b.casting || T.some((t) => t && t.sourceId === b.id && (t.kind === 'circle' || t.kind === 'safespot')); if (tk && b.mechTimer < 0.6) b.mechTimer = 0.6; if (own) { if (b._p49bTbCd < 0.8) b._p49bTbCd = 0.8; if (b._p49bHeroicCd < 0.8) b._p49bHeroicCd = 0.8; } if (b._p49bTbCd > 14 && b._p49bHeroicCd < 0.8) b._p49bHeroicCd = 0.8; if (b._p49bHeroicCd > 18 && b._p49bTbCd < 0.8) b._p49bTbCd = 0.8; } if (!S.live && S.cd < 2 && others().length) S.cd = 2; }, // never on top of an army or Wormtongue
       start(s) {
@@ -252328,22 +252337,27 @@ window.EnemyKit206 = (function () {
       tick(s, dt) {
         const u = s.pub, b = S.boss, e = s.mem.e;
         if (b.sarumanInvisible) { remove(e); return true; } // he slips away behind Wormtongue: the runner goes with him
+        holdHp(s);   // PATCH_P1076
         if (u.st !== 'run') return S.t >= s.mem.end;
+        const crack = (tag) => {
+          Combat.addDebuff(b, { id: 'ward_broken', icon: '💥', vuln: VULN, remaining: 8, sourceId: u.by }); stats.hits[tag] = (stats.hits[tag] || 0) + 1;
+          emit('crack', { x: +e.x.toFixed(1), z: +e.z.toFixed(1) }); linger(s, 0.9); u.broke = 1; s.mem.wardHp = null; publish(); say('Attack Saruman!', 'kill'); bark('Impossible!');
+        };
         if (!e.alive) { // cut down: beside Saruman the blast is his
-          if (nearIt(s, e)) {
-            Combat.addDebuff(b, { id: 'ward_broken', icon: '💥', vuln: VULN, remaining: 8, sourceId: u.by }); stats.hits.bomb_crack = (stats.hits.bomb_crack || 0) + 1;
-            emit('crack', { x: +e.x.toFixed(1), z: +e.z.toFixed(1) }); linger(s, 0.9); u.broke = 1; publish(); say('Attack Saruman!', 'kill'); bark('Impossible!');
-          } else { stats.hits.bomb_dud = (stats.hits.bomb_dud || 0) + 1; emit('dud', { x: +e.x.toFixed(1), z: +e.z.toFixed(1) }); linger(s, LINGER); }
+          if (nearIt(s, e)) crack('bomb_crack'); else { stats.hits.bomb_dud = (stats.hits.bomb_dud || 0) + 1; emit('dud', { x: +e.x.toFixed(1), z: +e.z.toFixed(1) }); linger(s, LINGER); }
           return false;
         }
         s.mem.ic = (s.mem.ic || 0) - dt; if (s.mem.ic <= 0) { s.mem.ic = 0.5; const q = unit(u.by); if (q && q.alive) Combat.addDebuff(q, { id: 'bomb_mark', icon: '💣', remaining: 1.1, sourceId: S.bossId }); Combat.addBuff(b, { id: 'orthanc_ward', icon: '🛡️', remaining: 1.1, sourceId: b.id }); }
         let p = unit(u.by); if (!p || !free(p)) { p = alive().filter(free).sort((x, y) => dist(x, e) - dist(y, e))[0]; if (p) { u.by = p.id; publish(); } }
         if (p) {
           const d = dist(p, e); e.targetId = p.id;
+          // PATCH_P1076: a hunted companion never stands still to finish a cast with the runner closing in (the AI skips movement while casting)
+          if (p.isAI && p.casting && d < 7) p.casting = null;
           if (d > 0.1 && d >= TOUCH) { const sp = Combat.getUnitSpeed(e) * dt, c = clampA(e.x + (p.x - e.x) / d * Math.min(sp, d), e.z + (p.z - e.z) / d * Math.min(sp, d), 1); e.x = c.x; e.z = c.z; e.facing = Math.atan2(p.x - e.x, p.z - e.z); }
           if (d < TOUCH || S.t >= FUSE) {
             stats.hits.bomb_boom = (stats.hits.bomb_boom || 0) + 1; const q = { x: +e.x.toFixed(1), z: +e.z.toFixed(1) };
-            remove(e); alive().forEach((h) => { if (free(h)) hurt(h, 0.15, 0.26, 'bomb'); }); emit('boom', q); linger(s, LINGER);
+            const at = nearIt(s, e); remove(e); alive().forEach((h) => { if (free(h)) { if (at) hurt(h, 0.07, 0.12, 'bomb_beside'); else hurt(h, 0.15, 0.26, 'bomb'); } }); emit('boom', q);   // PATCH_P1076: beside him Saruman takes the brunt, so the party takes about half (7-12% of health against 15-26%)
+            if (at) crack('bomb_crack_blast'); else linger(s, LINGER);   // PATCH_P1076: a blast beside him breaks the ward too
           }
         }
         return false;
@@ -252352,21 +252366,31 @@ window.EnemyKit206 = (function () {
       dmg(a, t, s) {
         if (!s || !s.pub) return 1;
         if (t === S.boss) return (s.pub.st === 'run' || s.pub.st === 'linger') && !s.pub.broke ? WARD : 1;
-        if (t === s.mem.e && a && (a.isAI || a.isMinion || a.ownerId) && !nearIt(s, t) && !due(s)) return 0.2; // companions hold back until it is beside him
+        if (t === s.mem.e && a && (a.isAI || a.isMinion || a.ownerId) && !nearIt(s, t) && !due(s)) return 0; // PATCH_P1076: companions hold their fire until it is beside him (was 0.2: away from him that still killed it for a dud)
         return 1;
       },
       target(u, fb, s) {
         const e = s && s.pub.st === 'run' && s.mem.e; if (!e || !e.alive) return null;
         if (nearIt(s, e) || due(s)) return u.role === 'tank' ? null : e;
-        if (fb !== e) return null;
-        return others(e.id)[0] || (S.boss && S.boss.alive && !S.boss.phaseLocked ? S.boss : null);
+        // PATCH_P1076: never the shield: an Uruk if there is one, otherwise the runner itself (their hits wait until it is beside him)
+        if (u.role === 'tank') return fb !== e ? null : (others(e.id)[0] || null);
+        if (u.id === s.pub.by) return others(e.id)[0] || (fb === e ? S.boss : null);   // the hunted one never turns on the runner early (a melee would walk into it)
+        return others(e.id)[0] || e;
       },
       ai(p, s) {
-        const e = s.mem.e, b = S.boss; if (!e || !e.alive || s.pub.st !== 'run' || s.pub.by !== p.id || CompanionAI.isInTelegraphDanger(p)) return null;
-        // the prey keeps Saruman between itself and the bomb, so the runner has to pass right by him
-        const d = Math.max(0.1, dist(b, e)), g = clampA(b.x + (b.x - e.x) / d * 4.6, b.z + (b.z - e.z) / d * 4.6, 1.6);
-        if (dist(p, e) < 4) { const k = Math.max(0.1, dist(p, e)); return clampA(p.x + (p.x - e.x) / k * 4, p.z + (p.z - e.z) / k * 4, 1.6); }
-        return CompanionAI.evalHazardPenalty(g.x, g.z, p) > 0 ? null : g;
+        const e = s.mem.e, b = S.boss; if (!e || !e.alive || !b || s.pub.st !== 'run' || CompanionAI.isInTelegraphDanger(p)) return null;
+        const ok = (g) => (g && CompanionAI.evalHazardPenalty(g.x, g.z, p) > 0 ? null : g);
+        if (s.pub.by !== p.id) {   // PATCH_P1076: melee companions wait at Saruman's side facing the runner's way, ready to cut it down there
+          if (p.role === 'healer' || p.role === 'tank') return null;
+          const ab = CLASSES[p.classId] && CLASSES[p.classId].abilities && CLASSES[p.classId].abilities[0], melee = !!(ab && (ab.range || 0) <= 6);
+          if (!melee || nearIt(s, e)) return null;
+          const d = Math.max(0.1, dist(b, e)); return ok(clampA(b.x + (e.x - b.x) / d * 3, b.z + (e.z - b.z) / d * 3, 1.6));
+        }
+        // PATCH_P1076: the prey runs to Saruman's far side from the bomb, so the runner's path goes right by him, then stands close beside
+        // him and lets it come: in reach of him the party cuts it down, and if they cannot, its blast there still breaks the ward
+        if (dist(p, b) <= 3.6) return true;   // in place: hold here
+        const d = Math.max(0.1, dist(b, e));
+        return ok(clampA(b.x + (b.x - e.x) / d * 2.8, b.z + (b.z - e.z) / d * 2.8, 1.6)) || ok(clampA(b.x + (p.x - b.x) / Math.max(0.1, dist(p, b)) * 2.8, b.z + (p.z - b.z) / Math.max(0.1, dist(p, b)) * 2.8, 1.6));
       },
       on: {
         ward(d) { const m = mot(), b = S.boss; if (b) {  play('BU', m, px(b), 2.4, pz(b), 20, { spd: 5, spread: 'sphere' }); } swing(); if (b) sfx('sar_ward_up', 0.85, 150, px(b), pz(b)); },
@@ -252458,7 +252482,7 @@ window.EnemyKit206 = (function () {
         if (th.visible) { const dx = px(p) - x, dz = pz(p) - z, l = Math.hypot(dx, dz); th.position.set(x, y + 0.2, z); th.rotation.y = Math.atan2(dx, dz); th.scale.set(0.07 + 0.03 * Math.sin(now * beat), 1, Math.max(0.1, l)); fx.mat.sarthreadm.opacity = 0.55 + 0.3 * Math.sin(now * beat); }
       }
     };
-    try { UI.STATUS_META.bomb_mark = { name: 'Hunted', desc: 'The bomb runner is chasing you. Lead it to Saruman and kill it beside him.' }; UI.STATUS_META.orthanc_ward = { name: 'Ward of Orthanc', desc: 'Saruman takes much less damage until his ward is broken.' }; UI.STATUS_META.ward_broken = { name: 'Ward Broken', desc: 'The blast broke his ward — Saruman takes more damage.' }; } catch (_e) {}
+    try { UI.STATUS_META.bomb_mark = { name: 'Hunted', desc: 'The bomb runner is chasing you. Lead it to Saruman: its blast beside him breaks his ward. Kill it there to spare the party.' }; UI.STATUS_META.orthanc_ward = { name: 'Ward of Orthanc', desc: 'Saruman takes no damage until the bomb breaks his ward.' }; UI.STATUS_META.ward_broken = { name: 'Ward Broken', desc: 'The blast broke his ward — Saruman takes more damage.' }; } catch (_e) {}
   })();
 
   // ================================================================ MALAKOR'S ARENA: THE CRACK OF DOOM
