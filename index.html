@@ -157667,7 +157667,9 @@ composer: null,
           else routeFloor(gbF, sinkUnderRooms(N, P), { tile: 4, skirt: 1.7 }); // PATCH_P175
         });
         // summit landing beyond the stock summit floor (only the band outside r 24.5, slightly under the climb)
-        gbF.quad(-6, -0.04, 24.6, 6, -0.04, 24.6, 6, -0.04, 28.8, -6, -0.04, 28.8, 0, 1, 0, -1.5, 6.1, 1.5, 7.2);
+        // PATCH_P1075_ENTRY_LANDING: the landing began at r 24.6, a unit short of the summit rim (which stops at 23.6): an open slot ran
+        // under the gate arch, walked over. It now starts under the rim's edge (P990 keeps it by its triangles' centres, still inside).
+        gbF.quad(-6, -0.04, 23.3, 6, -0.04, 23.3, 6, -0.04, 28.8, -6, -0.04, 28.8, 0, 1, 0, -1.5, 5.825, 1.5, 7.2);
         addMesh(wingG, gbF.build(), floorM, { floor: true, name: 'p155_orth_floor' });
         // Balcony corbel cone under the palantir balcony
         {
@@ -157687,6 +157689,9 @@ composer: null,
         }
         const boxG = shareGeo('unitBox', () => new THREE.BoxGeometry(1, 1, 1));
         instanced(wingG, boxG, trimM, corb);
+        // PATCH_P1075_ENTRY_LANDING: the landing's right half reaches past the end of the climb and hung over the drop on nothing; two
+        // cantilever beams off the core carry it like the inner lap, their ends showing under the new balustrade
+        [2.2, 5.0].forEach((x) => beams.push([x, -2.34, 26.4, 0, 0, 0, 1, 1.2, 1.1, 6.6]));
         instanced(wingG, boxG, trimM, beams);
 
         // --- Tower wall: inward-facing fluted obsidian drum with a door to the palantir balcony
@@ -157789,6 +157794,13 @@ composer: null,
 
         // --- Balustrades on every open edge (none against the tower wall)
         const chs = chains(N, { skip: (x, z) => { const r = Math.hypot(x, z); return r > 49.6 && r < 51.6; } });
+        // PATCH_P1075_ENTRY_LANDING: the gate box's edges get no chain, so the landing's open right side and back corner had no rail: the
+        // same balustrade (and its posts) now runs from the summit rim up the right edge and back along the rear edge to where the climb begins
+        { const lc = [], open = (x, z) => !rawWalk(N, x, z, true);
+          for (let z = 23.6; z < 28.79; z += 1.05) if (open(6.4, z)) lc.push({ x: 6, z, y: -0.04, nx: -1, nz: 0 });
+          lc.push({ x: 6, z: 28.8, y: -0.04, nx: -0.7071, nz: -0.7071 });
+          for (let x = 5.5; x > -6; x -= 0.5) { if (!open(x, 29.2)) break; lc.push({ x, z: 28.8, y: -0.04, nx: 0, nz: -1 }); }
+          if (lc.length > 2) chs.push(lc); }
         const gbP = GB();
         parapet(gbP, chs, 1.15, 0.5, { off: 0.12, tile: 3, depth: 1.0 });
         addMesh(wingG, gbP.build(), trimM, { name: 'p155_orth_balustrade' });
