@@ -183193,6 +183193,10 @@ window.HeroNGKit198 = (function () {
       const ud = r.userData || {};
       if (m.uniforms.uOp) { const o = (m._op != null ? m._op : 1) * (ud.liveFade != null ? +ud.liveFade : 1); if (m.uniforms.uOp.value !== o) { m.uniforms.uOp.value = o; m.uniformsNeedUpdate = true; } }   /* P970 ud.liveFade (the motion runtime): a hero's living effects dissolve as it dies (the Reaper's smoke cut into the floor round the corpse) */
       const g = m.userData && m.userData.gate; if (!g || !m.uniforms.uBh) return;
+      /* PATCH_P1064 'feather': the hussar's wing feathers stir as their own wearer runs (uBh.y) and ripple as it strikes (uBh.z). A lit standard material
+         takes no forced uniform upload, so each wing takes its own copy of the shared program's material on its first draw (no compile: same program) */
+      if (g === 'feather') { if (!this._own1064) { this._own1064 = 1; const c = m.clone(); c.uniforms = { uBh: { value: new THREE.Vector4(0, 0, 0, 0) } }; c.userData = Object.assign({}, m.userData, { shared: false }); this.material = c; }
+        const u = this.material.uniforms.uBh.value; u.y = Math.min(1, +ud.moveBlend || 0); u.z = Math.min(1, +(ud.liveAct != null ? ud.liveAct : ud.liveCast) || 0); return; }
       const v = g === 'move' ? Math.max(0.12, Math.min(1, +ud.moveBlend || 0)) : g === 'act' ? Math.min(1, +(ud.liveAct != null ? ud.liveAct : ud.liveCast) || 0) : Math.min(1, +ud.liveCast || 0);   /* P1022 'act': attacks too (the water lash) */
       m.uniforms.uBh.value.y = v; m.uniformsNeedUpdate = true; }
   }
@@ -183412,6 +183416,55 @@ window.HeroNGKit198 = (function () {
     _orb() { this.onBeforeCompile = ORBIT_OBC; this.customProgramCacheKey = () => 'p1009orbit'; }
     copy(s) { super.copy(s); this._orb(); return this; }
   }
+  /* PATCH_P1064 MOLTEN CRACKS (magma(baseKey, o)): a crust (any gear kind, with its own textures) split by seams of molten metal that creep
+     slowly through it. ONE shared program (cache key 'p1064magma'); per material only its uniforms: uMg (cell size, seam width, strength,
+     flow), uMgA (the seam's red-orange) and uMgB (its white-gold heart). The seams are the edges of a 3D cell noise on the piece's rest
+     position, sliding down it as the molten metal runs, swelling and dimming in slow pulses; only the seams add light, so the crust reads as
+     dark stone on Standard and High alike and bloom finds only the hot heart. For held items and joint pieces (a skinned body piece takes
+     the plain skinning program, which drops it). o: { s, w, k, fl, A, B } */
+  const MAGMA_PRE = ['uniform float uT; uniform vec4 uMg; uniform vec3 uMgA, uMgB; varying vec3 vMgP;',
+    'vec3 mgH(vec3 p) { p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6))); return fract(sin(p) * 43758.5453); }',
+    'float mgCell(vec3 p) { vec3 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0;',
+    '  for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) { vec3 g = vec3(float(x), float(y), float(z)), o = mgH(i + g); o = 0.5 + 0.4 * sin(uT * 0.3 + 6.2831 * o);',
+    '    vec3 r = g + o - f; float d = dot(r, r); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; }',
+    '  return sqrt(d2) - sqrt(d1); }'].join('\n');
+  const MAGMA_FS = ['  { vec3 mp = vMgP * uMg.x + vec3(0.0, uT * uMg.w, 0.0); float e = mgCell(mp), k = mgH(floor(mp * 0.5)).x;',
+    '    float pulse = 0.72 + 0.28 * sin(uT * (1.1 + 0.8 * k) + k * 40.0), wd = uMg.y * (0.7 + 0.6 * k) * (0.85 + 0.15 * pulse);',
+    '    float seam = 1.0 - smoothstep(0.0, wd, e), core = 1.0 - smoothstep(0.0, wd * 0.32, e);',
+    '    diffuseColor.rgb *= 1.0 - 0.5 * seam;',
+    '    totalEmissiveRadiance += (uMgA * seam * (0.55 + 0.45 * pulse) + (uMgB - uMgA) * core * pulse) * uMg.z; }'].join('\n');
+  class MagmaStdMaterial extends THREE.MeshStandardMaterial {
+    constructor(p) { super(p); this._mg(); }
+    _mg() { const self = this; this.onBeforeCompile = (sh) => { const u = self.mgU; sh.uniforms.uT = FIRE_T; sh.uniforms.uMg = u.uMg; sh.uniforms.uMgA = u.uMgA; sh.uniforms.uMgB = u.uMgB;
+      sh.vertexShader = 'varying vec3 vMgP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vMgP = position;');
+      sh.fragmentShader = MAGMA_PRE + '\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + MAGMA_FS); };
+      this.customProgramCacheKey = () => 'p1064magma'; }
+    copy(s) { super.copy(s); this.mgU = s.mgU; this._mg(); return this; }
+  }
+  const magma = (mk, o) => { o = o || {}; const key = mk + '_mg' + [o.s, o.w, o.k, o.fl, o.A, o.B].join('_'); if (MAT[key]) return key;
+    const m = new MagmaStdMaterial(); m.copy(MAT[mk]); const lin = (h) => new THREE.Color(h).convertSRGBToLinear();
+    m.mgU = { uMg: { value: new THREE.Vector4(o.s || 30, o.w || 0.09, o.k || 2.2, o.fl == null ? 0.05 : o.fl) }, uMgA: { value: lin(o.A || 0xff5a0a) }, uMgB: { value: lin(o.B || 0xfff0b0) } };
+    m.userData = Object.assign({}, MAT[mk].userData, { shared: true, rigid: true }); m.name = 'p1064magma'; MAT[key] = m; return key; };
+  /* PATCH_P1064 STIRRING FEATHERS (featherFx(part, mk, geometry)): a standard lit material whose vertices move along their own normal - each
+     feather flutters on its own clock, more at the tip and higher up the wing, a little at rest, much more while its wearer runs, and a ripple
+     runs up the wing as it strikes (LiveMesh gate 'feather'). The geometry carries aFw (how far along its feather, its own phase, how high up
+     the wing, 0) and its own colours (the white vane, the barred tip). Off on Low: the feathers stand still. ONE program ('p1064feather'). */
+  const FEATHER_VS = ['  { float ft = aFw.x * aFw.x, up = 0.3 + 0.7 * aFw.z, mv = uBh.y * uQ, ac = uBh.z * uQ;',
+    '    float fl = sin(uT * (6.0 + 4.0 * aFw.y) + aFw.y * 40.0 + aFw.x * 2.5) * (0.0016 * uQ + 0.012 * mv) + sin(uT * 2.3 + aFw.z * 4.0 + aFw.y * 3.0) * 0.006 * mv;',
+    '    float rp = ac * sin(aFw.z * 10.0 - uT * 16.0) * 0.016;',
+    '    transformed += objectNormal * (fl + rp) * ft * up; }'].join('\n');
+  class FeatherStdMaterial extends THREE.MeshStandardMaterial {
+    constructor(p) { super(p); this._fw(); }
+    _fw() { const self = this; this.onBeforeCompile = (sh) => { sh.uniforms.uT = FIRE_T; sh.uniforms.uQ = FIRE_Q; sh.uniforms.uBh = self.uniforms.uBh;
+      sh.vertexShader = 'uniform float uT, uQ; uniform vec4 uBh; attribute vec4 aFw;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + FEATHER_VS); };
+      this.customProgramCacheKey = () => 'p1064feather'; }
+    copy(s) { super.copy(s); this.uniforms = s.uniforms; this._fw(); return this; }
+  }
+  const featherFx = (part, mk, g) => { const key = mk + '_fw'; if (!MAT[key]) { const m = new FeatherStdMaterial(); m.copy(MAT[mk]); m.uniforms = { uBh: { value: new THREE.Vector4(0, 0, 0, 0) } }; m.vertexColors = true;
+      m.userData = Object.assign({}, MAT[mk].userData, { shared: true, rigid: true, noCast: true, live: true, gate: 'feather' }); m.name = 'p1064feather'; MAT[key] = m; }
+    const k = 'fx_' + part + '|' + key; if (!BUCKETS.has(k)) BUCKETS.set(k, []); BUCKETS.get(k).push(g); };
+  /* PATCH_P1064 a plain rigid piece on a joint, with the living pieces it carries (the wing's frame: it moves with the feathers' joint, not with the cloth) */
+  const jointFx = (part, mk, g) => { const k = 'fx_' + part + '|' + mk; if (!BUCKETS.has(k)) BUCKETS.set(k, []); BUCKETS.get(k).push(g); };
   const orbit = (part, mk, g) => { const key = mk + '_orb'; if (!MAT[key]) { const om = new OrbitStdMaterial(); om.copy(MAT[mk]); om.userData = Object.assign({}, MAT[mk].userData, { shared: true, rigid: true, noCast: true }); MAT[key] = om; }
     const k = 'fx_' + part + '|' + key; if (!BUCKETS.has(k)) BUCKETS.set(k, []); BUCKETS.get(k).push(g); };
   const live = (part, id, o, pts) => { const key = 'g_live_' + id; if (!MAT[key]) MAT[key] = liveMat(id, o); const k = (/^(wpn|palm|shield)/.test(part) ? '' : 'fx_') + part + '|' + key; if (!BUCKETS.has(k)) BUCKETS.set(k, []); BUCKETS.get(k).push(liveGeo(pts)); };
@@ -189817,16 +189870,16 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
           }
           continue;
         }
-        if (rnd() > (must ? 0.8 : 0.6)) continue;
+        if (rnd() > (must ? 0.8 : 0.6 - 0.25 * (B.full || 0))) continue;   // P1064 B.full: a thick, full beard (more clumps, standing out, wider)
         const nn = V3(nrm[i * 3], nrm[i * 3 + 1], nrm[i * 3 + 2]);
         const chin = sm(0.07, 0.0, ax) * sm(0.0, 0.08, z);
         const len = must ? (B.droop ? 0.05 + 0.025 * rnd() : 0.03 + 0.012 * rnd()) : burn ? 0.026 + 0.014 * rnd() : B.len * (0.3 + 0.7 * chin * chin) * (0.75 + 0.35 * rnd()) * (B.wild ? 0.72 + 0.5 * rnd() : 1), fork = B.braids ? 0.024 : (B.fork ? 0.03 : 0), wph = rnd() * TAU, wav = 0.0025 + 0.002 * rnd();
-        const v = must ? (B.droop ? V3(Math.sign(x) * 0.45, -0.85, 0.32) : V3(Math.sign(x) * 0.8, -0.7, 0.35)).normalize() :   /* P970 B.droop: a long moustache drooping past the mouth corners into the beard (Gandalf) */ nn.clone().multiplyScalar(B.trim ? 0.2 : 0.7).add(V3(0, -1, 0.15)).normalize();
+        const v = must ? (B.droop ? V3(Math.sign(x) * 0.45, -0.85, 0.32) : V3(Math.sign(x) * 0.8, -0.7, 0.35)).normalize() :   /* P970 B.droop: a long moustache drooping past the mouth corners into the beard (Gandalf) */ nn.clone().multiplyScalar(B.trim ? 0.2 : 0.7 * (1 + 0.6 * (B.full || 0))).add(V3(0, -1, 0.15)).normalize();
         const p = V3(x, y, z).addScaledVector(nn, 0.002), pts = [p.clone()], nrms = [nn.clone()], tans = [v.clone()], segs = must ? (B.droop ? 6 : 4) : (L.hair > 1 ? 7 : 4);
-        for (let s = 1; s <= segs; s++) { v.add(V3(0, -0.35, 0)).normalize(); p.addScaledVector(v, len / segs); pushOut(p, B.trim ? 0.0035 : 0.006); if (!must) { const ts = s / segs; p.x = lerp(p.x, Math.sign(x || 1) * fork, (fork ? 0.16 : B.len > 0.2 ? 0.1 : 0.04) * ts) + Math.sin(wph + ts * 5) * wav * ts + (B.wild ? B.wild * ts * (0.005 * Math.sin(wph * 1.7 + ts * 9) + 0.003 * Math.sin(wph * 3.1 + ts * 17)) : 0); if (B.wild) p.z += B.wild * ts * 0.003 * Math.sin(wph * 2.3 + ts * 11); if (B.len > 0.15) p.z += 0.016 * Math.min(B.wild ? 1.1 : 1.6, B.len / 0.25) * Math.sin(Math.PI * ts) * chin / segs * 3; p.z += (B.len > 0.22 ? 0.004 + 0.05 * ((B.wild ? Math.min(B.len, 0.26) : B.len) - 0.22) : 0.004) * ts * chin;   /* P970 a long straggly beard hangs down the chest (B.wild) */ } pts.push(p.clone()); nrms.push(V3(p.x, 0, Math.max(0.2, p.z)).normalize()); tans.push(v.clone()); }
+        for (let s = 1; s <= segs; s++) { v.add(V3(0, -0.35, 0)).normalize(); p.addScaledVector(v, len / segs); pushOut(p, B.trim ? 0.0035 : 0.006 + 0.008 * (B.full || 0)); if (!must) { const ts = s / segs; p.x = lerp(p.x, Math.sign(x || 1) * fork, (fork ? 0.16 : B.len > 0.2 ? 0.1 : 0.04) * ts) + Math.sin(wph + ts * 5) * wav * ts + (B.wild ? B.wild * ts * (0.005 * Math.sin(wph * 1.7 + ts * 9) + 0.003 * Math.sin(wph * 3.1 + ts * 17)) : 0); if (B.wild) p.z += B.wild * ts * 0.003 * Math.sin(wph * 2.3 + ts * 11); if (B.len > 0.15) p.z += 0.016 * Math.min(B.wild ? 1.1 : 1.6, B.len / 0.25) * Math.sin(Math.PI * ts) * chin / segs * 3; p.z += (B.len > 0.22 ? 0.004 + 0.05 * ((B.wild ? Math.min(B.len, 0.26) : B.len) - 0.22) : 0.004) * ts * chin;   /* P970 a long straggly beard hangs down the chest (B.wild) */ } pts.push(p.clone()); nrms.push(V3(p.x, 0, Math.max(0.2, p.z)).normalize()); tans.push(v.clone()); }
         /* PATCH_P520 beard clumps: the strand map breaks each clump into strands, so the clumps are wider at the root, taper less to
            a point, split in two at LOD0, and carry the same per-clump hue / value variation and root -> mid -> tip gradient as the hair */
-        const wid = (must ? 0.015 : 0.019) * (B.trim ? 0.7 : 1) * (0.8 + 0.4 * rnd()) * (L.hair > 1 ? 1 : 1.15) * (B.len > 0.25 && !must ? 1.2 : 1);
+        const wid = (must ? 0.015 : 0.019) * (B.trim ? 0.7 : 1) * (0.8 + 0.4 * rnd()) * (L.hair > 1 ? 1 : 1.15) * (B.len > 0.25 && !must ? 1.2 : 1) * (1 + 0.35 * (B.full || 0));
         const bq = B.grey && hash2(Math.floor(x * 509 + 300), Math.floor(y * 487 + z * 131 + 300), 43) < B.grey.f ? B.grey.cols.map(lin) : null, b0 = bq ? bq[0] : bc[0], b1 = bq ? bq[0].clone().lerp(bq[1], 0.5) : bc[1], b2 = bq ? bq[1] : bc[2];   // P1007 B.grey { f, cols }: grey running through the beard
         const vj = [(rnd() - 0.5) * 0.024, 0.9 + 0.2 * rnd(), 0.86 + 0.24 * rnd()], [cR, cM, cT] = hairGrad(hairVary(b0, vj).multiplyScalar(0.85), hairVary(b1, vj), hairVary(b2.clone().lerp(b1, rnd() * 0.4), vj), pathLen(pts), 0.03, 0.3);
         const K = L.hair > 1 && pts.length > 3 ? 2 : 1;
@@ -189847,7 +189900,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     }
     // moustache: heavy locks from under the nose sweeping out and down over the mouth corners into the beard
     if (L.hair > 0 && RACE.beard && (!RACE.beard.trim || (RACE.beard.point && !RACE.snout))) {   // P1007 a pointed goatee wears the moustache locks too (its clipped mat read as nothing)
-      const B = RACE.beard, bc = beardCols(B), ly = FACE.lipY * FACE.faceL, nM = ((L.hair > 1 ? 56 : 18) >> (B.trim ? 1 : 0)) * (B.mThin ? 1.5 : 1) * (RACE.snout ? 1.6 : 1) * (B.point ? 0.6 : 1) | 0, mT = B.mThin ? 1 : 0, PT = B.point && !RACE.snout ? 1 : 0;   // P1007 PT: a pointed goatee's moustache is fine and short, close over the lip   // P970 B.mThin: a thin moustache (fewer, finer, shorter locks) 
+      const B = RACE.beard, bc = beardCols(B), ly = FACE.lipY * FACE.faceL, nM = ((L.hair > 1 ? 56 : 18) >> (B.trim ? 1 : 0)) * (B.mThin ? 1.5 : 1) * (RACE.snout ? 1.6 : 1) * (B.point ? 0.6 : 1) | 0, mT = B.mThin ? 1 : 0, PT = B.point && !RACE.snout ? 1 : 0, CU = B.curl && !RACE.snout ? 1 : 0;   /* P1064 B.curl: a neat moustache swept out to the sides and curled up at the tips (the hussar's) */   // P1007 PT: a pointed goatee's moustache is fine and short, close over the lip   // P970 B.mThin: a thin moustache (fewer, finer, shorter locks) 
       for (const sd of (RACE.snout && RACE.snout.len >= 0.06 ? [] : [1, -1])) { for (let k = 0; k < nM; k++) {
         if ((k & 7) === 7) { yield 24; }   // P646
         const BULL = !!(RACE.snout && RACE.snout.bull), SN = RACE.snout, u = rnd(), x0 = sd * (BULL ? 0.008 + 0.028 * u : RACE.snout ? 0.014 + 0.018 * u : 0.003 + 0.024 * u), y0 = BULL ? SN.y0 - SN.drop - SN.tipH * 0.8 + 0.004 + 0.009 * rnd() + 0.004 * u : lerp(ly + 0.006, ly + (PT ? 0.01 : 0.017), rnd()) - 0.004 * u;   // P970 a bull's moustache roots on the upper lip under the nostrils (it sprouted from them)
@@ -189856,11 +189909,11 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
         if (RACE.snout) { /* P970 a muzzle's moustache is one bushy mass along the whole upper lip, from the front of the snout back to the mouth corners, drooping out and down (corner-only locks read as tusks) */
           const S = RACE.snout, ty = S.y0 - S.drop, tz = S.z0 + S.len, my = ty - S.tipH * 0.8, LONG = S.len >= 0.06, phi = Math.min(1.5, u * (LONG ? 1.55 : 1.35)), cz = lerp(tz - 0.6 * Math.min(S.w, S.len + 0.02), tz - 0.42 * S.len, LONG ? sm(0.45, 1, u) : 0), yy = my + 0.002 + 0.014 * rnd() + 0.004 * sm(0.5, 1, u), n = V3(sd * Math.sin(phi), 0, Math.cos(phi));
           let rr = 0.18; while (rr > 0.002 && HD.sdf(n.x * rr, yy, cz + n.z * rr) > 0) rr -= 0.0008; p.set(n.x * (rr + 0.002), yy, cz + n.z * (rr + 0.002)); VS = V3(n.x * 0.45 + sd * (LONG ? 0.7 : 0.12), -0.9, n.z * 0.22).normalize(); }   // a long narrow snout's moustache splays out to the sides, wider than tall from the front
-        const v = (VS ? VS : SAUR ? V3(sd * (0.35 + 0.3 * u), -0.9, -0.05) : BULL ? V3(sd * (0.55 + 0.45 * u), -0.8, 0.1) : V3(sd * (0.6 + 0.5 * u), -0.55 - 0.3 * u, 0.25)).normalize(), pts = [p.clone()], nrms = [V3(sd * 0.3, 0, 1).normalize()], tans = [v.clone()], segs = L.hair > 1 ? 6 : 3;
-        const len = (B.trim ? 0.022 : B.len > 0.12 ? 0.05 : 0.035) * (0.75 + 0.5 * rnd()) * (1 - 0.25 * mT) * (mT ? 0.45 + 1.0 * Math.pow(u, 1.6) : 1) * (RACE.snout ? 1.2 : 1) * (PT ? 0.5 : 1);   /* P970 a thin moustache: short over the lip, longer down at the corners (it hung as an even block) */
+        const v = (VS ? VS : SAUR ? V3(sd * (0.35 + 0.3 * u), -0.9, -0.05) : BULL ? V3(sd * (0.55 + 0.45 * u), -0.8, 0.1) : CU ? V3(sd * (1.0 + 0.4 * u), -0.3 - 0.12 * u, 0.2) : V3(sd * (0.6 + 0.5 * u), -0.55 - 0.3 * u, 0.25)).normalize(), pts = [p.clone()], nrms = [V3(sd * 0.3, 0, 1).normalize()], tans = [v.clone()], segs = L.hair > 1 ? 6 : 3;
+        const len = (B.trim ? 0.022 : B.len > 0.12 ? 0.05 : 0.035) * (0.75 + 0.5 * rnd()) * (1 - 0.25 * mT) * (mT ? 0.45 + 1.0 * Math.pow(u, 1.6) : 1) * (RACE.snout ? 1.2 : 1) * (PT ? 0.5 : 1) * (CU ? 0.6 + 0.95 * Math.pow(u, 1.3) : 1);   /* P970 a thin moustache: short over the lip, longer down at the corners (it hung as an even block) */
         const lenS = RACE.snout ? len * (0.55 + 0.9 * rnd()) : len;   // P970 a muzzle's moustache: uneven lengths, so it hangs as a ragged mass, not a comb
-        for (let s = 1; s <= segs; s++) { v.add(V3(0, RACE.snout ? -0.5 : -0.28, 0)).normalize(); p.addScaledVector(v, lenS / segs); pushOut(p, 0.004); pts.push(p.clone()); nrms.push(V3(p.x, 0, Math.max(0.3, p.z)).normalize()); tans.push(v.clone()); }
-        const wid = 0.0095 * (B.trim ? 0.75 : 1) * (0.8 + 0.4 * rnd()) * (L.hair > 1 ? 1 : 1.35) * (1 - 0.32 * mT) * (RACE.snout ? 1.3 : 1) * (PT ? 0.6 : 1);
+        for (let s = 1; s <= segs; s++) { v.add(CU ? V3(0, s > segs * 0.45 ? 0.75 : -0.1, -0.08) : V3(0, RACE.snout ? -0.5 : -0.28, 0)).normalize(); p.addScaledVector(v, lenS / segs); pushOut(p, 0.004); pts.push(p.clone()); nrms.push(V3(p.x, 0, Math.max(0.3, p.z)).normalize()); tans.push(v.clone()); }
+        const wid = 0.0095 * (B.trim ? 0.75 : 1) * (0.8 + 0.4 * rnd()) * (L.hair > 1 ? 1 : 1.35) * (1 - 0.32 * mT) * (RACE.snout ? 1.3 : 1) * (PT ? 0.6 : 1) * (CU ? 0.68 : 1);
         const vj = [(rnd() - 0.5) * 0.02, 0.92 + 0.16 * rnd(), 0.88 + 0.2 * rnd()];   // P520
         lock(pts, nrms, tans, (t) => wid * 1.2 * (1 - 0.75 * Math.pow(t, 1.4)), (t) => wid * 0.5 * (1 - 0.7 * t), hairVary(bc[0].clone().lerp(bc[1], 0.3), vj), hairVary(bc[2].clone().lerp(bc[1], rnd() * 0.5), vj), L.hair > 1 ? 6 : 4, hairVary(bc[1], vj));
       } }
@@ -189894,7 +189947,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     yield 26;
     // ---- iconic extras: braided beard with bronze rings (dwarf), cheek ruff (catfolk), gathered war-tail (orc)
     const beads = [];
-    const bead = (p, dir, r) => { const g = new THREE.CylinderGeometry(r, r, r * 1.3, 14, 1); g.applyMatrix4(new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), dir.clone().normalize()), V3(1, 1, 1))); paint(g, [1, 1, 1]); beads.push(g); };
+    const bead = (p, dir, r) => { const g = new THREE.CylinderGeometry(r, r, r * 1.3, 14, 1); g.applyMatrix4(new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), dir.clone().normalize()), V3(1, 1, 1))); paint(g, RACE.beard && RACE.beard.ringGold ? [1, 0.74, 0.3] : [1, 1, 1]); beads.push(g); };   // P1064 beard.ringGold: gold rings
     const braid = (c0, c1, c2, R0, cols, segs, noBeads) => {   // three strands twisting round a curve (P521 noBeads: a plain hair braid)
       const cv = new THREE.QuadraticBezierCurve3(c0, c1, c2);
       for (let k = 0; k < 3; k++) {
@@ -189903,11 +189956,12 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
           const off = side.clone().multiplyScalar(Math.cos(ph) * rr).addScaledVector(fw, Math.sin(ph) * rr); pts.push(p.clone().add(off)); nrms.push(off.clone().normalize()); tans.push(tg); }
         lock(pts, nrms, tans, (t) => R0 * 1.5 * (1 - 0.4 * t), (t) => R0 * 1.1 * (1 - 0.4 * t), cols[0], cols[1], L.hair > 1 ? 6 : 4);
       }
-      if (!noBeads) { bead(cv.getPoint(0.2), cv.getTangent(0.2), R0 * 1.9); bead(cv.getPoint(0.74), cv.getTangent(0.74), R0 * 1.7); }   // where the braid visibly ends (the lock shader fades the last quarter)
+      if (!noBeads) { bead(cv.getPoint(0.2), cv.getTangent(0.2), R0 * 1.9); bead(cv.getPoint(0.74), cv.getTangent(0.74), R0 * 1.7); if (RACE.beard && RACE.beard.ringGold) bead(cv.getPoint(0.47), cv.getTangent(0.47), R0 * 1.8); }   // where the braid visibly ends (the lock shader fades the last quarter)
     };
     if (L.hair > 0 && RACE.beard && RACE.beard.braids) {
       const bc = beardCols(RACE.beard), cy = FACE.chinBot * FACE.faceL;
-      [1, -1].forEach((sd) => braid(V3(sd * 0.02, cy - 0.01, 0.11), V3(sd * 0.026, cy - 0.12, 0.15), V3(sd * 0.03, cy - 0.25, 0.15), 0.0075, [bc[1], bc[2]], L.hair > 1 ? 26 : 12));
+      const bL = RACE.beard.braidLen || 1, bR = RACE.beard.braidR || 1, bZ = RACE.beard.braidZ || 0;   /* P1064 braidLen / braidR: longer, thicker braids standing proud of a full beard */
+      const bX = RACE.beard.braidX || 1; [1, -1].forEach((sd) => braid(V3(sd * 0.02 * bX, cy - 0.01, 0.11 + 0.012 * (bR - 1) + bZ * 0.5), V3(sd * 0.026 * bX, cy - 0.12 * bL, 0.15 + 0.03 * (bL - 1) + bZ), V3(sd * 0.03 * bX, cy - 0.25 * bL, 0.15 + 0.03 * (bL - 1) + bZ), 0.0075 * bR, [bc[1], bc[2]], L.hair > 1 ? 26 : 12));
     }
     if (L.hair > 0 && RACE.goatee) { const gc = RACE.goatee.map(lin); const gb = onFace(V3(0, -0.2, 0.125), V3(0, 1, 0)), gy = Math.max(-0.16, Math.min(-0.1, gb.y)); 
       // P956 a tuft, not a braid: at this size the strand map's gaps turned a thin braid into lace
@@ -190384,7 +190438,8 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     ammo_can: { slot: 'mainhand', covers: [] }, slung_mg: { slot: 'back', covers: [] }, stick_grenade: { slot: 'offhand', covers: [] }, kite_shield: { slot: 'offhand', covers: [] }, crystal_shield: { slot: 'offhand', covers: [] }, aspis: { slot: 'offhand', covers: [] },
     rosary: { slot: 'neck', covers: [] }, angel_wings: { slot: 'back', covers: [] }, wizard_staff: { slot: 'mainhand', covers: [] }, pilgrim_staff: { slot: 'mainhand', covers: [] }, papal_ferula: { slot: 'mainhand', covers: [] },
     flame_sword: { slot: 'mainhand', covers: [] }, holy_tome: { slot: 'offhand', covers: [] },
-    helm_bascinet: { slot: 'helmet', covers: [], hat: 'bascinet', p: { mat: 'metal', band: 'metal' } }, helm_galea: { slot: 'helmet', covers: [], hat: 'attic', p: { mat: 'metal', transverse: true } },
+    helm_bascinet: { slot: 'helmet', covers: [], hat: 'bascinet', p: { mat: 'metal', band: 'metal' } }, helm_szyszak: { slot: 'helmet', covers: [], hat: 'szyszak', p: { mat: 'metal', band: 'metal' } },   /* P1064 */
+    zupan_skirt: { slot: 'legs', covers: ['pelvis', 'thigh', 'shin'] }, hussar_sash: { slot: 'belt', covers: [] }, leopard_pelt: { slot: 'neck', covers: [] }, szabla: { slot: 'mainhand', covers: [] }, hussar_pauldrons: { slot: 'shoulders', covers: [] }, molten_pauldrons: { slot: 'shoulders', covers: [] }, molten_robe: { slot: 'chest', covers: ['torso', 'upperarm', 'forearm'] }, molten_skirt: { slot: 'legs', covers: ['pelvis', 'thigh', 'shin'] }, molten_belt: { slot: 'belt', covers: [] }, molten_scepter: { slot: 'mainhand', covers: [] }, helm_galea: { slot: 'helmet', covers: [], hat: 'attic', p: { mat: 'metal', transverse: true } },
     greatsword: { slot: 'mainhand', covers: [] }, slab_sword: { slot: 'mainhand', covers: [] }, gladius: { slot: 'mainhand', covers: [] }, scutum: { slot: 'offhand', covers: [] },
     caduceus_staff: { slot: 'mainhand', covers: [] }, valk_spear: { slot: 'mainhand', covers: [] }, rhosgobel_staff: { slot: 'mainhand', covers: [] },
     /* P968 the elements and the wild (ng_gear_m15.js) */
@@ -190643,13 +190698,12 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
       mainhand: 'flame_staff', grip: true,
       pal: { robe: 0x1d3a8a, under: 0x0f1a3a, burn: 'plasma', cloak: 0x14286a, trim: 0x60a5fa, trimMetal: 0xc8d4e2, thread: 0xc8d4e2, gem: 0x38bdf8, crownMetal: 0x2a3446, crownGem: 0x7dd3fc,
         pauldron: 0x1e2636, flameMetal: 0xc8d4e2, fire2: 0x1d4ed8, fire: 0x38bdf8, fireCore: 0xe0f2fe, magma: 0x38bdf8, sash: 0x1e2636, wpnMetal: 0x1e2636, wpnTrim: 0xc8d4e2 } },
-    // P401 Molten Gold-Brass: a forge-mage in soot-black robes under burnished gold - gold-domed pauldrons with molten flame crests, plate
-    // vambraces, molten-gold flames at the hem and the brass magma scepter
-    pyro_moltengold: { helmet: { id: 'crown_circ', p: { style: 'ember' } }, chest: { id: 'robe_top', p: { collar: 'band', sleeve: 'fitted', embroid: true } },
-      legs: { id: 'robe_skirt', p: { open: true, flameHem: true } }, shoulders: { id: 'flame_pauldrons', p: { size: 1.1 } }, bracers: 'plate_vambraces', belt: { id: 'belt_leather', p: {} },
-      mainhand: 'magma_scepter', grip: true,
-      pal: { burn: 'gold', robe: 0x2a2018, under: 0x16100c, trim: 0xd9a03a, trimMetal: 0xe0b450, thread: 0xe0b450, metal: 0xc8902e, gem: 0xfde047, crownMetal: 0xc8902e, crownGem: 0xfde047,
-        pauldron: 0xb8862a, flameMetal: 0xf0c050, fire2: 0xc2410c, fire: 0xf59e0b, fireCore: 0xfde68a, leather: 0x2a1a10, wpnMetal: 0x3a2a1a, wpnTrim: 0xe0b450, magma: 0xfbbf24 } },
+    /* P1064 Molten Gold-Brass, after the user's reference sheet (15 Dec): the ember crown, great hammered-gold flame pauldrons, a soot-black robe
+       brocaded with gold flames over a crimson under-robe, ember-lit gold edges, a torn smouldering hem, a broad gilt belt and a gold fish-scale apron,
+       the molten sceptre */
+    pyro_moltengold: { helmet: { id: 'crown_circ', p: { style: 'ember' } }, chest: { id: 'molten_robe', p: {} }, legs: { id: 'molten_skirt', p: {} }, shoulders: 'molten_pauldrons', belt: 'molten_belt',
+      mainhand: 'molten_scepter', grip: true,
+      pal: { burn: 'gold', robe: 0x17120f, under: 0x7a1414, trim: 0xd9a03a, trimMetal: 0xe0b450, thread: 0xd8a640, metal: 0xc8902e, gem: 0xff7a1a, ember: 0xff6a14, crownMetal: 0xd4a03c, crownGem: 0xfde047, pauldron: 0xa8741e, flameMetal: 0xe0aa3a, belt: 0xd4a03c, scale: 0xd8a640, char: 0x0e0a08, leather: 0x2a1a10, wpnMetal: 0x2e2826, wpnGrip: 0x6a1a12, rock: 0x2a1c16, drip: 0xe8a63a } },
     // P401 Amber & Fire-Opal: amber and burnt-orange robes, the pauldrons grown over with faceted amber crystal, fire-opal gems, an amber-hearted staff
     pyro_fireopal: { helmet: { id: 'crown_circ', p: { style: 'ember' } }, chest: { id: 'robe_top', p: { collar: 'band', sleeve: 'bell', embroid: true } },
       legs: { id: 'robe_skirt', p: { open: true, flameHem: true } }, shoulders: { id: 'flame_pauldrons', p: { crystal: true } }, belt: { id: 'sash_cloth', p: {} }, back: { id: 'cloak', p: { len: 0.9 } },
@@ -191032,13 +191086,13 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
       pal: { coat: 0x14151c, facing: 0x14151c, plastron: 0x1c1e26, lining: 0xe9ecf2, cloak: 0x23308a, top: 0x141419, under: 0x14151c, trim: 0x1c2754, pants: 0x14151c, boot: 0x14151c, leather: 0x14151c, strap: 0x2a2c34,
         trimMetal: 0x3a3e46, puzzle: 0xe0b440, spike: 0x121016, spikeTip: 0xc4145e, bangs: 0xe8b830, card: 0xf4ecd8, cardBack: 0x5a3a1a, gem: 0xfde047 } },
     // ---- COMMANDER namesake skins
-    // Polish Winged Hussar: an open pot helm with a nasal and a lobster-tail, a breastplate over a crimson zupan, a leopard pelt, yellow
-    // boots, the great feathered wings on the back, the sabre
-    cmd_hussar: { helmet: { id: 'helm_bascinet', p: { visor: false, nasal: true, lames: true } }, chest: { id: 'plate_cuirass', p: { sleeve: 'gambeson' } }, shoulders: 'fur_mantle', back: 'hussar_wings',
-      legs: { id: 'trousers', p: { tuck: true } }, feet: { id: 'leather_boots', p: { s: 'hessian', h: 0.44, cuff: 'bucket' } }, gloves: { id: 'leather_gloves', p: { col: 'glove' } }, belt: { id: 'sash_cloth', p: { col: 'sash' } },
-      mainhand: { id: 'sabre', p: { curve: 0.135 } }, grip: true,
-      pal: { metal: 0xc4cad2, trimMetal: 0xe2b23c, hat: 0xc4cad2, hatBand: 0xe2b23c, cloth: 0x991b1b, gambeson: 0x991b1b, under: 0x7a1414, fur: 0xc8963a, pelt: 0xc8963a, pants: 0x991b1b, boot: 0xd8a830, glove: 0x3a2414,
-        sash: 0xe2b23c, wingFrame: 0x5a1a14, wing: 0xf4f2ec, wing2: 0xc8ccd2, leather: 0x3a2414 } },
+    /* P1064 the winged hussar, after the user's reference sheet (15 Dec): a gilt fluted szyszak, a fluted steel breastplate edged in gilt over a crimson zupan,
+       segmented pauldrons and gilt-trimmed vambraces, a leopard pelt over the left shoulder, a gold brocade sash, a baldric and scabbard, yellow riding
+       boots, the two feathered wing frames, the szabla */
+    cmd_hussar: { helmet: 'helm_szyszak', chest: { id: 'plate_cuirass', p: { sleeve: 'gambeson', flutes: true } }, shoulders: 'hussar_pauldrons', bracers: 'plate_vambraces', neck: 'leopard_pelt', back: 'hussar_wings',
+      legs: 'zupan_skirt', feet: { id: 'leather_boots', p: { s: 'riding', h: 0.44, cuff: 'bucket', spur: true, smooth: true } }, belt: 'hussar_sash',
+      mainhand: 'szabla', grip: true,
+      pal: { metal: 0xd0d1d2, metalKind: 'plate', flute: 0xdcdddf, trimMetal: 0xe2b23c, hat: 0xd4a23c, hatBand: 0xeec25a, rivet: 0xf4d27a, cloth: 0x9b1c1c, gambeson: 0x9b1c1c, under: 0x7a1414, coat: 0x9b1c1c, pants: 0x5a1016, trim: 0xd9a83a, thread: 0xe8b84a, boot: 0xd8a830, sash: 0xc8952e, sash2: 0xa87a1e, leather: 0x4a2a16, scabbard: 0x3a2010, wingFrame: 0x5a2416, wing: 0xf2f0ea, wing2: 0xc8cace, wingTip: 0x5e4a36, wingTip2: 0x4a3a2a, leopard: 0xc98a38, leopardBelly: 0xe8d8b0, spots: 0x24160c, wpnMetal: 0xcfd5dc, wpnTrim: 0xe2b23c, wpnGrip: 0x2a1610 } },
     // Emperor Napoleon: the black bicorne worn crosswise with its cockade, a blue coat with red collar and cuffs over a white waistcoat,
     // white breeches, tall black boots, a brass spyglass
     cmd_napoleon: { helmet: 'hat_bicorne', chest: { id: 'coat', p: { tails: true, collar: 'stand', plastron: true } }, shoulders: { id: 'epaulettes', p: { cord: false } },
@@ -192034,6 +192088,52 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
         [[0, 0.17, 0.018, 0], [-0.03, 0.11, 0.013, 0.35], [0.03, 0.11, 0.013, -0.35]].forEach(([dx, h, r, rz]) => push(cm, lathe([[0.001, -0.004], [r, 0.0], [r * 0.8, h * 0.68], [0.001, h]], 5).applyMatrix4(M4(q.x + dx, q.y, q.z, 0.25, 0, rz)))); }
       // neck guard: a short flared plate behind
       push(hatM, rowsGeo(brimRows((a) => 0.02 * Math.pow(Math.max(0, -Math.cos(a)), 0.8), (a) => 0.05 * Math.pow(Math.max(0, -Math.cos(a)), 1.2), 0.016), true, null));
+    } else if (HAT.type === 'szyszak') {
+      /* PATCH_P1064 the winged hussar's szyszak: a tall gilt bowl beaten into raised flutes that run up to a spike finial, rows of rivets round
+         it, a riveted brow band with a short peak over the eyes and a sliding nasal through it, hinged cheek plates (clear of the eye on every
+         face) and a lobster tail of four riveted lames over the nape. Over horns the shared horned-helm pass (P1004) opens or houses them. */
+      const dome = domeRows(clr + 0.016, 0.026), KD = dome.length - 1, rivM = gmat('metal', pal.rivet || pal.hatBand || 0xf0c860, { rigid: true });
+      push(hatM, rowsGeo(dome, true, C));
+      const nrmAt = (q) => q.clone().sub(O).normalize();
+      // the flutes: sixteen raised ribs from the band to the finial, each a rounded bead standing off the bowl
+      for (let f = 0; f < 16; f++) { const j = Math.round((f + 0.5) / 16 * N) % N, pts = []; for (let k = 1; k < KD; k++) { const q = dome[k][j]; pts.push(q.clone().addScaledVector(nrmAt(q), -0.0012)); }
+        push(bandM, tube(pts, 0.0042, pts.length * 3, 6)); }
+      // rivets: a ring low on the bowl between the flutes, a smaller ring higher up
+      [[0.2, 0.0052], [0.55, 0.004]].forEach(([t, r]) => { const k = Math.max(1, Math.round(t * KD)); for (let f = 0; f < 16; f++) { const j = Math.round(f / 16 * N) % N, q = dome[k][j].clone().addScaledVector(nrmAt(dome[k][j]), 0.002); push(rivM, sphere(r, 8, 6).applyMatrix4(M4(q.x, q.y, q.z))); } });
+      // the finial: a collar, a knop and a short spike
+      { const ap = dome[KD][0].clone(), tp = ap.clone().add(V3(0, -0.006, 0));
+        push(bandM, lathe([[0.03, 0], [0.032, 0.006], [0.02, 0.014], [0.012, 0.02], [0.016, 0.03], [0.017, 0.038], [0.011, 0.046], [0.006, 0.05], [0.0045, 0.06], [0.001, 0.095]], 16).applyMatrix4(M4(tp.x, tp.y, tp.z))); }
+      // the brow band: a riveted gilt strap round the base
+      baseBand(-0.006, 0.026, 0.024, bandM);
+      B.forEach((b, j) => { if (j % 3) return; const q = b.clone().addScaledVector(outDir(j), 0.03).add(V3(0, 0.01, 0)); push(rivM, sphere(0.0048, 8, 6).applyMatrix4(M4(q.x, q.y, q.z))); });
+      // the peak: a short, stiff brim over the brow, turned down a little
+      { const fr = []; for (let j = 0; j < N; j++) if (Math.cos(A[j]) > Math.cos(1.05)) fr.push(j); fr.sort((x, y) => Math.sin(A[x]) - Math.sin(A[y]));
+        push(hatM, rowsGeo(brimRows((a) => 0.05 * Math.pow(Math.max(0, Math.cos(a)), 0.7), () => 0.012, 0.02, fr), false, null));
+        push(bandM, tube(fr.map((j) => B[j].clone().addScaledVector(outDir(j), 0.02 + 0.05 * Math.pow(Math.max(0, Math.cos(A[j])), 0.7)).add(V3(0, -0.012, 0))), 0.0035, fr.length * 2, 5)); }
+      // the sliding nasal: a bar through the peak down the nose, its foot a leaf (on a muzzle it lies down the face itself)
+      { const nb = B[0].clone().addScaledVector(outDir(0), 0.03);
+        if (RACE.snout || FACE.arch === 'saurian') { const np = [], nn = []; let s0 = B[0].clone().sub(O).normalize().y, last = null;
+          for (let i = 0; i <= 8; i++) { const q = skullAt(dirAS2(0, s0 - 0.05 * i), clr + 0.024); if (last && (q.distanceTo(last) > 0.02 || q.y < FACE.eye[1] - 0.012)) break; np.push(q); nn.push(nrmAt(q)); last = q; }
+          if (np.length > 2) push(bandM, ribbon(np, nn, (t) => 0.016 * (1 - 0.3 * t) + 0.012 * sm(0.75, 1, t), 0.006, { vLen: 0.05 })); }
+        else { push(bandM, extrude([[-0.0095, 0.05], [0.0095, 0.05], [0.0085, -0.05], [0.021, -0.068], [0.012, -0.086], [0, -0.096], [-0.012, -0.086], [-0.021, -0.068], [-0.0085, -0.05]], 0.008, 0.002).applyMatrix4(M4(nb.x, nb.y, nb.z + 0.004, -0.14, 0, 0)));   // P1064 r2: broader, bolder
+          push(bandM, lathe([[0.001, 0], [0.012, 0.0], [0.012, 0.012], [0.001, 0.014]], 10).applyMatrix4(M4(nb.x, nb.y + 0.055, nb.z + 0.004))); } }
+      // the cheek plates: hinged under the band in front of the ears, hanging down the cheek, kept clear of the eye
+      [-1, 1].forEach((sd) => { const EYE = V3(sd * FACE.eye[0], FACE.eye[1], FACE.eye[2]), eyeClr = RACE.snout || FACE.arch === 'saurian' ? FACE.eyeR * 2.6 + 0.026 : FACE.eyeR * 1.6 + 0.014;
+        let a0 = sd * 1.2, rows = [];
+        for (let tr = 0; tr < 12; tr++) { rows = []; let md = 9;
+          for (let k = 0; k <= 5; k++) { const t = k / 5, row = [];
+            for (let i = 0; i <= 5; i++) { const a = a0 + sd * lerp(-0.32, 0.34, i / 5) * (1 - 0.25 * t), j = Math.round(((a / TAU) % 1 + 1) % 1 * N) % N, b = B[j];
+              const sb = b.clone().sub(O).normalize().y, q = skullAt(dirAS2(a, Math.max(-0.9, sb - 0.5 * t)), clr + 0.022 + 0.006 * t); md = Math.min(md, q.distanceTo(EYE)); row.push(q); }
+            rows.push(row); }
+          if (md >= eyeClr) break; a0 += sd * 0.09; }
+        push(hatM, rowsGeo(rows, false, null));
+        push(bandM, tube(rows.map((r) => r[0]).concat(rows[rows.length - 1].slice(1), rows.slice().reverse().map((r) => r[r.length - 1]).slice(1)).map((q) => q.clone().addScaledVector(nrmAt(q), 0.003)), 0.003, 48, 5));
+        [[1, 2], [3, 3], [4, 2]].forEach(([k, i]) => { const q = rows[k][i].clone().addScaledVector(nrmAt(rows[k][i]), 0.004); push(rivM, sphere(0.0045, 8, 6).applyMatrix4(M4(q.x, q.y, q.z))); }); });
+      // the lobster tail: four overlapping lames over the nape, each with a gilt rolled edge and a row of rivets
+      { const back = []; for (let j = 0; j < N; j++) if (Math.cos(A[j]) < 0.2) back.push(j); back.sort((x, y) => Math.atan2(Math.sin(A[x]), -Math.cos(A[x])) - Math.atan2(Math.sin(A[y]), -Math.cos(A[y])));
+        for (let k = 0; k < 4; k++) { const rows = brimRows(() => 0.012 + 0.004 * k, () => 0.046, 0.02 + 0.011 * k, back).map((r) => r.map((q) => q.clone().add(V3(0, -0.034 * k, 0))));
+          push(hatM, rowsGeo(rows, false, null)); const ed = rows[3]; push(bandM, tube(ed, 0.0032, ed.length * 2, 5));
+          ed.forEach((q, i) => { if (i % 3 !== 1) return; const r = rows[2][i]; push(rivM, sphere(0.004, 8, 6).applyMatrix4(M4(r.x, r.y, r.z))); }); } }
     } else if (HAT.type === 'attic') {
       // Attic hoplite helmet (open face): a bronze bowl, a raised brow plate (stephane) peaking over the forehead, hinged cheek plates,
       // a flared neck guard, and a tall crest of dyed horsehair from brow to nape on a bronze crest holder
@@ -193754,8 +193854,26 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
       const ys0 = Object.keys(OFF).map(Number).sort(), offAt = (y) => { for (let i = 0; i < ys0.length - 1; i++) if (y >= ys0[i] && y <= ys0[i + 1]) return lerp(OFF[ys0[i]], OFF[ys0[i + 1]], (y - ys0[i]) / (ys0[i + 1] - ys0[i])); return 0.02; };
       const pts = [], nr = []; for (let i = 0; i <= 14; i++) { const y = lerp(1.55, 1.2, i / 14); const k = keel(0, y, frontZ(TORSO, 0, y, 2.25) + offAt(y)); pts.push(V3(0, y, k[2] + 0.0042)); nr.push(V3(0, 0.1, 1).normalize()); }
       add('chest', trim, ribbon(pts, nr, 0.016, 0.004, { vLen: 0.05 }));
-      if (!p.knot) add('chest', gmat('gem', pal.gem || 0x60a5fa, { ei: 0.45 }), flatLathe([[0.001, -0.016], [0.012, -0.004], [0.012, 0.004], [0.001, 0.016]], 6), M4(0, 1.41, keel(0, 1.41, frontZ(TORSO, 0, 1.41, 2.25) + offAt(1.41))[2] + 0.016, Math.PI / 2, 0, 0));
-      if (!p.knot) add('chest', trim, extrude(hexPts(0.028, 0), 0.006, 0.002), M4(0, 1.41, keel(0, 1.41, frontZ(TORSO, 0, 1.41, 2.25) + offAt(1.41))[2] + 0.004));
+      if (!p.knot && !p.flutes) add('chest', gmat('gem', pal.gem || 0x60a5fa, { ei: 0.45 }), flatLathe([[0.001, -0.016], [0.012, -0.004], [0.012, 0.004], [0.001, 0.016]], 6), M4(0, 1.41, keel(0, 1.41, frontZ(TORSO, 0, 1.41, 2.25) + offAt(1.41))[2] + 0.016, Math.PI / 2, 0, 0));
+      if (!p.knot && !p.flutes) add('chest', trim, extrude(hexPts(0.028, 0), 0.006, 0.002), M4(0, 1.41, keel(0, 1.41, frontZ(TORSO, 0, 1.41, 2.25) + offAt(1.41))[2] + 0.004));
+      /* PATCH_P1064 p.flutes: a hussar's fluted breastplate - raised ribs fanning from the waist up over the breast, a gilt foliate plaque
+         under the neckline, gilt borders round the neck and down the armhole edges */
+      if (p.flutes) { const zA = (x, y, d) => keel(x, y, frontZ(TORSO, x, y, 2.25) + offAt(y))[2] + d, hi = metalOf(pal, 'flute');
+        for (let k = -6; k <= 6; k++) { if (!k) continue; const pts = []; for (let i = 0; i <= 14; i++) { const t = i / 14, y = lerp(1.13, 1.38 - 0.008 * Math.abs(k), t), x = k * lerp(0.007, 0.021, Math.pow(t, 0.8)); pts.push(V3(x, y, zA(x, y, 0.0015))); } add('chest', hi, tube(pts, 0.0036, 28, 5)); }
+        const lf = []; for (let i = 0; i < 28; i++) { const a = i / 28 * TAU, r = 1 + 0.12 * Math.cos(a * 7); lf.push([Math.sin(a) * 0.036 * r, Math.cos(a) * 0.026 * r]); }   /* a scalloped oval cartouche */
+        add('chest', trim, extrude(lf, 0.004, 0.0015), M4(0, 1.53, zA(0, 1.53, 0.003), -0.35, 0, 0)); add('chest', hi, extrude(lf.map(([x, y]) => [x * 0.7, y * 0.7]), 0.002, 0.0008), M4(0, 1.53, zA(0, 1.53, 0.0072), -0.35, 0, 0)); add('chest', trim, sphere(0.009, 10, 8), M4(0, 1.53, zA(0, 1.53, 0.01), 0, 0, 0, 1, 1, 0.6));
+        { const nk = []; for (let i = 0; i <= 24; i++) { const a = lerp(-1.25, 1.25, i / 24), r = ringAt(TORSO, 1.585); nk.push(V3(Math.sin(a) * (r.rx + 0.026), 1.585 + 0.012 * Math.cos(a), Math.cos(a) * (r.rzf + 0.03))); } add('chest', trim, tube(nk, 0.006, 48, 6)); }
+        [-1, 1].forEach((sd) => { const ah = []; for (let i = 0; i <= 12; i++) { const t = i / 12, y = lerp(1.57, 1.3, t), r = ringAt(TORSO, y), x = sd * (r.rx + 0.03 - 0.012 * Math.sin(Math.PI * t)); ah.push(V3(x, y, 0.035 + 0.04 * Math.sin(Math.PI * t * 0.8))); } add('chest', trim, tube(ah, 0.0055, 24, 6)); });
+        /* P1064 r2: gold filigree over the upper breast (a hussar's etched-and-gilt plate): mirrored scrolls curling out from the
+           cartouche, leaf ticks on their stems, a gilt keel rib down the middle and a gilt band along the waist edge */
+        const sc = (x0, y0, x1, y1, R0, dir, sd) => { const o = []; for (let i = 0; i <= 10; i++) { const t = i / 10; o.push([lerp(x0, x1, t), lerp(y0, y1, t) + 0.012 * Math.sin(Math.PI * t) * dir]); }
+          for (let i = 1; i <= 16; i++) { const t = i / 16, a = Math.PI * 0.5 * -dir + dir * t * TAU * 1.05, r = R0 * (1 - 0.8 * t); o.push([x1 + sd * (R0 * Math.cos(a) * 0 + r * Math.sin(a) * 0) + sd * r * Math.cos(a - Math.PI * 0.5 * -dir) - sd * R0, y1 + r * Math.sin(a - Math.PI * 0.5 * -dir) * dir]); }
+          return o.map(([x, y]) => V3(x, y, zA(x, y, 0.0045))); };
+        [-1, 1].forEach((sd) => { [[0.03, 1.535, 0.1, 1.5, 0.018, -1], [0.025, 1.49, 0.11, 1.44, 0.016, 1], [0.02, 1.45, 0.085, 1.4, 0.012, -1]].forEach(([x0, y0, x1, y1, r, dir]) => {
+            const pts = sc(sd * x0, y0, sd * x1, y1, r, dir, sd); add('chest', trim, tube(pts, 0.0028, 52, 5));
+            for (let k = 2; k < 9; k += 3) { const q = pts[k], y = q.y + 0.008 * dir * -1; add('chest', trim, extrude([[0, 0], [0.006, 0.004], [0.012, 0], [0.006, -0.002]], 0.0015, 0.0006), M4(q.x, y, q.z + 0.001, -0.3, 0, sd < 0 ? Math.PI : 0)); } }); });
+        { const kl = []; for (let i = 0; i <= 12; i++) { const y = lerp(1.08, 1.5, i / 12); kl.push(V3(0, y, zA(0, y, 0.004))); } add('chest', trim, tube(kl, 0.004, 24, 6)); }
+        { const wb = []; for (let i = 0; i <= 28; i++) { const a = lerp(-1.3, 1.3, i / 28), r = ringAt(TORSO, 1.09); wb.push(V3(Math.sin(a) * (r.rx + 0.032), 1.09, Math.cos(a) * (r.rzf + 0.036))); } add('chest', trim, tube(wb, 0.006, 56, 6)); } }
       // rivets along the plackart edge
       const rv = []; for (let k = -4; k <= 4; k++) { if (!k) continue; const th = k * 0.32, r = ringAt(TORSO, 1.06); rv.push([Math.sin(th) * (r.rx + 0.034), 1.055, Math.cos(th) * (r.rzf + 0.034)]); }
       rivetRow('chest', trim, rv, 0.006);
@@ -193846,6 +193964,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
           // P950: built for the right arm and mirrored (the left arm's lames used to face forward and tilt up, like fins off the shoulder)
           const lame = lathe([[r - 0.004, -0.042], [r + 0.004, -0.035], [r, 0], [r - 0.012, 0.01]], 24, { p0: -Math.PI * 0.15, pl: Math.PI * 1.3 });
           lame.applyMatrix4(M4(0.03 + k * 0.004, y0 + 0.035, 0, 0, 0, -0.36 + k * 0.12, S0, S0, 1.1 * S0)); add(A, steel, sd < 0 ? mirrorX(lame) : lame);
+          if (p.gild) { const gl = lathe([[r + 0.001, -0.046], [r + 0.0065, -0.041], [r + 0.0055, -0.033], [r + 0.002, -0.031]], 24, { p0: -Math.PI * 0.15, pl: Math.PI * 1.3 }); gl.applyMatrix4(M4(0.03 + k * 0.004, y0 + 0.035, 0, 0, 0, -0.36 + k * 0.12, S0, S0, 1.1 * S0)); add(A, trim, sd < 0 ? mirrorX(gl) : gl); }   /* P1064 p.gild: a gilt rolled edge on each lame */
         });
         if (OUTFIT.plain) rivetRow(A, trim, [[sd * 0.1, 0.03, 0.03], [sd * 0.1, 0.03, -0.03], [sd * 0.075, 0.08, 0]], 0.006);
         else for (let k = -2; k <= 2; k++) add(A, trim, sphere(0.006, 8, 6), mul(M4(sd * 0.022, 0.035, 0, 0, 0, sd * -0.34, 1.05 * S0, S0, 1.12 * S0), M4(sd * Math.cos(k * 0.55) * 0.1165, -0.032, Math.sin(k * 0.55) * 0.1165)));   // P954 rivets in the rim
@@ -194171,13 +194290,13 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     // full-length skirt from the waist to the ankles; p.open: the outer robe parts at the front over an inner gown
     GEARB.robe_skirt = (p, pal) => {
       const cl = clothOf(pal, p.col || 'robe', 0x2a3c8a), tr = clothOf(pal, 'trim', 0xd4af37, { sheen: 0.5 }), un = clothOf(pal, 'under', 0x1e1b4b);
-      const hemW = (x, y, z, th, i, j, last) => [x, last ? y + (p.leafHem ? -0.06 * Math.pow(Math.abs(Math.sin(th * 11 + 0.3)), 0.55) + 0.03 : 0.01 * Math.sin(th * 6 + 1)) : y, z];
+      const hemW = (x, y, z, th, i, j, last) => [x, last ? y + (p.torn ? -0.09 * Math.pow(Math.abs(Math.sin(th * 9 + 0.7) * Math.sin(th * 23 + 1.3)), 0.6) + 0.012 + 0.01 * Math.sin(th * 6 + 1) : 0) + (p.torn ? 0 : 1) * (p.leafHem ? -0.06 * Math.pow(Math.abs(Math.sin(th * 11 + 0.3)), 0.55) + 0.03 : 0.01 * Math.sin(th * 6 + 1)) : y, z];
       const LO = { seg: p.leafHem ? 88 : 64, sub: 2, fk: 11, fp: 0.6, foldOut: true, fn: hemW, vRep: 4, uRep: 4 };
       if (p.open) {
         const GAP2 = p.gap || 0.42, O2 = SKR.map((r) => Object.assign({}, r, { rx: r.rx + 0.012, rzf: r.rzf + 0.012, rzb: r.rzb + 0.014, fa: r.fa * 1.3 }));
         add('body', un, loft(SKR.map((r) => Object.assign({}, r, { fa: r.fa * 0.5 })), Object.assign({}, LO, { fk: 13 })));
         add('body', cl, loft(O2, Object.assign({}, LO, { t0: GAP2, tl: TAU - 2 * GAP2 })));
-        bandOn('body', tr, O2, 0.09, 0.14, 0.004, { t0: GAP2, tl: TAU - 2 * GAP2, fk: 11, fp: 0.6, foldOut: true, fn: hemW });
+        if (!p.torn) bandOn('body', tr, O2, 0.09, 0.14, 0.004, { t0: GAP2, tl: TAU - 2 * GAP2, fk: 11, fp: 0.6, foldOut: true, fn: hemW });   /* P1064 a torn hem has no gold band */
         // trim down both front edges
         [GAP2, TAU - GAP2].forEach((th) => {
           const pts = [], nr = [];
@@ -194657,12 +194776,12 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     };
     TOES.curl = TOES.point;
     GEARB.leather_boots = (p, pal) => {
-      const bt = leaOf(pal, p.col || 'boot', 0x5a3a20), soleM2 = gmat('leather', 0x1d1712), met = gmat('metal', pal.trimMetal || 0x9aa3ad, { rigid: true });
+      const bt = p.smooth ? gmat('hide', pal[p.col || 'boot'] || 0x5a3a20) : leaOf(pal, p.col || 'boot', 0x5a3a20),   /* P1064 p.smooth: polished riding leather */ soleM2 = gmat('leather', 0x1d1712), met = gmat('metal', pal.trimMetal || 0x9aa3ad, { rigid: true });
       const ST = BOOTS[p.s] || null, st = leaOf(pal, 'strap', 0x3a2a1a), topK = ST ? (p.cuff ? 'cuff' : ST.top || 'none') : 'fold';
       LR((sd, A, E, H, P, Sh) => {
         const FT = RACE.feet, top = ST && ST.low ? 0.095 : p.h || 0.32, yT = F_ + top, calf = sm(0.2, 0.36, top);
         // the shaft follows a leg: it swells over the calf, narrows at the ankle and creases where it bends; a riding top rises to the knee in front
-        const SHAFT = (x, y, z) => { const u = y - F_, k = 1 + 0.1 * calf * Math.sin(Math.PI * clamp((u - 0.1) / 0.36, 0, 1)) * (z < 0 ? 1 : 0.25) + 0.022 * Math.sin(u * 170 + (z > 0 ? 0 : 1.6)) * sm(0.05, 0.085, u) * sm(0.2, 0.13, u);
+        const SHAFT = (x, y, z) => { const u = y - F_, k = 1 + 0.1 * calf * Math.sin(Math.PI * clamp((u - 0.1) / 0.36, 0, 1)) * (z < 0 ? 1 : 0.25) + (p.smooth ? 0.005 : 0.022) * Math.sin(u * 170 + (z > 0 ? 0 : 1.6)) * sm(0.05, 0.085, u) * sm(0.2, 0.13, u);
           let yy = y; if (topK === 'rise') yy += 0.05 * sm(0.02, 0.07, z) * sm(top - 0.12, top, u); if (topK === 'leaf') yy += 0.024 * Math.abs(Math.sin(Math.atan2(x, z) * 2.5)) * sm(top - 0.05, top, u); return [x * k, yy, z * k]; };
         const fl = topK === 'leaf' ? 0.01 : 0;
         onShin(Sh, bt, loft([{ y: yT, rx: 0.062 + fl, rzf: 0.064 + fl, rzb: 0.062 + fl }, { y: yT - Math.min(0.05, top * 0.4), rx: 0.058, rzf: 0.06, rzb: 0.058 }].concat(top > 0.22 ? [{ y: F_ + 0.2, rx: 0.053, rzf: 0.055, rzb: 0.056 }] : [], [{ y: F_ + 0.07, rx: 0.053, rzf: 0.056, rzb: 0.058 }]), { seg: 28, sub: 4, fn: SHAFT, uRep: 4, vRep: 7 }));
@@ -194712,6 +194831,14 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
         const sT = (ST && ST.sole) || 0.018; onShin(Sh, ST && ST.soleCol ? gmat('horn', ST.soleCol) : soleM2, extrude(sole, sT + 0.006, 0.003), SM(0.005 + sT / 2));
         onShin(Sh, ST && ST.soleCol ? gmat('horn', ST.soleCol) : soleM2, loft(FR.map((r) => ({ y: r.y, rx: r.rx + 0.0022, rzf: 0.002, rzb: 0.03, p: 4.5 })), { seg: 22, capStart: true, capEnd: true, vRep: 3 }), FM.clone());   // P958 the rand: a low wall of leather closing the boot onto its sole (the sole's top edge showed as a pale shelf)
         if (ST && ST.heel) { const hl = []; for (let i = 0; i <= 12; i++) { const a = lerp(-Math.PI / 2, Math.PI / 2, i / 12); hl.push([Math.sin(a) * 0.049, 0.03 + Math.cos(a) * 0.052]); } hl.push([0.044, -0.012], [-0.044, -0.012]); onShin(Sh, soleM2, extrude(hl, ST.heel + 0.012, 0.003), SM((ST.heel + 0.012) / 2)); }
+        if (p.spur) {   /* P1064 a gilt riding spur: a heel band round the counter, a neck back from it and a spiked rowel on a pin */
+          const sm2 = gmat('metal', pal.spur || pal.trimMetal || 0xd9a83a, { rigid: true }), y0 = F_ + 0.055, band = [];
+          for (let i = 0; i <= 14; i++) { const a2 = lerp(-1.25, 1.25, i / 14); band.push(V3(Math.sin(a2) * 0.062, y0 + 0.012 * (1 - Math.cos(a2)), -Math.cos(a2) * 0.066)); }
+          onShin(Sh, sm2, tube(band, 0.0042, 20, 6));
+          onShin(Sh, sm2, taperTube([V3(0, y0, -0.066), V3(0, y0 + 0.004, -0.09), V3(0, y0 + 0.012, -0.112)], 0.005, 0.0034, 8, 6));
+          const rw = []; for (let i = 0; i < 16; i++) { const a2 = i / 16 * TAU, r = i % 2 ? 0.006 : 0.019; rw.push([Math.cos(a2) * r, Math.sin(a2) * r]); }
+          onShin(Sh, sm2, extrude(rw, 0.003, 0.0008), M4(-0.0015, y0 + 0.016, -0.122, 0, Math.PI / 2, 0));
+          onShin(Sh, sm2, sphere(0.0045, 8, 6), M4(0, y0 + 0.016, -0.122, 0, 0, 0, 1.6, 1, 1)); }
         if (p.platform) {   // P392 glam-rock platform: a towering lacquered sole and block heel, chrome-banded
           const pm = gmat('leather', pal.platform || 0x101012), cm = gmat('metal', pal.trimMetal || 0xd8dde3, { rigid: true }), ph = 0.1 * p.platform;
           onShin(Sh, pm, extrude(sole, ph, 0.006), M4(0, F_ + ph / 2, 0.01, -Math.PI / 2, 0, 0, 1.22, 1.12, 1));
@@ -196377,6 +196504,31 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
         add(P, fu, extrude(f, 0.0078, 0), M4(-0.0039 + 0.0, 0, 0, 0, -Math.PI / 2, 0)); }   // the fuller: a dark groove down each face, near the spine
       add(P, gd, lathe([[0.001, 0.0], [0.006, 0.0], [0.006, 0.02], [0.001, 0.02]], 4), M4(0, 0.08, 0.0, 0, Math.PI / 4, 0, 1, 1, 2.4));
     };
+    /* PATCH_P1064 szabla (the winged hussar's sabre): a long, broad, curved blade with a flared false edge near the point (the yelman) and a
+       fuller down each face; a gilt cross-guard with langets and down-turned quillon ends, a gilt knuckle bow closing the hand to the pommel,
+       a dark leather grip as thick as the fist's hold bound in gilt wire, a gilt bird's-head pommel */
+    GEARB.szabla = (p, pal, slot) => {
+      const P = WPN(slot, p), st = gmat('metal', pal.wpnMetal || 0xcfd5dc, { rigid: true }), gd = gmat('metal', pal.wpnTrim || 0xe2b23c, { rigid: true }), lea = gmat('leather', pal.wpnGrip || 0x2a1610), fu = gmat('metal', 0x7d8794, { rigid: true });
+      add(P, lea, lathe([[0.014, -0.07], [0.0185, -0.055], [0.0195, 0.0], [0.0185, 0.05], [0.015, 0.065]], 16));
+      { const w = []; for (let i = 0; i <= 60; i++) { const t = i / 60, a = t * TAU * 9; w.push(V3(Math.sin(a) * 0.0193, lerp(-0.055, 0.055, t), Math.cos(a) * 0.0193)); } add(P, gd, tube(w, 0.0013, 90, 3)); }
+      // the pommel: a gilt bird's head, its beak turned toward the knuckle bow
+      add(P, gd, lathe([[0.001, -0.072], [0.016, -0.074], [0.019, -0.082], [0.016, -0.092], [0.001, -0.094]], 14), M4(0, 0, 0.004, 0, 0, 0, 1, 1, 1.2));
+      add(P, gd, lathe([[0.001, 0], [0.008, 0.002], [0.004, 0.018], [0.001, 0.024]], 8), M4(0, -0.086, 0.018, Math.PI / 2 + 0.4, 0, 0));
+      // the cross-guard: a centre block with langets up and down the blade's flat, quillons ending in turned-down knobs
+      add(P, gd, extrude([[-0.012, -0.012], [0.012, -0.012], [0.014, 0.012], [-0.014, 0.012]], 0.03, 0.003), M4(0, 0.078, -0.015));
+      [-1, 1].forEach((s) => add(P, gd, extrude([[-0.006, 0], [0.006, 0], [0.003, 0.04], [0, 0.046], [-0.003, 0.04]], 0.004, 0.001), M4(s * 0.0085, 0.088, -0.002, 0, Math.PI / 2, 0)));
+      [-1, 1].forEach((s) => { const pts = []; for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push(V3(0, 0.078 - 0.014 * t * t, s * (0.016 + 0.06 * t))); } add(P, gd, taperTube(pts, 0.0075, 0.0055, 14, 8, 0xffffff, 0xffffff, 0, 0.6));
+        add(P, gd, sphere(0.009, 10, 8), M4(0, pts[10].y - 0.004, pts[10].z)); });
+      // the knuckle bow: from the quillon's front round the fist to the pommel
+      { const pts = []; for (let i = 0; i <= 16; i++) { const a = lerp(0, Math.PI, i / 16); pts.push(V3(0, lerp(0.078, -0.082, i / 16), 0.03 + 0.04 * Math.sin(a))); } add(P, gd, taperTube(pts, 0.005, 0.0042, 24, 8, 0xffffff, 0xffffff, 0, 0.6)); }
+      // the blade: 0.86 long, 0.05 broad at the guard, curving back, widening again into the yelman before the point
+      const CV = p && p.curve != null ? p.curve : 0.16, yAt = (t) => 0.09 + t * 0.86, cAt = (t) => -CV * t * t, wAt = (t) => 0.035 * (1 - 0.25 * t) * (t > 0.72 ? 1 + 0.35 * Math.sin(Math.PI * Math.min(1, (t - 0.72) / 0.2)) : 1) * (t > 0.9 ? Math.max(0, (1 - t) / 0.1) : 1), N2 = 24, bl = [];
+      for (let i = 0; i <= N2; i++) { const t = i / N2; bl.push([cAt(t) + 0.035 * (1 - 0.25 * t) * (t > 0.9 ? (1 - t) / 0.1 : 1), yAt(t)]); }
+      for (let i = N2; i >= 0; i--) { const t = i / N2; bl.push([cAt(t) - wAt(t), yAt(t)]); }
+      add(P, st, extrude(bl, 0.0055, 0.002), M4(-0.00275, 0, 0, 0, -Math.PI / 2, 0));
+      { const f = []; for (let i = 0; i <= 14; i++) { const t = 0.03 + 0.62 * i / 14; f.push([cAt(t) + 0.02 * (1 - 0.25 * t), yAt(t)]); } for (let i = 14; i >= 0; i--) { const t = 0.03 + 0.62 * i / 14; f.push([cAt(t) + 0.007 * (1 - 0.25 * t), yAt(t)]); }
+        add(P, fu, extrude(f, 0.0062, 0), M4(-0.0031, 0, 0, 0, -Math.PI / 2, 0)); }
+    };
     // flintlock pistol (commander, off hand): walnut grip in the fist with a brass butt cap, lock and hammer, a long round barrel
     // pointing along +Z with a ramrod beneath
     GEARB.flintlock = (p, pal, slot) => {
@@ -196638,6 +196790,44 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
       const crust = new THREE.IcosahedronGeometry(sr, 1); { const pa = crust.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i), n = 1 + 0.12 * Math.sin(x * 97 + y * 53) * Math.cos(z * 71 - x * 31); pa.setXYZ(i, x * n, y * n, z * n); } crust.computeVertexNormals(); }
       for (let k = 0; k < 5; k++) { const g = crust.clone(); add(P, rk, g, M4(Math.sin(k * 1.256) * sr * 0.42, sy + Math.cos(k * 2.1) * sr * 0.35, Math.cos(k * 1.256) * sr * 0.42, k * 1.1, k * 2.3, k * 0.7, 0.62, 0.55, 0.62)); }
       burn(P, pal.burn || 'fire', [0, sy - sr * 0.5, 0], 0.13, 0.3, 8);   // P967 flame licking off the stone
+    };
+    /* PATCH_P1064 the molten sceptre (Molten Gold-Brass, upright, after the user's reference): a long blackened-iron shaft on an iron spike
+       foot, iron collars along it, a red leather grip wound where the fist holds it; at its head an iron crown whose four talons curl up round
+       a cracked basalt stone - molten gold glows in its cracks and creeps through them (the shared magma program), runs out of the stone in
+       gold drips down the talons and the shaft, and a flame of gold fire stands on top */
+    GEARB.molten_scepter = (p, pal, slot) => {
+      const P = WPN(slot, p), ir = gmat('metal', pal.wpnMetal || 0x2e2826, { rigid: true }), ir2 = gmat('metal', pal.wpnMetal2 || 0x4a403a, { rigid: true }), lea = gmat('leather', pal.wpnGrip || 0x6a1a12),
+        hot = gmat('gem', pal.magmaHot || 0xffc04a, { ei: 0.85 }), rk = magma(gmat('horn', pal.rock || 0x2a1c16, { rigid: true }), { s: 34, w: 0.1, k: 2.6, fl: 0.04, A: 0xff4a08, B: 0xfff0b0 }),
+        dr = magma(gmat('metal', pal.drip || 0xe8a63a, { rigid: true }), { s: 70, w: 0.35, k: 1.4, fl: 0.25, A: 0xffa01a, B: 0xfff2c0 });
+      const T = 1.0, B = -0.86;
+      add(P, ir, lathe([[0.013, B + 0.04], [0.0175, B + 0.08], [0.0185, T - 0.1], [0.021, T - 0.03], [0.024, T]], 16));
+      add(P, ir, lathe([[0.001, B - 0.1], [0.008, B - 0.06], [0.02, B + 0.01], [0.022, B + 0.04], [0.016, B + 0.07]], 12));   // the spike foot
+      // the red leather grip, a spiral wrap with a raised edge
+      add(P, lea, lathe([[0.0195, -0.16], [0.021, -0.15], [0.021, 0.2], [0.0195, 0.21]], 16));
+      { const w = []; for (let i = 0; i <= 80; i++) { const t = i / 80, a = t * TAU * 11; w.push(V3(Math.sin(a) * 0.0212, lerp(-0.15, 0.2, t), Math.cos(a) * 0.0212)); } add(P, lea, tube(w, 0.0022, 160, 4)); }
+      [[B + 0.08, 0.03], [-0.2, 0.026], [0.25, 0.026], [0.62, 0.03], [T - 0.04, 0.034]].forEach(([y, h]) => { add(P, ir2, lathe([[0.02, y - h / 2], [0.025, y - h / 2 + 0.006], [0.025, y + h / 2 - 0.006], [0.02, y + h / 2]], 14));
+        [0, 1, 2, 3].forEach((k) => { const a = k / 4 * TAU + 0.4; add(P, ir2, sphere(0.004, 6, 5), M4(Math.sin(a) * 0.025, y, Math.cos(a) * 0.025)); }); });
+      // the crown and its four talons: thick hooked iron claws, knuckled, curling up round the stone and hooking in over its shoulders
+      const sy = T + 0.17, sr = 0.1;
+      add(P, ir, lathe([[0.024, T - 0.01], [0.044, T + 0.015], [0.05, T + 0.04], [0.036, T + 0.058]], 16));
+      const tips = [];
+      for (let k = 0; k < 4; k++) { const a = k / 4 * TAU + Math.PI / 4, pts = []; for (let i = 0; i <= 18; i++) { const t = i / 18, rr = 0.04 + (sr + 0.03) * Math.sin(Math.min(1, t * 1.15) * Math.PI * 0.8) - 0.07 * sm(0.7, 1, t); pts.push(V3(Math.sin(a) * rr, lerp(T + 0.04, sy + sr * 0.95, t) + 0.035 * Math.sin(t * Math.PI) - 0.03 * sm(0.82, 1, t), Math.cos(a) * rr)); }
+        add(P, ir, taperTube(pts, 0.025, 0.003, 26, 8, 0xffffff, 0xffffff, 0.3, 0.55)); tips.push(pts);
+        [5, 10].forEach((i) => add(P, ir2, sphere(0.024, 10, 8), M4(pts[i].x, pts[i].y, pts[i].z, 0, a, 0, 1, 0.75, 1)));   // knuckles
+        const q = pts[7], o = V3(Math.sin(a), 0, Math.cos(a)); add(P, ir, lathe([[0.008, 0], [0.005, 0.016], [0.001, 0.034]], 6), m8Basis(q.clone().addScaledVector(o, 0.012), o.clone().add(V3(0, -0.4, 0)).normalize(), V3(0, 1, 0)).multiply(M4(0, 0, 0, Math.PI / 2, 0, 0))); }
+      // the stone: a jagged, faceted chunk of basalt, molten gold glowing in the seams between its facets (the shared magma program)
+      { const jag = (r, sx, sy2, seed) => { const g = new THREE.IcosahedronGeometry(r, 0).toNonIndexed(), pa = g.attributes.position;
+          for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i), h = Math.sin(x * 61.3 + y * 17.1 + seed) * 43758.5453, n = 0.62 + 0.7 * (h - Math.floor(h)); pa.setXYZ(i, x * n * sx, y * n * sy2, z * n * sx); }
+          g.computeVertexNormals(); return g; };
+        add(P, hot, sphere(sr * 0.6, 12, 10), M4(0, sy, 0));
+        add(P, rk, jag(sr, 1, 1.3, 3.1), M4(0, sy, 0, 0.3, 0.7, 0.1));
+        add(P, rk, jag(sr * 0.55, 1, 1.1, 7.7), M4(sr * 0.35, sy + sr * 0.55, sr * 0.1, 0.9, 0.2, 0.5)); add(P, rk, jag(sr * 0.6, 0.9, 1.2, 2.2), M4(-sr * 0.4, sy + sr * 0.2, -sr * 0.2, 0.4, 1.3, -0.3)); add(P, rk, jag(sr * 0.5, 1, 1, 5.5), M4(sr * 0.1, sy - sr * 0.45, sr * 0.35, 1.2, 0.4, 0.8)); }
+      // molten gold running out of the stone: drips down the talons and down the shaft, each ending in a bead
+      const drip = (pts, r) => { add(P, dr, taperTube(pts, r, r * 0.55, pts.length * 3, 6, 0xffffff, 0xffffff, 0, 0.6)); const e = pts[pts.length - 1]; add(P, dr, sphere(r * 1.35, 8, 6), M4(e.x, e.y - r * 0.6, e.z, 0, 0, 0, 1, 1.4, 1)); };
+      tips.forEach((pts, k) => { if (k === 3) return; const a = k / 4 * TAU + Math.PI / 4, o = V3(Math.sin(a), 0, Math.cos(a)), seg = [];
+        for (let i = 12; i >= 3; i--) seg.push(pts[i].clone().addScaledVector(o, 0.016)); add(P, dr, taperTube(seg, 0.006, 0.004, 30, 6, 0xffffff, 0xffffff, 0, 0.6)); });   // gold running down the claw, no bead
+      [[0.7, 0.22], [2.6, 0.36], [4.4, 0.15]].forEach(([a, L]) => { const o = V3(Math.sin(a), 0, Math.cos(a)), pts = []; for (let i = 0; i <= 8; i++) { const t = i / 8; pts.push(V3(o.x * 0.022, T + 0.03 - L * t, o.z * 0.022).addScaledVector(V3(Math.cos(a), 0, -Math.sin(a)), 0.004 * Math.sin(t * 5))); } drip(pts, 0.0048); });
+      burn(P, pal.burn || 'gold', [0, sy + sr * 1.0, 0], 0.27, 0.6, 12);   // a big flame standing on the stone
     };
     // fireball (pyromancer, hovering over the palm): a white-hot core inside a ball of flame, flame tongues licking upward and outward
     GEARB.fireball = (p, pal, slot) => {
@@ -202056,12 +202246,339 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     };
 
     yield 74;
-    for (const s of SLOTS) { const e = OUTFIT[s]; if (e && GEARB[e.id]) { const b0 = e.p && e.p.split ? new Map(Array.from(BUCKETS.entries()).map(([k, v]) => [k, v.length])) : null; GEARB[e.id](e.p, e.p && e.p.pal ? Object.assign({}, OUTFIT.pal, e.p.pal) : OUTFIT.pal, s);   /* r3 e.p.pal: a slot's own palette over the outfit's (a second metal on some pieces) */ if (b0) splitNew(b0, e.p); yield 75; } }   // P225: a slice point after each piece
+    /* PATCH_P1064 THE MYTHIC+8 GOLD SKINS' GEAR (runs inside buildBody, after ng_gear_aurelia.js): the Winged Hussar (the Gilded Admiral,
+       commander) and Molten Gold-Brass (pyromancer), after the user's reference sheets of 15 Dec. Everything is in the human build space;
+       the wearer's left side is +x (the sword hand: the game holds its weapons in the left hand). */
+    const M8L = 1;
+    const M8ZR = [{ y: 1.1, rx: 0.18, rzf: 0.133, rzb: 0.138, fa: 0 }, { y: 0.98, rx: 0.198, rzf: 0.15, rzb: 0.158, fa: 0.006 }, { y: 0.78, rx: 0.226, rzf: 0.18, rzb: 0.186, fa: 0.02 }, { y: 0.6, rx: 0.25, rzf: 0.205, rzb: 0.21, fa: 0.03 }, { y: 0.44, rx: 0.268, rzf: 0.224, rzb: 0.228, fa: 0.036 }];   // the zupan skirt's rings (the tail hangs outside them)   // the wearer's left (+x: the sword hand; the game holds its weapons in the left hand)
+    const m8Basis = (p, n, t) => { const z = n.clone().normalize(), x = t.clone().addScaledVector(z, -t.dot(z)).normalize(), y = V3(0, 0, 0).crossVectors(z, x); return new THREE.Matrix4().makeBasis(x, y, z).setPosition(p); };
+    const m8Seed = (s) => { let v = s; return () => { v = (v * 16807) % 2147483647; return v / 2147483647; }; };
+    // a point on the back of the torso or the skirt (the outside of whatever hangs there), d off it
+    const m8Back = (x, y, d) => { const R = y >= 0.98 ? TORSO : SKR, r = ringAt(R, Math.max(0.1, Math.min(1.6, y))), q = Math.min(0.999, Math.abs(x) / (r.rx + d)); return -(r.rzb + d) * Math.pow(1 - Math.pow(q, 2.3), 1 / 2.3); };
+
+    /* the zupan's skirt and the trousers under it (legs): a crimson coat skirt from the waist to just below the knee, split at the front,
+       its hem bordered in gold embroidery with a scrolled flourish at each front corner and at the sides; dark crimson trousers tucked into
+       the boots */
+    GEARB.zupan_skirt = (p, pal) => {
+      const cl = clothOf(pal, 'coat', 0x9b1c1c), dk = gmat('wool', pal.pants || 0x5a1016), gt = goldThread(pal), tr = clothOf(pal, 'trim', 0xd9a83a, { sheen: 0.55 });
+      LR((sd, A, E, H, P, Sh) => {
+        add(P, dk, loft([{ y: 0.07, rx: 0.084, rzf: 0.082, rzb: 0.086 }, { y: -0.12, rx: 0.079, rzf: 0.076, rzb: 0.08 }, { y: -0.47, rx: 0.059, rzf: 0.057, rzb: 0.056 }, { y: -0.5, rx: 0.057, rzf: 0.055, rzb: 0.054 }], { seg: 22, vRep: 2, fk: 5, fp: 0.25 }));
+        onShin(Sh, dk, loft([{ y: -0.45, rx: 0.058, rzf: 0.056, rzb: 0.055 }, { y: -0.62, rx: 0.052, rzf: 0.05, rzb: 0.052 }, { y: F_ + 0.16, rx: 0.048, rzf: 0.048, rzb: 0.049 }], { seg: 22, vRep: 2 }));
+      });
+      const ZR = M8ZR; const _zr = [{ y: 1.1, rx: 0.18, rzf: 0.133, rzb: 0.138, fa: 0 }, { y: 0.98, rx: 0.198, rzf: 0.15, rzb: 0.158, fa: 0.006 }, { y: 0.78, rx: 0.226, rzf: 0.18, rzb: 0.186, fa: 0.02 }, { y: 0.6, rx: 0.25, rzf: 0.205, rzb: 0.21, fa: 0.03 }, { y: 0.44, rx: 0.268, rzf: 0.224, rzb: 0.228, fa: 0.036 }];
+      const G = p.gap || 0.2, LO = { t0: G, tl: TAU - 2 * G, fk: 9, fp: 0.6, foldOut: true };
+      add('body', cl, loft(ZR, Object.assign({ seg: 72, sub: 2, vRep: 3, uRep: 4 }, LO)));
+      bandOn('body', tr, ZR, 0.44, 0.46, 0.006, LO);
+      bandOn('body', gt, ZR, 0.475, 0.482, 0.006, LO);
+      // the front edges, bound in gold
+      [G, TAU - G].forEach((th) => { const pts = [], nr = []; for (let i = 0; i <= 16; i++) { const y = lerp(1.08, 0.445, i / 16), q = onFold(ZR, th, y, 0.007); pts.push(q); nr.push(V3(q.x, 0, q.z).normalize()); } add('body', tr, ribbon(pts, nr, 0.022, 0.003, { vLen: 0.06 })); });
+      // embroidered flourishes: a gold scroll (an S of two curls with leaves) at each front corner and at each side above the hem
+      const scroll = (th, y, s, flip) => { const o = onFold(ZR, th, y, 0.008), n = V3(o.x, 0, o.z).normalize(), t = V3(n.z, 0, -n.x), M = m8Basis(o, n, t);
+        const curl = (cx, cy, r0, a0, a1, f) => { const pts = []; for (let i = 0; i <= 18; i++) { const u = i / 18, a = lerp(a0, a1, u), r = r0 * (1 - 0.55 * u); pts.push(V3((cx + Math.cos(a) * r) * f, cy + Math.sin(a) * r, 0)); } return pts; };
+        [curl(0.012, 0.03, 0.02, Math.PI, -0.6, flip), curl(-0.012, 0.012, 0.016, 0, 3.6, flip)].forEach((c) => add('body', gt, tube(c.map((q) => q.clone().multiplyScalar(s).applyMatrix4(M)), 0.0022, 30, 4)));
+        add('body', gt, tube([V3(0, 0.0, 0), V3(0.004 * flip, 0.03, 0), V3(-0.002 * flip, 0.06, 0)].map((q) => q.clone().multiplyScalar(s).applyMatrix4(M)), 0.0026, 10, 4));
+        [[0.014, 0.05, 0.6], [-0.014, 0.045, -0.6]].forEach(([x, yy, r]) => add('body', gt, extrude([[0, 0], [0.006, 0.01], [0, 0.022], [-0.006, 0.01]], 0.0015, 0.0005), mul(M, M4(x * flip * s, yy * s, 0.001, 0, 0, r * flip)))); };
+      [[G + 0.16, 1], [TAU - G - 0.16, -1], [Math.PI / 2, 1], [-Math.PI / 2, -1], [Math.PI * 0.82, 1], [-Math.PI * 0.82, -1]].forEach(([th, f]) => scroll(th, 0.49, 1.25, f));
+    };
+
+    /* the hussar's sash and baldric (belt): a broad sash of gold brocade wound twice round the waist over the foot of the cuirass, knotted
+       at the left front with a long fringed tail hanging to the knee; a brown leather baldric from the left shoulder (under the pelt) to the
+       right hip, carrying the szabla's scabbard (leather, gilt locket, bands and chape) slung back on the right hip; a leather pouch */
+    GEARB.hussar_sash = (p, pal) => {
+      const sa = gmat('brocade', pal.sash || 0xc8952e, { ds: true, sheen: 0.6 }), sd2 = gmat('silk', pal.sash2 || 0xa87a1e, { ds: true, sheen: 0.5 }), lea = gmat('leather', pal.leather || 0x4a2a16), gd = gmat('metal', pal.trimMetal || 0xe2b23c, { rigid: true }), sc = gmat('leather', pal.scabbard || 0x3a2010, { rigid: true });
+      const SR = (y, d) => { const r = ringAt(SKR, Math.min(1.1, y)), r2 = y > 1.1 ? ringAt(TORSO, y) : r; return { y, rx: Math.max(r.rx, r2.rx) + d, rzf: Math.max(r.rzf, r2.rzf) + d, rzb: Math.max(r.rzb, r2.rzb) + d }; };
+      // the wound sash: one broad soft band of brocade from the foot of the cuirass over the hips, creased in shallow diagonal folds where it is wound, its edges rolled darker
+      const FOLD = (x, y, z, th) => { const k = 1 + 0.06 * Math.sin(th * 9 + (y - 1.09) * 95) * sm(1.0, 1.03, y) * sm(1.18, 1.15, y); return [x * k, y, z * k]; };
+      add('body', sa, loft([SR(1.0, 0.038), SR(1.02, 0.052), SR(1.06, 0.06), SR(1.11, 0.062), SR(1.15, 0.056), SR(1.18, 0.04)], { seg: 64, sub: 3, fn: FOLD, vRep: 2, uRep: 8 }));
+      [[1.003, 0.044], [1.177, 0.046]].forEach(([y, d]) => add('body', sd2, loft([SR(y - 0.006, d), SR(y, d + 0.006), SR(y + 0.006, d)], { seg: 64, vRep: 1, uRep: 6 })));
+      // brocade: small woven lozenges and scrolls over the rolls
+      { const R = m8Seed(1064); for (let k = 0; k < nLod(130, 40); k++) { const th = R() * TAU, y = lerp(1.025, 1.155, R()), r = SR(y, 0.064), q = V3(Math.sin(th) * r.rx, y, Math.cos(th) * (Math.cos(th) > 0 ? r.rzf : r.rzb)), n = V3(q.x, 0, q.z).normalize();
+        add('body', sd2, extrude([[0, -0.007], [0.005, 0], [0, 0.007], [-0.005, 0]], 0.0012, 0.0004), m8Basis(q.clone().addScaledVector(n, 0.002), n, V3(0, 1, 0))); } }
+      // the knot at the left front and its long fringed tail
+      { const kx = M8L * 0.085, ky = 1.09, kz = frontZ(SKR, kx, 1.09, 2.2) + 0.07;
+        add('body', sa, sphere(0.034, 16, 12), M4(kx, ky, kz, 0, 0, 0.4, 1.15, 0.9, 0.75));
+        [[0, 0.5, 0.075], [0.03, 0.4, 0.06]].forEach(([dx, drop, w], i) => { const pts = [], nr = []; for (let j = 0; j <= 14; j++) { const t = j / 14, y = ky - 0.02 - drop * t, x = kx + M8L * (dx + 0.02 * t) + 0.012 * Math.sin(t * 5 + i); pts.push(V3(x, y, Math.max(frontZ(SKR, x, Math.max(0.12, y), 2.3) + 0.045 + 0.01 * i, kz - 0.03 * t))); nr.push(V3(0, 0.15, 1).normalize()); }
+          add('body', sa, ribbon(pts, nr, (t) => w * (0.75 + 0.35 * t), 0.006, { vLen: 0.06 }));
+          [0.3, 0.8].forEach((u) => { const a = pts[Math.round(u * 14)]; add('body', sd2, ribbon([a.clone().add(V3(-w * 0.55, 0, 0.004)), a.clone().add(V3(w * 0.55, 0, 0.004))], [V3(0, 0, 1), V3(0, 0, 1)], 0.006, 0.002, { vLen: 0.05 })); });
+          const e = pts[14]; for (let f = 0; f < 9; f++) { const x = e.x + lerp(-w * 0.5, w * 0.5, f / 8); add('body', sa, tube([V3(x, e.y, e.z), V3(x + 0.003 * Math.sin(f * 2.1), e.y - 0.05 - 0.008 * (f % 3), e.z + 0.002)], 0.0022, 4, 4)); } }); }
+      // the baldric: from the left shoulder across the breast to the right hip, studded with gilt
+      { const pts = [], nr = []; for (let i = 0; i <= 20; i++) { const t = i / 20, x = lerp(M8L * 0.14, -M8L * 0.17, t), y = lerp(1.6, 1.08, t), z = frontZ(TORSO, x, Math.max(1.0, y), 2.25) + 0.046 + 0.01 * Math.sin(Math.PI * t); pts.push(V3(x, y, z)); nr.push(V3(x * 1.6, 0.25, 1).normalize()); }
+        add('chest', lea, ribbon(pts, nr, 0.04, 0.005, { vLen: 0.06 }));
+        [0.25, 0.45, 0.65].forEach((u) => { const q = pts[Math.round(u * 20)]; add('chest', gd, sphere(0.006, 8, 6), M4(q.x, q.y, q.z + 0.004)); }); }
+      // the scabbard, slung back on the right hip: curved leather with a gilt locket, two bands with suspension rings, and a chape
+      { const hx = -M8L * 0.2, hy = 1.0, hz = 0.02, cv = []; for (let i = 0; i <= 16; i++) { const t = i / 16; cv.push(V3(hx + -M8L * 0.03 * t, hy - 0.6 * t + 0.05 * t * t, hz - 0.42 * t - 0.04 * t * t)); }
+        add('body', sc, taperTube(cv, 0.022, 0.012, 32, 10, 0xffffff, 0xffffff, 0, 0.55));
+        [[0, 0.05], [0.2, 0.025], [0.5, 0.025], [0.93, 0.07]].forEach(([u, h]) => { const i = Math.round(u * 16), q = cv[i], tg = cv[Math.min(16, i + 1)].clone().sub(cv[Math.max(0, i - 1)]).normalize(), r = lerp(0.024, 0.014, u);
+          add('body', gd, lathe([[r, -h / 2], [r + 0.003, -h / 2 + 0.004], [r + 0.003, h / 2 - 0.004], [r, h / 2]], 14), m8Basis(q, tg, V3(1, 0, 0)).multiply(M4(0, 0, 0, Math.PI / 2, 0, 0)));
+          if (u > 0.1 && u < 0.6) add('body', gd, lathe([[0.008, -0.002], [0.011, 0], [0.008, 0.002]], 10), M4(q.x - M8L * 0.024, q.y, q.z, 0, 0, Math.PI / 2)); });
+        add('body', lea, tube([V3(-M8L * 0.16, 1.08, 0.05), V3(cv[3].x - M8L * 0.02, cv[3].y + 0.02, cv[3].z)], 0.007, 6, 5));
+        add('body', lea, tube([V3(-M8L * 0.17, 1.06, -0.04), V3(cv[8].x - M8L * 0.02, cv[8].y + 0.03, cv[8].z)], 0.006, 6, 5)); }
+      // a leather pouch at the right front hip
+      { const px = -M8L * 0.13, py = 0.97, pz = frontZ(SKR, px, py, 2.2) + 0.03;
+        add('body', lea, lathe([[0.001, -0.04], [0.032, -0.036], [0.04, 0.0], [0.036, 0.03], [0.001, 0.032]], 14), M4(px, py, pz, 0, 0, 0, 1, 1, 0.45));
+        add('body', lea, extrude([[-0.036, 0], [0.036, 0], [0.03, -0.034], [0, -0.042], [-0.03, -0.034]], 0.003, 0.001), M4(px, py + 0.032, pz + 0.017, 0.1, 0, 0));
+        add('body', gd, sphere(0.006, 8, 6), M4(px, py - 0.004, pz + 0.022)); }
+    };
+
+    /* the leopard pelt (neck slot), worn over the left shoulder as the hussars wore it: the head resting on the shoulder looking out, a
+       foreleg hanging down the breast and one down the back of the shoulder, the body draped diagonally across the back to the right hip,
+       the hind legs hanging there and the tail falling to the knee. Golden fur rosetted with dark spots, a cream belly edge. */
+    GEARB.leopard_pelt = (p, pal) => {
+      const fur = gmat('fur', pal.leopard || 0xe0aa50, { ds: true }), cream = gmat('fur', pal.leopardBelly || 0xe8d8b0, { ds: true }), sp = gmat('hide', pal.spots || 0x24160c), dk = gmat('hide', 0x120c08),
+        eye = gmat('gem', pal.leopardEye || 0xc9a227, { ei: 0.18 }), nose = gmat('leather', 0x3a2420), claw = gmat('horn', 0xe9dfc8), S = M8L, R = m8Seed(4242), spots = [];
+      const spotAt = (q, n, t, s) => { spots.push([q, n, t, s]); };
+      // the shoulder piece: a short drape from the breast over the top of the shoulder to the shoulder blade
+      const shoulderPt = (u, v) => { const x = S * (0.155 + 0.06 * v), a = lerp(-1.15, 1.2, u), y = 1.61 + 0.045 * Math.cos(a) * (1 - 0.3 * Math.abs(v)), zr = 0.15 + 0.03 * Math.abs(Math.sin(a)); return V3(x * (1 + 0.15 * (1 - Math.cos(a))), y - 0.12 * (1 - Math.cos(a)), Math.sin(a) * zr); };
+      { const rows = []; for (let i = 0; i <= 10; i++) { const row = []; for (let j = 0; j <= 6; j++) row.push(shoulderPt(i / 10, lerp(-1, 1, j / 6))); rows.push(row); }
+        add('chest', fur, loft2(rows)); for (let k = 0; k < 24; k++) { const u = R(), v = lerp(-0.9, 0.9, R()), q = shoulderPt(u, v), n = q.clone().sub(V3(S * 0.12, 1.5, 0)).normalize(); spotAt(q, n, V3(0, 0, 1), 0.014 + 0.007 * R()); } }
+      // the back sheet: from the shoulder blade diagonally to the right hip, hanging free of the back like a cape
+      const backPt = (t, u) => { const c0 = V3(S * 0.19, 1.58, 0), c1 = V3(-S * 0.13, 0.95, 0), c = c0.clone().lerp(c1, t), dv = c1.clone().sub(c0).normalize(), pp = V3(-dv.y, dv.x, 0).multiplyScalar(S),
+          w = lerp(0.21, 0.18, t) * (1 + 0.14 * Math.sin(Math.PI * t)) * (u < 0 ? 0.95 : 1) * (1 + 0.07 * Math.abs(u) * Math.sin(t * 31 + u) + 0.05 * Math.abs(u) * Math.sin(t * 13 + 2 * u)), x = c.x + pp.x * u * w, y = c.y + pp.y * u * w + 0.008 * Math.sin(u * 7 + t * 9);
+        const drape = (y > 1.2 ? 0.205 : lerp(0.19, 0.205, (y - 0.98) / 0.22)) * Math.sqrt(Math.max(0.05, 1 - Math.pow(x / 0.36, 2)));
+        return V3(x, y, -Math.max(drape, -m8Back(x, y, 0.06)) - 0.008 * Math.sin(u * 3 + t * 5)); };
+      { const rows = []; for (let i = 0; i <= 16; i++) { const row = []; for (let j = 0; j <= 8; j++) row.push(backPt(i / 16, lerp(-1, 1, j / 8))); rows.push(row); }
+        add('chest', fur, loft2(rows));
+        // the cream belly fur along both long edges
+        [-1, 1].forEach((e) => {    // a soft edge: tufts of fur all along it
+          // P1064 r2: a soft fur edge - the hide thins and rolls down toward the body in a gently scalloped lip (no bristles)
+          const rows = []; for (let i = 0; i <= 48; i++) { const t = i / 48, o = backPt(t, e * 0.86), q = backPt(t, e), d = q.clone().sub(o).normalize(), L = 0.012 + 0.006 * Math.abs(Math.sin(i * 1.7)) + 0.004 * Math.sin(i * 0.9);
+            rows.push([o.clone().add(V3(0, 0, -0.002)), q.clone().addScaledVector(d, 0.4 * L).add(V3(0, 0, -0.003)), q.clone().addScaledVector(d, L).add(V3(0, -0.004, 0.009))]); }
+          add('chest', fur, loft2(e > 0 ? rows : rows.map((r) => r.slice().reverse()))); });
+        for (let k = 0; k < nLod(170, 50); k++) { const t = R(), u = lerp(-0.9, 0.9, R()), q = backPt(t, u); spotAt(q.clone().add(V3(0, 0, -0.004)), V3(0, 0, -1), V3(1, 0, 0), 0.016 + 0.009 * R()); } }
+      // the front: the hide falls from the shoulder across the left breast, its forelegs hanging over the chest, paws down
+      const frontPt = (t, u) => { const x = S * (0.15 + 0.11 * u - 0.05 * t + 0.012 * Math.sin(t * 9 + u * 4)), y = lerp(1.585, 1.27 - 0.05 * Math.sin(Math.PI * (u + 1) / 2), t) + 0.01 * Math.sin(u * 7 + t * 5);
+        return V3(x, y, frontZ(TORSO, x, Math.max(1.0, y), 2.25) + 0.054 + 0.03 * (1 - t) * sm(0.5, 1, u)); };
+      { const rows = []; for (let i = 0; i <= 10; i++) { const row = []; for (let j = 0; j <= 6; j++) row.push(frontPt(i / 10, lerp(-1, 1, j / 6))); rows.push(row); }
+        add('chest', fur, loft2(rows));
+        [-1, 1].forEach((e) => { const ed = []; for (let i = 0; i <= 16; i++) ed.push(frontPt(i / 16, e)); add('chest', fur, tube(ed, 0.007, 24, 6)); });
+        { const ed = []; for (let j = 0; j <= 12; j++) ed.push(frontPt(1, lerp(-1, 1, j / 12))); add('chest', fur, tube(ed, 0.007, 18, 6)); }
+        for (let k = 0; k < 80; k++) { const t = R(), u = lerp(-0.88, 0.88, R()), q = frontPt(t, u); spotAt(q, V3(0, 0.1, 1).normalize(), V3(0, 1, 0), 0.014 + 0.008 * R()); } }
+      // the head, lying on the top of the left shoulder clear of the wearer's jaw, looking forward and out: a broad, flat cat's skull with
+      // a heavy brow, short wide muzzle, whisker pads, a dark nose leather, amber eyes rimmed in black, small round ears and the dark
+      // tear lines of a leopard, spotted over the crown
+      { const SN = RACE.snout ? 1 : 0, H = mul(M4(S * (0.23 + 0.05 * SN), 1.682, 0.075 - 0.06 * SN, 0.22, S * (0.1 + 0.3 * SN), S * 0.12), M4(0, 0, 0, 0, 0, 0, 1.85, 1.4, 1.85));   // P1064 r2: lying ON the shoulder, nose forward, flattened (a pelt's head)   // on a muzzled race it lies further out and back, clear of the snout
+        const put = (mat, g, m) => add('chest', mat, g, m ? mul(H, m) : H);
+        put(fur, sphere(0.05, 22, 16), M4(0, 0.002, -0.018, 0, 0, 0, 0.92, 0.55, 1.3));   // the skull: long, narrow and flat
+        put(fur, sphere(0.032, 16, 12), M4(0, 0.018, 0.024, 0.35, 0, 0, 1.15, 0.36, 0.9));   // the brow ridge over the eyes
+        [-1, 1].forEach((sd) => put(fur, sphere(0.026, 14, 10), M4(sd * 0.036, -0.012, 0.012, 0, 0, sd * 0.2, 0.7, 0.7, 1.1)));   // the cheek ruffs
+        put(fur, sphere(0.026, 16, 12), M4(0, -0.01, 0.068, 0.1, 0, 0, 0.88, 0.62, 1.25));   // the muzzle: narrow
+        put(fur, sphere(0.018, 12, 10), M4(0, 0.012, 0.058, 0.6, 0, 0, 0.9, 0.5, 1.6));   // the bridge of the nose
+        [-1, 1].forEach((sd) => put(cream, sphere(0.014, 12, 10), M4(sd * 0.012, -0.019, 0.086, 0, 0, 0, 1, 0.75, 0.9)));   // whisker pads
+        put(cream, sphere(0.022, 12, 10), M4(0, -0.034, 0.058, 0, 0, 0, 0.95, 0.45, 0.95));   // the chin
+        put(nose, extrude([[-0.012, 0.005], [0.012, 0.005], [0.003, -0.007], [0, -0.009], [-0.003, -0.007]], 0.007, 0.0025), M4(0, 0.003, 0.098, -0.5, 0, 0));
+        put(dk, tube([V3(0, -0.008, 0.1), V3(0, -0.02, 0.097)], 0.0016, 3, 4));
+        put(dk, tube([V3(-0.018, -0.026, 0.084), V3(0, -0.021, 0.097), V3(0.018, -0.026, 0.084)], 0.0016, 8, 4));   // the mouth line
+        [-1, 1].forEach((sd) => { put(dk, sphere(0.011, 10, 8), M4(sd * 0.026, 0.012, 0.05, 0, sd * 0.35, 0, 1.35, 0.6, 0.55)); put(eye, sphere(0.0085, 10, 8), M4(sd * 0.026, 0.012, 0.053, 0, sd * 0.35, 0, 1.25, 0.52, 0.55)); put(dk, sphere(0.003, 6, 5), M4(sd * 0.026, 0.012, 0.0575, 0, 0, 0, 0.55, 1.5, 0.6));
+          put(dk, tube([V3(sd * 0.019, 0.004, 0.058), V3(sd * 0.015, -0.01, 0.074), V3(sd * 0.008, -0.019, 0.091)], 0.0019, 8, 4));   // the tear line
+          put(fur, lathe([[0.001, 0], [0.011, 0.003], [0.009, 0.01], [0.001, 0.015]], 10), M4(sd * 0.036, 0.022, -0.044, -1.0, 0, -sd * 0.8, 1, 1, 0.4));   // small round ears laid back
+          put(dk, lathe([[0.001, 0], [0.007, 0.004], [0.006, 0.008], [0.001, 0.011]], 8), M4(sd * 0.037, 0.023, -0.041, -1.0, 0, -sd * 0.8, 1, 1, 0.3));
+          for (let k = 0; k < 4; k++) put(gmat('horn', 0xf2ece0), tube([V3(sd * 0.024, -0.016 - 0.003 * k, 0.086), V3(sd * (0.08 + 0.006 * k), -0.012 - 0.009 * k, 0.08 - 0.008 * k)], 0.0006, 3, 3)); });
+        for (let k = 0; k < 64; k++) { const a = R() * TAU, s2 = lerp(-0.1, 0.95, R()), d = V3(Math.sin(a) * Math.sqrt(1 - s2 * s2), s2, Math.cos(a) * Math.sqrt(1 - s2 * s2)); if (d.z > 0.55 && d.y < 0.5) continue;
+          put(sp, extrude(m8Spot(0.0045 + 0.0035 * R(), R), 0.001, 0.0003), m8Basis(V3(d.x * 0.047, d.y * 0.029 + 0.002, d.z * 0.066 - 0.018).addScaledVector(d, 0.0015), d, V3(0, 1, 0))); } }
+      // the legs: a foreleg down the breast, one down the back of the shoulder, two hind legs at the right hip; each a furred limb and a paw with claws
+      const leg = (pts, r) => { add('chest', fur, taperTube(pts, r, r * 0.75, 20, 10, 0xffffff, 0xffffff, 0, 0.7)); const e = pts[pts.length - 1], tg = e.clone().sub(pts[pts.length - 2]).normalize();
+        add('chest', fur, sphere(r * 1.5, 12, 10), M4(e.x, e.y, e.z, 0, 0, 0, 1.1, 1.0, 0.8));
+        for (let k = 0; k < 4; k++) { const ox = (k - 1.5) * r * 0.75, q = e.clone().add(V3(ox, -r * 0.9, r * 0.6)); add('chest', fur, sphere(r * 0.5, 8, 6), M4(q.x, q.y, q.z)); add('chest', claw, lathe([[0.0018, 0], [0.001, 0.006], [0.0002, 0.009]], 5), M4(q.x, q.y - r * 0.4, q.z + r * 0.1, Math.PI * 0.9, 0, 0)); }
+        for (let k = 0; k < 3; k++) { const q = pts[Math.round(lerp(1, pts.length - 2, k / 3))]; spotAt(q.clone().add(V3(0, 0, r * (q.z > 0 ? 1 : -1) * 0.95)), V3(0, 0, q.z > 0 ? 1 : -1), V3(0, 1, 0), r * 0.5); } };
+      // P1064 r2: the legs are flayed skin - flat, limp strips lying on the wearer, each ending in a flattened paw with claws
+      const flatLeg = (pts, w, nz) => { const rows = [], N = 14, cv = new THREE.CatmullRomCurve3(pts), nv = V3(0, 0, nz);
+        for (let i = 0; i <= N; i++) { const t = i / N, q = cv.getPoint(t), tg = cv.getTangent(t), sd = V3().crossVectors(tg, nv).normalize(), ww = w * (1 - 0.35 * t) * (1 + 0.15 * Math.sin(t * 9));
+          rows.push([q.clone().addScaledVector(sd, -ww), q.clone().addScaledVector(nv, ww * 0.22), q.clone().addScaledVector(sd, ww)]); }
+        add('chest', fur, loft2(nz > 0 ? rows : rows.map((r) => r.slice().reverse())));
+        const e = cv.getPoint(1); add('chest', fur, sphere(w * 1.05, 12, 10), M4(e.x, e.y - w * 0.4, e.z + nz * 0.002, 0, 0, 0, 1.15, 1.0, 0.38));
+        for (let k = 0; k < 4; k++) { const q = V3(e.x + (k - 1.5) * w * 0.5, e.y - w * 1.25, e.z + nz * 0.004); add('chest', claw, lathe([[0.0022, 0], [0.0012, 0.007], [0.0002, 0.011]], 5), M4(q.x, q.y, q.z, Math.PI * 0.92, 0, 0)); }
+        for (let k = 0; k < 6; k++) { const q = cv.getPoint(0.1 + 0.75 * k / 5); spotAt(q.clone().add(V3(0, 0, nz * w * 0.24)), nv, V3(0, 1, 0), w * 0.45); } };
+      [[-0.65, 0.03], [0.5, 0.028]].forEach(([u, w]) => { const q0 = frontPt(0.7, u), q1 = frontPt(1, u), z = (y, x) => frontZ(TORSO, x, Math.max(1.0, y), 2.25) + 0.06; flatLeg([q0.clone().add(V3(0, 0, 0.004)), V3(q1.x, q1.y - 0.02, z(q1.y - 0.02, q1.x)), V3(q1.x + S * 0.004, q1.y - 0.1, z(q1.y - 0.1, q1.x) - 0.002), V3(q1.x + S * 0.008, q1.y - 0.16, z(q1.y - 0.16, q1.x) - 0.004)], w, 1); });   // the forelegs hang limp over the chest
+      [0.75, -0.75].forEach((u) => { const q = backPt(0.97, u); flatLeg([q.clone().add(V3(0, 0.02, -0.004)), q.clone().add(V3(0, -0.1, -0.012)), q.clone().add(V3(0, -0.2, -0.016))], 0.028, -1); });   // the hind legs from the hide's lower corners
+      // the tail: from the rump down the back of the skirt to the knee, ringed dark toward its tip
+      { const q0 = backPt(1, 0.3), tl = []; for (let i = 0; i <= 14; i++) { const t = i / 14, y = lerp(q0.y, 0.46, t), x = q0.x - S * 0.03 * Math.sin(Math.PI * t) - S * 0.02 * t; const zr = ringAt(M8ZR, Math.max(0.44, Math.min(1.1, y))), zs = -(zr.rzb + 0.04 + 0.012 * zr.fa / 0.006) * Math.sqrt(Math.max(0.2, 1 - Math.pow(x / (zr.rx + 0.04), 2))); tl.push(V3(x, y, Math.min(q0.z, m8Back(x, y, 0.085), zs) - 0.012 * Math.sin(t * 4))); }
+        add('chest', fur, taperTube(tl, 0.03, 0.022, 40, 10, 0xffffff, 0xffffff, 0, 0.7));
+        [0.45, 0.6, 0.73, 0.85].forEach((u) => { const i = Math.round(u * 14), a = tl[i], tg = tl[Math.min(14, i + 1)].clone().sub(tl[Math.max(0, i - 1)]).normalize();
+          add('chest', sp, lathe([[0.0145, -0.008], [0.0155, 0], [0.0145, 0.008]], 12), m8Basis(a, tg, V3(1, 0, 0)).multiply(M4(0, 0, 0, Math.PI / 2, 0, 0))); });
+        add('chest', dk, sphere(0.014, 10, 8), M4(tl[14].x, tl[14].y - 0.004, tl[14].z, 0, 0, 0, 1, 1.4, 1));
+        for (let k = 0; k < 18; k++) { const i = 1 + Math.floor(R() * 8), a = tl[i]; spotAt(a.clone().add(V3(0, 0, -0.024)), V3(0, 0, -1), V3(0, 1, 0), 0.011); } }
+      // the rosettes: an open ring of three or four dark blots, a solid spot here and there
+      spots.forEach(([q, n, t, s]) => { const M = m8Basis(q.clone().addScaledVector(n, 0.0025), n, t);
+        if (R() < 0.3) { add('chest', sp, extrude(m8Spot(s * 0.55, R), 0.001, 0.0003), M); return; }
+        const nb = 3 + Math.floor(R() * 2); for (let b = 0; b < nb; b++) { const a = b / nb * TAU + R() * 0.6; add('chest', sp, extrude(m8Spot(s * 0.32, R), 0.001, 0.0003), mul(M, M4(Math.cos(a) * s * 0.62, Math.sin(a) * s * 0.62, 0, 0, 0, a))); } });
+    };
+    // a blot: an irregular rounded polygon
+    const m8Spot = (r, R) => { const o = []; for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; o.push([Math.cos(a) * r * (0.75 + 0.4 * R()), Math.sin(a) * r * (0.6 + 0.35 * R())]); } return o; };
+    // a sheet from a grid of rows of points (double-sided cloth)
+    const loft2 = (rows) => { const P = [], U = [], I = [], nr = rows.length, nc = rows[0].length; rows.forEach((row, i) => row.forEach((q, j) => { P.push(q.x, q.y, q.z); U.push(j / (nc - 1) * 2, i / (nr - 1) * 3); }));
+      for (let i = 0; i < nr - 1; i++) for (let j = 0; j < nc - 1; j++) { const a = i * nc + j, b = a + 1, c = a + nc, d = c + 1; I.push(a, c, b, b, c, d); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g; };
+
+    /* the hussar's pauldrons (shoulders): a shaped steel cop over the shoulder and four narrow lames stepping down the upper arm, each lame
+       overlapping the next and edged in a gilt roll, riveted, following the shoulder's curve (never a single dome) */
+    GEARB.hussar_pauldrons = (p, pal) => {
+      const steel = metalOf(pal, p.col || 'metal'), gd = gmat('metal', pal.trimMetal || 0xe2b23c, { rigid: true }), S0 = (p.size || 1) * 1.12;
+      LR((sd, A) => {
+        const put = (g, m, mat) => { g.applyMatrix4(m); add(A, mat, sd < 0 ? mirrorX(g) : g); }, arc = { p0: -Math.PI * 0.2, pl: Math.PI * 1.4 };
+        put(lathe([[0.098, -0.014], [0.101, -0.004], [0.094, 0.022], [0.074, 0.044], [0.042, 0.058], [0.001, 0.062]], 26), M4(0.024, 0.03, 0, 0, 0, -0.32, S0, 0.92 * S0, 1.12 * S0), steel);
+        put(lathe([[0.098, -0.02], [0.106, -0.017], [0.105, -0.01], [0.099, -0.008]], 26), M4(0.024, 0.03, 0, 0, 0, -0.32, S0, 0.92 * S0, 1.12 * S0), gd);
+        for (let k = 0; k < 4; k++) { const r = 0.104 - k * 0.005, y0 = -0.004 - k * 0.03, m = M4(0.03 + k * 0.004, y0, 0, 0, 0, -0.38 + k * 0.07, S0, S0, 1.1 * S0);
+          put(lathe([[r - 0.006, -0.034], [r + 0.002, -0.03], [r + 0.001, -0.004], [r - 0.008, 0.006]], 26, arc), m, steel);
+          put(lathe([[r + 0.0, -0.038], [r + 0.006, -0.034], [r + 0.005, -0.027], [r + 0.0015, -0.026]], 26, arc), m, gd);
+          [-0.75, 0, 0.75].forEach((a) => { const g = sphere(0.0048, 8, 6); g.applyMatrix4(M4(Math.cos(a) * (r + 0.003), -0.018, Math.sin(a) * (r + 0.003) * 1.0)); put(g, m, gd); }); }
+      });
+    };
+    /* the hussar's wings (back): two tall separate frames of lacquered wood rising from the back plate past the helmet, each studded with gilt
+       and capped with a gilt hook, and from each frame long eagle feathers fanning OUTWARD in two overlapping rows - white with grey barred
+       tips, the longest in the middle of the wing. Frame and feathers ride the chest joint; the feathers stir as the wearer runs and ripple
+       as he strikes (featherFx). */
+    GEARB.hussar_wings = (p, pal) => {
+      const wd = gmat('wood', pal.wingFrame || 0x5a2416, { rigid: true }), gd = gmat('metal', pal.trimMetal || 0xe2b23c, { rigid: true }), fw = gmat('feather', 0xffffff, { ds: true });
+      const lin = (h) => new THREE.Color(h).convertSRGBToLinear(), FC = [[lin(pal.wing || 0xf2f0ea), lin(pal.wingTip || 0x8c8e92)], [lin(pal.wing2 || 0xc8cace), lin(pal.wingTip2 || 0x6a6c70)]];
+      const WS = p.s || 1, frame = { [wd]: [], [gd]: [] }, P = [], C = [], F = [], I = [], UV = [];
+      const feather = (o, d, n, L, W, ph, h, fc) => { const s = V3(0, 0, 0).crossVectors(d, n).normalize(), SN = 9, b = P.length / 3;
+        for (let i = 0; i <= SN; i++) { const t = i / SN, w = W * (0.4 + 0.6 * sm(0, 0.18, t)) * Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, (t - 0.5) / 0.5), 2))), c = o.clone().addScaledVector(d, L * t).addScaledVector(n, 0.05 * L * t * t).addScaledVector(s, 0.04 * L * t * t);
+          const col = fc[0].clone().lerp(fc[1], sm(0.42, 0.8, t)); if (t > 0.62 && t < 0.95 && i % 3 === 0) col.multiplyScalar(0.72);   // P1064 r2: grey-brown barred tips
+          [-1, 0, 1].forEach((j) => { const q = c.clone().addScaledVector(s, w * j * (j < 0 ? 0.7 : 1)).addScaledVector(n, j === 0 ? 0.004 * (1 - t) : 0); P.push(q.x, q.y, q.z); const k = j === 0 ? 0.82 : 1; C.push(col.r * k, col.g * k, col.b * k); F.push(t, ph, h, 0); UV.push((j + 1) / 2, t); }); }
+        for (let i = 0; i < SN; i++) for (let j = 0; j < 2; j++) { const a = b + i * 3 + j, c2 = a + 3; I.push(a, c2, a + 1, a + 1, c2, c2 + 1); } };
+      [1, -1].forEach((sd) => {
+        const rail = new THREE.CatmullRomCurve3([V3(sd * 0.1, 1.16, -0.25), V3(sd * 0.135, 1.45, -0.29), V3(sd * 0.2, 1.78, -0.305), V3(sd * 0.205, 2.02, -0.28), V3(sd * 0.165, 2.2, -0.215)].map((q, i) => i ? V3(q.x, 1.16 + (q.y - 1.16) * WS, q.z) : q), false, 'centripetal');   // a gentle S: out over the shoulder blade, in again at the top, the head of it curling forward
+        const rp = rail.getPoints(40);
+        frame[wd].push(taperTube(rp, 0.022, 0.016, 60, 10, 0xffffff, 0xffffff, 0.15, 0.55));
+        // gilt studs down the back of the frame, the gilt shoe at its foot bracketed to the back plate, the gilt cap hooking forward at its top
+        for (let k = 0; k < 12; k++) { const u = 0.06 + 0.86 * k / 11, q = rail.getPoint(u); frame[gd].push(sphere(0.0075, 8, 6).applyMatrix4(M4(q.x, q.y, q.z - 0.019))); }
+        { const q = rail.getPoint(0.0), tg = rail.getTangent(0.0); frame[gd].push(lathe([[0.026, -0.02], [0.029, 0.0], [0.027, 0.06], [0.023, 0.08]], 14).applyMatrix4(m8Basis(q, tg, V3(1, 0, 0)).multiply(M4(0, 0, 0, Math.PI / 2, 0, 0))));
+          frame[gd].push(extrude([[-0.03, -0.02], [0.03, -0.02], [0.03, 0.03], [-0.03, 0.03]], 0.008, 0.002).applyMatrix4(M4(q.x, q.y + 0.02, q.z + 0.045))); frame[wd].push(tube([V3(q.x, q.y + 0.02, q.z + 0.04), q.clone().add(V3(0, 0.02, 0))], 0.014, 4, 6)); }
+        { const q = rail.getPoint(1), tg = rail.getTangent(1); frame[gd].push(lathe([[0.019, -0.03], [0.023, 0.0], [0.02, 0.03], [0.013, 0.045], [0.001, 0.05]], 14).applyMatrix4(m8Basis(q, tg, V3(1, 0, 0)).multiply(M4(0, 0, 0, Math.PI / 2, 0, 0))));
+          const hk = []; for (let i = 0; i <= 8; i++) { const t = i / 8; hk.push(q.clone().add(V3(0, 0.04 + 0.04 * Math.sin(t * 1.6), 0.07 * t))); } frame[gd].push(taperTube(hk, 0.013, 0.006, 12, 8, 0xffffff, 0xffffff, 0, 0.6)); }
+        // the feathers, in two rows from the outer face of the frame, fanning outward: low on the frame they reach out and a little down, high up they stand nearly upright
+        [[0, 17, 1.0, 0.046], [1, 16, 0.84, 0.04]].forEach(([row, nF, LS, W]) => {
+          for (let k = 0; k < nF; k++) { const un = (k + 0.5 * row) / nF, u = 0.24 + 0.64 * un, q = rail.getPoint(u), phi = lerp(1.4, 0.32, Math.pow(un, 0.8)) + 0.06 * Math.sin(k * 2.7 + row), L = (0.2 + 0.26 * Math.sin(Math.PI * Math.pow(un, 0.62))) * (1 - 0.45 * sm(0.72, 1, un)) * (0.9 + 0.2 * ((k * 0.37) % 1)) * LS * WS;   // they stop below the cap; the top ones lean out, short
+            const d = V3(sd * Math.sin(phi), Math.cos(phi), -0.12).normalize(), n0 = V3(0, 0, 1), n = n0.clone().addScaledVector(d, -d.dot(n0)).normalize();
+            feather(q.clone().add(V3(sd * 0.02, 0, -0.006 - 0.012 * row)), d, n, L, W * WS, ((k * 0.618 + row * 0.31) % 1), u, FC[row]); } });
+      });
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('aFw', new THREE.Float32BufferAttribute(F, 4));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setIndex(I); g.computeVertexNormals(); g.computeBoundingSphere();
+      featherFx('chest', fw, g);
+      jointFx('chest', wd, mergeGeos(frame[wd])); jointFx('chest', gd, mergeGeos(frame[gd]));
+    };
+
+    /* ---- Molten Gold-Brass: a soot-black robe brocaded with gold flames over a crimson under-robe, its gold edges glowing ember-orange
+       where they meet the cloth; a torn, charred hem smouldering with sparse embers (its one living effect); a broad gilt belt with a
+       square buckle and a long apron of gold fish-scales; the molten sceptre. */
+    const m8Ember = (pal) => gmat('gem', pal.ember || 0xff6a14, { ei: 0.85 });
+    // a flame drawn in gold thread: its two flanks and an inner lick, as closed stroke outlines (for emboss)
+    const m8FlameLines = (w, h, sway, lick) => { const R = [], L = [], I = [], cx = (t) => sway * Math.sin(t * Math.PI * 0.9) * t;
+      for (let i = 0; i <= 10; i++) { const t = i / 10, hw = w * Math.pow(1 - t, 0.85) * (1 + 0.35 * Math.sin(Math.PI * Math.min(1, t * 1.6))); R.push([cx(t) + hw, h * t]); L.push([cx(t) - hw, h * t]); if (t < 0.7) I.push([cx(t) + hw * 0.15 * lick, h * 0.1 + h * 0.75 * t]); }
+      return [m15Stroke(R, (t) => 0.0055 * (1 - 0.6 * t)), m15Stroke(L, (t) => 0.0055 * (1 - 0.6 * t)), m15Stroke(I, (t) => 0.0045 * (1 - 0.7 * t))]; };
+    /* Molten Gold-Brass's pauldrons (shoulders): massive hammered-gold cops over stepped gold lames, bolted with hex bolts, and on each a
+       crest of sculpted gold flames rising in three layered sheets from the shoulder's crown, leaning out */
+    const m8FlameSheet = (W, tg, lean) => { const top = []; for (let i = 0; i <= 40; i++) { const x = lerp(-W, W, i / 40); let y = 0.012; tg.forEach(([c, w, h]) => { const u = Math.abs(x - c) / w; if (u < 1) y = Math.max(y, h * Math.pow(1 - u, 0.85) * (1 - 0.15 * Math.sin(u * 9))); }); top.push([x + lean * y * y * 4 + 0.014 * Math.sin(y * 46 + x * 25) * sm(0.03, 0.12, y), y]); }
+      return [[W, 0], [-W, 0]].concat(top); };
+    GEARB.molten_pauldrons = (p, pal) => {
+      const gd = gmat('engraved', pal.pauldron || 0xc8962e, { rigid: true }), g2 = gmat('metal', pal.flameMetal || 0xf0c050, { rigid: true }), dk = gmat('metal', pal.beltDark || 0x7a4c16, { rigid: true }), S0 = (p.size || 1) * 1.35;
+      LR((sd, A) => {
+        const put = (g, m, mat) => { if (m) g.applyMatrix4(m); add(A, mat, sd < 0 ? mirrorX(g) : g); }, DM = M4(0.024, 0.035, 0, 0, 0, -0.3, 1.05 * S0, S0, 1.12 * S0), arc = { p0: -Math.PI * 0.2, pl: Math.PI * 1.4 };
+        put(lathe([[0.104, -0.03], [0.11, -0.016], [0.106, 0.014], [0.088, 0.046], [0.054, 0.068], [0.001, 0.074]], 28), DM, gd);
+        put(lathe([[0.104, -0.036], [0.116, -0.034], [0.115, -0.024], [0.106, -0.022]], 28), DM, dk);
+        for (let k = 0; k < 3; k++) { const r = 0.108 - k * 0.005, m = mul(M4(0.03 + k * 0.005, -0.012 - k * 0.032, 0, 0, 0, -0.36 + k * 0.08), M4(0, 0, 0, 0, 0, 0, S0, S0, 1.1 * S0));
+          put(lathe([[r - 0.006, -0.036], [r + 0.003, -0.032], [r + 0.002, -0.004], [r - 0.008, 0.006]], 26, arc), m, gd); put(lathe([[r, -0.04], [r + 0.007, -0.036], [r + 0.006, -0.029], [r + 0.002, -0.028]], 26, arc), m, dk); }
+        // P1064 r2: the dome worked in relief - two raised rings, radial ribs between them, and a ring of hex studs round its foot
+        [[0.104, -0.012], [0.08, 0.044]].forEach(([r, y]) => { const pts = []; for (let i = 0; i <= 30; i++) { const a = -Math.PI * 0.25 + Math.PI * 1.5 * i / 30; pts.push(V3(Math.cos(a) * (r + 0.004), y, Math.sin(a) * (r + 0.004))); } put(tube(pts, 0.004, 60, 6), DM, gd); });
+        for (let k = 0; k < 9; k++) { const a = -Math.PI * 0.2 + Math.PI * 1.4 * k / 8, pts = []; for (let i = 0; i <= 6; i++) { const t = i / 6, y = lerp(-0.008, 0.04, t), r = lerp(0.109, 0.088, t); pts.push(V3(Math.cos(a) * r, y, Math.sin(a) * r)); } put(tube(pts, 0.0028, 12, 5), DM, gd); }
+        for (let k = 0; k < 12; k++) { const a = -Math.PI * 0.25 + Math.PI * 1.5 * k / 11, q = V3(Math.cos(a) * 0.112, -0.024, Math.sin(a) * 0.112), n = V3(Math.cos(a), 0.2, Math.sin(a)).normalize(); put(extrude(hexPts(0.0075, 0), 0.005, 0.0018).applyMatrix4(m8Basis(q, n, V3(0, 1, 0))), DM, dk); }
+        // hex bolts round the cop's outer face, and a great hex boss on it
+        [[0, 0.0, 0.016], [0.95, 0.0, 0.011], [-0.95, 0.0, 0.011], [0.5, 0.03, 0.009], [-0.5, 0.03, 0.009]].forEach(([a, yy, r]) => { const q = V3(Math.cos(a) * 0.106, yy, Math.sin(a) * 0.106), n = V3(Math.cos(a), 0.35, Math.sin(a)).normalize();
+          put(extrude(hexPts(r * (a === 0 ? 1.8 : 1), 0), 0.006, 0.002).applyMatrix4(m8Basis(q, n, V3(0, 1, 0))), DM, a === 0 ? gd : dk); if (a === 0) put(extrude(hexPts(r, 0.5), 0.006, 0.002).applyMatrix4(m8Basis(q.clone().addScaledVector(n, 0.006), n, V3(0, 1, 0))), DM, dk); });
+        // the flame crest: three layered sheets of sculpted gold flame
+        // P1064 fix round: solid sculpted flames (filled flame silhouettes, bevelled, in three staggered rows) rising from the crown and leaning out
+        for (let i = 0; i < 8; i++) { const R2 = m8Seed(77 + i), row = i < 3 ? 0 : i < 6 ? 1 : 2, j = row === 0 ? i : row === 1 ? i - 3 : i - 6, n = row === 2 ? 2 : 3,
+            x0 = lerp(-0.03, 0.11, n > 1 ? j / (n - 1) : 0.5) + 0.012 * (row - 1) + 0.006 * R2(), z0 = [0.04, -0.004, -0.045][row], h = ((0.15 + 0.12 * Math.sin(Math.PI * (x0 + 0.04) / 0.17)) * [1, 0.85, 0.7][row] + 0.03 * R2()) * 1.75;   // P1064 r2: large flowing flames growing out of the dome
+          put(extrude(m8FlameLick(0.055 + 0.012 * R2(), h, (j % 2 ? -1 : 1) * (0.07 + 0.04 * R2()), R2() * TAU), 0.012, 0.005), M4(x0, 0.0 + 0.045 * S0 - 0.02 * x0 / 0.1, z0, 0, (R2() - 0.5) * 0.7, -0.3 - 0.18 * (x0 / 0.1)), gd); }
+        [[-0.036, 0.85, 0.004], [0, 1, 0], [0.036, 0.9, -0.006]].forEach(([z, k, dx], i) => {
+          const tg = [[-0.07, 0.03, 0.05 * k], [-0.035, 0.032, 0.08 * k], [0.0, 0.03, 0.06 * k], [0.035, 0.034, 0.1 * k], [0.072, 0.03, 0.07 * k]].map(([c, w, h], j) => [c + 0.008 * Math.sin(i * 2 + j), w, h * (0.9 + 0.2 * ((i * 3 + j) * 0.37 % 1))]);
+          put(extrude(m8FlameSheet(0.1, tg, 0.3), 0.014, 0.005), M4(0.05 + dx, 0.035 + 0.058 * S0, z, 0, 0, -0.12), i === 1 ? g2 : gd); });
+      });
+    };
+    /* P1064 r2: a living flame's silhouette - an S-curving body whose flanks break into licks (the crest's flames) */
+    const m8FlameLick = (w, h, sway, ph) => { const o = [], cx = (t) => sway * Math.sin(t * Math.PI * 1.35) * t, hw = (t, sd) => w * Math.pow(1 - t, 0.8) * (1 + 0.3 * Math.sin(Math.PI * Math.min(1, t * 1.6))) * (1 + 0.75 * Math.sin(t * 9 + ph + (sd > 0 ? 0 : 2.4)) * sm(0.12, 0.5, t));
+      for (let i = 0; i <= 20; i++) { const t = i / 20; o.push([cx(t) + hw(t, 1), h * t]); } for (let i = 19; i >= 0; i--) { const t = i / 20; o.push([cx(t) - hw(t, -1), h * t]); } return o; };
+    const m8FlameFill = (w, h, sway) => { const o = [], cx = (t) => sway * Math.sin(t * Math.PI * 0.9) * t; for (let i = 0; i <= 12; i++) { const t = i / 12, hw = 0.82 * w * Math.pow(1 - t, 0.85) * (1 + 0.35 * Math.sin(Math.PI * Math.min(1, t * 1.6))); o.push([cx(t) + hw, h * t]); } for (let i = 11; i >= 0; i--) { const t = i / 12, hw = 0.82 * w * Math.pow(1 - t, 0.85) * (1 + 0.35 * Math.sin(Math.PI * Math.min(1, t * 1.6))); o.push([cx(t) - hw, h * t]); } return o; };   // a flame's filled silhouette, under its gold-thread outline
+    GEARB.molten_robe = (p, pal) => {
+      GEARB.robe_top(Object.assign({ collar: 'band', sleeve: 'bell' }, p), pal);
+      const cr = gmat('wool', pal.under || 0x7a1414, { ds: true }), tr = clothOf(pal, 'trim', 0xd9a03a, { sheen: 0.55 }), gt = goldThread(pal), em = m8Ember(pal), R = m8Seed(808);
+      // the crimson under-robe showing down the breast between two gold edges, each edged with a thin ember glow on its outer side
+      const panel = [[-0.05, 0], [0.05, 0], [0.065, 0.44], [0.045, 0.5], [-0.045, 0.5], [-0.065, 0.44]];
+      emboss('chest', cr, panel, { at: [0, 1.08], d: 0.004, th: 0.003, bev: 0.004 });
+      [-1, 1].forEach((sd) => { const e = [[sd * 0.052, 1.08], [sd * 0.067, 1.52], [sd * 0.046, 1.585]];
+        emboss('chest', tr, m15Stroke(e, 0.018), { d: 0.006, th: 0.004, bev: 0.004 }); emboss('chest', em, m15Stroke(e.map(([x, y]) => [x + sd * 0.0115, y]), 0.0032), { d: 0.0068, th: 0.002, bev: 0.001 }); });
+      // flame brocade: gold-thread flames over the breast, the back and the shoulders
+      const fl = gmat('silk', pal.thread2 || 0x3e2810, { sheen: 0.45 }), placed = [[0.12, 1.2, 1], [-0.12, 1.2, 1], [0.13, 1.4, 1], [-0.13, 1.42, 1], [0.0, 1.14, -1], [0.0, 1.38, -1], [0.1, 1.26, -1], [-0.1, 1.26, -1], [0.12, 1.47, -1], [-0.12, 1.47, -1], [0.15, 1.1, -1], [-0.15, 1.1, -1], [0.05, 1.52, -1], [-0.05, 1.52, -1]];
+      /* P1064 r2: no stamped rows - on the back, flames of varied sizes rise from the waist in a swirling crown, tallest in the middle, each
+         licking a different way, with curling scroll-swirls between them; on the breast two rising flames each side */
+      const swirl = (R0, dir, turns) => { const o = []; for (let i = 0; i <= 18; i++) { const t = i / 18, a = dir * t * TAU * turns, r = R0 * (1 - 0.82 * t); o.push([r * Math.cos(a) - R0, r * Math.sin(a)]); } return m15Stroke(o, (t) => 0.0042 * (1 - 0.5 * t)); };
+      const flame = (x, y, zs, w, h, sw) => { emboss('chest', fl, m8FlameFill(w, h, sw), { at: [x, y], zs, d: 0.003, th: 0.0015, bev: 0.0008 }); m8FlameLines(w, h, sw, 1).forEach((ln) => emboss('chest', gt, ln, { at: [x, y], zs, d: 0.0045, th: 0.0022, bev: 0.0012 })); };
+      [[0, 1.1, 0.07, 0.4, 0.02], [0.085, 1.1, 0.055, 0.3, 0.04], [-0.085, 1.1, 0.055, 0.31, -0.035], [0.16, 1.1, 0.045, 0.22, 0.05], [-0.16, 1.1, 0.045, 0.2, -0.05], [0.045, 1.33, 0.035, 0.16, -0.03], [-0.05, 1.35, 0.033, 0.15, 0.035], [0.13, 1.36, 0.03, 0.13, 0.03], [-0.13, 1.36, 0.03, 0.12, -0.03]].forEach(([x, y, w, h, sw]) => flame(x, y, -1, w, h, sw));
+      [[0.12, 1.12, 0.04, 0.22, 0.03], [0.14, 1.36, 0.03, 0.15, -0.02], [-0.12, 1.12, 0.04, 0.22, -0.03], [-0.14, 1.36, 0.03, 0.15, 0.02]].forEach(([x, y, w, h, sw]) => flame(x, y, 1, w, h, sw));
+      [[0.12, 1.3, 0.024, 1, 1.1], [-0.12, 1.31, 0.024, -1, 1.1], [0.05, 1.52, 0.02, -1, 1.2], [-0.05, 1.53, 0.02, 1, 1.2], [0.19, 1.24, 0.018, 1, 1], [-0.19, 1.25, 0.018, -1, 1]].forEach(([x, y, r, dr, tu]) => emboss('chest', gt, swirl(r, dr, tu), { at: [x, y], zs: -1, d: 0.0045, th: 0.0022, bev: 0.0012 }));
+      if (0) placed.forEach(() => {});
+      // the bell cuffs: a thin ember glow along the gold edge
+      LR((sd, A, E) => { const BR = { y: -0.29, rx: 0.103, rzf: 0.087, rzb: 0.133, cz: -0.04 }, pts = []; for (let i = 0; i <= 40; i++) { const th = i / 40 * TAU; pts.push(V3(Math.sin(th) * BR.rx, BR.y - 0.006 - 2 * 0.03 * Math.max(0, -Math.cos(th)), Math.cos(th) * (Math.cos(th) > 0 ? BR.rzf : BR.rzb) + BR.cz)); }
+        add(E, em, tube(pts, 0.0028, 60, 4, true)); });
+    };
+    const m8Tear = (th) => -0.09 * Math.pow(Math.abs(Math.sin(th * 9 + 0.7) * Math.sin(th * 23 + 1.3)), 0.6) + 0.012;
+    GEARB.molten_skirt = (p, pal) => {
+      const G = p.gap || 0.42;
+      GEARB.robe_skirt(Object.assign({ open: true, gap: G, torn: true }, p), pal);
+      const fl = gmat('silk', pal.thread2 || 0x3e2810, { sheen: 0.45 }), ch = gmat('wool', pal.char || 0x050303, { ds: true }), so = gmat('wool', pal.soot || 0x2c2622, { ds: true }), sm2 = gmat('gem', pal.smoulder || 0xd8420a, { ei: 0.7 }), gt = goldThread(pal), em = m8Ember(pal), R = m8Seed(919);
+      const O2 = SKR.map((r) => Object.assign({}, r, { rx: r.rx + 0.016, rzf: r.rzf + 0.016, rzb: r.rzb + 0.018, fa: r.fa * 1.3 }));
+      // the charred band: black char eaten up into the cloth above the torn hem, its upper edge ragged
+      const fn = (x, y, z, th, i, j, last) => [x, last ? y + 0.01 * Math.sin(th * 6 + 1) + m8Tear(th) + 0.004 : y + 0.05 * Math.abs(Math.sin(th * 7 + 0.4) * Math.sin(th * 17 + 2.1)) - 0.02, z];
+      bandOn('body', so, O2, 0.09, 0.4, 0.003, { t0: G, tl: TAU - 2 * G, fk: 11, fp: 0.6, foldOut: true, fn: (x, y, z, th, i, j, last) => [x, last ? y + 0.01 * Math.sin(th * 6 + 1) + m8Tear(th) + 0.004 : y + 0.07 * Math.abs(Math.sin(th * 5 + 1.4) * Math.sin(th * 13 + 0.3)) - 0.03, z] });   // soot, fading up into the cloth
+      bandOn('body', ch, O2, 0.09, 0.22, 0.0045, { t0: G, tl: TAU - 2 * G, fk: 11, fp: 0.6, foldOut: true, fn });
+      // gold flame brocade up the skirt
+      // P1064 r2: flames of varied sizes rising from the burnt hem in clusters (a tall one between two shorter ones licking outward), scroll
+      // swirls between the clusters, and small wisps higher up the cloth - no stamped rows
+      const SW = (R0, dir) => { const o = []; for (let i = 0; i <= 18; i++) { const t = i / 18, a = dir * t * TAU * 1.15, r = R0 * (1 - 0.82 * t); o.push([r * Math.cos(a) - R0, r * Math.sin(a)]); } return m15Stroke(o, (t) => 0.0045 * (1 - 0.5 * t)); };
+      const FL = (th, y0, fw, fh, fs2) => { flameOnLoft('body', fl, O2, th, y0, m8FlameFill(fw, fh, fs2), 0.0028); m8FlameLines(fw, fh, fs2, 1).forEach((ln) => flameOnLoft('body', gt, O2, th, y0, ln, 0.004)); };
+      const NC = nLod(13, 7);
+      for (let c = 0; c < NC; c++) { const th = lerp(G + 0.2, TAU - G - 0.2, (c + 0.5) / NC) + 0.06 * (R() - 0.5), big = 0.85 + 0.35 * R(), y0 = 0.25 + 0.03 * R();
+        FL(th, y0, 0.05 * big, (0.3 + 0.12 * R()) * big, 0.05 * (R() - 0.5));
+        [-1, 1].forEach((sd) => FL(th + sd * (0.12 + 0.03 * R()), y0 + 0.01, 0.032 * big, (0.14 + 0.08 * R()) * big, sd * (0.03 + 0.02 * R())));
+        flameOnLoft('body', gt, O2, th + 0.24, 0.46 + 0.12 * R(), SW(0.02 + 0.01 * R(), R() < 0.5 ? 1 : -1), 0.004);
+        if (R() < 0.75) FL(th + 0.25 * (R() - 0.5), 0.66 + 0.2 * R(), 0.022, 0.08 + 0.05 * R(), 0.03 * (R() - 0.5)); }
+      // embers: short glowing runs along the burnt edge, and a few sparks rising off it (off on Low)
+      const SP = [];
+      for (let k = 0; k < nLod(34, 14); k++) { const th0 = lerp(G + 0.05, TAU - G - 0.05, R()), L = 0.04 + 0.08 * R(), pts = [];
+        for (let i = 0; i <= 6; i++) { const th = th0 + L * (i / 6 - 0.5) / 0.3; const q = onFold(O2, th, 0.0905, 0.003); q.y += 0.01 * Math.sin(th * 6 + 1) + m8Tear(th) + 0.006; pts.push(q); }
+        add('body', sm2, tube(pts, 0.0055, 10, 4)); if (k % 3 === 0) SP.push({ p: pts[3].toArray().map((v) => +v.toFixed(3)), d: [pts[3].x * 0.5, 0.2, pts[3].z * 0.5], n: 1, r: 0.32 }); }
+      // smouldering spots in the char just above the tears
+      for (let k = 0; k < nLod(40, 14); k++) { const th = lerp(G + 0.08, TAU - G - 0.08, R()), y = Math.max(0.095, 0.11 + 0.07 * R() + m8Tear(th) * 0.4), q = onFold(O2, th, y, 0.006), n = V3(q.x, 0, q.z).normalize(), r = 0.004 + 0.006 * R();
+        add('body', sm2, extrude(m8Spot(r, R), 0.001, 0.0004), m8Basis(q, n, V3(0, 1, 0))); }
+      live('body', 'm8smoulder', { k: 'spark', A: 0xfff1c0, B: 0xffa030, C: 0xc2410c, mv: [0.34, 0.06, 0.05, 0], sz: [0.012, 0.004, 1, 0.05], al: 1.2, cov: 0 }, SP);
+    };
+    GEARB.molten_belt = (p, pal) => {
+      const gd = gmat('metal', pal.belt || 0xd4a03c, { rigid: true }), dk = gmat('metal', pal.beltDark || 0x8a5a1c, { rigid: true }), sc = gmat('metal', pal.scale || 0xd8a640, { rigid: true }), R = (y, d) => { const r = ringAt(SKR, Math.min(1.1, y)); return { y, rx: r.rx + d, rzf: r.rzf + d, rzb: r.rzb + d }; };
+      add('body', gd, loft([R(1.0, 0.03), R(1.02, 0.036), R(1.11, 0.036), R(1.13, 0.03)], { seg: 56, vRep: 1, uRep: 6 }));
+      [1.012, 1.118].forEach((y) => add('body', gd, loft([R(y - 0.006, 0.037), R(y, 0.041), R(y + 0.006, 0.037)], { seg: 56 })));
+      // a sunk band of knotwork between the rims: a dark groove with a gilt plait laid in it
+      add('body', dk, loft([R(1.04, 0.0375), R(1.09, 0.0375)], { seg: 56 }));
+      [0, Math.PI].forEach((ph) => { const st = []; for (let i = 0; i <= 160; i++) { const th = i / 160 * TAU, y = 1.065 + 0.016 * Math.sin(th * 24 + ph), r = R(y, 0.04); st.push(V3(Math.sin(th) * r.rx, y, Math.cos(th) * (Math.cos(th) > 0 ? r.rzf : r.rzb))); } add('body', gd, tube(st, 0.0032, 240, 4, true)); });
+      // the square buckle: a raised gilt plate with a bevelled border and a boss
+      { const z = frontZ(SKR, 0, 1.065, 2.2) + 0.044, sq = [[-0.06, -0.055], [0.06, -0.055], [0.068, 0], [0.06, 0.055], [-0.06, 0.055], [-0.068, 0]];
+        add('body', gd, extrude(sq, 0.014, 0.004), M4(0, 1.065, z)); add('body', dk, extrude(sq.map(([x, y]) => [x * 0.78, y * 0.74]), 0.004, 0.001), M4(0, 1.065, z + 0.016));
+        add('body', gd, extrude(hexPts(0.026, 0), 0.008, 0.003), M4(0, 1.065, z + 0.018)); [[-0.05, 0.042], [0.05, 0.042], [-0.05, -0.042], [0.05, -0.042]].forEach(([x, y]) => add('body', gd, sphere(0.006, 8, 6), M4(x, 1.065 + y, z + 0.016))); }
+      // the apron: rows of overlapping gold fish-scales hanging from the belt to the knee, narrowing to a rounded point
+      { const scale = [[-0.5, 0.5], [0.5, 0.5]]; for (let i = 0; i <= 10; i++) { const a = Math.PI * i / 10; scale.push([0.5 * Math.cos(a), -0.15 - 0.4 * Math.sin(a)]); }
+        const sh = scale.slice(0, 2).concat(scale.slice(2).reverse()).reverse();
+        for (let row = 0; row < 10; row++) { const y = 0.98 - row * 0.044, w = 0.115 * (1 - Math.pow(row / 10, 2.2) * 0.7), sw = 0.048, n = Math.max(1, Math.round(2 * w / sw)), off = row % 2 ? sw / 2 : 0;
+          for (let k = 0; k < n; k++) { const x = -w + (k + 0.5) * (2 * w / n) + (row % 2 ? 0.5 * (2 * w / n) - (k === n - 1 ? 2 * w / n : 0) : 0) * 0; const xx = x + (row % 2 ? (2 * w / n) * 0.5 * (k < n - 1 ? 1 : -0) : 0);
+            if (Math.abs(xx) > w) continue; const z = Math.max(frontZ(SKR, xx, y, 2.3), frontZ(SKR, xx, Math.max(0.1, y - 0.03), 2.3)) + 0.03 + 0.0015 * row;
+            add('body', sc, extrude(sh.map(([a, b]) => [a * sw * 1.08, b * sw * 1.1]), 0.003, 0.0012), M4(xx, y, z + 0.004, -0.22, 0, 0)); } } }
+    };
+
+    yield 75;
+    for (const s of SLOTS) { const e = OUTFIT[s]; if (e && GEARB[e.id]) { const b0 = e.p && e.p.split ? new Map(Array.from(BUCKETS.entries()).map(([k, v]) => [k, v.length])) : null; GEARB[e.id](e.p, e.p && e.p.pal ? Object.assign({}, OUTFIT.pal, e.p.pal) : OUTFIT.pal, s);   /* r3 e.p.pal: a slot's own palette over the outfit's (a second metal on some pieces) */ if (b0) splitNew(b0, e.p); yield 76; } }   // P225: a slice point after each piece
   }
 
   }
 
-  yield 76;
+  yield 77;
   // ============================================================ PROPS
   // Prism Loom: faceted cyan core inside a silver icosahedral frame, wrapped by two counter-turning armillary gimbals
   const loomCoreG = new THREE.Group(), loomFrameG = new THREE.Group(), loomRingA = new THREE.Group(), loomRingB = new THREE.Group();
@@ -202095,7 +202612,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
   const plateG = [0, 1, 2].map((i) => { const g = new THREE.Group(); orbitG.add(g); return g; });
   plateG.forEach((g, i) => plateGeos('plate' + i, 0.17, M4(0, 0, 0)));
 
-  yield 77;
+  yield 78;
   // ============================================================ SKINNED BUILD (one skeleton, one skinned mesh per material, three LODs, baked AO)
   /* Pipeline every character / mob / minion would share:
        1. parts are authored on joints (as before)            -> any AI can keep authoring pieces with loft / lathe / tube
@@ -202396,7 +202913,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
   const SKEL_INV = BONES.map((b) => b.matrixWorld.clone().invert());
   const HEAD_BIND = headG.matrixWorld.clone();
   const SHIFT_M = { chest: new THREE.Matrix4().makeTranslation(0, -CHEST_Y, 0) };
-  yield 78;
+  yield 79;
   /* r3 an orbiting ring (Magnetism's scrap, aCen per piece): sized whole by the race's shoulders instead of warped point by point (at neck height
      the warp pulled it in to the neck, through broad shoulders); each piece keeps its shape, its height follows the race */
   const orbitGeo = (g) => { const s = Math.max(1, PW.wX(1.42)), p = g.attributes.position, c = g.attributes.aCen, lift = PW.wY(2.3) - PW.wY(1.5) + Math.max(0, (RACE.headS || 1) - 0.95) * 0.75 * ((RACE.scale || [1, 1, 1])[1]); [p, c].forEach((a) => { for (let i = 0; i < a.count; i++) a.setXYZ(i, a.getX(i) * s, PW.wY(a.getY(i)), a.getZ(i) * s); }); for (let i = 0; i < c.count; i++) c.setW(i, lift); };   /* the front lift clears this race's head */
@@ -202415,7 +202932,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     const Ld = LODS[li];
     FORM.ng.n = Ld.k > 0.7 ? 7 : 5;
     BUCKETS.clear(); LODK = Ld.k; yield* buildBody(); yokeFill(); LODK = 1;
-    yield 79;
+    yield 80;
     const perMat = new Map(), plated = {};
     BUCKETS.forEach((list, key) => { const [pt, k0] = key.split('|'), k = k0.replace(/SkC?$/, ''); if (!/^arm/.test(pt)) return;   // an arm under a real pauldron (plate or thick leather), not just studs on a sleeve
       list.forEach((g) => { if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox; if (b.max.x - b.min.x > 0.17 && b.max.z - b.min.z > 0.16 && b.min.y > -0.13) plated[pt] = 1; }); });
@@ -202424,7 +202941,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     FORM.flat.length = 0; BUCKETS.forEach((list, key) => { if (key.split('|')[0] !== 'body') return; list.forEach((g) => { g.computeBoundingBox(); const b = g.boundingBox, w = b.max.x - b.min.x, h = b.max.y - b.min.y, d = b.max.z - b.min.z, cx = (b.max.x + b.min.x) / 2, cy = (b.max.y + b.min.y) / 2, cz = (b.max.z + b.min.z) / 2; g.boundingBox = null;
       if (cy < 1 && Math.abs(cx) < 0.12 && Math.abs(cz) > 0.1 && d < 0.07 && w > 0.04 && w < 0.26 && h > 0.04 && h < 0.3) FORM.flat.push([cx, cy, Math.hypot(w, h) / 2, Math.sign(cz)]); }); });
     for (const [key, list] of [...BUCKETS]) {   // a snapshot: a sliced build swaps BUCKETS out between slices
-      yield 80;
+      yield 81;
       const [part0, mk0] = key.split('|'), pack = part0 === 'pack', part = pack ? 'chest' : part0;   // P966 'pack': a machine strapped to the back, fitted to each race whole (the body warp bent it)
       if (WPN_G[part]) {   // held items: built once, at the first detail level
         if (li === 0) (MAT[mk0] && MAT[mk0].userData.live ? list : [mergeGeos(list)]).forEach((g) => { const m = new (g.attributes.aO && MAT[mk0] && MAT[mk0].userData.gate ? LiveMesh : THREE.Mesh)(g, propMat(mk0.replace(/SkC?$/, ''))); if (g.attributes.aO) m.frustumCulled = false;   /* P970 a held item's living effect that answers its wearer (the staff's light) is a LiveMesh too */ m.name = part + ':' + mk0; m.castShadow = m.receiveShadow = !m.material.userData.noCast; m.userData.lodMax = 9; WPN_G[part].add(m); });
@@ -202463,10 +202980,10 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
         if (!perMat.has(mk)) perMat.set(mk, []); perMat.get(mk).push(g);
       });
     }
-    yield 81;
+    yield 82;
     // head: rigid meshes on the head joint at every level (P225: the far level used to fold an unscaled, bald head into the body mesh)
     const H = typeof OPT !== 'undefined' && OPT && OPT.look && OPT.look.bare ? { extra: [] } : (yield* buildHeadGeos(Ld.head));   // look.bare: a body that is never seen (a boss built wholly from its own pieces) skips the head and its skin passes
-    yield 82;
+    yield 83;
     const headList = [];
     {
       [['skin', H.skin, MN.headSkin], ['ears', H.ears, MN.skin], ['sclera', H.sclera, MN.sclera], ['iris', H.iris, MN.iris], ['cornea', H.cornea, MN.cornea], ['glint', H.glint, MN.glint], ['scalp', H.scalp, MN.scalp], ['hair', H.hair, MN.hair], ['locks', H.locks, MN.lock], ['lashes', H.lashes, MN.lash], ['brows', H.brows, MN.brow], ['spikes', H.spikes, MN.brow], ['stubble', H.stubble, MN.brow]].forEach(([nm, g, m]) => {
@@ -202601,7 +203118,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     function* voxelise(R) {
       const P = R.P, I = R.idx;
       for (let t = 0, yc = 0; t < I.length; t += 3) {
-        if (++yc === 3000) { yc = 0; yield 83; }
+        if (++yc === 3000) { yc = 0; yield 84; }
         const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3;
         const e = Math.max(Math.hypot(P[a] - P[b], P[a + 1] - P[b + 1], P[a + 2] - P[b + 2]), Math.hypot(P[a] - P[c], P[a + 1] - P[c + 1], P[a + 2] - P[c + 2]), Math.hypot(P[b] - P[c], P[b + 1] - P[c + 1], P[b + 2] - P[c + 2]));
         const m = Math.max(1, Math.ceil(e / (VS * 0.6)));
@@ -202611,7 +203128,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     function* bake(R, g, strength) {
       if (!g.attributes.color) paint(g, [1, 1, 1]);
       const col = g.attributes.color, out = new Float64Array(R.n);
-      for (let i = 0; i < R.n; i += 2048) { aoPass(grid, R.P, R.N, i, Math.min(R.n, i + 2048), strength, out.subarray(i)); if (i + 2048 < R.n) { yield 84; } }
+      for (let i = 0; i < R.n; i += 2048) { aoPass(grid, R.P, R.N, i, Math.min(R.n, i + 2048), strength, out.subarray(i)); if (i + 2048 < R.n) { yield 85; } }
       for (let i = 0; i < R.n; i++) col.setXYZ(i, col.getX(i) * out[i], col.getY(i) * out[i], col.getZ(i) * out[i]);
       col.needsUpdate = true;
     }
@@ -202630,7 +203147,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
         const col = q.g.attributes.color, out = q.E.val;
         if (!q.E.done || !out || out.length !== q.n) { yield* bake(restPose(q.g, q.rm), q.g, q.s); continue; }   // (P963 with the head's own matrix: its pieces carry no skin weights, and the build died on them here)   // not back (a finish-now step) or failed: bake here
         for (let i = 0; i < q.n; i++) col.setXYZ(i, col.getX(i) * out[i], col.getY(i) * out[i], col.getZ(i) * out[i]);
-        col.needsUpdate = true; yield 85;
+        col.needsUpdate = true; yield 86;
       }
       Q.length = 0; if (gid) SVC.aoGridDone(gid);
     }
@@ -202638,10 +203155,10 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
   })();
   const t0AO = performance.now();
   const lod0Rest = [];
-  for (const list of LODDATA[0].perMat.values()) { const g = mergeAll(list, ['skinIndex', 'skinWeight']); list.length = 0; list.push(g); lod0Rest.push(restPose(g)); yield 86; }
+  for (const list of LODDATA[0].perMat.values()) { const g = mergeAll(list, ['skinIndex', 'skinWeight']); list.length = 0; list.push(g); lod0Rest.push(restPose(g)); yield 87; }
   LODDATA[0].headList.forEach((h) => { if (h.nm !== 'cornea' && h.nm !== 'glint' && !h.points && h.nm !== 'goggleLens') lod0Rest.push(restPose(h.g, restMats.headRest)); });
-  yield 87;
-  for (const R of lod0Rest) { yield* AO.voxelise(R); yield 88; }
+  yield 88;
+  for (const R of lod0Rest) { yield* AO.voxelise(R); yield 89; }
   void performance.now() - t0AO;
 
   // ---- final meshes per LOD
@@ -202659,7 +203176,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
       sm2.castShadow = mk !== 'glass'; sm2.receiveShadow = true; if (mk === 'glass') sm2.renderOrder = 2;
       lodGroups[li].add(sm2);
       TRIS[li] += g.index.count / 3; DRAWS[li]++;
-      yield 89;
+      yield 90;
     }
     for (const h of LD.headList) {
       if (h.nm === 'skin') {
@@ -202668,7 +203185,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
         if (F) delete h.g.userData.p321ao;
         if (F && F.length === p.count) { for (let i = 0; i < p.count; i++) col.setXYZ(i, col.getX(i) * F[i], col.getY(i) * F[i], col.getZ(i) * F[i]); }
         else for (let i = 0; i < p.count; i++) {
-          if ((i & 2047) === 2047) { yield 90; }
+          if ((i & 2047) === 2047) { yield 91; }
           let o = 0; const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = nn.getX(i), b = nn.getY(i), c = nn.getZ(i);
           for (let k = 1; k <= 5; k++) { const hh = 0.0035 * k; o += (hh - HD.sdf(x + a * hh, y + b * hh, z + c * hh)) / Math.pow(2, k - 1); }
           const ao = clamp(1 - 20 * o, 0.6, 1);   // P225: was 26 / 0.45; P541: lighter eye sockets (no bruised rings)
@@ -202682,7 +203199,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
       if (h.nm === 'cornea') me.renderOrder = 3;
       headLodGroups[li].add(me);
       TRIS[li] += (h.g.index ? h.g.index.count : h.g.attributes.position.count) / 3; DRAWS[li]++;
-      yield 91;
+      yield 92;
     }
   }
   yield* AO.flush();
@@ -203121,7 +203638,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
       kitKeep: [{ part: 'propA', joint: 'spine', at: [0.05, 0.12, -0.2], rot: [0, 0, -0.6], ud: 'mgCarriedMesh' }] },
     commander: { outfit: 'commander_classic', skinOutfits: {
       m5_redcoat: { outfit: 'cmd_redcoat', look: { hair: { style: 'short', cols: [0x6b4a2a, 0x8a6238, 0xa47a48] } } },
-      m8_admiral: { outfit: 'cmd_hussar', look: { hair: { style: 'short', cols: [0x3a2414, 0x5a3a22, 0x7a5434] }, beard: { len: 0.06, mOnly: true, cols: [0x3a2414, 0x5a3a22, 0x7a5434] } } },
+      m8_admiral: { outfit: 'cmd_hussar', look: { hair: { style: 'buzz', cols: [0x3a2414, 0x5a3a22, 0x7a5434] }, beard: { len: 0.06, mOnly: true, mThin: 1, curl: true, cols: [0x2a1a10, 0x4a3020, 0x6a4a2e] } } },
       m10_napoleon: { outfit: 'cmd_napoleon', look: { hair: { style: 'short', cols: [0x2a1a10, 0x3a2618, 0x4a3220] }, brow: 0x2a1a10 } },
       m12_zhukov: { outfit: 'cmd_zhukov', look: { hair: { style: 'short', cols: [0x5a5a58, 0x7a7a76, 0x9a9a96] } } },
       m12_meiji: { outfit: 'cmd_meiji', look: { hair: { style: 'short', cols: [0x0c0a08, 0x16120e, 0x221c16] }, brow: 0x0c0a08, beard: { len: 0.05, mOnly: true, cols: [0x0c0a08, 0x16120e, 0x221c16] } } },
@@ -203152,7 +203669,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     }, offHand: true, dropOff: true, dropMain: true, dropOrbit: true, levelPalm: true, pose: TOOL_PALM_POSE },   // P396 the conjured blood sphere hovers over the raised left palm
     pyromancer: { outfit: 'pyromancer_classic', skinOutfits: {
       m5_blueflame: { outfit: 'pyro_blueflame', look: { hair: { style: 'long', len: 1.2, cols: [0xc8d4e2, 0xe2e8f0, 0xf8fafc] }, brow: 0xc8d4e2 } },
-      m8_moltengold: { outfit: 'pyro_moltengold', look: { noFinish: true, beard: { len: 0.3, cols: [0x3a2414, 0x5a3a22, 0x7a5434] } } },
+      m8_moltengold: { outfit: 'pyro_moltengold', look: { noFinish: true, hair: { style: 'short', len: 1.25, swept: 0.95, cols: [0x4a1a0e, 0x7a3418, 0xa04e26], braid: { len: 0.46, r: 0.015 } }, brow: 0x5a2412, beard: { len: 0.28, full: 1, braids: true, braidLen: 1.45, braidR: 1.9, braidX: 1.7, braidZ: 0.03, ringGold: true, cols: [0x4a1a0e, 0x7a3418, 0xa04e26] } } },   /* P1064 red-brown, braided hair and beard (the reference) */
       m10_fireopal: { outfit: 'pyro_fireopal', look: { noFinish: true, hair: { style: 'long', len: 1.3, cols: [0x9a3412, 0xc2410c, 0xf59e0b] }, brow: 0x9a3412 } },
       m12_hellfire: { outfit: 'pyro_hellfire', look: {} },
       m15_zuko: { outfit: 'pyro_zuko', look: { ownPose: true, pose: TWIN_POSE, hair: { style: 'long', len: 0.8, half: 1, halfFront: true, recede: 0.12, bun: { d: [0, 0.93, -0.37], r: 0.036 }, cols: [0x131114, 0x211e22, 0x3c373c], tails: [{ d: [0.66, 0.5, 0.62], out: [0.5, -0.2, 0.5], len: 0.2, r: 0.011, n: 12, g: 0.5, flare: 0.5, sym: true }] }, brow: 0x111014,
@@ -203254,11 +203771,11 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     m15_ramsay: { bone: 1.0, frown: 0.5, lashes: false, shape: { chinW: 0.93, jawW: 0.94, faceL: 0.98, lipFull: 0.7, noseS: 0.92, noseLen: 0.92, noseBulb: 1.2, noseW: 1.1 }, eyes: { eyeR: 0.9, lidU: 0.68, lidL: 1.2, hood: 1.3 }, add: { hood: 0.24, chinZ: 0.004, browZ: 0.0028, mouthDown: -0.3, noseUp: 0.28, cleft: 1 }, brow: { y: -0.0042, thick: 1.0 }, skin: { red: 1.25, age: 1.0 }, tone: [1.0, 0.86, 0.84], body: { neck: 1.12 }, iris: 0x8ea3b4, paint: [[0.03, 0.0012, 0.05], [0.04, -0.0008, 0.056], [0.05, 0.001, 0.054], [0.059, -0.0005, 0.044]].map(([y, b, L]) => ({ pts: [[-L, y - 0.003], [-L * 0.5, y + b], [0, y + 0.0006], [L * 0.5, y - b * 0.6], [L, y - 0.0024]], w: 0.0042, col: 0x8a4a3a, a: 0.3, rough: 0 })) },   /* P970 his face from his photo, at menu-preview distance: square but lean (flat cheeks straight down to a firm jaw and a cleft chin), a straight nose with a broad round tip and the mouth higher, smaller pale grey-blue eyes set deep under heavy lids and no drawn lashes, soft creases across the whole brow, ruddy tan skin pinker at the nose and cheeks */
     m8_luigi: { shape: { noseS: 1.15, noseBulb: 1.3 } }, m12_waluigi: { hollow: 0.8, shape: { noseLen: 1.3, faceL: 1.06, jawW: 0.92 }, add: { hook: 0.5 } }, m15_superstar: { shape: { noseS: 1.2, noseBulb: 1.35, jawW: 1.06 } },
     m15_holy_unholy: { fem: 1, youth: 0.1, frown: 0.05, smile: 0.15, shape: { jawW: 0.93, chinW: 0.93, faceL: 0.95, noseS: 0.9, noseW: 0.88, noseLen: 0.94, lipFull: 0.92, lipDepth: 0.82, lipW: 1.06, eyeR: 1.06, browR: 0.8 }, brow: { thick: 0.85, tilt: 0.003, arch: 0.002 }, makeup: { lip: 0xb06a6a, lipA: 0.16 }, skin: { age: 0.1 } },   /* P1009 she is a woman: a cool, poised face; r2 a calm closed mouth in a natural lip colour (the full berry lips read as a swollen pout) */
-    m15_mercy: { fem: 1, youth: 0.12, frown: 0.05, smile: 0.2, shape: { jawW: 0.95, chinW: 0.95, faceL: 0.95, noseS: 0.9, noseW: 0.88, noseLen: 0.94, lipFull: 1.08, lipW: 1.08, eyeR: 1.07, browR: 0.85 }, brow: { tilt: 0.002 }, makeup: { lip: 0xb06868, lipA: 0.25 }, skin: { age: 0.06, red: 0.6 } }, m15_guardian: { fem: 1, youth: 0.25, frown: 0, smile: 0.65, shape: { jawW: 0.93, chinW: 0.95, faceL: 0.93, noseS: 0.84, noseW: 0.86, noseLen: 0.9, lipFull: 1.08, lipW: 1.1, eyeR: 1.12, browR: 0.7 }, eyes: { lidU: 1.1 }, brow: { arch: 0.002, thick: 0.85 }, makeup: { lip: 0xc06070, lipA: 0.35 }, skin: { age: 0.04 } },   /* P1009 a strong-boned shieldmaiden; a warm, smiling healer */ m15_prussian: CAST.veteran, m5_redcoat: CAST.young, m8_admiral: CAST.veteran,
+    m15_mercy: { fem: 1, youth: 0.12, frown: 0.05, smile: 0.2, shape: { jawW: 0.95, chinW: 0.95, faceL: 0.95, noseS: 0.9, noseW: 0.88, noseLen: 0.94, lipFull: 1.08, lipW: 1.08, eyeR: 1.07, browR: 0.85 }, brow: { tilt: 0.002 }, makeup: { lip: 0xb06868, lipA: 0.25 }, skin: { age: 0.06, red: 0.6 } }, m15_guardian: { fem: 1, youth: 0.25, frown: 0, smile: 0.65, shape: { jawW: 0.93, chinW: 0.95, faceL: 0.93, noseS: 0.84, noseW: 0.86, noseLen: 0.9, lipFull: 1.08, lipW: 1.1, eyeR: 1.12, browR: 0.7 }, eyes: { lidU: 1.1 }, brow: { arch: 0.002, thick: 0.85 }, makeup: { lip: 0xc06070, lipA: 0.35 }, skin: { age: 0.04 } },   /* P1009 a strong-boned shieldmaiden; a warm, smiling healer */ m15_prussian: CAST.veteran, m5_redcoat: CAST.young, m8_admiral: { tone: [0.76, 0.6, 0.48], iris: 0x3a2818, age: 0.6, hollow: 0.5, bone: 1.45, frown: 1.05, shape: { jawW: 1.08, chinW: 1.1, faceL: 1.03, noseBr: 1.1, lipFull: 0.8, eyeR: 0.9 }, eyes: { lidU: 0.6, lidL: 1.22, hood: 1.4 }, brow: { thick: 1.45, y: -0.0018, tilt: 0.007 }, stubble: true, skin: { age: 0.95, red: 0.05 } },   /* P1064 a stern, weathered, sun-tanned soldier with a narrow glare */
     m10_napoleon: { hollow: 0.25, shape: { noseLen: 1.08, chinW: 1.08 }, add: { hook: 0.35 }, brow: { tilt: 0.004 }, skin: { age: 0.25 } }, m12_zhukov: { age: 0.5, shape: { jawW: 1.07, chinW: 1.1 } }, m12_meiji: CAST.veteran,
     m15_uther: { age: 0.6, bone: 1.25, shape: { jawW: 1.04 }, brow: { thick: 1.25 } }, m12_taric: { youth: 0.15, bone: 1.2, shape: { chinW: 1.06 } }, m15_avenger: Object.assign({}, CAST.hero, { skin: { age: 0.15 } }), m10_spartan: CAST.veteran,
     m12_shepherd: CAST.sage, m12_vladimir: { hollow: 0.6, add: { tilt: 0.08 }, brow: { tilt: 0.006 }, skin: { age: 0.1, red: 0 } }, m15_dracula: { age: 0.3, hollow: 0.75, add: { hook: 0.5, tilt: 0.08 }, brow: { tilt: 0.008 }, skin: { red: 0 } },
-    m8_moltengold: CAST.veteran, m10_fireopal: CAST.young, m12_hellfire: CAST.rake, m15_zuko: { youth: 0.14, hollow: 0.2, shape: { jawW: 0.95 }, brow: { tilt: 0.007, y: -0.001, arch: -0.002 }, iris: 0x8a6a1a },
+    m8_moltengold: { tone: [0.9, 0.72, 0.6], age: 1.15, hollow: 0.6, bone: 1.35, frown: 1.15, shape: { jawW: 1.06, chinW: 1.06, noseLen: 1.1, noseBr: 1.15, eyeR: 0.9 }, eyes: { lidU: 0.62, hood: 1.45 }, add: { browZ: 0.0025, mouthDown: 0.55 }, brow: { thick: 1.8, bushy: 1.8, y: -0.002, tilt: 0.007 }, iris: 0x6a4a1a, skin: { age: 0.95, red: 0.4 } },   /* P1064 an old forge-king scowling under heavy brows */ m10_fireopal: CAST.young, m12_hellfire: CAST.rake, m15_zuko: { youth: 0.14, hollow: 0.2, shape: { jawW: 0.95 }, brow: { tilt: 0.007, y: -0.001, arch: -0.002 }, iris: 0x8a6a1a },
     m10_aquaman: { bone: 1.25, brow: { thick: 1.15 } }, m12_katara: { fem: 0.95, youth: 0.2, tone: [0.7, 0.57, 0.48], iris: 0x3d8fe0, shape: { eyeR: 1.14 } }, m15_poseidon: { age: 0.62, bone: 1.3, shape: { noseBr: 1.15 }, brow: { bushy: 1.4, thick: 1.2 } },
     m5_joey: { youth: 0.3 }, m8_weevil: { youth: 0.4, shape: { chinW: 0.85 } }, m10_tarot: CAST.rake, m12_kaiba: { hollow: 0.35, shape: { jawW: 0.95, chinW: 0.9 }, brow: { tilt: 0.006 }, skin: { age: 0.1 } },
     m12_pegasus: { youth: 0.15, hollow: 0.2, shape: { faceL: 1.03, chinW: 0.9 } }, m15_yugi: { youth: 0.95, iris: 0x8a3cd2, pupil: 0.66, eyes: { eyeR: 1.2, lidU: 1.42, lidL: 1.02, lidW: 1.36, irisA: 1.78, hood: 1.5, tilt: 3, sock: 0.4, eye: [0.003, 0.0015, -0.0052] }, shape: { ueA: -7, liner: 2.8, tilt: 2.6, chinW: 0.58, jawW: 0.8, noseS: 0.74, noseLen: 0.74 }, brow: { tilt: 0.009, thick: 1.15 }, skin: { age: 0.02, paint: [['seg', 0.02, 0.0078, 0.045, 0.0102, 0.0026, [0.02,0.014,0.024]], ['seg', -0.02, 0.0078, -0.045, 0.0102, 0.0026, [0.02,0.014,0.024]], ['seg', 0.043, 0.0102, 0.054, 0.0158, 0.002, [0.02,0.014,0.024]], ['seg', -0.043, 0.0102, -0.054, 0.0158, 0.002, [0.02,0.014,0.024]]], paintNoSnout: true } },   /* P970 the heavy black upper lid line, swept up at the outer corner */
@@ -208058,6 +208575,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
   // casts drive fire from the fists
   // P970 a dao in each fist (the second earns the off hand): held low at rest, the points down and back past the hips, never out sideways
   const DAO_LOW = G([0.16, -1, 0.02], [0.1, -0.97, 0.12], [0.08, -0.64, -0.76]);
+  def('pyromancer', 'm8_moltengold', hold('gnarled_staff', 'none', (B, o) => ({ idle: P(o.idle, { aL: HANG }), stance: P(o.stance, { aL: [0.16, -1, 0.1, 0.4] }) })));   // P1064 Molten Gold-Brass: the sceptre planted, the free hand hanging easy at his side (no raised, upturned palm)
   def('pyromancer', 'm15_zuko', hold('dao', 'dao', (B, o) => ({
     idle: P(o.idle, { aR: DAO_LOW, aL: DAO_LOW }), run: Object.assign({}, o.run, { k: P(o.run.k, { aR: DAO_LOW, aL: DAO_LOW }), ampR: 0.1, ampL: 0.1 }),
     stance: P(o.stance, { pp: [0, -0.18, 0], fL: [0.14, 0, 0.16], fR: [0.16, 0, -0.14], sp: [0.12, -0.22, 0], nk: [-0.06, 0.22, 0] }),
