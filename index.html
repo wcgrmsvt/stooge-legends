@@ -191224,7 +191224,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
       pal: { robe: 0x154c59, under: 0x0e303d, trim: 0x6ea9a2, trimMetal: 0xb9c7cb, foam: 0xc3dedc, gem: 0x38bdf8, crownMetal: 0xb8d4dc, crownGem: 0x38bdf8 } },
     // Cartomancer Classic (an original arcane card duelist): a shin-length midnight coat with violet facings and gilt buttons, a flared
     // collar, an arcane pendant, a tooled deck bracer on the left forearm with cards fanned from its case; a fan of cards in the fist
-    cartomancer_classic: { chest: { id: 'coat', p: { len: 'shin', collar: 'band', front: 'single', flare: 1.3 } }, shoulders: { id: 'flare_collar', p: { h: 0.2, brooch: false } },
+    cartomancer_classic: { chest: { id: 'coat', p: { len: 'shin', collar: 'band', front: 'single', flare: 1.85, folds: 1.9, fk: 9, open: 0.2 } }, shoulders: { id: 'flare_collar', p: { h: 0.2, brooch: false } },
       neck: { id: 'pendant', p: { shape: 'star' } }, bracers: 'deck_bracer', gloves: { id: 'leather_gloves', p: { col: 'glove' } }, legs: 'trousers', feet: { id: 'leather_boots', p: { s: 'shoe', h: 0.3 } },
       belt: { id: 'belt_leather', p: { col: 'strap' } }, mainhand: 'card_fan', grip: true,
       pal: { coat: 0x1e1b4b, facing: 0x6d28d9, lining: 0x6d28d9, robe: 0x1e1b4b, button: 0xd4af37, trimMetal: 0xd4af37, gem: 0xa78bfa, pants: 0x18162e, boot: 0x2a1a40,
@@ -191982,12 +191982,45 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
       const wrapAt = (a, e, off) => { if (!RACE.snout && Math.abs(a) < 0.4 && (FACE.noseS || 1) * (FACE.noseLen || 1) > 1.25) return O.clone().addScaledVector(dirAE(a, e), Math.max(tentR(a, e), skullAt(dirAE(a, e), 0).distanceTo(O)) + off); if (!RACE.snout && Math.abs(a) > 0.5) return skullAt(dirAE(a, e), off); let best = 0; const w = RACE.snout ? 0.07 : 0.06;   // P951: and over the nose of every race
         [[0, 0], [w, 0], [-w, 0], [0, w], [0, -w]].forEach(([da, de]) => { const d = dirAE(a + da, e + de), r = HD.rayR(d.x, d.y, d.z); if (r > best) best = r; });
         return O.clone().addScaledVector(dirAE(a, e), best + off); };
-      const rowsM = []; for (let i = 0; i <= NR; i++) { if (i & 1) { yield 39; } const t = i / NR; rowsM.push(cols.map((c) => { const e = lerp(c.e0, -1.05, Math.pow(t, 0.9)); return wrapAt(c.a, e, OFF0 + 0.004 * t); })); }
-      push(hatM, rowsGeo(rowsM, false, O));
+      let sleeveSide = null;
+      if (!RACE.snout) { const rowsM = []; for (let i = 0; i <= NR; i++) { if (i & 1) { yield 39; } const t = i / NR; rowsM.push(cols.map((c) => { const e = lerp(c.e0, -1.05, Math.pow(t, 0.9)); return wrapAt(c.a, e, OFF0 + 0.004 * t); })); }
+      push(hatM, rowsGeo(rowsM, false, O)); }
+      else {
+        /* PATCH_P1093 on a muzzle the mask is a cloth wrap round the snout, from just ahead of the eyes to short of the nose leather, tied behind
+           the head, with the knotted point hanging under the jaw (it was a sack over the whole muzzle down to the neck: a flat box) */
+        // the snout's axis runs from the skull's centre to the nose tip (forward on the saurian, forward and down on the bull); the wrap is lofted round it
+        let T = null, rT = 0; for (let e = -1.3; e <= 0.35; e += 0.02) { const d = dirAE(0, e), r = HD.rayR(d.x, d.y, d.z); if (r > rT) { rT = r; T = d; } }
+        const U = T.clone(), Vu = V3(0, 1, 0).addScaledVector(U, -U.y).normalize(), Xu = V3(1, 0, 0), E = V3(0, FACE.eye[1], FACE.eye[2]);
+        const sA = E.clone().sub(O).dot(U) + 2.2 * FACE.eyeR, sB = lerp(sA, rT, 0.72), NS = L.nP >= 100 ? 10 : L.nP >= 60 ? 7 : 5, NT = L.nP >= 100 ? 28 : L.nP >= 60 ? 20 : 12;
+        const inP = (p) => HD.sdf(p.x, p.y, p.z) < 0;
+        const reach = (C, dir, mx) => { let r = 0.004, last = 0.004, gap = 0; while (r < mx && gap < 0.016) { if (inP(C.clone().addScaledVector(dir, r))) { last = r; gap = 0; } else gap += 0.0015; r += 0.0015; } return last; };   // the far side of a parted jaw counts (the wrap closed round the upper jaw alone)
+        const ring = (sv) => { const A0p = O.clone().addScaledVector(U, sv); let up = 0, dn = 0;
+          up = reach(A0p, Vu, 0.16); dn = reach(A0p, Vu.clone().negate(), 0.16);
+          const C0 = A0p.clone().addScaledVector(Vu, (up - dn) / 2), raw = [];
+          for (let j = 0; j < NT; j++) { const th = TAU * j / NT, dir = Vu.clone().multiplyScalar(Math.cos(th)).addScaledVector(Xu, Math.sin(th)); raw.push([reach(C0, dir, 0.16), dir]); }
+          const med = raw.map((x) => x[0]).sort((a, b) => a - b)[Math.floor(NT / 2)]; raw.forEach((x) => { x[0] = Math.min(x[0], med * 1.3); });   // crest spikes and the throat do not pull the cloth out
+          return { C0, raw }; };
+        /* PATCH_P1093 r2 a bandana, not a muzzle: the cloth lies over the bridge and down the sides of the snout, then hangs free below the jaw in
+           two loose folded curtains, longest at the back where it is tied (a triangle from the side), open underneath (a closed wrap read as a feedbag) */
+        const JA = Math.round(NT * 0.29), NH = L.nP >= 100 ? 6 : 4, rows = [], bot = [[], []], ends = [];
+        for (let i = 0; i <= NS; i++) { const t = i / NS, q = ring(lerp(sA, sB, t)), off = 0.006 + 0.002 * Math.sin(Math.PI * t), get = (j) => q.raw[(j + NT) % NT];
+          const arc = []; for (let j = -JA; j <= JA; j++) { const x = get(j), r = Math.max(x[0], (get(j - 1)[0] + get(j + 1)[0]) / 2); arc.push(q.C0.clone().addScaledVector(x[1], r + off)); }
+          const med = q.raw.map((x) => x[0]).sort((p, r) => p - r)[Math.floor(NT / 2)], H = Math.max(0.045, 1.7 * med) * lerp(1, 0.3, Math.pow(t, 0.8));
+          const hang = (P, sd) => { const out = []; for (let k = 1; k <= NH; k++) { const u = k / NH, fold = 0.0055 * Math.sin(i * 2.1 + sd * 0.9) * u;
+            out.push(V3(P.x * (1 - 0.3 * u) + sd * (0.008 * u * (1 - u) + fold), P.y - H * u, P.z + 0.012 * u * u)); } return out; };
+          const hl = hang(arc[0], Math.sign(arc[0].x) || -1), hr = hang(arc[arc.length - 1], Math.sign(arc[arc.length - 1].x) || 1);
+          rows.push(hl.slice().reverse().concat(arc, hr)); bot[0].push(hl[NH - 1]); bot[1].push(hr[NH - 1]); if (i === 0) ends.push(arc[arc.length - 1], arc[0]); }
+        push(hatM, rowsGeo(rows, false, null));
+        push(hatM, tube(rows[NS], 0.003, rows[NS].length * 2, 5));   // the front hem
+        bot.forEach((e) => push(hatM, tube(e, 0.003, NS * 4, 5)));    // the hems along the hanging edges
+        sleeveSide = ends;   // the ties run back from the cheekbones
+      }
       // tie band round the back of the head at the mask's top edge, and the knot tails
       yield 40;
       const band = []; for (let j = 0; j <= 20; j++) { const a = A0 + (TAU - 2 * A0) * j / 20, e = eTop(a); band.push(skullAt(dirAE(a, Math.max(e, -0.3)), (RACE.hair && RACE.hair.style !== 'none' ? 0.016 : 0.006))); }
       push(hatM, tube(band, 0.006, 24, 5));
+      if (sleeveSide) [band[0], band[20]].forEach((b0, i) => { const s0 = sleeveSide[b0.x > 0 ? 0 : 1], d0 = s0.clone().sub(O).normalize(), d1 = b0.clone().sub(O).normalize(), pts = [];   // P1093 the tie runs back from the wrap along the cheek
+        for (let k = 0; k <= 8; k++) pts.push(k === 0 ? s0 : k === 8 ? b0 : skullAt(d0.clone().lerp(d1, k / 8).normalize(), 0.006)); push(hatM, tube(pts, 0.0055, 12, 5)); });
       const kn = band[10].clone(); push(hatM, sphere(0.011, 8, 6).applyMatrix4(M4(kn.x, kn.y, kn.z)));
       [-1, 1].forEach((sd) => push(hatM, tube([kn, kn.clone().add(V3(sd * 0.012, -0.03, -0.012)), kn.clone().add(V3(sd * 0.02, -0.075, -0.02))], 0.0045, 8, 4)));
     }
@@ -195772,11 +195805,11 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
       if (p.breast) { const x = -0.085, y = 1.45; add('chest', fc, extrude([[-0.03, -0.004], [0.03, -0.004], [0.03, 0.004], [-0.03, 0.004]], 0.003, 0.0008), M4(x, y, zF(x, y, 0.003), 0, -0.25, 0));
         if (p.pens) [0, 1].forEach((k) => add('chest', gmat('metal', k ? 0x2563eb : 0x1e293b, { rigid: true }), capsule(0.05, 0.004, 0.004, 8), M4(x - 0.01 + k * 0.012, y + 0.03, zF(x, y, 0.006)))); }
       // skirt: a vent at the front (and the back for long coats); a cutaway tail for p.tails
-      const L = p.tails ? 0.55 : LEN[p.len || 'hip'], fl = p.flare || 1;
+      const L = p.tails ? 0.55 : LEN[p.len || 'hip'], fl = p.flare || 1, fo = p.folds || 1;   /* PATCH_P1093 p.folds deepens the skirt's folds, p.fk sets how many */
       const SR = [{ y: 1.08, rx: 0.19, rzf: 0.146, rzb: 0.152 }, { y: 0.96, rx: 0.205, rzf: 0.158, rzb: 0.166, fa: 0.006 }];
-      [0.85, 0.7, 0.55, 0.4, 0.3].forEach((y) => { if (y > L) { const t = (1.08 - y) / 0.78; SR.push({ y, rx: 0.205 + 0.07 * t * fl, rzf: 0.158 + 0.07 * t * fl, rzb: 0.166 + 0.075 * t * fl, fa: 0.01 + 0.025 * t }); } });
-      { const r = SR[SR.length - 1], t = (1.08 - L) / 0.78; SR.push({ y: L, rx: 0.205 + 0.07 * t * fl, rzf: 0.158 + 0.07 * t * fl, rzb: 0.166 + 0.075 * t * fl, fa: 0.012 + 0.025 * t }); }
-      const SO = p.tails ? { t0: Math.PI - 1.15, tl: 2.3 } : p.open ? { t0: p.open, tl: TAU - 2 * p.open } : { t0: 0.05, tl: TAU - 0.1 }, SL = Object.assign({ seg: p.tails ? 28 : 56, sub: 1, fk: 7, fp: 0.4, foldOut: true, vRep: 3, uRep: 4 }, SO);
+      [0.85, 0.7, 0.55, 0.4, 0.3].forEach((y) => { if (y > L) { const t = (1.08 - y) / 0.78; SR.push({ y, rx: 0.205 + 0.07 * t * fl, rzf: 0.158 + 0.07 * t * fl, rzb: 0.166 + 0.075 * t * fl, fa: (0.01 + 0.025 * t) * fo }); } });
+      { const r = SR[SR.length - 1], t = (1.08 - L) / 0.78; SR.push({ y: L, rx: 0.205 + 0.07 * t * fl, rzf: 0.158 + 0.07 * t * fl, rzb: 0.166 + 0.075 * t * fl, fa: (0.012 + 0.025 * t) * fo }); }
+      const SO = p.tails ? { t0: Math.PI - 1.15, tl: 2.3 } : p.open ? { t0: p.open, tl: TAU - 2 * p.open } : { t0: 0.05, tl: TAU - 0.1 }, SL = Object.assign({ seg: p.tails ? 28 : 56, sub: 1, fk: p.fk || 7, fp: 0.4, foldOut: true, vRep: 3, uRep: 4 }, SO);
       if (L < 1.05) {
         if (p.tails) {   // cutaway: the front ends at the waist with a short skirt edge, the tails hang behind
           const lin = gmat(kind, pal.lining || pal.facing || 0xd23b3b, { ds: true });
@@ -195787,7 +195820,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
           add('body', cm, loft(SR.slice(0, 2), { seg: 44, sub: 1, t0: -1.2, tl: 2.4, vRep: 1 }));
         } else {
           add('body', cm, loft(SR, SL));
-          bandOn('body', pip || fc, SR, L, L + 0.025, 0.003, Object.assign({ fk: 7, fp: 0.4, foldOut: true, vRep: 16 }, SO));
+          bandOn('body', pip || fc, SR, L, L + 0.025, 0.003, Object.assign({ fk: p.fk || 7, fp: 0.4, foldOut: true, vRep: 16 }, SO));
           // P225 p.open: the skirt parts from the waist down over its lining (pal.lining)
           if (p.open) add('body', gmat(kind, pal.lining || pal.facing || 0x991b1b, { ds: true }), loft(SR.map((r) => Object.assign({}, r, { rx: r.rx - 0.005, rzf: r.rzf - 0.005, rzb: r.rzb - 0.005 })), Object.assign({}, SL, { inward: true })));
           if (L < 0.8) [-1, 1].forEach((sd) => flap('body', sd * 0.12, 0.92, frontZ(SR, sd * 0.12, 0.92, 2) + 0.006, 0.042, 0.04, sd * 0.55));
@@ -201998,7 +202031,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
         const Mb = new THREE.Matrix4().makeBasis(V3(0, -1, 0), V3(DS, 0, 0), V3(0, 0, 1)).multiply(M4(0, 0, 0, ROT, 0, 0)), Mo = new THREE.Matrix4().makeTranslation(0, -U0, W0).multiply(Mb);
         const Madd = (mat, g, m) => { if (m) g.applyMatrix4(m); g.applyMatrix4(Mo); if (Mo.determinant() < 0) flipWinding(g); g.computeVertexNormals(); add(E, mat, g); };
         // rigid: the elbow-side blade reaches past the elbow. The faces are near white, so they read white under the lobby light too
-        const RG = { rigid: true }, dk = gmat('glaze', 0x22252c, RG), lb = gmat('glaze', 0x57b4ea, RG), lcd = gmat('glaze', 0x30383a, RG), wh = gmat('glaze', 0xffffff, RG), sl = gmat('glaze', 0x5aa6e4, RG), rg = gmat('metal', 0xb4bbc4, RG);
+        const RG = { rigid: true }, dk = gmat('glaze', 0x22252c, RG), lb = gmat('glaze', 0x57b4ea, RG), lcd = gmat('glaze', 0x30383a, RG), wh = gmat('glaze', 0xffffff, RG), sl = gmat('glaze', 0x5aa6e4, RG), rg = gmat('metal', 0xb4bbc4, RG), gold = gmat('glaze', 0xf0cf3a, RG);
         // the straps round the forearm under the hub
         [-0.06, -0.17].forEach((y) => add(E, lea, loft([{ y: y + 0.014, rx: 0.064, rzf: 0.064, rzb: 0.062 }, { y: y - 0.014, rx: 0.063, rzf: 0.063, rzb: 0.061 }], { seg: 22, vRep: 1 })));
         add(E, grey, extrude([[-0.03, -0.075], [0.03, -0.075], [0.03, 0.075], [-0.03, 0.075]], 0.016, 0.003), M4(0, -0.115, 0.066));   // the mount plate
@@ -202028,11 +202061,17 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
         // per segment: [direction, slot distances]; small light-blue slots inset in the white with a red triangle, grey dividers, a pale strip
         [[[c, -s], [s, c], [0.25, 0.43]], [[-c, -s], [-s, c], [0.16, 0.32, 0.48]]].forEach(([dv, pv, ds]) => {
           const at = (d, t, x, y) => [dv[0] * d + pv[0] * t + x * dv[0] + y * pv[0], dv[1] * d + pv[1] * t + x * dv[1] + y * pv[1]], an = Math.atan2(dv[1], dv[0]);
-          ds.forEach((d) => { const ctr = at(d, 0.082, 0, 0);
-            Wadd(sl, extrude([[-0.054, -0.052], [0.054, -0.052], [0.054, 0.052], [-0.054, 0.052]], 0.004, 0.001), M4(ctr[0], ctr[1], 0.039, 0, 0, an));
-            Wadd(red, extrude([[-0.013, 0.009], [0.013, 0.009], [0, -0.012]], 0.003, 0), mul(M4(ctr[0], ctr[1], 0.0425, 0, 0, an), M4(0, -0.02, 0)));
-            [-1, 1].forEach((q) => { const dv2 = at(d + q * 0.067, 0.082, 0, 0); Wadd(rg, extrude([[-0.004, -0.058], [0.004, -0.058], [0.004, 0.058], [-0.004, 0.058]], 0.004, 0), M4(dv2[0], dv2[1], 0.039, 0, 0, an)); }); });
-          const L = ds.length > 2 ? LB : LA, mid = at(L * 0.5, 0.148, 0, 0);
+          /* PATCH_P1093 as in the reference: one blue card band the length of the blade, split into card zones by yellow circuit traces, a red
+             mark in each zone (it was small separate slots between grey bars on a white plank) */
+          const L = ds.length > 2 ? LB : LA, mid = at(L * 0.5, 0.148, 0, 0), bMid = at((L - 0.02) * 0.5 + 0.03, 0.08, 0, 0), half = (L - 0.02) * 0.5 - 0.03;
+          Wadd(sl, extrude([[-half, -0.058], [half, -0.058], [half, 0.058], [-half, 0.058]], 0.004, 0.001), M4(bMid[0], bMid[1], 0.039, 0, 0, an));
+          const zone = (L - 0.08) / ds.length;
+          ds.forEach((d, k) => { const ctr = at(0.06 + zone * (k + 0.5), 0.08, 0, 0);
+            Wadd(red, extrude([[-0.016, 0.011], [0.016, 0.011], [0, -0.015]], 0.003, 0), mul(M4(ctr[0], ctr[1], 0.0425, 0, 0, an), M4(0, -0.012, 0)));
+            if (k) { const q = at(0.06 + zone * k, 0.08, 0, 0);   // the trace between zones: across the band with a jog at its middle
+              Wadd(gold, extrude([[-0.0055, -0.056], [0.0055, -0.056], [0.0055, -0.008], [0.0185, 0.004], [0.0185, 0.056], [0.0075, 0.056], [0.0075, 0.011], [-0.0055, -0.001]], 0.0035, 0), M4(q[0], q[1], 0.0435, 0, 0, an)); } });   // above the band's bevelled face (they sank into it on the long blade)
+          { const q0 = at(0.06, 0.08, 0, 0), q1 = at(L - 0.05, 0.08, 0, 0);   // the band's end traces
+            [q0, q1].forEach((q) => Wadd(gold, extrude([[-0.0045, -0.056], [0.0045, -0.056], [0.0045, 0.056], [-0.0045, 0.056]], 0.0035, 0), M4(q[0], q[1], 0.0435, 0, 0, an))); }
           Wadd(lb, extrude([[-(L * 0.5 - 0.05), -0.006], [L * 0.5 - 0.05, -0.006], [L * 0.5 - 0.05, 0.006], [-(L * 0.5 - 0.05), 0.006]], 0.003, 0), M4(mid[0], mid[1], 0.038, 0, 0, an));
         });
 
@@ -204615,7 +204654,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     plumber: { shape: { noseS: 1.18, noseBulb: 1.35, jawW: 1.06, faceL: 0.96 }, brow: { thick: 1.3 }, iris: 0x4a7ab0, skin: { red: 0.5 } },
     fencer: { tone: [1.05, 1.01, 0.98], shape: { jawW: 0.91, chinW: 0.84, noseBr: 0.75, noseS: 0.9, faceL: 1.03, browR: 0.7 }, brow: { thick: 0.75, arch: 0.003, tilt: 0.004 }, iris: 0x4f8a5a, skin: { age: 0.08, red: 0.1 } },
     bard: { tone: [0.545, 0.515, 0.48], youth: 0.1, shape: { noseW: 1.25, lipFull: 1.35, jawW: 0.97, browR: 0.8 }, brow: { arch: 0.002 }, iris: 0x3a2414, skin: { age: 0.1, red: 0 } },
-    cartomancer: { tone: [0.92, 0.87, 0.82], hollow: 0.35, shape: { jawW: 0.93, chinW: 0.85, noseLen: 1.08, noseBr: 0.9 }, add: { hook: 0.35 }, brow: { tilt: 0.006, thick: 0.85 }, iris: 0x6a5f86, skin: { age: 0.2 } },
+    cartomancer: { tone: [0.92, 0.87, 0.82], hollow: 0.24, smile: 0.5, frown: 0, /* PATCH_P1093 a sharper's knowing half-smile and less hollow cheeks (the face read as a blank mannequin) */ shape: { jawW: 0.93, chinW: 0.85, noseLen: 1.08, noseBr: 0.9 }, add: { hook: 0.35 }, brow: { tilt: 0.006, thick: 0.85 }, iris: 0x6a5f86, skin: { age: 0.2 } },
     hydromancer: { tone: [0.8, 0.8, 0.75], shape: { noseW: 1.2, faceL: 0.96, lipFull: 1.15, browR: 0.8 }, iris: 0x2f8a9a, skin: { age: 0.15 } },
     rogue: { tone: [0.96, 0.92, 0.89], hollow: 0.5, bone: 1.15, shape: { noseS: 0.93, noseBr: 0.85, jawW: 0.96, chinW: 0.9 }, brow: { tilt: 0.005, y: -0.001 }, stubble: 0.7, iris: 0x5f8a6a, skin: { age: 0.3, scar: [0.012, -0.05, 0.018, -0.078], scarW: 1.1, scarCol: [0.75, 0.55, 0.52] } },
     hunter: { tone: [0.9, 0.84, 0.8], age: 0.22, shape: { faceL: 1.04, noseBr: 1.12, jawW: 1.02, noseLen: 1.05 }, add: { hook: 0.2 }, stubble: 0.5, iris: 0x6a7a3a, skin: { age: 0.6, freckles: 0.5 } },
