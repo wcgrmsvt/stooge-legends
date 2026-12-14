@@ -251815,6 +251815,11 @@ window.EnemyKit206 = (function () {
       const m = Math.max(0, (margin == null ? 1.1 : margin) - 1.1), w = Math.max(0.4, LW - m * 0.6), cx = Math.max(-w, Math.min(w, x)), cz = Math.max(LEND + m, z);
       return Math.hypot(cx - x, cz - z) < Math.hypot(o.x - x, o.z - z) ? { x: cx, z: cz } : o;
     };
+    // PATCH_P1057: the entry steps (built with the arena below). On the walk in through the gate the crawl floor climbs them, so feet
+    // stay on the treads; in the fight no one reaches them. Behind the portcullis the threshold slopes back down to the road over 3 u.
+    const STEP_Z = 18.7, STEP_H = 0.18, STEP_W = 5.5;
+    const stepY = (x, z) => { if (Math.abs(x) > STEP_W + 0.1 || z < STEP_Z || z > 26.5) return 0; if (z >= 23.5) return STEP_H * 4 * (1 - (z - 23.5) / 3); return STEP_H * Math.min(4, 1 + Math.floor((z - STEP_Z) / 0.95)); };
+    if (typeof C.getFloorY === 'function') { const floor0 = C.getFloorY; C.getFloorY = function (x, z) { const y = floor0.apply(this, arguments); return live.wing && this.wingGroup === live.wing && this.phase === 'crawl' ? Math.max(y, stepY(x, z)) : y; }; }
     P.doom = { tip: { x: 0, z: -29 }, fire: { x: 0, y: SEA, z: -37 }, eyeAt: EYE, active: () => !!(live.wing && C.wingGroup === live.wing && onDoom()), wake: () => { live.want = 1; live.at = performance.now(); } };
 
     // ---------------------------------------------------------------- surfaces
@@ -251838,13 +251843,29 @@ window.EnemyKit206 = (function () {
       if (ti) Q.texItems = function (b) { const l = ti.apply(this, arguments) || []; if (b === ID) { const c = 'p866' + K.texSize(); if (!done[c]) { done[c] = 1; l.push({ kind: 'tex', id: 'p866_basalt', w: 1 }, { kind: 'tex', id: 'p1044_crag', w: 1 }); } } return l; };
     } catch (_e) {}
     // the fight floor: the same rock read at two scales and angles so no tile repeats, with slow drifts of soot, iron blue and rust
+    // PATCH_P1057: big charcoal basalt slabs split by bright seams, as in the concept. The slabs are a world-space voronoi (about 3.3 u
+    // across, edges wobbled), each slab its own tone, its edges cavity-dark with a worn lip; the seams between them glow where the rock
+    // is hot. The middle stays plain (dim, thin seams) so markers read on it; the heat climbs towards the rim. The slab tops are a cool
+    // slate under the forge light, so the black-armoured boss stands out dark against them instead of vanishing into brown.
+    const SLAB = 'float bh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float bn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(bh(i), bh(i+vec2(1.0,0.0)), f.x), mix(bh(i+vec2(0.0,1.0)), bh(i+vec2(1.0,1.0)), f.x), f.y); }' +
+      ' vec3 slab(vec2 p){ vec2 n = floor(p), f = fract(p), mg = vec2(0.0), mr = vec2(0.0); float md = 8.0;' +
+      ' for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(float(i), float(j)), o = vec2(bh(n + g), bh(n + g + 31.7)) * 0.8 + 0.1, r = g + o - f; float d = dot(r, r); if (d < md) { md = d; mr = r; mg = g; } }' +
+      ' md = 8.0; for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) { vec2 g = mg + vec2(float(i), float(j)), o = vec2(bh(n + g), bh(n + g + 31.7)) * 0.8 + 0.1, r = g + o - f; vec2 q = r - mr; if (dot(q, q) > 0.00001) md = min(md, dot(0.5 * (mr + r), normalize(q))); }' +
+      ' return vec3(md, bh(n + mg + 7.1), bh(n + mg + 93.3)); }';
     const blackRock = (m) => {
       if (!m || m.userData.p866) return m; m.userData.p866 = true;
       m.onBeforeCompile = (sh) => {
-        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nfloat bh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float bn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(bh(i), bh(i+vec2(1.0,0.0)), f.x), mix(bh(i+vec2(0.0,1.0)), bh(i+vec2(1.0,1.0)), f.x), f.y); }')
-          .replace('#include <map_fragment>', 'vec2 ub = mat2(0.36, 0.21, -0.21, 0.36) * vUv + 0.37; float bm = smoothstep(0.35, 0.65, bn(vUv * 2.3)); vec4 texelColor = mapTexelToLinear(mix(texture2D(map, vUv), texture2D(map, ub), 0.25 + 0.5 * bm)); diffuseColor *= texelColor; float d1 = bn(vUv * 0.9 + 3.0), d2 = bn(vUv * 3.1 + 9.0); diffuseColor.rgb *= 0.62 + 0.5 * d1 + 0.22 * d2; diffuseColor.rgb *= mix(vec3(0.9, 0.97, 1.1), vec3(1.12, 0.92, 0.8), smoothstep(0.35, 0.7, bn(vUv * 0.55 + 20.0)));');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + SLAB)
+          .replace('#include <map_fragment>', 'vec2 ub = mat2(0.36, 0.21, -0.21, 0.36) * vUv + 0.37; float bm = smoothstep(0.35, 0.65, bn(vUv * 2.3)); vec4 texelColor = mapTexelToLinear(mix(texture2D(map, vUv), texture2D(map, ub), 0.25 + 0.5 * bm)); diffuseColor *= texelColor;' +
+            ' vec2 sp = vUv * 6.3; float sr = length(sp); vec3 sl = slab(sp / 5.0 + vec2(bn(sp * 0.22), bn(sp * 0.22 + 9.0)) * 0.42); float ed = sl.x * 5.0;' +
+            ' float seam = 1.0 - smoothstep(0.03, 0.095, ed), cav = 1.0 - smoothstep(0.05, 0.5, ed), lip = smoothstep(0.1, 0.18, ed) * (1.0 - smoothstep(0.18, 0.36, ed));' +
+            ' float d1 = bn(vUv * 0.9 + 3.0), d2 = bn(vUv * 3.1 + 9.0); diffuseColor.rgb *= (0.62 + 0.34 * d1 + 0.16 * d2) * (0.68 + 0.52 * sl.y) * (1.0 - cav * 0.55);' +
+            ' diffuseColor.rgb *= vec3(0.74, 0.9, 1.24) * (1.0 - seam * 0.88);' +
+            ' float rim = smoothstep(9.0, 17.5, sr), heat = smoothstep(0.56, 0.74, bn(sp * 0.085 + 4.0) * 0.65 + bn(sp * 0.31 + 1.0) * 0.35) * (0.04 + 0.96 * rim);' +
+            ' vec3 sGlow = vec3(1.0, 0.52, 0.12) * heat * (seam * 1.1 + cav * 0.05 * (1.0 - seam)) + vec3(0.036, 0.038, 0.046) * (0.65 + 0.6 * sl.y) * (1.0 - cav * 0.75) * (1.0 - seam); /* a faint cool fill: the slab tops read charcoal grey, not brown, under the orange forge light, so the black boss stands dark on them */ /* only some runs of seam are hot: most joints are dark. Amber, not red, so the boss red markers stay their own colour; under 1.2 so the joints do not bloom */')
+          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(normal + (viewMatrix * vec4((sl.y - 0.5) * 0.3, 0.0, (sl.z - 0.5) * 0.3, 0.0)).xyz * (1.0 - cav * 0.6));').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += sGlow;'); /* each slab tilted its own way, so they catch the light unevenly like broken plates */
       };
-      m.customProgramCacheKey = () => 'p866black'; m.needsUpdate = true; return m;
+      m.customProgramCacheKey = () => 'p1057slab'; m.needsUpdate = true; return m;
     };
     // rock that takes the lava's light: aG is how much (baked when it is built)
     // PATCH_P1044: black basalt, not cream: the rock itself goes near-black, the sea's glow only licks the lowest few metres and the
@@ -251870,7 +251891,7 @@ window.EnemyKit206 = (function () {
     const VP = 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
     const seaMat = () => mat('p866sea', () => new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 } }, toneMapped: false, vertexShader: VP,
       fragmentShader: 'varying vec3 vW; uniform float uT; ' + VN + ` void main(){
-        vec2 p = vW.xz; float r = length(p), zz = p.y, riv = 1.0 - smoothstep(-54.0, -44.0, zz); p = mix(p, vec2(p.x * 1.15, p.y * 0.42 + uT * 1.1), riv); /* PATCH_P1044: in the gorge the lava runs: its veins drawn out along the flow */ vec2 w = vec2(vn(p * 0.11 + uT * 0.05), vn(p * 0.11 + 9.0 - uT * 0.04)) - 0.5;
+        vec2 p = vW.xz; float r = length(p), zz = p.y, riv = 1.0 - smoothstep(-54.0, -44.0, zz); p = mix(p, vec2(p.x * 1.1, p.y * 0.7 + uT * 1.1), riv); /* PATCH_P1057: 0.42 stretched it into wood grain seen from the ledge */ /* PATCH_P1044: in the gorge the lava runs: its veins drawn out along the flow */ vec2 w = vec2(vn(p * 0.11 + uT * 0.05), vn(p * 0.11 + 9.0 - uT * 0.04)) - 0.5;
         float big = vn(p * 0.06 + vec2(uT * 0.03, -uT * 0.02)), a = fb(p * 0.2 + w * 2.4 + vec2(0.0, -uT * 0.06)), b = fb(p * 0.55 + w * 3.0 + vec2(uT * 0.05, uT * 0.03)); float gr = fb(p * 1.5 + w * 2.0); a += (gr - 0.5) * 0.07;
         float v1 = 1.0 - smoothstep(0.0, 0.075 + big * 0.05, abs(a - 0.5)), v2 = 1.0 - smoothstep(0.0, 0.05, abs(b - 0.5)), pool = smoothstep(0.6, 0.72, big + (b - 0.5) * 0.5) * smoothstep(0.45, 0.6, gr);
         vec3 c = mix(vec3(0.05, 0.008, 0.004), vec3(0.3, 0.035, 0.006), smoothstep(0.35, 0.8, b));
@@ -251883,14 +251904,15 @@ window.EnemyKit206 = (function () {
         float calm = (1.0 - smoothstep(13.0, 24.0, abs(vW.x))) * (1.0 - smoothstep(-23.0, -15.0, zz)) * smoothstep(-56.0, -46.0, zz) /* GLSL smoothstep needs edge0 < edge1 */;
         c = mix(c, vec3(0.04, 0.011, 0.006) * (0.75 + 0.5 * gr) + vec3(0.9, 0.22, 0.02) * pow(v1, 3.0) * 0.32, calm * 0.94); /* black crust, only its hottest seams glow */
         gl_FragColor = vec4(c, 1.0); }` }));
-    const fallMat = () => mat('p866fall', () => new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 } }, toneMapped: false, side: THREE.DoubleSide,
-      vertexShader: 'varying vec2 vU; attribute float aS; varying float vS; void main(){ vU = uv; vS = aS; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'varying vec2 vU; varying float vS; uniform float uT; ' + VN + ` void main(){
-        float x = vU.x * 2.0 - 1.0, v = vU.y, e = 1.0 - abs(x); float rag = vn(vec2(v * 9.0 - uT * 0.5 + vS, vS + step(0.0, x) * 7.0)); if (e < 0.05 + rag * 0.32 * (0.35 + v)) discard;
-        float n = fb(vec2(x * 3.4 + vS + sin(v * 5.0) * 0.2, v * 4.5 - uT * 0.75)), s = vn(vec2(x * 9.0 + vS, v * 2.2 - uT * 1.05));
-        float h = smoothstep(0.28, 0.72, n * 0.7 + s * 0.35 + e * 0.2 - 0.06);
-        vec3 c = mix(vec3(0.28, 0.025, 0.0), vec3(0.95, 0.25, 0.02), h); c = mix(c, vec3(1.35, 0.78, 0.2), smoothstep(0.62, 0.95, h * (0.55 + e * 0.5)));
-        c = mix(c, vec3(1.3, 0.62, 0.12), smoothstep(0.86, 1.0, v) * 0.7); gl_FragColor = vec4(c, 1.0); }` }));
+    const fallMat = () => mat('p1057fall', () => new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 } }, toneMapped: false, side: THREE.DoubleSide,
+      vertexShader: 'varying vec2 vU; attribute float aS; varying float vS; varying vec3 vW, vN; void main(){ vU = uv; vS = aS; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: 'varying vec2 vU; varying float vS; varying vec3 vW, vN; uniform float uT; ' + VN + ` void main(){
+        float x = vU.x * 2.0 - 1.0, v = vU.y; vec3 V = normalize(cameraPosition - vW); float f = abs(dot(normalize(vN), V)), fl = sqrt(max(v, 0.0)); /* PATCH_P1057: the flow coordinate runs on sqrt(v), so the lava stretches and speeds up as it drops */
+        float rag = vn(vec2(x * 3.0 + vS, fl * 9.0 - uT * 1.3)); if (abs(x) > 0.9 - rag * 0.26 || v < 0.015 + rag * 0.03) discard;
+        float s1 = fb(vec2(x * 6.5 + vS, fl * 2.2 - uT * 0.6)), s2 = vn(vec2(x * 18.0 - vS, fl * 1.3 - uT * 0.8)), cr = fb(vec2(x * 4.0 + vS * 1.7, fl * 3.0 - uT * 0.5));
+        float heat = clamp(0.3 + s1 * 0.6 + s2 * 0.35 - (1.0 - f) * 0.6, 0.0, 1.0), crust = smoothstep(0.54, 0.66, cr) * (0.45 + 0.55 * (1.0 - f)) * (1.0 - smoothstep(0.78, 1.0, v));
+        vec3 c = mix(vec3(0.2, 0.025, 0.004), vec3(0.95, 0.26, 0.03), smoothstep(0.12, 0.58, heat)); c = mix(c, vec3(1.45, 0.86, 0.3), smoothstep(0.74, 0.96, heat) * f);
+        c = mix(c, vec3(0.04, 0.014, 0.01), crust * 0.9); c += vec3(0.55, 0.42, 0.22) * smoothstep(0.62, 0.92, s2) * pow(f, 5.0) * (1.0 - crust); c += vec3(0.9, 0.36, 0.08) * smoothstep(0.84, 1.0, v) * 0.5; gl_FragColor = vec4(c, 1.0); }` }));
 
     // ---------------------------------------------------------------- shapes. a: 0 = south (+z), PI = north
     const north = (a) => Math.abs(Math.atan2(Math.sin(a - Math.PI), Math.cos(a - Math.PI)));
@@ -251911,7 +251933,7 @@ window.EnemyKit206 = (function () {
     };
     const build3 = (P3, N3, U, G) => { const b = new THREE.BufferGeometry(), f = (k, A, s) => { if (A) b.setAttribute(k, new THREE.Float32BufferAttribute(A, s)); }; f('position', P3, 3); f('normal', N3, 3); f('uv', U, 2); f('aG', G, 1); return b; };
     // PATCH_P1044: broad falls (the concept's are as wide as a house); the four the low tier keeps come first
-    const FALLS = [[2.36, 13, 30], [3.93, 12, 31], [1.5, 11, 26], [4.75, 12, 27], [0.78, 9, 22], [5.6, 9.5, 23]]; // angle, width, height
+    const FALLS = [[2.36, 13, 30], [3.93, 12, 31], [1.5, 12, 27], [4.75, 12.5, 28]]; // angle, width, height. PATCH_P1057: four thick falls, two flanking the split, one east, one west (the two behind the gate went)
     // PATCH_P1044: the gorge north of the split, by t (0 at the crater's mouth, 1 at its far end): centre line, half width, the river's level
     const GZ0 = -44, GZ1 = -186, gCX = (t) => 4 * Math.sin(t * 3.4) + Math.max(0, t - 0.35) * 14, gHW = (t) => 21.5 - 9 * sst(t / 0.4) + 16 * sst((t - 0.55) / 0.3) + 14 * (1 - sst(t / 0.12)) /* the mouth flares out into the crater's split, so no cut end shows */, gRY = (t) => SEA - 0.15 - 3.6 * sst(t * 1.3);
     const wallR = (a, y) => {
@@ -251946,6 +251968,13 @@ window.EnemyKit206 = (function () {
       const cragM = mkMat('p1044crag2', { tex: 'p1044_crag', color: 0x4c4540, metal: 0.04, env: 0.14, envHi: 0.3, ns: 1.0 }), iron = K.mkMetal('doomIron', 0x3b3431, 0.42, 0.45);
       [rockM, gorgeM, cragM].forEach((m) => { m.roughness = 1; m.metalness = 0; m.roughnessMap = m.metalnessMap = null; m.envMapIntensity = 0.06; m.needsUpdate = true; }); // dry ash rock: no wet glints, no cold sheen
       live.arch = live.crest = null; live.chains = [];
+      /* PATCH_P1057: an iron chain hung as a catenary between two points, each link turned along the curve */
+      const swag = (ax, ay, az, bx, by, bz, sag, lr) => {
+        const P = (q) => [ax + (bx - ax) * q, ay + (by - ay) * q - sag * 4 * q * (1 - q), az + (bz - az) * q], n = Math.max(4, Math.round(Math.hypot(bx - ax, by - ay, bz - az) * (1 + sag * 0.25) / (lr * 1.55)));
+        const im = new THREE.InstancedMesh(geo('p1057link' + lr, () => new THREE.TorusGeometry(lr * 0.62, lr * 0.2, 6, 10).scale(1, 1.45, 1)), iron, n), d = new THREE.Object3D(), up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3(), qt = new THREE.Quaternion();
+        for (let i = 0; i < n; i++) { const q = (i + 0.5) / n, p = P(q), p2 = P(Math.min(1, q + 0.01)), p1 = P(Math.max(0, q - 0.01)); dir.set(p2[0] - p1[0], p2[1] - p1[1], p2[2] - p1[2]).normalize(); d.quaternion.setFromUnitVectors(up, dir); qt.setFromAxisAngle(dir, (i % 2) * Math.PI / 2); d.quaternion.premultiply(qt); d.position.set(p[0], p[1], p[2]); d.updateMatrix(); im.setMatrixAt(i, d.matrix); }
+        im.instanceMatrix.needsUpdate = true; im.castShadow = false; im.receiveShadow = true; hold.add(im); return im;
+      };
       const bowls = [];
       // ---- what goes
       const gone = new Set(['p155_doom_platform', 'p155_doom_keel', 'p155_doom_lava']);
@@ -251975,7 +252004,7 @@ window.EnemyKit206 = (function () {
         let s = 0;
         for (let i = 0; i < n; i++) {
           const A = ring[i], B = ring[(i + 1) % n], d = Math.hypot(B[0][0] - A[0][0], B[0][2] - A[0][2]);
-          for (let k = 0; k < prof.length - 1; k++) [[A, k, 0], [A, k + 1, 0], [B, k, 1], [B, k, 1], [A, k + 1, 0], [B, k + 1, 1]].forEach(([r, j, e]) => { Q.push(...r[j]); V.push((s + e * d) / 4, r[j][1] / 4); G.push(0.05 + 0.5 * Math.pow(clamp01(-r[j][1] / 7.5), 1.6)); });
+          for (let k = 0; k < prof.length - 1; k++) [[A, k, 0], [A, k + 1, 0], [B, k, 1], [B, k, 1], [A, k + 1, 0], [B, k + 1, 1]].forEach(([r, j, e]) => { Q.push(...r[j]); V.push((s + e * d) / 4, r[j][1] / 4); G.push(0.05 + 0.5 * Math.pow(clamp01(-r[j][1] / 7.5), 1.6) + (Math.abs(r[j][0]) < 4.6 && r[j][2] < -22.5 ? 0.75 * Math.sqrt(clamp01(-r[j][1] / 4.7)) : 0)); }); /* PATCH_P1057: the spur's underside is lit by the lava just below it */
           s += d;
         }
         const cg = build3(Q, null, V, G); cg.computeVertexNormals(); noCam(addMesh(hold, cg, rockM, { name: 'p866_cliff' }));
@@ -252070,34 +252099,72 @@ window.EnemyKit206 = (function () {
         }
         for (let c = 0; c < cols + 6; c++) for (let j = 0; j < rows; j++) { const k = c * (rows + 1) + j, k2 = k + rows + 1; if (P3[k * 3 + 2] > 0 && Math.abs(P3[k * 3]) < 10 && P3[k * 3 + 1] < 18) continue; I.push(k, k2, k + 1, k2, k2 + 1, k + 1); }
         const g = build3(P3, null, U, G); g.setIndex(I); g.computeVertexNormals(); noCam(addMesh(hold, g, rockM, { noRecv: true, name: 'p866_wall' }));
-        // the lavafalls, laid on the wall
-        const F3 = [], FU = [], FS = [], FI = []; let base = 0;
-        FALLS.forEach(([fa, w, top], fi) => {
-          if (isLow && fi > 3) return; const nr = 12;
-          for (let j = 0; j <= nr; j++) for (let k = 0; k <= 6; k++) { const v = j / nr, y = top + (SEA - 0.2 - top) * v, ww = w * (0.5 + 0.5 * v), a = fa + (k / 6 - 0.5) * ww / 56, r = wallR(a, y) - 1.1 - Math.sin(k / 6 * Math.PI) * 1.9 - 1.8 * sst(v / 0.18) - v * v * 1.6; /* PATCH_P1044 (review 1): the fall leaves its cleft and bellies out, a rounded tongue, not a ribbon on the wall */ F3.push(Math.sin(a) * r, y, Math.cos(a) * r); FU.push(k / 6, v); FS.push(fi * 3.7); }
-          for (let j = 0; j < nr; j++) for (let k = 0; k < 6; k++) { const q = base + j * 7 + k; FI.push(q, q + 1, q + 7, q + 1, q + 8, q + 7); } base += (nr + 1) * 7;
+        // PATCH_P1057: the lavafalls are thick, curved streams, not ribbons on the wall. Each pours over a lip, arcs out from the rock and
+        // drops, a half-round body (its depth a third of its width) that widens as it falls. On it the lava runs faster as it drops, hot
+        // in the core of the stream and cooled dark red on the skin seen edge-on, with plates of black crust riding down. Where it lands:
+        // a churning mound of lava, a glow pool spread on the sea, a crown of splash, and steam rolling up lit orange from below.
+        const FD = FALLS.map(([fa, w, top]) => {
+          const T = [Math.cos(fa), -Math.sin(fa)], O = [-Math.sin(fa), -Math.cos(fa)], H = top - SEA + 0.4;
+          const at = (v) => { const y = top - H * (v * 0.22 + 0.78 * Math.pow(v, 1.8)), d = 0.35 + 6.2 * (1 - Math.pow(1 - Math.min(1, v / 0.34), 2)) + 1.2 * v, r = wallR(fa, y) - d; return [Math.sin(fa) * r, y, Math.cos(fa) * r]; };
+          const wd = (v) => w * 0.4 * (0.34 + 0.32 * sst(v / 0.16) + 0.95 * Math.pow(v, 1.4)), foot = at(1), fw = wd(1);
+          return { fa, w, top, T, O, at, wd, foot: [foot[0] + O[0] * fw * 0.22, foot[2] + O[1] * fw * 0.22], fw };
         });
-        const fg = build3(F3, null, FU); fg.setAttribute('aS', new THREE.Float32BufferAttribute(FS, 1)); fg.setIndex(FI); noCam(addMesh(hold, fg, fallMat(), { noRecv: true, name: 'p866_falls' }));
-        // PATCH_P1044: where each fall hits the sea: a churning, white-hot boil that erodes into the lava, and a veil of glowing spray rising off it
-        const S3 = [], SU = [], SS = [], SI = [], M3 = [], MU = [], MS = [], MI = []; let sb = 0, mb = 0;
-        FALLS.forEach(([fa, w], fi) => {
-          if (isLow && fi > 3) return; const r = wallR(fa, SEA) - 2.2 - w * 0.25, cx = Math.sin(fa) * r, cz = Math.cos(fa) * r, R2 = w * 0.75, n = 20;
-          S3.push(cx, SEA + 0.08, cz); SU.push(0, 0); SS.push(fi * 2.3);
-          for (let i = 0; i <= n; i++) { const t = i / n * TAU; S3.push(cx + Math.cos(t) * R2, SEA + 0.08, cz + Math.sin(t) * R2 * 0.8); SU.push(Math.cos(t), Math.sin(t)); SS.push(fi * 2.3); if (i < n) SI.push(sb, sb + i + 1, sb + i + 2); }
-          sb += n + 2;
-          const tx = Math.cos(fa), tz = -Math.sin(fa), hw = w * 0.85, hh = 9;
-          [[-1, 0], [1, 0], [1, 1], [-1, 1]].forEach(([u, v]) => { M3.push(cx + tx * u * hw, SEA + v * hh, cz + tz * u * hw); MU.push(u * 0.5 + 0.5, v); MS.push(fi * 1.7); });
-          MI.push(mb, mb + 1, mb + 2, mb, mb + 2, mb + 3); mb += 4;
-        });
-        if (S3.length) {
+        {
+          const F3 = [], FU = [], FS = [], FN = [], FI = [], nr = isLow ? 14 : 26, nc = isLow ? 8 : 14; let base = 0;
+          FD.forEach((f, fi) => {
+            for (let j = 0; j <= nr; j++) {
+              const v = j / nr, c = f.at(v), c2 = f.at(Math.min(1, v + 0.02)), c1 = f.at(Math.max(0, v - 0.02)), wv = f.wd(v), dp = wv * 0.34 * (0.7 + 0.3 * sst(v / 0.3));
+              for (let k = 0; k <= nc; k++) {
+                const ph = Math.PI * k / nc, cx = -Math.cos(ph), sz = Math.sin(ph), jx = (wfbm(v * 6 + fi * 3, k * 0.7, 2, 31) - 0.5) * 0.5 * wv * 0.12, jo = (wfbm(v * 5 + 9, k * 0.9 + fi, 2, 37) - 0.5) * dp * 0.25;
+                const px = c[0] + f.T[0] * (cx * wv * 0.5 + jx) + f.O[0] * (sz * dp + jo), pz = c[2] + f.T[1] * (cx * wv * 0.5 + jx) + f.O[1] * (sz * dp + jo);
+                F3.push(px, c[1], pz); FU.push(k / nc, v); FS.push(fi * 3.7);
+                const tx = c2[0] - c1[0], ty = c2[1] - c1[1], tz = c2[2] - c1[2], nx = f.T[0] * cx + f.O[0] * sz, nz = f.T[1] * cx + f.O[1] * sz, tl = Math.hypot(tx, ty, tz) || 1, dd = (nx * tx + nz * tz) / tl;
+                let Nx = nx - dd * tx / tl, Ny = -dd * ty / tl, Nz = nz - dd * tz / tl; const nl = Math.hypot(Nx, Ny, Nz) || 1; FN.push(Nx / nl, Ny / nl, Nz / nl);
+              }
+            }
+            for (let j = 0; j < nr; j++) for (let k = 0; k < nc; k++) { const q = base + j * (nc + 1) + k; FI.push(q, q + nc + 1, q + 1, q + 1, q + nc + 1, q + nc + 2); }
+            base += (nr + 1) * (nc + 1);
+          });
+          const fg = build3(F3, FN, FU); fg.setAttribute('aS', new THREE.Float32BufferAttribute(FS, 1)); fg.setIndex(FI); noCam(addMesh(hold, fg, fallMat(), { noRecv: true, name: 'p866_falls' }));
+        }
+        {
+          // the churning mound where each fall lands: a dome of lava that heaves (moved in the vertex shader) and a glow pool around it
+          const S3 = [], SU = [], SS = [], SI = [], G3 = [], GU = [], GS = [], GI = [], C3 = [], CU = [], CS = [], CI = [], M3 = [], MU = [], MS = [], MI = []; let sb = 0, gb = 0, cb = 0, mb = 0; const PC = [], PA = [], hh = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+          const disc = (P, U, Sx, I, b, cx, cz, y, R, rings, segs, h, s) => { for (let i = 0; i <= rings; i++) for (let k = 0; k <= segs; k++) { const r = i / rings, a = k / segs * TAU; P.push(cx + Math.cos(a) * R * r, y + h(r), cz + Math.sin(a) * R * r * 0.85); U.push(Math.cos(a) * r, Math.sin(a) * r); Sx.push(s); } for (let i = 0; i < rings; i++) for (let k = 0; k < segs; k++) { const q = b + i * (segs + 1) + k; I.push(q, q + 1, q + segs + 1, q + 1, q + segs + 2, q + segs + 1); } return b + (rings + 1) * (segs + 1); };
+          const shell = (P, U, Sx, I, b, cx, cz, y0, y1, r0, r1, rows, segs, s) => { for (let i = 0; i <= rows; i++) for (let k = 0; k <= segs; k++) { const v = i / rows, a = k / segs * TAU, r = r0 + (r1 - r0) * Math.pow(v, 0.7); P.push(cx + Math.cos(a) * r, y0 + (y1 - y0) * v, cz + Math.sin(a) * r); U.push(k / segs, v); Sx.push(s); } for (let i = 0; i < rows; i++) for (let k = 0; k < segs; k++) { const q = b + i * (segs + 1) + k; I.push(q, q + segs + 1, q + 1, q + 1, q + segs + 1, q + segs + 2); } return b + (rows + 1) * (segs + 1); };
+          FD.forEach((f, fi) => {
+            const [cx, cz] = f.foot, R = f.fw * 0.62;
+            sb = disc(S3, SU, SS, SI, sb, cx, cz, SEA - 0.1, R, isLow ? 4 : 7, isLow ? 14 : 22, (r) => 1.4 * Math.pow(Math.max(0, 1 - r * r), 1.2), fi * 2.3);
+            gb = disc(G3, GU, GS, GI, gb, cx, cz, SEA + 0.06, R * 2.9, 1, 28, () => 0, fi * 1.9);
+            if (!isLow) { for (let i = 0; i < 64; i++) { const h = (k) => hh(fi * 131 + i * 17 + k); PC.push(cx, SEA, cz); PA.push(h(1), h(2) * TAU, 0.55 + h(3) * 0.7, R * (0.12 + h(4) * 0.16), 0); } for (let i = 0; i < 90; i++) { const h = (k) => hh(fi * 211 + i * 29 + k); PC.push(cx + (h(5) - 0.5) * R * 1.6, SEA, cz + (h(6) - 0.5) * R * 1.6); PA.push(h(1), h(2) * TAU, 0.6 + h(3) * 0.6, R * (0.5 + h(4) * 0.45), 1); } } PC.push(cx, SEA, cz); PA.push(hh(fi * 7 + 1), 0, 1, R * 3.4, 2);
+          });
+          const lavaV = 'attribute float aS; varying vec2 vU; varying float vS, vH; varying vec3 vW; uniform float uT; ' + VN + ' void main(){ vU = uv; vS = aS; vec3 p = position; float r = length(uv), m = 1.0 - smoothstep(0.55, 1.0, r); p.y += (vn(p.xz * 0.9 + vec2(uT * 0.7, -uT * 0.5) + aS) - 0.45) * 0.9 * m; vH = m; vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
           const sg = build3(S3, null, SU); sg.setAttribute('aS', new THREE.Float32BufferAttribute(SS, 1)); sg.setIndex(SI);
-          const so = noCam(addMesh(hold, sg, mat('p1044boil', () => new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 } }, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+          noCam(addMesh(hold, sg, mat('p1057churn', () => new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 } }, toneMapped: false, vertexShader: lavaV,
+            fragmentShader: 'varying vec2 vU; varying float vS, vH; varying vec3 vW; uniform float uT; ' + VN + ' void main(){ float r = length(vU); vec2 q = vW.xz; float n = fb(q * 0.55 + vec2(uT * 0.45, -uT * 0.35) + vS), m = fb(q * 1.5 + vec2(-uT * 0.8, uT * 0.6) - vS), cr = smoothstep(0.6, 0.72, fb(q * 0.8 + vec2(uT * 0.2, uT * 0.15) + vS * 2.0)) * smoothstep(0.3, 0.9, r);' +
+              ' float h = clamp(0.42 + n * 0.55 + m * 0.4 - r * 0.4, 0.0, 1.0); vec3 c = mix(vec3(0.32, 0.04, 0.005), vec3(1.0, 0.3, 0.035), smoothstep(0.2, 0.6, h)); c = mix(c, vec3(1.5, 0.92, 0.32), smoothstep(0.72, 0.95, h) * (1.0 - r * 0.6)); c = mix(c, vec3(0.06, 0.02, 0.012), cr * 0.8); gl_FragColor = vec4(c, 1.0); }' })), { noRecv: true, name: 'p1057_churn' }));
+          const gg = build3(G3, null, GU); gg.setAttribute('aS', new THREE.Float32BufferAttribute(GS, 1)); gg.setIndex(GI);
+          noCam(addMesh(hold, gg, mat('p1044boil', () => new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 } }, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
             vertexShader: 'attribute float aS; varying vec2 vU; varying float vS; void main(){ vU = uv; vS = aS; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-            fragmentShader: 'varying vec2 vU; varying float vS; uniform float uT; ' + VN + ' void main(){ float r = length(vU), a = atan(vU.y, vU.x); float n = fb(vec2(a * 2.0 + vS, r * 3.0 - uT * 0.9)), m = fb(vec2(a * 5.0 - vS, r * 7.0 - uT * 1.6)); float e = 1.0 - smoothstep(0.35 + n * 0.45, 0.95, r); float core = pow(1.0 - smoothstep(0.0, 0.55 + m * 0.2, r), 2.0); vec3 c = mix(vec3(0.9, 0.2, 0.02), vec3(1.6, 0.8, 0.25), core) * (e * (0.45 + 0.55 * m) + core * 0.6); gl_FragColor = vec4(c, 1.0); }' })), { noRecv: true, name: 'p1044_boil' })); so.renderOrder = 2;
-          const mg = build3(M3, null, MU); mg.setAttribute('aS', new THREE.Float32BufferAttribute(MS, 1)); mg.setIndex(MI);
-          const mo = noCam(addMesh(hold, mg, mat('p1044spray', () => new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 } }, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-            vertexShader: 'attribute float aS; varying vec2 vU; varying float vS; void main(){ vU = uv; vS = aS; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-            fragmentShader: 'varying vec2 vU; varying float vS; uniform float uT; ' + VN + ' void main(){ float x = vU.x * 2.0 - 1.0, y = vU.y; float n = fb(vec2(x * 2.2 + vS, y * 2.6 - uT * 0.55)), k = fb(vec2(x * 6.0 - vS, y * 5.0 - uT * 1.1)); float a = smoothstep(0.42, 0.8, n * 0.75 + k * 0.35) * (1.0 - smoothstep(0.55, 1.0, abs(x))) * pow(1.0 - y, 1.6) * smoothstep(0.0, 0.06, y); gl_FragColor = vec4(mix(vec3(0.7, 0.14, 0.02), vec3(1.2, 0.5, 0.12), 1.0 - y) * a * 0.55, 1.0); }' })), { noRecv: true, name: 'p1044_spray' })); mo.renderOrder = 2;
+            fragmentShader: 'varying vec2 vU; varying float vS; uniform float uT; ' + VN + ' void main(){ float r = length(vU), a = atan(vU.y, vU.x); float n = fb(vec2(a * 3.0 + vS, r * 5.0 - uT * 0.8)), ring = 0.5 + 0.5 * sin(r * 26.0 - uT * 3.0 + n * 4.0); float k = pow(1.0 - smoothstep(0.0, 1.0, r), 1.6) * (0.55 + 0.45 * n) * (0.75 + 0.25 * ring); gl_FragColor = vec4(vec3(1.0, 0.32, 0.05) * k * 1.25, 1.0); }' })), { noRecv: true, name: 'p1057_pool' })).renderOrder = 2;
+          if (PC.length) {
+            /* aP: seed, heading, speed, size (u), kind (0 splash droplet, 1 steam puff, 2 the foot's glow). Sized in world units: uH is the
+               drawing buffer's height, set each frame. Splash: droplets thrown out and up from the churn, falling back. Steam: soft puffs
+               rolling up 18 u, lit orange low down and grey above, swelling as they rise. Glow: one wide soft light standing over the foot. */
+            const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(PC, 3)); pg.setAttribute('aP', new THREE.Float32BufferAttribute(PA, 5));
+            const PV = 'attribute vec4 aPa; attribute float aK; ';
+            pg.setAttribute('aPa', new THREE.Float32BufferAttribute(PA.filter((_, i) => i % 5 < 4), 4)); pg.setAttribute('aK', new THREE.Float32BufferAttribute(PA.filter((_, i) => i % 5 === 4), 1)); pg.deleteAttribute('aP');
+            const vs = PV + 'uniform float uT, uH; varying float vA, vK, vY; varying vec3 vC; void main(){ vec3 p = position; float s = aPa.x, k = aK, sz = aPa.w, t, a;' +
+              ' if (k < 0.5) { t = fract(uT * 0.85 * aPa.z + s); float r = 0.6 + aPa.z * 5.5 * t; p += vec3(cos(aPa.y) * r, 0.25 + aPa.z * 13.0 * t - 13.0 * t * t, sin(aPa.y) * r); a = (1.0 - t) * step(0.0, p.y - ' + (SEA - 0.4).toFixed(2) + '); sz *= 1.0 - 0.5 * t; vC = mix(vec3(1.6, 0.9, 0.3), vec3(1.0, 0.25, 0.03), t); }' +
+              ' else if (k < 1.5) { t = fract(uT * 0.07 * aPa.z + s); p += vec3(sin(t * 6.0 + s * 9.0) * (0.4 + 2.2 * t) + cos(aPa.y) * 0.8 * t, 0.6 + t * 17.0, cos(t * 5.0 + s * 7.0) * (0.4 + 2.2 * t) + sin(aPa.y) * 0.8 * t); sz *= 0.7 + 1.1 * t; a = smoothstep(0.0, 0.08, t) * (1.0 - t) * 0.55; vY = t; vC = mix(vec3(1.25, 0.46, 0.12), vec3(0.3, 0.25, 0.23), smoothstep(0.05, 0.5, t)); }' +
+              ' else { t = 0.0; p.y += 2.4; a = 0.55 + 0.1 * sin(uT * 2.3 + s * 6.0); vC = vec3(1.0, 0.33, 0.06); }' +
+              ' vA = a; vK = k; if (k > 1.5 || k < 0.5) vY = 0.0; vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(sz * projectionMatrix[1][1] * uH * 0.5 / max(0.5, -mv.z), 0.0, 512.0); }';
+            const fsA = 'varying float vA, vK; varying vec3 vC; void main(){ vec2 q = gl_PointCoord - 0.5; float d = length(q) * 2.0; if (d > 1.0) discard; float k = vK > 1.5 ? pow(1.0 - d, 2.2) * 0.45 : smoothstep(1.0, 0.15, d); gl_FragColor = vec4(vC * k * vA, 1.0); }';
+            const fsS = 'varying float vA, vK, vY; varying vec3 vC; ' + VN + ' void main(){ vec2 q = gl_PointCoord - 0.5; float d = length(vec2(q.x * 2.4, q.y)) * 2.0; if (d > 1.0 || vK < 0.5 || vK > 1.5) discard; float n = vn(gl_PointCoord * vec2(5.0, 2.0) + vY * 9.0) * 0.6 + vn(gl_PointCoord * vec2(11.0, 4.0) - vY * 6.0) * 0.4; float a = smoothstep(1.0, 0.2, d) * smoothstep(0.2 + 0.45 * vY, 0.45 + 0.4 * vY, n) * vA; gl_FragColor = vec4(vC, a); }'; /* thin wisps, eroded by noise more as they rise, so they break up instead of reading as a fog card */
+            const mkP = (key, fs, extra) => mat(key, () => new THREE.ShaderMaterial(Object.assign({ uniforms: { uT: { value: 0 }, uH: { value: 900 } }, vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: false, toneMapped: false }, extra)));
+            const add = mkP('p1057spray', fsA.replace('void main(){', 'void main(){ if (vK > 0.5 && vK < 1.5) discard;'), { blending: THREE.AdditiveBlending }), steam = mkP('p1057puff', fsS, {});
+            [[add, 'p1057_splash', 3], [steam, 'p1057_steam', 4]].forEach(([m, nm, ro]) => { const o = new THREE.Points(pg, m); o.name = nm; o.frustumCulled = false; o.renderOrder = ro; hold.add(noCam(o)); });
+          }
         }
       }
       // ---- crags in the sea, boulders on the rim, the four chains
@@ -252112,20 +252179,34 @@ window.EnemyKit206 = (function () {
         }
         instanced(hold, shard(0), cragM, rim.filter((q, i) => i % 2)); instanced(hold, shard(2), cragM, rim.filter((q, i) => !(i % 2)));
         const ag2 = new THREE.CylinderGeometry(0.9, 1.5, 1.4, 7);
-        // PATCH_P1044: the concept's entry: a carved basalt post either side of the gate on the landing (clear of the walkable square and the
-        // gate's 11 u mouth), crowned with iron spikes, a chain slung from each to the gate's pillar; the arch itself in the same black stone
+        // PATCH_P1057: the concept's entry. A flight of broad basalt steps climbs from the platform to the gate's threshold, laid in hewn
+        // blocks between stepped cheeks that run into the gate's pillars; a tall carved post stands at the foot of each cheek and a newel at
+        // its head; an iron chain swags from each post's crown to a ring high on the gate's pillar. The posts are banded square shafts with lava-lit rune channels under a spiked iron
+        // crown (were short spiky lamp posts with a straight chain to the pillar). In the fight the forge clamp keeps everyone below
+        // z 17.8, so no one stands on the steps; on the walk in, the crawl floor height follows them (C.getFloorY, wrapped at the top).
         {
-          const postM = mkMat('p1044post', { tex: 'p1044_crag', color: 0x8a837e, metal: 0.04, env: 0.14, envHi: 0.3, ns: 1.2 }), box = geo('p1044box', () => new THREE.BoxGeometry(1, 1, 1)), cone = geo('p1044spike', () => new THREE.ConeGeometry(0.13, 1, 5)), B = [], S = [], H = [];
-          /* a hewn eight-sided shaft with a foot, a swelling belly and a collar under the cap, its faces chipped by noise */
-          const shaft = geo('p1044shaft', () => { const P = [[0, -0.5], [0.62, -0.5], [0.64, -0.44], [0.55, -0.4], [0.53, -0.1], [0.5, 0.3], [0.45, 0.36], [0.56, 0.4], [0.56, 0.45], [0.47, 0.5], [0, 0.5]].map(([r, y]) => new THREE.Vector2(r, y)); const gg = new THREE.LatheGeometry(P, 8); gg.rotateY(Math.PI / 8); const pa = gg.attributes.position; for (let i = 0; i < pa.count; i++) { const px = pa.getX(i), py = pa.getY(i), pz = pa.getZ(i), rr = Math.hypot(px, pz); if (rr < 0.01) continue; const k = 1 + (wfbm(Math.atan2(pz, px) * 1.3, py * 3, 2, 7) - 0.5) * 0.16; pa.setXYZ(i, px * k, py, pz * k); } gg.computeVertexNormals(); return gg; });
-          live.posts = [];
+          const stoneM = mkMat('p1057step', { tex: 'p1044_crag', color: 0x6c6762, metal: 0.04, env: 0.12, envHi: 0.28, ns: 1.3 }), postM = mkMat('p1044post', { tex: 'p1044_crag', color: 0x7e7873, metal: 0.04, env: 0.14, envHi: 0.3, ns: 1.2 });
+          const runeM = mat('p1057rune', () => new THREE.MeshBasicMaterial({ color: 0xff5a14 })), cone = geo('p1044spike', () => new THREE.ConeGeometry(0.13, 1, 5));
+          const blk = geo('p1057blk', () => { const g = new THREE.BoxGeometry(1, 1, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) { p.setX(i, p.getX(i) * 0.95); p.setZ(i, p.getZ(i) * 0.95); } g.computeVertexNormals(); return g; }); /* a hewn block: its top a little smaller than its foot */
+          const ST = [], PB = [], RN = [], SP = [], ents = [], sw = mulberry(1057);
+          for (let k = 0; k < 4; k++) { // the steps: four rises of 0.18 u, 0.95 u treads, the fourth the threshold under the portcullis
+            const z0 = STEP_Z + k * 0.95, z1 = k === 3 ? 23.5 : z0 + 1.3, top = STEP_H * (k + 1);
+            for (let x = -STEP_W; x < STEP_W - 0.5;) { const L = Math.min(STEP_W - x, 2.5 + sw() * 1.6), w = (STEP_W - x - L < 1.2) ? STEP_W - x : L; ST.push([x + w / 2, (top - 0.45) / 2 + 0.003 * (sw() - 0.5), (z0 + z1) / 2, (sw() - 0.5) * 0.012, 0, 0, 1, w - 0.05, top + 0.45, z1 - z0]); x += w; }
+          }
+          ST.push([0, 0.36 - 0.21, 25.03, 0, Math.atan2(0.72, 3), 0, 1, STEP_W * 2 + 0.2, 0.4, Math.hypot(3, 0.72) + 0.05]); /* behind the gate the threshold slopes back down to the road */
           [-1, 1].forEach((sd) => {
-            const x = sd * 8.3, z = 19.6; // PATCH_P1044 (review 1): stepped forward off the gate's pillars (was z 21, cramped against them), still clear of the walkable square
-            [[1.45, 0.5, 0.25], [1.15, 0.3, 0.62], [1.2, 0.32, 4.4], [1.0, 0.22, 4.67], [0.7, 0.3, 4.93]].forEach(([w, h, y], k) => B.push([x, y, z, 0, k * 0.4, 0, 1, w, h, w])); H.push([x, 2.52, z, 0.015 * sd, 0.2, 0, 1, 1.05, 3.5, 1.05]);
-            [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([u, v]) => S.push([x + u * 0.36, 5.4, z + v * 0.36, 0, u * v * 0.12, u * 0.18, 1, 1, 0.95, 1])); S.push([x, 5.6, z, 0, 0, 0, 1.25, 1, 1.3, 1]);
-            { const c0 = hold.children.length; noCam(chainLine(hold, x - sd * 0.45, 4.5, z - 0.2, sd * 6.0, 6.3, 22.2, isLow ? 0.55 : 0.38, iron)); hold.children.slice(c0).forEach((o) => live.posts.push(noCam(o))); }
+            const cx = sd * (STEP_W + 0.4), px = sd * 6.45, pz = 18.85;
+            ST.push([cx, (STEP_H * 2 + 0.5 - 0.45) / 2, 20.1, 0, 0, 0, 1, 0.8, STEP_H * 2 + 0.95, 1.0], [cx, (STEP_H * 3 + 0.5 - 0.45) / 2, 20.85, 0, 0, 0, 1, 0.8, STEP_H * 3 + 0.95, 0.5]); /* the stepped cheeks, into the pillar */
+            const nb = STEP_H * 3 + 0.5, hz = 20.75; PB.push([cx, nb + 0.15, hz, 0, 0, 0, 1, 0.8, 0.3, 0.8], [cx, nb + 1.25, hz, 0, 0, 0, 1, 0.56, 1.9, 0.56], [cx, nb + 2.29, hz, 0, 0, 0, 1, 0.7, 0.18, 0.7], [cx, nb + 2.48, hz, 0, 0, 0, 1, 0.64, 0.2, 0.64]); [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([u, v]) => SP.push([cx + u * 0.24, nb + 2.82, hz + v * 0.24, 0, u * v * 0.14, u * 0.2, 1, 0.8, 0.6, 0.8])); SP.push([cx, nb + 2.95, hz, 0, 0, 0, 1, 1, 0.85, 1]); /* a crowned head post at the top of each cheek */
+            [[1.5, 0.55, 0.275], [1.25, 0.25, 0.675], [0.95, 1.7, 1.65], [1.12, 0.22, 2.61], [0.88, 1.45, 3.445], [1.12, 0.22, 4.28], [1.3, 0.28, 4.53]].forEach(([w, h, y]) => PB.push([px, y, pz, 0, 0, 0, 1, w, h, w]));
+            PB.push([px, 4.82, pz, Math.PI / 4, 0, 0, 1, 0.8, 0.3, 0.8]);
+            [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([u, v]) => SP.push([px + u * 0.42, 5.3, pz + v * 0.42, 0, u * v * 0.14, u * 0.2, 1, 1.15, 0.85, 1.15])); SP.push([px, 5.55, pz, 0, 0, 0, 1.3, 1.2, 1.15, 1.2]);
+            [0, 1, 2, 3].forEach((f) => { const a = f * Math.PI / 2, nx = Math.sin(a), nz = Math.cos(a); RN.push([px + nx * 0.478, 1.65, pz + nz * 0.478, a, 0, 0, 1, 0.09, 1.2, 0.02], [px + nx * 0.443, 3.6, pz + nz * 0.443, a, 0, 0, 1, 0.06, 0.55, 0.02]); });
+            ents.push(swag(px - sd * 0.3, 4.2, pz + 0.42, cx, nb + 2.3, hz - 0.3, 0.9, isLow ? 0.34 : 0.24)); /* PATCH_P1057: a chain swags from each carved post's crown to the head post at the top of its cheek */
           });
-          live.posts.push(noCam(instanced(hold, box, postM, B)), noCam(instanced(hold, shaft, postM, H)), noCam(instanced(hold, cone, iron, S)));
+          instanced(hold, blk, stoneM, ST);
+          ents.push(instanced(hold, blk, postM, PB), instanced(hold, cone, iron, SP), instanced(hold, blk, runeM, RN));
+          live.posts = ents.map(noCam);
           if (live.arch) live.arch.material = mkMat('p1044arch', { tex: 'p1044_crag', color: 0x7a736e, metal: 0.04, env: 0.14, envHi: 0.3, ns: 1.2 });
         }
         [0.95, 2.3, 3.98, 5.33].forEach((a) => { const r = edgeR(a) - 0.5, x = Math.sin(a) * r, z = Math.cos(a) * r; live.chains.push([a, 0]); const ch0 = hold.children.length; noCam(chainLine(hold, x, 1.2, z, Math.sin(a) * 47, 30, Math.cos(a) * 47, isLow ? 1.5 : 1.0, iron)); live.chains[live.chains.length - 1][1] = hold.children.slice(ch0); const an = addMesh(hold, ag2, cragM); an.position.set(x, 0.6, z); });
@@ -252274,13 +252355,19 @@ window.EnemyKit206 = (function () {
       // PATCH_P1044 (review 1): in the Crack the rim light (P211 keeps it behind the party) burns lava gold, so Malakor and the party stand
       // out edged in fire against the black rock. In the intro P111/P939 drive it at 2.4 from 55 degrees up, where it washed the floor
       // sand-tan: there it is a deep lava red at half strength. Only its colour changes; the colour it had is handed back on leaving
-      { const rl = this.rimLight, on = !!(rl && w && C.wingGroup === w && onDoom()), h = live.rim || (live.rim = { base: new THREE.Color(), set: new THREE.Color(), on: false, play: new THREE.Color(0xffa458).multiplyScalar(1.8), cin: new THREE.Color(0xff5a22).multiplyScalar(0.5) });
+      { const rl = this.rimLight, on = !!(rl && w && C.wingGroup === w && onDoom()), h = live.rim || (live.rim = { base: new THREE.Color(), set: new THREE.Color(), on: false, play: new THREE.Color(0xffa458).multiplyScalar(1.8), cin: new THREE.Color(0xff5214).multiplyScalar(1.7) });
         if (rl) { const c = rl.color, d = (a) => Math.abs(c.r - a.r) + Math.abs(c.g - a.g) + Math.abs(c.b - a.b) > 1e-4, moved = d(h.set) && d(h.play) && d(h.cin);
-          if (on) { if (h.on ? moved : d(h.play) && d(h.cin)) h.base.copy(c); c.copy(window._slCinematicActive ? h.cin : h.play); h.set.copy(c); h.on = true; } else if (h.on) { if (!d(h.set) || !d(h.play) || !d(h.cin)) c.copy(h.base); h.on = false; } } }
+          if (on) { if (h.on ? moved : d(h.play) && d(h.cin)) h.base.copy(c); c.copy(window._slCinematicActive ? h.cin : h.play); h.set.copy(c); h.on = true;
+            /* PATCH_P1057 (lead cold review): in the intro the same light comes up from the lava, low and to one side in front of Malakor, so his
+               armour is edged and underlit in fire instead of a black silhouette. At 20 degrees it grazes the floor rather than washing it. P111
+               saved the light's place when the intro began and puts it back when the intro ends */
+            const cm = this.camera, bo = window._slCinematicActive && cm && rl.target && (Game.enemies || []).find((e) => e && e.isBoss && e.alive !== false);
+            if (bo) { let dx = cm.position.x - bo.x, dz = cm.position.z - (bo.z != null ? bo.z : bo.y); const l = Math.hypot(dx, dz) || 1, ca = Math.cos(0.9), sa = Math.sin(0.9); dx /= l; dz /= l; const bz = bo.z != null ? bo.z : bo.y; rl.target.position.set(bo.x, 1.6, bz); rl.target.updateMatrixWorld(); rl.position.set(bo.x + (dx * ca - dz * sa) * 12, 1.6 + 12 * Math.tan(20 * Math.PI / 180), bz + (dx * sa + dz * ca) * 12); } } else if (h.on) { if (!d(h.set) || !d(h.play) || !d(h.cin)) c.copy(h.base); h.on = false; } } }
       if (w && C.wingGroup === w && C.bossId === ID) {
         const ms = performance.now(), now = ms / 1000, dt = Math.min(0.1, now - (live.t || now)), cam = this.camera; live.t = now;
-        ['p866sea', 'p866fall', 'p866ember', 'p866eye', 'p866fiss', 'p866flame', 'p866smoke', 'p1044boil', 'p1044spray'].forEach((k) => { const m = fx.mat[k]; if (m) m.uniforms.uT.value = now % 1000; });
-        if (C.gateGroup) C.gateGroup.children.forEach((pl) => { const pm = pl.material, q = pl.geometry && pl.geometry.parameters; if (!pm || !pm.transparent || !pm.emissive || !q || pl.geometry.type !== 'PlaneGeometry') return; pm.color.setHex(0x050303); pm.emissive.setHex(0x140603); pm.opacity = Math.min(0.72, pm.opacity * 1.7); }); /* read each frame from the gate as built (made per gate, after this wing): its pane, not userData.barrierMat, is the one drawn */ // PATCH_P1044: the dark of the passage behind the portcullis: through a thin pane the lit road read as a glowing paper screen // the shut gate glows like coals, not like a danger marker
+        ['p866sea', 'p866fall', 'p866ember', 'p866eye', 'p866fiss', 'p866flame', 'p866smoke', 'p1044boil', 'p1044spray', 'p1057fall', 'p1057churn', 'p1057spray', 'p1057puff'].forEach((k) => { const m = fx.mat[k]; if (m) { m.uniforms.uT.value = now % 1000; if (m.uniforms.uH && this.renderer) m.uniforms.uH.value = this.renderer.domElement.height; } });
+        if (C.gateGroup) C.gateGroup.children.forEach((pl) => { const pm = pl.material, q = pl.geometry && pl.geometry.parameters; if (!pm || !pm.transparent || !pm.emissive || !q || pl.geometry.type !== 'PlaneGeometry') return; pm.color.setHex(0x050303); pm.emissive.setHex(0x140603); pm.roughness = 1; pm.metalness = 0; pm.envMapIntensity = 0; pm.opacity = Math.min(0.72, pm.opacity * 1.7); }); /* PATCH_P1057: matte, so it can no longer mirror the lava-gold rim light into a flat amber panel between the bars */ /* read each frame from the gate as built (made per gate, after this wing): its pane, not userData.barrierMat, is the one drawn */ // PATCH_P1044: the dark of the passage behind the portcullis: through a thin pane the lit road read as a glowing paper screen // the shut gate glows like coals, not like a danger marker
+        if (C.gateGroup) C.gateGroup.children.forEach((o) => { const m = o.material; if (m && !m.transparent && m.roughness < 0.8) { m.roughness = 0.8; m.metalness = Math.min(m.metalness, 0.3); } }); /* PATCH_P1057: matte iron bars and crossbar */
         const past = C.phase === 'boss' && cam && cam.position.z > 19;
         if (C.gateGroup) for (let i = 0; i < C.gateGroup.children.length; i++) C.gateGroup.children[i].visible = !past;
         if (live.arch) live.arch.visible = !past; if (live.crest) live.crest.visible = !past; (live.posts || []).forEach((o) => { if (o) o.visible = !past; });
