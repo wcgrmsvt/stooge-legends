@@ -40009,8 +40009,12 @@ composer: null,
                   if (!a.isMinion) anyHit = true;
                 } else if (tg.isAureliaDive) {
                   // Substantial non-lethal party-wide shockwave + 4.5s Astral Fallout DoT for genuine healer throughput even on the safe rim!
-                  Combat.dealDamage(src, a, 255 * tier.dmgMult, { noCrit: true, maxHpPctCap: 0.44 });
-                  Combat.addDebuff(a, { id: 'astral_fallout', icon: '✨', dotTick: Math.round(24 * tier.dmgMult), remaining: 4.5, cleansable: true, sourceId: tg.sourceId });
+                  /* PATCH_P1072: the rim shockwave and Astral Fallout ease off above +12 (the user: their sum was a little too much at +15, +12 fine):
+                     x1 up to +12, down to x0.885 at +15, on the shockwave's max-HP cap (which is what binds from about +5 on) and on the DoT tick;
+                     with the party-wide dodge pulse that lands with it, the whole landing comes about 10% lighter at +15 */
+                  const fall1072 = 1 - 0.115 * Math.max(0, Math.min(1, ((Game.keystone || 1) - 12) / 3));
+                  Combat.dealDamage(src, a, 255 * tier.dmgMult * fall1072, { noCrit: true, maxHpPctCap: 0.44 * fall1072 });
+                  Combat.addDebuff(a, { id: 'astral_fallout', icon: '✨', dotTick: Math.round(24 * tier.dmgMult * fall1072), remaining: 4.5, cleansable: true, sourceId: tg.sourceId });
                 }
               });
               VFX.spawn({ kind: 'ring', x: tg.x, z: tg.z, radius: tg.innerSafeRadius || 14.5, color: 0xff1e42, dur: 0.7 });
