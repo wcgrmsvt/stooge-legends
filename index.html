@@ -610,6 +610,8 @@ html,body{background-color:#050403;background-image:url("data:image/svg+xml,%3Cs
 #mm .mm-big:disabled{background:linear-gradient(180deg,#3a3530,#24211d);box-shadow:inset 0 0 0 2px #595043,inset 0 0 0 4px #0d0c0a;color:#93897a}
 /* ordinary buttons, fields */
 #mm .mm-btn{color:var(--mm-ink);background:linear-gradient(180deg,#2a241d,#171310);border:1px solid #000;box-shadow:inset 0 0 0 2px var(--mm-edge);transition:filter .14s,box-shadow .14s}
+/* PATCH_P1105: keep Settings select dropdown options legible in the dark iron theme */
+#mm select.mm-btn option{background:#171310;color:var(--mm-ink)}
 #mm .mm-btn:hover:not(:disabled){box-shadow:inset 0 0 0 2px var(--mm-edge2);color:var(--mm-bright)}
 #mm .mm-btn:disabled{opacity:.45}
 #mm .mm-btn.on{box-shadow:inset 0 0 0 2px var(--mm-gold);color:var(--mm-bright)}
@@ -713,12 +715,11 @@ body.mm-in #soulforge-modal :is(.text-indigo-200,.text-amber-300,.text-amber-200
 #mm .mm-codew:focus-within:after{box-shadow:inset 0 5px 10px #000,inset 0 0 0 1px var(--mm-gold)}#mm.mm-dressed .mm-codew:before{animation:mmDress .5s ease-out both}
 /* steps: brighter when not yet reached */
 #mm .mm-step{color:var(--mm-dim)}#mm .mm-step b{color:var(--mm-dim)}
-/* combos (P900): the pair's own colour; your own pair bright, other people's quieter */
-#mm .mm-cbb{color:var(--cb);background:radial-gradient(circle,#1b1611 55%,#000 100%);box-shadow:0 0 0 1px #000,0 0 0 2px color-mix(in srgb,var(--cb) 45%,#000);opacity:.72}
-#mm .mm-cbb.mm-ours{opacity:1;color:#fff8e6;background:radial-gradient(circle,color-mix(in srgb,var(--cb) 70%,#000) 0,color-mix(in srgb,var(--cb) 30%,#000) 70%,#000 100%);box-shadow:0 0 0 1px #000,0 0 0 2px var(--cb),0 0 14px color-mix(in srgb,var(--cb) 60%,transparent)}
-#mm .mm-cbb u{color:#000;background:var(--cb)}
+/* combos (P900 / PATCH_P1106): clear COMBO pill beside member name and full-width bottom combo highlight */
+#mm .mm-cbb{color:var(--cb);background:linear-gradient(180deg,#231c15,#120e0b);box-shadow:0 0 0 1px #000,inset 0 0 0 1.5px color-mix(in srgb,var(--cb) 55%,#000);opacity:.85}
+#mm .mm-cbb.mm-ours{opacity:1;color:#fff8e6;background:linear-gradient(180deg,color-mix(in srgb,var(--cb) 65%,#1a1410),color-mix(in srgb,var(--cb) 32%,#0c0907));box-shadow:0 0 0 1px #000,inset 0 0 0 1.5px var(--cb),0 0 10px color-mix(in srgb,var(--cb) 45%,transparent)}
 #mm .mm-cbl{border-color:color-mix(in srgb,var(--cb) 40%,#000)}#mm .mm-cbl.mm-ours{border-color:var(--cb);box-shadow:2px 0 8px color-mix(in srgb,var(--cb) 35%,transparent)}
-#mm #mm-cbx{background:linear-gradient(90deg,color-mix(in srgb,var(--cb) 16%,#0000),#0000 80%);border-top:1px solid #000;box-shadow:inset 0 1px 0 #ffffff0c}
+#mm #mm-cbx{background:linear-gradient(90deg,color-mix(in srgb,var(--cb) 18%,#0000),color-mix(in srgb,var(--cb) 8%,#0000) 80%,#0000);border-top:1px solid #000;box-shadow:inset 0 1px 0 #ffffff0c}
 #mm #mm-cbx .mm-cbi{color:#fff8e6;background:radial-gradient(circle,color-mix(in srgb,var(--cb) 65%,#000),#000 100%);box-shadow:0 0 0 1px #000,0 0 0 2px var(--cb)}
 #mm #mm-cbx b{color:var(--cb)}#mm #mm-cbx span{color:var(--mm-dim)}#mm #mm-cbx span.mm-ok{color:var(--mm-ok)}#mm #mm-cbx p{color:var(--mm-ink)}#mm #mm-cbx em{color:var(--mm-gold)}
 #mm .mm-cbm{color:#fff8e6;background:radial-gradient(circle,color-mix(in srgb,var(--cb) 65%,#000),#000 100%);box-shadow:0 0 0 1px #000,0 0 0 1.5px var(--cb),0 0 10px color-mix(in srgb,var(--cb) 55%,transparent)}
@@ -802,12 +803,13 @@ body.mm-in #sl-chat-wrap,body.mm-in #sl-chat-pill{display:none!important}
 #mm .mm-bst{position:absolute;left:52px;top:84px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;height:21px;padding:0 6px 0 3px;z-index:2;font:800 13px/21px var(--mm-font-body);font-style:normal}
 #mm .mm-bst svg{width:12px;height:14px;flex:none;color:var(--mm-gold)}#mm .mm-bst u{text-decoration:none}
 #mm .mm-mem.mm-kk .mm-stl .mm-st2{flex:1}
-/* party */
-#mm .mm-mem{display:flex;gap:12px;align-items:center;padding:0 12px 0 14px;height:119px;border-bottom:1px solid #000;box-shadow:0 1px 0 #ffffff09;position:relative}
+/* party (PATCH_P1106: keep combo badge in a non-overlapping pill beside the member name) */
+#mm .mm-mem{display:flex;gap:10px;align-items:center;padding:0 16px 0 12px;height:119px;border-bottom:1px solid #000;box-shadow:0 1px 0 #ffffff09;position:relative}
 #mm .mm-mem:last-child{border:0;box-shadow:none}#mm .mm-mem.mm-me{background:linear-gradient(90deg,#ffffff0e,#0000)}#mm .mm-mem.mm-sel{background:linear-gradient(90deg,#8e1f1a55,#0000)}
 #mm .mm-mem .mm-em{width:76px;height:76px;flex:none}#mm .mm-mem.mm-me .mm-em{box-shadow:inset 0 0 0 2px var(--mm-gold)}
 #mm .mm-mem>div:last-child{min-width:0;flex:1}
-#mm .mm-mem b{display:block;font-size:18px;line-height:1.25;color:var(--mm-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mm .mm-mhead{display:flex;align-items:center;gap:6px;min-width:0}
+#mm .mm-mem b{display:block;flex:1;min-width:0;font-size:17px;line-height:1.25;color:var(--mm-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #mm .mm-mem span{display:block;font-size:15px;line-height:1.3;color:var(--mm-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #mm .mm-mem .mm-st2{font-weight:600}#mm .mm-st2.mm-ok{color:var(--mm-ok)}#mm .mm-st2.mm-wait{color:var(--mm-gold)}
 #mm .mm-acts{display:flex;gap:6px;margin-top:5px}#mm .mm-acts .mm-btn{height:30px;padding:0 9px;font-size:15px;line-height:30px}
@@ -839,16 +841,15 @@ body.mm-in #sl-chat-wrap,body.mm-in #sl-chat-pill{display:none!important}
 #mm #mm-stage:active{cursor:grabbing}
 #mm .mm-bg{transition:opacity .35s}#mm .mm-bg.mm-new{opacity:0}#mm .mm-card:after{z-index:3}
 #mm .mm-live{z-index:2;position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
-#mm #mm-pabs{left:1606px;top:464px;width:290px;height:456px}
+#mm #mm-pabs{left:1606px;top:464px;width:290px;height:456px;display:flex;flex-direction:column;padding:12px 10px 8px}
 #mm #mm-hhead{position:absolute;left:890px;width:706px;top:970px;display:grid;justify-items:center;pointer-events:none;text-shadow:0 2px 6px #000,0 0 20px #000}#mm #mm-hn{font-size:46px;line-height:54px;color:var(--mm-bright)}#mm #mm-hr{display:flex;gap:8px;align-items:center;color:var(--mm-ink);font-size:18px}#mm #mm-hr svg{width:24px;height:24px;display:block}
-/* P1037: the abilities in one row, centred in the band above the description (which keeps its place at 166px); the icon size follows the count:
-   the panel's 262px inner width holds the book, an 11px divider and the rest at 4px gaps */
-#mm #mm-abs{position:absolute;left:14px;right:14px;top:0;height:162px;display:flex;align-items:center;justify-content:center;gap:4px;--ab:38px}
+/* P1037 / PATCH_P1106: ability icons docked cleanly at the top of #mm-pabs so #mm-abx gets maximum reading room and #mm-cbx sits flush at the bottom */
+#mm #mm-abs{position:relative;flex:none;padding:2px 4px 10px;margin:0 4px 8px;border-bottom:1px solid #ffffff16;display:flex;align-items:center;justify-content:center;gap:4px;--ab:38px}
 #mm #mm-abs.mm-n5{--ab:44px}#mm #mm-abs.mm-n6{--ab:38px}#mm #mm-abs.mm-n7{--ab:33px}#mm #mm-abs.mm-n8{--ab:28px}#mm #mm-abs.mm-n9{--ab:24px}
 #mm .mm-abd{flex:none;width:1px;height:calc(var(--ab) * .8);margin:0 3px;font-style:normal}
 #mm .mm-ab{flex:none;width:var(--ab);height:var(--ab);position:relative;border:1px solid #000;box-shadow:0 0 0 1px var(--mm-edge)}#mm .mm-ab:hover{box-shadow:0 0 0 2px var(--mm-edge2)}#mm .mm-ab.on{box-shadow:0 0 0 2px var(--mm-gold)}#mm .mm-ab svg{width:100%;height:100%;display:block}#mm .mm-ab u{position:absolute;right:-3px;bottom:-4px;background:#0b0908;border:1px solid var(--mm-edge2);font:700 12px/16px var(--mm-font-body);min-width:17px;padding:0 1px;text-align:center;text-decoration:none;color:var(--mm-bright)}
 #mm .mm-n8 .mm-ab u,#mm .mm-n9 .mm-ab u{font-size:11px;line-height:14px;min-width:14px;right:-2px;bottom:-3px}
-#mm #mm-abx{position:absolute;left:18px;right:8px;top:166px;bottom:10px;overflow-y:auto;font-size:16px;line-height:1.4;padding-right:10px;scrollbar-width:thin;scrollbar-color:var(--mm-edge2) transparent}
+#mm #mm-abx{position:relative;flex:1;min-height:0;overflow-y:auto;font-size:16px;line-height:1.4;padding:0 8px 8px;scrollbar-width:thin;scrollbar-color:var(--mm-edge2) transparent}
 #mm #mm-abx b{color:var(--mm-bright);font-size:17px}#mm #mm-abx em{font-style:normal;color:var(--mm-gold);display:block}#mm #mm-abx p{margin:2px 0 6px}#mm #mm-abx .mm-link{font-size:16px}
 /* dungeon */
 #mm #mm-pdun{left:1606px;top:98px;width:290px;height:822px}
@@ -876,7 +877,7 @@ body.mm-in #sl-chat-wrap,body.mm-in #sl-chat-pill{display:none!important}
 #mm #mm-modal{position:absolute;inset:0;background:#050403d9;display:grid;place-items:center;z-index:60;box-shadow:0 0 0 3000px #050403d9}
 #mm #mm-mbox{position:relative!important;width:600px;max-height:980px;padding:28px 40px 34px;display:flex;flex-direction:column}#mm #mm-mbox.mm-wide{width:1300px}#mm #mm-mt{font-size:32px;margin-bottom:12px!important}#mm #mm-mx{position:absolute;right:16px;top:16px;width:46px;padding:0!important;font-size:24px}
 #mm #mm-mb{overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--mm-edge2) transparent;padding:4px}
-#mm .mm-set{display:flex;align-items:center;gap:16px;min-height:60px;font-size:19px}#mm .mm-set>span{flex:1}#mm .mm-set>.mm-btn{width:200px}#mm .mm-set input[type=range]{width:200px;accent-color:var(--mm-gold);height:22px}#mm .mm-set output{width:56px;text-align:right;font-variant-numeric:tabular-nums;color:var(--mm-dim);font-size:17px}#mm .mm-set .mm-tg{width:84px}
+#mm .mm-set{display:flex;align-items:center;gap:16px;min-height:60px;font-size:19px}#mm .mm-set>span{flex:1}#mm .mm-set>.mm-btn{width:200px}#mm .mm-set>select.mm-btn{height:46px;font:600 17px var(--mm-font-body);text-align:center;text-align-last:center;cursor:pointer;padding:0 12px}#mm .mm-set input[type=range]{width:200px;accent-color:var(--mm-gold);height:22px}#mm .mm-set output{width:56px;text-align:right;font-variant-numeric:tabular-nums;color:var(--mm-dim);font-size:17px}#mm .mm-set .mm-tg{width:84px}
 #mm .mm-codex{display:grid;grid-template-columns:1fr 1fr;gap:12px}#mm .mm-codex>div{background:#0006;border:1px solid #000;box-shadow:inset 0 0 0 1px var(--mm-edge);padding:14px 16px;display:flex;gap:14px;font-size:16px}#mm .mm-codex h3{font-size:19px;color:var(--mm-gold)}#mm .mm-codex p{margin:3px 0 0}#mm .mm-codex>div>i{flex:none;width:54px;font-style:normal}#mm .mm-codex svg{display:block;max-width:100%;height:auto}
 #mm #mm-tip{z-index:70;width:400px;padding:14px 18px;pointer-events:none;font-size:16px;line-height:1.38}#mm #mm-tip b{color:var(--mm-bright);font-size:17px;display:block}#mm #mm-tip p{margin:4px 0 0}#mm #mm-tip .mm-dim{font-size:16px}
 #mm #mm-toast{position:absolute;left:128px;top:13px;width:640px;height:48px;z-index:80;pointer-events:none;display:flex;align-items:center}#mm #mm-toast>div{padding:0 0 0 16px;border:0!important;border-left:3px solid var(--mm-gold)!important;background:none!important;box-shadow:none!important;font-weight:600;font-size:18px;line-height:22px;max-height:44px;overflow:hidden;color:var(--mm-bright)}#mm #mm-toast>div:before,#mm #mm-toast>div:after{display:none!important}#mm:not(.mm-picking) #mm-toast{left:560px;width:800px;top:236px;justify-content:center}#mm:not(.mm-picking) #mm-toast>div{border:0!important;padding:10px 26px;background:#0b0908d9!important;border-bottom:2px solid var(--mm-gold)!important}
@@ -911,19 +912,18 @@ body.mm-in #sl-chat-wrap,body.mm-in #sl-chat-pill{display:none!important}
 #mm #mm-races:has(.mm-rc.on:not(.mm-worn)) .mm-rc.mm-worn{background:linear-gradient(180deg,#1b1714,#100d0b);box-shadow:inset 0 0 0 1px #3a3128}#mm #mm-races:has(.mm-rc.on:not(.mm-worn)) .mm-rc.mm-worn>i{opacity:.55;filter:saturate(.5)}#mm #mm-races:has(.mm-rc.on:not(.mm-worn)) .mm-rc.mm-worn>span{color:var(--mm-dim)}#mm #mm-races:has(.mm-rc.on:not(.mm-worn)) .mm-rc.mm-worn:after{content:"You";left:auto;right:7px;top:7px;bottom:auto;height:auto;padding:0 5px;background:none;border:1px solid var(--mm-gold);border-radius:3px;font:700 11px var(--mm-font-body);letter-spacing:.06em;text-transform:uppercase;color:var(--mm-gold)}
 #mm #mm-pinfo>div{padding:6px 30px 8px}#mm #mm-pinfo p{font-size:14.5px;line-height:1.24;-webkit-line-clamp:4}#mm #mm-pinfo p .mm-gd{padding-bottom:3px;margin-bottom:4px;border-bottom:1px solid #e9cf9333}
 #mm .mm-rh{cursor:pointer}#mm .mm-rh:hover:not(.on){transform:translateY(-2px);box-shadow:inset 0 1px 0 #ffffff24,0 5px 10px #000c,0 0 10px color-mix(in srgb,var(--rc) 40%,transparent)}#mm .mm-rh:active{transform:none}
-/* combos (P900): the linked badge on paired party rows, the bracket joining them, the strip under the abilities, the link mark on class tiles */
+/* combos (P900 / PATCH_P1106): non-overlapping COMBO pill beside name, bracket joining paired rows, full-bleed bottom combo panel without truncation */
 #mm #mm-party{position:relative}
-#mm .mm-cbb{position:absolute;right:24px;top:12px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;z-index:2;font-style:normal}
-#mm .mm-cbb svg{width:32px;height:32px}#mm .mm-cbb u{position:absolute;right:-4px;bottom:-3px;font:700 12px/16px var(--mm-font-body);width:16px;height:16px;border-radius:50%;text-align:center;text-decoration:none}
-#mm .mm-mem.mm-cb>div:last-child>b{padding-right:56px}
-#mm .mm-cbl{position:absolute;right:10px;width:14px;top:calc(var(--a) * 119px + 33px);height:calc((var(--b) - var(--a)) * 119px);pointer-events:none;border:2px solid;border-left:0;border-radius:0 8px 8px 0}
-#mm #mm-cbx{display:none;position:absolute;left:12px;right:12px;bottom:28px;height:114px;grid-template-columns:34px 1fr;gap:10px;align-items:start;padding:8px 6px 6px 8px}
-#mm #mm-pabs.mm-hascb #mm-cbx{display:grid}#mm #mm-pabs.mm-hascb #mm-abx{bottom:148px}
+#mm .mm-cbb{position:relative;flex:none;display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 6px 0 4px;border-radius:11px;font:800 10.5px/1 var(--mm-font-body);letter-spacing:.04em;text-transform:uppercase;font-style:normal;white-space:nowrap}
+#mm .mm-cbb svg{width:14px;height:14px;flex:none}#mm .mm-cbb span{display:inline!important;font:inherit!important;line-height:1!important;color:inherit!important;overflow:visible!important;white-space:nowrap}
+#mm .mm-cbl{position:absolute;right:7px;width:9px;top:calc(var(--a) * 119px + 28px);height:calc((var(--b) - var(--a)) * 119px);pointer-events:none;border:2px solid;border-left:0;border-radius:0 8px 8px 0}
+#mm #mm-cbx{display:none;position:relative;flex:none;grid-template-columns:34px 1fr;gap:10px;align-items:start;padding:10px 8px 10px 10px}
+#mm #mm-pabs.mm-hascb #mm-cbx{display:grid}
 #mm #mm-cbx .mm-cbi{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-style:normal}#mm #mm-cbx .mm-cbi svg{width:28px;height:28px}
-#mm #mm-cbx>div{min-width:0}#mm #mm-cbx b{display:block;font-size:16px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#mm #mm-cbx span{display:flex;align-items:center;gap:5px;font-size:13.5px;line-height:20px;margin-top:1px;white-space:nowrap;overflow:hidden}#mm #mm-cbx span .mm-em{width:20px;height:20px;flex:none;border-radius:50%}
-#mm #mm-cbx p{margin:2px 0 0;font-size:13px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-#mm #mm-cbx em{position:absolute;right:4px;top:2px;font:700 11px var(--mm-font-body);font-style:normal}
+#mm #mm-cbx>div{min-width:0}#mm #mm-cbx b{display:block;font-size:16px;line-height:1.2;padding-right:26px;white-space:normal}
+#mm #mm-cbx span{display:flex;align-items:flex-start;gap:5px;font-size:13px;line-height:1.28;margin-top:3px;white-space:normal;overflow:visible}#mm #mm-cbx span .mm-em{width:18px;height:18px;margin-top:1px;flex:none;border-radius:50%}
+#mm #mm-cbx p{margin:4px 0 0;font-size:13px;line-height:1.3;overflow:visible}
+#mm #mm-cbx em{position:absolute;right:6px;top:8px;font:700 11px var(--mm-font-body);font-style:normal}
 #mm .mm-hc{position:relative}#mm .mm-cbm{display:none;position:absolute;right:4px;top:-6px;width:30px;height:30px;border-radius:50%;place-items:center;font-style:normal;z-index:1}
 #mm .mm-cbm svg{width:23px;height:23px}#mm .mm-hc.mm-cblk .mm-cbm{display:grid}
 #mm #mm-tip:before{left:-1px;top:-1px;width:14px;height:14px;border-width:2px}#mm #mm-tip:after{right:-1px;bottom:-1px;width:14px;height:14px;border-width:2px} /* the tip's corner ticks flush on its edge, whatever its size */
@@ -980,7 +980,7 @@ body.mm-in #sl-chat-wrap,body.mm-in #sl-chat-pill{display:none!important}
       <div id="mm-setup" class="mm-pan mm-hide" role="dialog" aria-label="Set up your game"></div>
       <div id="mm-hub" class="mm-hide">
         <div id="mm-who"><b id="mm-whoname"></b><button class="mm-link" data-a="rename">Change name</button><span id="mm-sync"></span></div>
-        <div class="mm-tools"><button class="mm-btn mm-plate" data-a="forge">Soul Forge<span class="mm-shards"></span></button><button class="mm-btn mm-plate" data-a="settings">Settings</button><button class="mm-btn mm-plate mm-fs" data-a="fullscreen" data-fs984="1" data-tip="Full screen (F)" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
+        <div class="mm-tools"><button class="mm-btn mm-plate" data-a="forge">Soul Forge<span class="mm-shards"></span></button><button class="mm-btn mm-plate" data-a="settings">Settings</button><button class="mm-btn mm-plate mm-fs" data-a="fullscreen" data-fs984="1" data-tip="Full screen (L)" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
         <div id="mm-play">
           <button class="mm-btn mm-plate mm-side" data-a="host" id="mm-host">Host a party</button>
           <button class="mm-big" data-a="play" id="mm-playb">Play</button>
@@ -990,7 +990,7 @@ body.mm-in #sl-chat-wrap,body.mm-in #sl-chat-pill{display:none!important}
       </div>
     </section>
     <section id="mm-pick" class="mm-scr">
-      <header id="mm-bar"><button class="mm-btn mm-plate" id="mm-back" data-a="back">Back</button><h2 class="mm-title" id="mm-head">Choose your hero</h2><nav id="mm-steps" aria-label="Steps"><button class="mm-step" data-a="step-class" id="mm-s1"><b>1</b>Class</button><i></i><span class="mm-step" id="mm-s2"><b>2</b>Look</span><i></i><span class="mm-step" id="mm-s3"><b>3</b>Dungeon</span></nav><div class="mm-tools"><button class="mm-btn mm-plate" data-a="forge">Soul Forge<span class="mm-shards"></span></button><button class="mm-btn mm-plate" data-a="settings">Settings</button><button class="mm-btn mm-plate mm-fs" data-a="fullscreen" data-fs984="1" data-tip="Full screen (F)" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div></header>
+      <header id="mm-bar"><button class="mm-btn mm-plate" id="mm-back" data-a="back">Back</button><h2 class="mm-title" id="mm-head">Choose your hero</h2><nav id="mm-steps" aria-label="Steps"><button class="mm-step" data-a="step-class" id="mm-s1"><b>1</b>Class</button><i></i><span class="mm-step" id="mm-s2"><b>2</b>Look</span><i></i><span class="mm-step" id="mm-s3"><b>3</b>Dungeon</span></nav><div class="mm-tools"><button class="mm-btn mm-plate" data-a="forge">Soul Forge<span class="mm-shards"></span></button><button class="mm-btn mm-plate" data-a="settings">Settings</button><button class="mm-btn mm-plate mm-fs" data-a="fullscreen" data-fs984="1" data-tip="Full screen (L)" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div></header>
       <div class="mm-pan" id="mm-pparty"><div class="mm-ph"><span>Your party</span><span id="mm-room"></span></div><div id="mm-party"></div></div>
       <div class="mm-pan" id="mm-pchat"><div class="mm-ph"><span>Party chat</span></div><div id="mm-log" aria-live="polite"></div><input id="mm-say" class="mm-field" maxlength="160" autocomplete="off" placeholder="Talk to your party" aria-label="Party chat"></div>
       <div id="mm-A">
@@ -1013,7 +1013,7 @@ body.mm-in #sl-chat-wrap,body.mm-in #sl-chat-pill{display:none!important}
     <div id="mm-toast"></div>
   </div>
 </div>
-<i hidden class="on mm-a mm-ab mm-abd mm-abs mm-abx mm-accent mm-acts mm-alive mm-an mm-arr mm-art mm-back mm-bar mm-bg mm-big mm-bright mm-bst mm-btn mm-busy mm-c mm-car mm-card mm-cb mm-cbb mm-cbi mm-cbl mm-cblk mm-cbm mm-cbx mm-chip mm-code mm-codew mm-codex mm-copied mm-cpy mm-danger mm-dark mm-dim mm-dng mm-done mm-dots mm-dps mm-dressed mm-edge mm-edge2 mm-em mm-ember mm-err mm-f mm-faint mm-field mm-fig mm-fill mm-filt mm-find mm-fl mm-font-body mm-font-title mm-fradv mm-fradvb mm-frb mm-frdev mm-frgo mm-frl mm-frm mm-frpre mm-frpv mm-frpvw mm-frr mm-frs mm-frsay mm-frsub mm-frtest mm-frveil mm-fs mm-gd mm-gh mm-gold mm-grid mm-hascb mm-hc mm-head mm-healer mm-hglow mm-hhead mm-hide mm-hn mm-home mm-host mm-hot mm-hr mm-hub mm-in mm-info mm-ink mm-irace mm-iskin mm-join mm-k mm-kk mm-ks mm-kst mm-ksw mm-kt mm-lc mm-ld mm-ldin mm-ldp mm-link mm-lit mm-live mm-lk mm-lkd mm-lock mm-log mm-logo mm-long mm-mb mm-mbox mm-me mm-med mm-mem mm-modal mm-mt mm-mx mm-n mm-n5 mm-n6 mm-n7 mm-n8 mm-n9 mm-name mm-nameback mm-namebox mm-namego mm-namehint mm-new mm-nm mm-nm2 mm-nml mm-note mm-notes mm-nx mm-off mm-ok mm-old mm-on mm-open mm-opening mm-ours mm-pabs mm-pan mm-panel mm-panel2 mm-party mm-pchat mm-pdun mm-pgrid mm-ph mm-ph2 mm-pick mm-picking mm-pinfo mm-plate mm-play mm-playb mm-por mm-pparty mm-predressed mm-pv mm-r mm-r-dps mm-r-healer mm-r-support mm-r-tank mm-races mm-rc mm-rh mm-rl mm-room mm-roomcode mm-row2 mm-rw mm-s1 mm-s2 mm-s3 mm-saved mm-say mm-scene mm-scr mm-seg mm-sel mm-set mm-setup mm-shards mm-shd mm-side mm-sil mm-sk mm-st mm-st2 mm-stage mm-stagecard mm-step mm-steps mm-stl mm-support mm-sync mm-sys mm-t1 mm-t2 mm-t3 mm-t4 mm-tab mm-tank mm-tck mm-tg mm-tiers mm-tip mm-title mm-toast mm-tools mm-torches mm-tsm mm-u mm-u-frame mm-u-hide mm-u-home mm-u-plate mm-u-red mm-wait mm-well mm-who mm-whoname mm-why mm-wide mm-wn mm-worn"></i>
+<i hidden class="on mm-a mm-ab mm-abd mm-abs mm-abx mm-accent mm-acts mm-alive mm-an mm-arr mm-art mm-back mm-bar mm-bg mm-big mm-bright mm-bst mm-btn mm-busy mm-c mm-car mm-card mm-cb mm-cbb mm-cbi mm-cbl mm-cblk mm-cbm mm-cbx mm-chip mm-code mm-codew mm-codex mm-copied mm-cpy mm-danger mm-dark mm-dim mm-dng mm-done mm-dots mm-dps mm-dressed mm-edge mm-edge2 mm-em mm-ember mm-err mm-f mm-faint mm-field mm-fig mm-fill mm-filt mm-find mm-fl mm-font-body mm-font-title mm-fps-sel mm-fradv mm-fradvb mm-frb mm-frdev mm-frgo mm-frl mm-frm mm-frpre mm-frpv mm-frpvw mm-frr mm-frs mm-frsay mm-frsub mm-frtest mm-frveil mm-fs mm-gd mm-gh mm-gold mm-grid mm-hascb mm-hc mm-head mm-healer mm-hglow mm-hhead mm-hide mm-hn mm-home mm-host mm-hot mm-hr mm-hub mm-in mm-info mm-ink mm-irace mm-iskin mm-join mm-k mm-kk mm-ks mm-kst mm-ksw mm-kt mm-lc mm-ld mm-ldin mm-ldp mm-link mm-lit mm-live mm-lk mm-lkd mm-lock mm-log mm-logo mm-long mm-mb mm-mbox mm-me mm-med mm-mem mm-mhead mm-modal mm-mt mm-mx mm-n mm-n5 mm-n6 mm-n7 mm-n8 mm-n9 mm-name mm-nameback mm-namebox mm-namego mm-namehint mm-new mm-nm mm-nm2 mm-nml mm-note mm-notes mm-nx mm-off mm-ok mm-old mm-on mm-open mm-opening mm-ours mm-pabs mm-pan mm-panel mm-panel2 mm-party mm-pchat mm-pdun mm-pgrid mm-ph mm-ph2 mm-pick mm-picking mm-pinfo mm-plate mm-play mm-playb mm-por mm-pparty mm-predressed mm-pv mm-r mm-r-dps mm-r-healer mm-r-support mm-r-tank mm-races mm-rc mm-rh mm-rl mm-room mm-roomcode mm-row2 mm-rw mm-s1 mm-s2 mm-s3 mm-saved mm-say mm-scene mm-scr mm-seg mm-sel mm-set mm-setup mm-shards mm-shd mm-side mm-sil mm-sk mm-st mm-st2 mm-stage mm-stagecard mm-step mm-steps mm-stl mm-support mm-sync mm-sys mm-t1 mm-t2 mm-t3 mm-t4 mm-tab mm-tank mm-tck mm-tg mm-tiers mm-tip mm-title mm-toast mm-tools mm-torches mm-tsm mm-u mm-u-frame mm-u-hide mm-u-home mm-u-plate mm-u-red mm-wait mm-well mm-who mm-whoname mm-why mm-wide mm-wn mm-worn"></i>
 <script id="mm-early">
 /* PATCH_P971 (early part): runs before the game has loaded. Scales the stage, starts the Home scene, shows the name screen
    (with the last name filled in) and keeps the player's click or typed name until the game is ready (menu.js takes over). */
@@ -6450,12 +6450,19 @@ body.mm-in #sl-chat-wrap,body.mm-in #sl-chat-pill{display:none!important}
         ]
       },
 
+      /* PATCH_P1108_ARTIFICER_GOLEM_HP_BALANCE:
+         Counterbalanced Artificer + Aegis Golem HP & M+8+ Golem tank parity (15 Dec list item 16):
+         - Artificer baseHp: 1480 -> 1200 (-18.9%) so the ranged master is noticeably squishier without its Golem.
+         - Aegis Golem HP ratio: 0.85 -> 1.45 (base 1740 HP, 2175 at Rank 4), putting the frontline Golem in line with
+           Warrior (1760) and Equinox (1720).
+         - P90 M+8+ & anti-one-shot cap (line ~118648): extended to isTankMinion/golem so Golem gets the same 0.72x
+           M+8+ incoming calibration, noCrit, and 34%/50% maxHpPctCap as all other tanks. */
       artificer: {
         id: 'artificer', name: 'Artificer', role: 'tank', icon: '⚙️',
         palette: { primary: 0x0f766e, accent: 0xf59e0b, trim: 0x64748b, ring: 0x2dd4bf },
-        baseHp: 1480, resName: 'Steam', resColor: '#06b6d4', maxRes: 100, startRes: 40,
+        baseHp: 1200, resName: 'Steam', resColor: '#06b6d4', maxRes: 100, startRes: 40,
         passiveRegen: 2.2, manaRule: false,
-        passiveDesc: 'Aegis Golem (~85% HP) tanks for you. If destroyed, [1]-[3] become Off-Tank fallbacks and [R] rebuilds it (15s CD).',
+        passiveDesc: 'Aegis Golem (~145% HP) tanks for you. If destroyed, [1]-[3] become Off-Tank fallbacks and [R] rebuilds it (15s CD).',
         abilities: [
           {
             key: '1', name: 'Arc Welder', icon: '🔧', range: 18.0, targetType: 'enemy',
@@ -41680,6 +41687,8 @@ composer: null,
           if (typeof Game !== 'undefined' && Game.inRun) { this._lastFrameAt = nowMs; return; }
           const lobbyEl = document.getElementById('lobby-screen');
           if (lobbyEl && lobbyEl.classList.contains('hidden')) { this._lastFrameAt = nowMs; return; }
+          /* PATCH_P1105: honor frame rate cap in lobby 3D preview */
+          if (window.Renderer3D && typeof Renderer3D.allowFrame1105 === 'function' && !Renderer3D.allowFrame1105('lobby', nowMs)) return;
 
           this._resize();
           if (!this.heroRoot) this.syncFromSelection(true);
@@ -43340,9 +43349,9 @@ composer: null,
 
       spawnArtificerGolem(artificer, mega) {
         let existing = this.getArtificerGolem(artificer.id);
-        // Tactical balance: ~85% of Artificer's HP (+25% if Rank-4 Titan Protocol Omega)
-        // PATCH_P147: 72% -> 85%. The Golem is the Artificer's tank body and folded long before the other tanks did.
-        const maxHp = Math.round(artificer.maxHp * 0.85 * (mega ? 1.25 : 1.0));
+        // Tactical balance: ~145% of Artificer's HP (+25% if Rank-4 Titan Protocol Omega)
+        // PATCH_P147: 72% -> 85%; PATCH_P1108: 85% -> 145% (1200 * 1.45 = 1740 base Golem HP, matching Warrior/Equinox)
+        const maxHp = Math.round(artificer.maxHp * 1.45 * (mega ? 1.25 : 1.0));
         if (existing) {
           existing.alive = true;
           existing.maxHp = maxHp;
@@ -45402,7 +45411,8 @@ composer: null,
             obj.pr = {
               d: u.pegasusRoulette.displayIdx, lc: u.pegasusRoulette.lockedCount, cc: u.pegasusRoulette.cardCount,
               ids: u.pegasusRoulette.chosenIds, wv: u.pegasusRoulette.waves || null,
-              rh: u.pegasusRoulette.readHold || 3.4, rem: +Math.max(0, u.pegasusRoulette.remaining).toFixed(1)
+              rh: u.pegasusRoulette.readHold || 3.4, rem: +Math.max(0, u.pegasusRoulette.remaining).toFixed(1),
+              tot: +(u.pegasusRoulette.total || 0).toFixed(2), go: u.pegasusRoulette._p1017go ? 1 : 0 /* PATCH_P1111 */
             };
           }
           if (u.pegasusHandQueue && ((u.pegasusHandQueue.waves && u.pegasusHandQueue.waves.length) || (u.pegasusHandQueue.cards && u.pegasusHandQueue.cards.length))) {
@@ -45663,7 +45673,19 @@ composer: null,
             if (e.tagReserve && this.selectedTargetId === e.id) this.selectedTargetId = null;
           }
           e.fencerVitals = se.fv || null;
-          e.pegasusRoulette = se.pr ? { displayIdx: se.pr.d, lockedCount: se.pr.lc, cardCount: se.pr.cc, chosenIds: se.pr.ids || [], waves: se.pr.wv || null, readHold: se.pr.rh || 3.4, remaining: se.pr.rem || 0 } : null;
+          if (se.pr) {
+            const _pPrev = e.pegasusRoulette;
+            const _pSame = _pPrev && _pPrev.cardCount === se.pr.cc && (_pPrev.chosenIds || []).join(',') === (se.pr.ids || []).join(',') && (se.pr.rem || 0) <= (_pPrev.remaining || 0) + 0.5;
+            e.pegasusRoulette = {
+              displayIdx: se.pr.d, lockedCount: se.pr.lc, cardCount: se.pr.cc, chosenIds: se.pr.ids || [], waves: se.pr.wv || null,
+              readHold: se.pr.rh || 3.4, remaining: se.pr.rem || 0,
+              total: se.pr.tot != null ? se.pr.tot : (_pSame ? _pPrev.total : undefined),
+              _p1017go: !!(se.pr.go || (_pSame && _pPrev._p1017go)),
+              _p1017t0: _pSame ? _pPrev._p1017t0 : undefined,
+              _p1017due: _pSame ? _pPrev._p1017due : undefined,
+              _p1017held: _pSame ? _pPrev._p1017held : undefined
+            }; /* PATCH_P1111 */
+          } else { e.pegasusRoulette = null; }
           e.pegasusHandQueue = se.pq ? { cards: se.pq.c || [], waves: se.pq.w || null, timer: se.pq.t || 0 } : null;
           e.debuffs = (se.d || []).map(x => ({ id: x.id, icon: x.i, remaining: x.t, stacks: x.st || 1, vuln: x.v || 0, dmgDown: x.dd || 0, dotTick: x.dt || 0 }));
           e.casting = se.c ? { name: se.c.n, remaining: se.c.r, total: se.c.tot, major: se.c.m, uninterruptible: !!se.c.u, effect: se.c.e } : null; // effect: P867, so a guest's boss knows which attack to draw
@@ -48916,6 +48938,10 @@ composer: null,
     let lastFrameMs = performance.now();
     function mainLoop(nowMs) {
       requestAnimationFrame(mainLoop);
+      /* PATCH_P1105: skip ticks/renders when frame rate cap has not elapsed */
+      if (window.Renderer3D && typeof Renderer3D.allowFrame1105 === 'function' && !Renderer3D.allowFrame1105('main', nowMs)) {
+        return;
+      }
       const dt = Math.min(0.05, Math.max(0.001, (nowMs - lastFrameMs) / 1000));
       lastFrameMs = nowMs;
 
@@ -118645,13 +118671,14 @@ composer: null,
             let callOpts = opts;
 
             // Enemy -> Ally anti-one-shot hardening (keep missed interrupts/soaks lethal)
-            if (attacker && target && attacker.team === 'enemy' && target.team === 'ally' && !target.isMinion && amt > 0) {
+            const isTankGolem1108 = !!(target && target.isMinion && (target.kind === 'golem' || target.isTankMinion)); /* PATCH_P1108 */
+            if (attacker && target && attacker.team === 'enemy' && target.team === 'ally' && (!target.isMinion || isTankGolem1108) && amt > 0) {
               const isMajorOrTele = !!(opts && (opts.isMajorCast || opts.isTelegraph || opts.isSoakFail));
               // Tank M+15 survivability margin calibration (applied BEFORE anti-one-shot caps so caps can never be exceeded!)
               const ks = (window.Game && Game.keystone) || 1;
               if (ks >= 8 && !isMajorOrTele) { // PATCH_P892: was 10
-                if (target.classId === 'artificer') {
-                  const g = (window.Game && typeof Game.getArtificerGolem === 'function') ? Game.getArtificerGolem(target.id) : null;
+                if (target.classId === 'artificer' || isTankGolem1108) {
+                  const g = isTankGolem1108 ? target : ((window.Game && typeof Game.getArtificerGolem === 'function') ? Game.getArtificerGolem(target.id) : null);
                   amt = amt * ((g && g.alive) ? 0.72 : 0.78);
                 } else if (target.classId === 'hemomancer') {
                   amt = amt * 0.48;
@@ -234449,7 +234476,7 @@ window.EnemyKit206 = (function () {
       const css = document.createElement('style'); css.id = 'p284-style';
       css.textContent = [
         '#pegasus-card-slot.p284 { pointer-events: none; width: max-content; max-width: none; }',
-        '.p284-stage { position: relative; padding: 30px 18px 12px; border-radius: 12px; color: #f5ecff; font-family: Inter, sans-serif;',
+        '.p284-stage { position: relative; min-width: 376px; padding: 30px 18px 12px; border-radius: 12px; color: #f5ecff; font-family: Inter, sans-serif;', /* PATCH_P1111 */
         '  background: radial-gradient(ellipse at 50% -10%, rgba(120,60,190,0.55), rgba(0,0,0,0) 62%), linear-gradient(180deg, #170b29 0%, #0b0716 64%, #130b07 100%);',
         '  border: 2px solid #c9a24a; box-shadow: inset 0 0 0 1px #3a2408, inset 0 0 0 3px rgba(201,162,74,0.25), 0 0 0 3px rgba(10,6,4,0.9), 0 0 0 4px rgba(201,162,74,0.5), 0 18px 50px rgba(0,0,0,0.75), 0 0 46px rgba(168,85,247,0.28); }',
         '.p284-stage.locked { box-shadow: inset 0 0 0 1px #3a2408, inset 0 0 0 3px rgba(240,200,90,0.35), 0 0 0 3px rgba(10,6,4,0.9), 0 0 0 4px rgba(240,200,90,0.75), 0 18px 50px rgba(0,0,0,0.75), 0 0 52px rgba(250,204,21,0.30); }',
@@ -234457,9 +234484,10 @@ window.EnemyKit206 = (function () {
         '.p284-stage::before { top: 6px; } .p284-stage::after { bottom: 6px; }',
         '.p284-crest { position: absolute; left: 50%; top: -26px; width: 150px; height: 54px; transform: translateX(-50%); filter: drop-shadow(0 3px 6px rgba(0,0,0,0.8)); }',
         '.p284-head { text-align: center; margin-bottom: 8px; }',
-        '.p284-title { font-family: Cinzel, Georgia, serif; font-weight: 800; font-size: 19px; letter-spacing: 0.16em; text-transform: uppercase; line-height: 1.1;',
+        '.p284-title { font-family: Cinzel, Georgia, serif; font-weight: 800; font-size: 19px; letter-spacing: 0.16em; text-transform: uppercase; line-height: 1.1; white-space: nowrap;',
         '  background: linear-gradient(180deg, #fff6d0 0%, #f2c75a 55%, #b9811f 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 1px 0 rgba(0,0,0,0.9)); }',
-        '.p284-sub { margin-top: 3px; font-size: 11px; font-weight: 600; color: #d8c6f2; letter-spacing: 0.04em; }',
+        '.p284-sub { margin-top: 3px; font-size: 11px; font-weight: 600; color: #d8c6f2; letter-spacing: 0.04em; white-space: nowrap; }',
+        '.p284-subt { font-variant-numeric: tabular-nums; }',
         '.p284-pips { display: inline-flex; gap: 6px; margin-left: 8px; vertical-align: 1px; }',
         '.p284-pip { width: 8px; height: 8px; transform: rotate(45deg); border: 1px solid #c9a24a; background: rgba(30,16,50,0.9); transition: background 0.15s, box-shadow 0.15s; }',
         '.p284-pip.on { background: #fde68a; box-shadow: 0 0 8px rgba(253,224,71,0.9); }',
@@ -234478,23 +234506,23 @@ window.EnemyKit206 = (function () {
         '.p284-reel canvas { display: block; }',
         '.p284-reel.pop { animation: p284pop 0.34s cubic-bezier(.2,1.5,.4,1); }',
         '@keyframes p284pop { 0% { transform: scale(1); } 32% { transform: scale(1.07); } 100% { transform: scale(1); } }',
-        '.p284-desc { margin-top: 9px; padding: 6px 8px 7px; border-radius: 5px; color: #2a1a0e; font-size: 10.5px; line-height: 13.5px; font-weight: 500; text-align: left;',
+        '.p284-desc { box-sizing: border-box; margin-top: 9px; padding: 6px 8px 7px; border-radius: 5px; color: #2a1a0e; font-size: 10.5px; line-height: 13.5px; font-weight: 500; text-align: left;',
         '  background: linear-gradient(180deg, #f7ecd0, #e4cf9f); border: 1px solid #8a6a2c; box-shadow: inset 0 0 0 1px rgba(255,250,230,0.6), 0 3px 8px rgba(0,0,0,0.5);',
-        '  transition: opacity 0.25s ease-out, transform 0.25s ease-out; }',
+        '  transition: opacity 0.25s ease-out; }',
         '.p284-desc .tag { font-family: Cinzel, Georgia, serif; font-weight: 800; font-size: 10.5px; letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 2px; }',
-        '.p284-desc.pending { opacity: 0.45; transform: translateY(4px); }',
+        '.p284-desc.pending { opacity: 0.45; }',
         '.p284-desc.pending .body { color: #6b5a40; font-style: italic; text-align: center; padding-top: 18px; font-family: Cinzel, Georgia, serif; font-weight: 700; letter-spacing: 0.12em; }',
         '.p284-foot { margin-top: 10px; }',
         '.p284-bar { position: relative; height: 8px; border-radius: 4px; background: #120a1e; border: 1px solid #6b4f1c; overflow: hidden; box-shadow: inset 0 1px 3px rgba(0,0,0,0.8); }',
         '.p284-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #a855f7, #d8b4fe); transition: width 0.15s linear; }',
         '.p284-stage.locked .p284-fill { background: linear-gradient(90deg, #b45309, #f59e0b 45%, #fff3b0); box-shadow: 0 0 10px rgba(250,204,21,0.7); }',
-        '.p284-note { margin-top: 5px; font-size: 10.5px; font-weight: 600; color: #cdbfe6; text-align: center; letter-spacing: 0.02em; }',
+        '.p284-note { margin-top: 5px; font-size: 10.5px; line-height: 15px; min-height: 15px; font-weight: 600; color: #cdbfe6; text-align: center; letter-spacing: 0.02em; white-space: nowrap; }',
         '.p284-stage.locked .p284-note { color: #fde68a; }',
         '.p284-q { padding: 8px 9px 8px; border-radius: 9px; width: 286px; color: #f5ecff; font-family: Inter, sans-serif;',
         '  background: linear-gradient(180deg, rgba(26,12,44,0.96), rgba(10,7,20,0.97)); border: 2px solid #c9a24a; box-shadow: inset 0 0 0 1px #3a2408, 0 8px 22px rgba(0,0,0,0.7), 0 0 20px rgba(168,85,247,0.22); }',
         '.p284-qhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }',
         '.p284-qlbl { font-family: Cinzel, Georgia, serif; font-weight: 800; font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: #fcd34d; }',
-        '.p284-qt { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 700; font-size: 11px; color: #fff; padding: 1px 7px; border-radius: 4px; background: linear-gradient(180deg, #8a5a12, #5a3608); border: 1px solid #e8c25a; }',
+        '.p284-qt { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 700; font-size: 11px; font-variant-numeric: tabular-nums; color: #fff; padding: 1px 7px; border-radius: 4px; background: linear-gradient(180deg, #8a5a12, #5a3608); border: 1px solid #e8c25a; }',
         '.p284-qrow { display: flex; align-items: center; gap: 9px; padding: 4px 6px 4px 4px; border-radius: 6px; background: rgba(8,5,14,0.85); border: 1px solid rgba(201,162,74,0.55); }',
         '.p284-qrow + .p284-qrow { margin-top: 5px; }',
         '.p284-qrow canvas { flex: 0 0 auto; border-radius: 3px; box-shadow: 0 0 0 1px #1a1006, 0 2px 5px rgba(0,0,0,0.7); }',
@@ -234506,19 +234534,23 @@ window.EnemyKit206 = (function () {
       if (document.head) mountCss(); else document.addEventListener('DOMContentLoaded', mountCss);
 
       // ---------------------------------------------------------------- stage state
-      const st = { mode: null, sig: '', reels: [], raf: 0, openedAt: 0, vw: 0, vh: 0, els: null, cc: 1, spinOnly: 3, allLocked: false };
+      const st = { mode: null, sig: '', reels: [], raf: 0, openedAt: 0, vw: 0, vh: 0, fw: 0, fh: 0, els: null, cc: 1, spinOnly: 3, allLocked: false };
+      const descCache1111 = Object.create(null); /* PATCH_P1111 */
       const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
       const easeOutBack = (u) => { const c1 = 1.35, c3 = c1 + 1; return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); };
       const stopLoop = () => { if (st.raf) cancelAnimationFrame(st.raf); st.raf = 0; };
       const hide = (slotEl) => {
         stopLoop();
         if (st.mode) { slotEl.innerHTML = ''; slotEl.classList.remove('p284'); }
-        st.mode = null; st.sig = ''; st.reels = []; st.els = null;
+        st.mode = null; st.sig = ''; st.reels = []; st.els = null; st.fw = 0; st.fh = 0;
+        slotEl.style.top = ''; slotEl.style.left = ''; slotEl.style.right = ''; slotEl.style.transform = ''; slotEl.style.zIndex = '';
         slotEl.classList.add('hidden');
       };
       const fit = (slotEl, stage) => {
         st.vw = window.innerWidth; st.vh = window.innerHeight;
-        const w = stage.offsetWidth || 1, h = stage.offsetHeight || 1;
+        const w = stage.offsetWidth || 0, h = stage.offsetHeight || 0;
+        if (!w || !h) { st.fw = 0; st.fh = 0; return; }
+        st.fw = w; st.fh = h;
         // keep the cabinet (and its crest) clear of the boss frame at the top of the screen
         const topClear = Math.min(150, st.vh * 0.2);
         const s = Math.min(1, (st.vw - 28) / w, (st.vh - topClear - 10) / h);
@@ -234532,6 +234564,7 @@ window.EnemyKit206 = (function () {
         const k = pxScale(), cw = SLOT_W[Math.min(4, Math.max(1, cc))] || 152, chh = Math.round(cw * H / W);
         const wpx = Math.round(cw * k), hpx = Math.round(wpx * H / W);
         const all = cards(), N = all.length;
+        const initDescH = descCache1111[cw] || DESC_H[cc] || 100;
         let gi = 0;
         const wavesHtml = waves.map((wv, wi) => {
           const sim = wv.length > 1;
@@ -234540,7 +234573,7 @@ window.EnemyKit206 = (function () {
             const i = gi++, c = cardById(cid), m = metaOf(cid);
             return '<div class="p284-slot" style="width:' + cw + 'px">'
               + '<div class="p284-reel" data-i="' + i + '" style="width:' + cw + 'px;height:' + chh + 'px"><canvas width="' + wpx + '" height="' + hpx + '" style="width:' + cw + 'px;height:' + chh + 'px"></canvas></div>'
-              + '<div class="p284-desc pending" data-i="' + i + '" style="min-height:' + (DESC_H[cc] || 100) + 'px"><div class="tag" style="color:' + m.ink + '"></div><div class="body">Drawing…</div></div>'
+              + '<div class="p284-desc pending" data-i="' + i + '" style="height:' + initDescH + 'px"><div class="tag" style="color:' + m.ink + '"></div><div class="body">Drawing…</div></div>'
               + '</div>';
           }).join('');
           return '<div class="p284-wave' + (wi > 0 ? ' later' : '') + '"><div class="p284-wlabel">' + lbl + '</div><div class="p284-cards">' + slots + '</div></div>';
@@ -234548,12 +234581,31 @@ window.EnemyKit206 = (function () {
         let pips = ''; for (let i = 0; i < cc; i++) pips += '<span class="p284-pip"></span>';
         slotEl.innerHTML = '<div class="p284-stage">'
           + '<canvas class="p284-crest" width="300" height="108"></canvas>'
-          + '<div class="p284-head"><div class="p284-title"></div><div class="p284-sub"><span class="p284-subt"></span><span class="p284-pips">' + pips + '</span></div></div>'
+          + '<div class="p284-head"><div class="p284-title">Duel Roulette</div><div class="p284-sub"><span class="p284-subt">Pegasus draws ' + cc + (cc > 1 ? ' cards' : ' card') + ' · time is frozen</span><span class="p284-pips">' + pips + '</span></div></div>'
           + '<div class="p284-waves">' + wavesHtml + '</div>'
-          + '<div class="p284-foot"><div class="p284-bar"><div class="p284-fill"></div></div><div class="p284-note"></div></div>'
+          + '<div class="p284-foot"><div class="p284-bar"><div class="p284-fill"></div></div><div class="p284-note">Pegasus is drawing from his Shadow deck…</div></div>'
           + '</div>';
         slotEl.classList.add('p284');
         const stage = slotEl.firstChild;
+        /* PATCH_P1111: measure tallest PEGASUS_CARDS description box for cw so reveal never grows/shifts the stage */
+        if (!descCache1111[cw] && stage.offsetHeight > 0) {
+          const probe = document.createElement('div');
+          probe.className = 'p284-desc';
+          probe.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none;width:' + cw + 'px;box-sizing:border-box;margin-top:0;';
+          probe.innerHTML = '<div class="tag"></div><div class="body"></div>';
+          stage.appendChild(probe);
+          let maxH = DESC_H[cc] || 100;
+          for (let ci = 0; ci < all.length; ci++) {
+            const cd = all[ci];
+            probe.firstChild.textContent = cd.tag || '';
+            probe.lastChild.textContent = cd.fullDesc || cd.tag || '';
+            if (probe.offsetHeight > maxH) maxH = probe.offsetHeight;
+          }
+          stage.removeChild(probe);
+          maxH = Math.ceil(maxH);
+          descCache1111[cw] = maxH;
+          stage.querySelectorAll('.p284-desc').forEach((d) => { d.style.height = maxH + 'px'; });
+        }
         const cg = stage.querySelector('.p284-crest').getContext('2d'); cg.drawImage(crest(), 0, 0);
         const flat = waves.reduce((a, w) => a.concat(w), []);
         st.reels = flat.map((cid, i) => {
@@ -234563,7 +234615,7 @@ window.EnemyKit206 = (function () {
             locked: false, lockStart: 0, p0: 0, pT: 0, landedAt: 0, fxDone: false, sparks: null, last: 0, dirty: true, mul: 1 + i * 0.07 };
         });
         st.els = { stage, title: stage.querySelector('.p284-title'), subt: stage.querySelector('.p284-subt'), pips: Array.from(stage.querySelectorAll('.p284-pip')), fill: stage.querySelector('.p284-fill'), note: stage.querySelector('.p284-note') };
-        st.cc = cc; st.allLocked = null; st.openedAt = performance.now();
+        st.cc = cc; st.allLocked = false; st.openedAt = performance.now();
         st.spinOnly = (r && r.spinOnly) || (2.1 + cc * 0.40);
         // a stage opened late (co-op join) shows already-locked cards without replaying the lock
         st.reels.forEach(rl => { if (rl.i < (r.lockedCount || 0)) settle(rl, false); });
@@ -234657,7 +234709,10 @@ window.EnemyKit206 = (function () {
         slotEl.style.zIndex = '48'; slotEl.style.left = '50%'; slotEl.style.right = '';
         const sig = 'S|' + boss.id + '|' + cc + '|' + waves.map(w => w.join('+')).join('/');
         if (st.mode !== 'stage' || st.sig !== sig) { st.mode = 'stage'; st.sig = sig; buildStage(slotEl, r, waves, cc); }
-        else if (window.innerWidth !== st.vw || window.innerHeight !== st.vh) fit(slotEl, st.els.stage);
+        else if (st.els && st.els.stage) {
+          const sw = st.els.stage.offsetWidth || 0, sh = st.els.stage.offsetHeight || 0;
+          if ((sw && sh && (sw !== st.fw || sh !== st.fh)) || window.innerWidth !== st.vw || window.innerHeight !== st.vh) fit(slotEl, st.els.stage);
+        }
         const lc = Math.min(cc, r.lockedCount || 0);
         let fresh = false;
         st.reels.forEach(rl => { if (rl.i < lc && !rl.locked) { settle(rl, true); fresh = true; } });
@@ -234705,7 +234760,13 @@ window.EnemyKit206 = (function () {
         if (!api.enabled || !slotEl || !cards().length) return false;
         try {
           if (!ready) prewarmSync(); // only if the fight starts before the idle prewarm finished
-          if (pegBoss && pegBoss.pegasusRoulette) return renderStage(slotEl, pegBoss, ui);
+          if (pegBoss && pegBoss.pegasusRoulette) {
+            const held1111 = (window.PegasusLock1017 && typeof PegasusLock1017.syncHold === 'function')
+              ? PegasusLock1017.syncHold(pegBoss)
+              : (document.body.classList.contains('p1017-peg-hold') || !!(window.RealmCine1023 && RealmCine1023.active()) || !!window._slCinematicActive);
+            if (held1111) { hide(slotEl); return true; } /* PATCH_P1111 */
+            return renderStage(slotEl, pegBoss, ui);
+          }
           if (pegBoss && pegBoss.pegasusHandQueue && renderQueue(slotEl, pegBoss)) return true;
           hide(slotEl);
           return true;
@@ -236805,7 +236866,7 @@ window.EnemyKit206 = (function () {
 /* PATCH_P984_FULLSCREEN
    Full screen, the way a video player does it: one button hides the browser around the game and the same button brings it back.
    - The main menu's top bar (both screens) has a small expand button beside Settings, and Settings has a Full screen row; in a run the
-     same button sits in the top bar after Pause. The key is F (free in the key map; never while typing). F11 stays the browser's own.
+     same button sits in the top bar after Pause. The key is L (moved from F in P1105; free in the key map; never while typing). F11 stays the browser's own.
    - The Fullscreen API on the whole page, with the webkit fallback, only ever from a click or a key press (browsers refuse anything else),
      and never remembered across a reload (a browser won't allow that without a gesture).
    - Every button follows document.fullscreenElement on fullscreenchange, so leaving by Esc or F11 keeps the glyph right.
@@ -236839,13 +236900,13 @@ window.EnemyKit206 = (function () {
       const want = on ? 'on' : 'off';
       if (b.dataset.fs984State !== want) { b.dataset.fs984State = want; b.innerHTML = on ? COLLAPSE : EXPAND; }
       b.setAttribute('aria-label', label()); b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      if (b.dataset.tip !== undefined) b.dataset.tip = label() + ' (F)'; else if (b.id !== 'p984-fs-hud-btn') b.title = label() + ' (F)';
+      if (b.dataset.tip !== undefined) b.dataset.tip = label() + ' (L)'; else if (b.id !== 'p984-fs-hud-btn') b.title = label() + ' (L)';
     });
     D.querySelectorAll('[data-fs984row]').forEach((b) => { const t = on ? 'On' : 'Off'; if (b.textContent !== t) b.textContent = t; });
     const tp = D.getElementById('p984-fs-tip'), hb = D.getElementById('p984-fs-hud-btn'); if (tp && tp.style.display === 'block') { if (hb && hb.matches(':hover')) showTip(hb); else hideTip(); }
   };
   // the in-run button's own small tip (a browser title never shows in the HUD's style, and lags): under the button, never in the way of a click
-  const showTip = (b) => { let t = D.getElementById('p984-fs-tip'); if (!t) { t = D.createElement('div'); t.id = 'p984-fs-tip'; (D.body || root).appendChild(t); } t.textContent = label() + ' (F)'; t.style.display = 'block'; const r = b.getBoundingClientRect(); t.style.left = Math.round(Math.max(4, Math.min(innerWidth - t.offsetWidth - 4, r.left + r.width / 2 - t.offsetWidth / 2))) + 'px'; t.style.top = Math.round(r.bottom + 6) + 'px'; };
+  const showTip = (b) => { let t = D.getElementById('p984-fs-tip'); if (!t) { t = D.createElement('div'); t.id = 'p984-fs-tip'; (D.body || root).appendChild(t); } t.textContent = label() + ' (L)'; t.style.display = 'block'; const r = b.getBoundingClientRect(); t.style.left = Math.round(Math.max(4, Math.min(innerWidth - t.offsetWidth - 4, r.left + r.width / 2 - t.offsetWidth / 2))) + 'px'; t.style.top = Math.round(r.bottom + 6) + 'px'; };
   const hideTip = () => { const t = D.getElementById('p984-fs-tip'); if (t) t.style.display = 'none'; };
 
   // ---- the in-run button: in the top bar, after Pause (Pause docks itself straight after Quit, so this lands after it either way)
@@ -236871,10 +236932,10 @@ window.EnemyKit206 = (function () {
     + '#p984-fs-tip{position:fixed;z-index:9999;display:none;pointer-events:none;padding:4px 9px;font-size:12px;line-height:16px;white-space:nowrap;color:#fde68a;background:#0f172af0;border:1px solid #64748bb3;border-radius:4px;box-shadow:0 4px 12px #000a}';
   (D.head || root).appendChild(st);
 
-  // ---- F toggles (not while typing, not with a modifier, not on repeat)
+  // ---- L toggles (not while typing, not with a modifier, not on repeat)
   const typing = (el) => { const t = el || D.activeElement; if (!t) return false; const g = (t.tagName || '').toUpperCase(); return g === 'INPUT' || g === 'TEXTAREA' || g === 'SELECT' || !!t.isContentEditable; };
   window.addEventListener('keydown', (ev) => {
-    if (!ev || ev.code !== 'KeyF' || ev.repeat || ev.ctrlKey || ev.altKey || ev.metaKey || ev.shiftKey || typing(ev.target)) return;
+    if (!ev || ev.code !== 'KeyL' || ev.repeat || ev.ctrlKey || ev.altKey || ev.metaKey || ev.shiftKey || typing(ev.target)) return;
     ev.preventDefault(); toggle();
   });
   // ---- the Esc that leaves full screen is the browser's; it never also opens or closes the game's own menus
@@ -237196,7 +237257,7 @@ window.EnemyKit206 = (function () {
     P.stats.builds++;
     return zones;
   };
-  const reachOf = (p) => { try { const c = window.CLASSES && CLASSES[p.classId], a = c && c.abilities && c.abilities[0]; return (a && a.range) || 0; } catch (_e) { return 0; } };
+  const reachOf = (p) => { try { if (p && p.classId === 'artificer' && window.Game && typeof Game.getArtificerGolem === 'function') { const g = Game.getArtificerGolem(p.id); if (!g || !g.alive) return 3.8; } const c = window.CLASSES && CLASSES[p.classId], a = c && c.abilities && c.abilities[0]; return (a && a.range) || 0; } catch (_e) { return 0; } }; /* PATCH_P1107: golem-less Artificer is a frontline off-tank, not a ranged kiter */
   const subject = (p) => !!p && p.team !== 'enemy' && !p.isMinion;
   const applies = (z, p) => !(z.skipId != null && z.skipId === p.id) && !(z.onlyId != null && z.onlyId !== p.id) && !(z.reach && reachOf(p) < z.reach);
   const penAt = (x, zc, p, soft) => {
@@ -253274,13 +253335,34 @@ window.EnemyKit206 = (function () {
     const unit = (id) => Game.players.find((p) => p && p.id === id);
     const isMe = (id) => { const me = Game.getLocalUnit && Game.getLocalUnit(); return !!(me && me.id === id && !me.isAI); };
     const tell = (id, text, type, dur) => { if (isMe(id)) try { UI.showDbm(text, '', type, dur || 3); } catch (_e) {} }; // only the hero it concerns
-    // companions refuse to step into fire, so a straight line across a lava pool would leave them standing: walk round it
-    const detour = (p, g) => {
+    // PATCH_P1109: dense chord + actual lookPt (1.1u) check so CompanionAI.update never deadlocks on a hazard edge
+    const detour = (p, g, ignoreId) => {
       const dx = g.x - p.x, dz = g.z - p.z, d = Math.hypot(dx, dz); if (d < 0.5) return g;
-      for (const a of [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2.1, -2.1]) {
-        const sd = a ? (p._malSide || 1) * a : 0, sn = Math.sin(sd), cs = Math.cos(sd), ux = (dx * cs - dz * sn) / d, uz = (dx * sn + dz * cs) / d, n = Math.min(d, 4.5);
-        let ok = true; for (let q = 1; q < n + 0.9 && ok; q += 1) { const c = clampA(p.x + ux * Math.min(q, n), p.z + uz * Math.min(q, n), 1.3); ok = CompanionAI.evalHazardPenalty(c.x, c.z, p) <= 0; }
-        if (ok) { if (sd) p._malSide = sd > 0 ? 1 : -1; return a ? clampA(p.x + ux * n, p.z + uz * n, 1.3) : g; }
+      const tryAngles = (ign) => {
+        const chk = (x, z) => (ign ? CompanionAI.evalHazardPenalty(x, z, p, ign) : CompanionAI.evalHazardPenalty(x, z, p));
+        for (const a of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2.05, -2.05, 2.55, -2.55]) {
+          const sd = a ? (p._malSide || 1) * a : 0, sn = Math.sin(sd), cs = Math.cos(sd), ux = (dx * cs - dz * sn) / d, uz = (dx * sn + dz * cs) / d, n = Math.min(d, 4.5);
+          const cand = a ? clampA(p.x + ux * n, p.z + uz * n, 1.3) : g;
+          const cx = cand.x - p.x, cz = cand.z - p.z, cd = Math.hypot(cx, cz);
+          if (cd < 0.45) continue;
+          let ok = true;
+          for (let q = 0.45; q <= Math.min(cd, 4.5) && ok; q += 0.45) {
+            const pt = clampA(p.x + (cx / cd) * q, p.z + (cz / cd) * q, 1.3);
+            if (chk(pt.x, pt.z) > 0) ok = false;
+          }
+          if (ok) {
+            const lkD = Math.min(cd, 1.12), lk = clampA(p.x + (cx / cd) * lkD, p.z + (cz / cd) * lkD, 1.3);
+            if (chk(lk.x, lk.z) > 0) ok = false;
+          }
+          if (ok) { if (sd) p._malSide = sd > 0 ? 1 : -1; return cand; }
+        }
+        return null;
+      };
+      const best = tryAngles(null);
+      if (best) return best;
+      if (ignoreId) {
+        const fb = tryAngles(ignoreId);
+        if (fb) return fb;
       }
       return g;
     };
@@ -253679,12 +253761,14 @@ window.EnemyKit206 = (function () {
         const u = s.pub; if (!u || (!(u.eye && u.by === p.id) && CompanionAI.isInTelegraphDanger(p))) return null;
         if (u.st === 'drop' && s.mem.age >= AIWAIT && s.mem.ai === p.id) return detour(p, { x: u.x, z: u.z });
         if (u.st === 'held' && u.by === p.id) {
-          const D = ledge(), g = s.mem.gz, foot = D && Math.hypot(D.tip.x - u.f.x, D.tip.z - u.f.z) < 1 && p.z > -17 && Math.abs(p.x) > 1.5, tx = u.f.x, tz = foot ? -15.5 : u.f.z; // the foot of the ledge first, then out along it
+          /* PATCH_P1109: enter the Crack of Doom mouth whenever outside the ledge corridor (z > -20, |x| > 1.5), and allow ledge pass past Great Eye if confined */
+          const D = ledge(), g = s.mem.gz, foot = D && Math.hypot(D.tip.x - u.f.x, D.tip.z - u.f.z) < 1 && p.z > -20 && Math.abs(p.x) > 1.5, tx = u.f.x, tz = foot ? -15.8 : u.f.z;
+          const ignEye = (p.z < -15 && g && g.id) ? g.id : null;
           if (!g) return detour(p, { x: tx, z: tz });
           // round the gaze: if it sits on the straight line to the fire, swing wide on the far side of it
           const dx = tx - p.x, dz = tz - p.z, d = Math.max(0.1, Math.hypot(dx, dz)), along = ((g.x - p.x) * dx + (g.z - p.z) * dz) / d, side = ((g.x - p.x) * dz - (g.z - p.z) * dx) / d, out = EYE_R + 1.6;
-          if (along > -1 && along < d + 1 && Math.abs(side) < out) { const k = side > 0 ? -1 : 1, o = clampA(g.x + dz / d * k * (out + 1.2), g.z - dx / d * k * (out + 1.2), 1.6); if (Math.hypot(o.x - p.x, o.z - p.z) > 1) return detour(p, { x: o.x, z: o.z }); }
-          return detour(p, { x: tx, z: tz });
+          if (!ignEye && along > -1 && along < d + 1 && Math.abs(side) < out) { const k = side > 0 ? -1 : 1, o = clampA(g.x + dz / d * k * (out + 1.2), g.z - dx / d * k * (out + 1.2), 1.6); if (Math.hypot(o.x - p.x, o.z - p.z) > 1) return detour(p, { x: o.x, z: o.z }); }
+          return detour(p, { x: tx, z: tz }, ignEye);
         }
         return null;
       },
@@ -266111,18 +266195,29 @@ body.sl-cinematic-active #win-combo900{display:none}
     document.head.appendChild(css);
     return true;
   };
+  /* PATCH_P1111: synchronous hold helper callable by P284.render every frame so host and guest never flash before the 100 ms interval */
+  const syncHold = (bossOrR) => {
+    try {
+      install();
+      const r = (bossOrR && bossOrR.pegasusRoulette !== undefined) ? bossOrR.pegasusRoulette : (bossOrR || ((pegBoss() || {}).pegasusRoulette));
+      if (!r) { setHoldClass(false); return false; }
+      if (r._p1017t0 == null && !r._p1017go) { r._p1017t0 = now(); r._p1017due = dueSweep(r); }
+      const hold = (!started(r) && (busy() || (r._p1017due && r._p1017t0 != null && now() - r._p1017t0 < DUE_WAIT))) || cineOn();
+      setHoldClass(hold);
+      return hold;
+    } catch (_e) { return false; }
+  };
   // the stage's visibility on every client (guests follow their own copy of the sweep), plus the overlap check
   setInterval(() => {
     try {
       if (!install()) return;
       const b = pegBoss(), r = b && b.pegasusRoulette;
       if (!r) { setHoldClass(false); return; }
-      const hold = !started(r) && (busy() || (r._p1017due && r._p1017t0 != null && now() - r._p1017t0 < DUE_WAIT));
-      setHoldClass(hold);
+      syncHold(b);
       if (started(r) && cineOn()) stats.overlapFrames++; // a cinematic under turning reels (should stay 0)
     } catch (_e) {}
   }, 100);
-  window.PegasusLock1017 = { busy, cineOn, slotSpinning: () => started((pegBoss() || {}).pegasusRoulette) };
+  window.PegasusLock1017 = { busy, cineOn, syncHold, slotSpinning: () => started((pegBoss() || {}).pegasusRoulette) };
   window.__PATCH_P1017PEG = { version: 1, stats };
 })();
 /* PATCH_P1017_PEGASUS_LOCK_END */
@@ -268246,9 +268341,26 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
   const lin = (h) => new T3.Color(h).convertSRGBToLinear();
   const FW = 0.1;   /* floor water rides 0.1u up: boss-arena floors sit a little above y 0 (0.06 on the starship deck) */
 
+  /* PATCH_P1110_TSUNAMI_ELEVATION: Keep the Hydromancer's Tsunami wave mesh (w1/w2), ground effects, and lingering floor wash
+     locked to floor elevation (Crawl85.getFloorY + P1015 heightmap) on stairs, slopes, and flat ground.
+     Root causes fixed:
+     1) I.root, I.wash, poolWash, and surf wake (S.me) live in Renderer3D.vfxGroup without _p85NoLift = true, so P85's
+        liftGroupToTerrain85 double-lifted them on elevated floors and added (newFy - staleLastLift) on pooled reuse,
+        sending the lingering wash up to 13+ units above the floor and causing P1015.take() to reject draping it (h > 1.0).
+     2) stepTsunami updated I.wr.position / scale inside onBeforeRender without calling I.wr.updateMatrixWorld(true), and
+        wr added w2 before w1, leaving matrixWorld one frame stale (and at I.root's height on frame 1).
+     3) The 3D wave mesh (w1/w2) only sampled floorY at its single crest center (wx, wz), so across stairs and slopes its
+        front, back, and shoulders floated or buried. When P1015's heightmap is ready during a crawl, VS samples the terrain
+        heightmap per vertex (uTsuFollow > 0.5) so the entire wave follows stairs and slopes smoothly. */
+  const TSU_TEX0 = new T3.DataTexture(new Float32Array([0, 0, 0, 1]), 1, 1, T3.RGBAFormat, T3.FloatType);
+  TSU_TEX0.minFilter = TSU_TEX0.magFilter = T3.NearestFilter; TSU_TEX0.generateMipmaps = false; TSU_TEX0.needsUpdate = true;
+  TSU_TEX0.userData = { shared: true };
+  let tsuFrame = 0;
+
   // ---------------------------------------------------------------- the shared water program
   const VS = [
-    'uniform float uT, uWob, uCrest, uLvl; uniform vec4 uK;',
+    'uniform float uT, uWob, uCrest, uLvl, uTsuFollow, uTsuWaveY; uniform vec4 uK, uTsuMap;',
+    'uniform highp sampler2D uTsuTex;',
     'attribute vec3 aB, aC, aD, nB, nC, nD;',
     'varying vec2 vUv;',
     'varying vec3 vN;',
@@ -268262,7 +268374,20 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
     '  vec3 n = normal * uK.x + nB * uK.y + nC * uK.z + nD * uK.w;',
     '  float rip = 0.5 * sin(uv.y * 23.0 - uT * 7.0 + uv.x * 9.0) + 0.5 * sin(uv.y * 9.0 + uT * 3.1 - uv.x * 15.0);',
     '  p += n * rip * uWob * (0.3 + 0.7 * smoothstep(0.2, 0.6, uv.y));',
-    '  vec4 wp = modelMatrix * vec4(p, 1.0); vec4 mv = viewMatrix * wp;',
+    '  vec4 wp = modelMatrix * vec4(p, 1.0);',
+    '  if (uTsuFollow > 0.5) {',
+    '    ivec2 tsz = textureSize(uTsuTex, 0);',
+    '    vec2 tg = clamp((wp.xz - uTsuMap.xy) * uTsuMap.z - 0.5, vec2(0.0), vec2(tsz - 1));',
+    '    vec2 tf = floor(tg), tt = tg - tf;',
+    '    ivec2 ti0 = ivec2(tf), ti1 = min(ti0 + 1, tsz - 1);',
+    '    float h00 = texelFetch(uTsuTex, ti0, 0).r;',
+    '    float h10 = texelFetch(uTsuTex, ivec2(ti1.x, ti0.y), 0).r;',
+    '    float h01 = texelFetch(uTsuTex, ivec2(ti0.x, ti1.y), 0).r;',
+    '    float h11 = texelFetch(uTsuTex, ti1, 0).r;',
+    '    float th = mix(mix(h00, h10, tt.x), mix(h01, h11, tt.x), tt.y);',
+    '    wp.y += clamp(th - uTsuWaveY, -6.0, 6.0);',
+    '  }',
+    '  vec4 mv = viewMatrix * wp;',
     '  vW = wp.xyz; vN = normalize(normalMatrix * n); vV = -mv.xyz; vH = p.y;',
     '  gl_Position = projectionMatrix * mv;',
     '}'].join('\n');
@@ -268340,7 +268465,7 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
     if (BASE) return BASE;
     BASE = new T3.ShaderMaterial({
       uniforms: { uT: { value: 0 }, uWob: { value: 0.02 }, uK: { value: new T3.Vector4(1, 0, 0, 0) }, uOp: { value: 1 }, uFoam: { value: 0 }, uHot: { value: 0 }, uErode: { value: 0 },
-        uMode: { value: 0 }, uLip: { value: 0.4 }, uStyle: { value: 0 }, uCurl: { value: 0 }, uCrash: { value: 0 }, uBand: { value: 1 }, uEdge: { value: 0 }, uCrest: { value: 1 }, uLvl: { value: 0 }, uD: { value: lin(PAL.D) }, uA: { value: lin(PAL.A) }, uB: { value: lin(PAL.B) }, uC: { value: lin(PAL.C) }, uF: { value: lin(PAL.F) } },
+        uMode: { value: 0 }, uLip: { value: 0.4 }, uStyle: { value: 0 }, uCurl: { value: 0 }, uCrash: { value: 0 }, uBand: { value: 1 }, uEdge: { value: 0 }, uCrest: { value: 1 }, uLvl: { value: 0 }, uTsuFollow: { value: 0 }, uTsuWaveY: { value: 0 }, uTsuMap: { value: new T3.Vector4(0, 0, 4, 0) }, uTsuTex: { value: TSU_TEX0 }, uD: { value: lin(PAL.D) }, uA: { value: lin(PAL.A) }, uB: { value: lin(PAL.B) }, uC: { value: lin(PAL.C) }, uF: { value: lin(PAL.F) } },
       vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, side: T3.DoubleSide, fog: false,
       blending: T3.CustomBlending, blendSrc: T3.OneFactor, blendDst: T3.OneMinusSrcAlphaFactor, blendEquation: T3.AddEquation });
     BASE.toneMapped = false; BASE.name = 'p1016water'; BASE.userData.shared = true;
@@ -268433,7 +268558,7 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
       proxy.traverse = (cb) => grp.traverse(cb);
       r.compile(proxy, cam);
       // a hidden wash kept under the VFX root: P1015's bake scans that root, so its draped copy of the program is compiled there
-      if (R3.vfxGroup && !poolWash) { poolWash = new T3.Mesh(g.wash, matOf(1)); poolWash.visible = false; poolWash.name = 'p1016_pool_wash'; poolWash.userData.noCamCollide = true; R3.vfxGroup.add(poolWash); }
+      if (R3.vfxGroup && !poolWash) { poolWash = new T3.Mesh(g.wash, matOf(1)); poolWash.visible = false; poolWash.name = 'p1016_pool_wash'; poolWash.userData.noCamCollide = true; poolWash.userData._p85NoLift = true; R3.vfxGroup.add(poolWash); }
     } catch (e) { warn('warm', e); }
     return true;
   };
@@ -268462,7 +268587,7 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
     ['aB', 'aC', 'aD'].forEach((k) => g.setAttribute(k, pa)); ['nB', 'nC', 'nD'].forEach((k) => g.setAttribute(k, na));
     g.boundingSphere = new T3.Sphere(new T3.Vector3(), 30); g.userData._p15fine = true;
     const m = matOf(1); m.uniforms.uLip.value = 2.0; m.uniforms.uFoam.value = 1.0;
-    const me = new T3.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 3; me.visible = false; me.name = 'p1016_surf_wake'; me.userData.noCamCollide = true;
+    const me = new T3.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 3; me.visible = false; me.name = 'p1016_surf_wake'; me.userData.noCamCollide = true; me.userData._p85NoLift = true;
     const S = { me, px: new Float32Array(NTR), pz: new Float32Array(NTR), py: new Float32Array(NTR), dx: new Float32Array(NTR), dz: new Float32Array(NTR), t: new Float64Array(NTR), w: new Float32Array(NTR), n: 0, last: 0 };
     hookP189(me, function () {
       if (S.on && S.u) { const r = hoverRem(S.u); if (r <= 0) { S.on = false; if (S.rem > 0.3) collapse(S.u); } }   /* PATCH_P1067: cut short: the wave collapses now */
@@ -268632,12 +268757,12 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
     let I = POOL.find((p) => !p.on);
     if (I) return I;
     if (POOL.length >= 4) { I = POOL[0]; return I; }
-    const g = geos(), root = new T3.Group(); root.name = 'p1016_tsunami'; root.userData.noCamCollide = true;
+    const g = geos(), root = new T3.Group(); root.name = 'p1016_tsunami'; root.userData.noCamCollide = true; root.userData._p85NoLift = true; /* PATCH_P1110 */
     const w1 = new T3.Mesh(g.tsu, matOf(0)), w2 = new T3.Mesh(g.tsu, matOf(0)), wash = new T3.Mesh(g.wash, matOf(1));
     [w1, w2].forEach((m) => { m.frustumCulled = false; m.renderOrder = 3;   /* under P152's alpha particles (4), so the spray shows over the water */ m.userData.noCamCollide = true; m.castShadow = m.receiveShadow = false; });
-    wash.renderOrder = 2; wash.frustumCulled = false; wash.userData.noCamCollide = true;
-    const wr = new T3.Group(); wr.add(w2, w1); root.add(wr);
-    I = { on: false, root, wr, w1, w2, wash, t0: 0 };
+    wash.renderOrder = 2; wash.frustumCulled = false; wash.userData.noCamCollide = true; wash.userData._p85NoLift = true; /* PATCH_P1110 */
+    const wr = new T3.Group(); wr.add(w1, w2); root.add(wr); /* PATCH_P1110: w1 first so stepTsunami updates wr before w2 renders */
+    I = { on: false, root, wr, w1, w2, wash, t0: 0, _sf: -1 };
     POOL.push(I);
     return I;
   };
@@ -268658,25 +268783,33 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
     const I = tsuInstance();
     const H0 = mega ? 4.4 : 3.5, reach = (z0, dir, max) => { let d = 0; try { if (window.Crawl85 && Crawl85.active && Crawl85.phase === 'crawl' && typeof Crawl85.isPointWalkable === 'function') { for (d = 0.5; d <= max; d += 0.5) if (!Crawl85.isPointWalkable(x1 + sa * (z0 + dir * d), z1 + ca * (z0 + dir * d), 0.35)) return Math.max(0, d - 0.5); } } catch (_e) {} return max; };
     const fwd = reach(len, 1, 2.0 * H0), back = reach(0, -1, 1.8 * H0);
-    Object.assign(I, { on: true, t0: now(), x1, z1, sa, ca, len, wid, dur, mega, crash: 0.12, H: H0, fwd, back, life: dur + 1.15, fired: 0, evt });
-    I.root.position.set(x1, floorY(x1, z1), z1); I.root.rotation.set(0, ang, 0); I.root.visible = true;
+    Object.assign(I, { on: true, t0: now(), x1, z1, sa, ca, len, wid, dur, mega, crash: 0.12, H: H0, fwd, back, life: dur + 1.15, fired: 0, evt, _sf: -1 });
+    const y1 = floorY(x1, z1); /* PATCH_P1110 */
+    I.root.userData._p85NoLift = true; delete I.root.userData._p85LastLift; delete I.root.userData._p85BaseY;
+    I.root.position.set(x1, y1, z1); I.root.rotation.set(0, ang, 0); I.root.visible = true;
+    I.wr.position.set(0, 0, 0); I.root.updateMatrixWorld(true);
     I.wash.scale.set(wid * 0.5, 1, len + Math.min(5.5, fwd + 0.7)); I.wash.visible = true;
     I.w2.visible = mega && !lowQ();
     if (I.root.parent !== R3.vfxGroup) R3.vfxGroup.add(I.root);   /* also after a run rebuilt the VFX root */
     if (I.wash.parent !== R3.vfxGroup) R3.vfxGroup.add(I.wash);
-    I.wash.position.set(x1, floorY(x1, z1) + FW, z1); I.wash.rotation.set(0, ang, 0);
+    I.wash.userData._p85NoLift = true; delete I.wash.userData._p85LastLift; delete I.wash.userData._p85BaseY; delete I.wash.userData._p1015fy; I.wash.userData._p189done = null;
+    I.wash.position.set(x1, y1 + FW, z1); I.wash.rotation.set(0, ang, 0); I.wash.updateMatrixWorld(true);
     const u1 = I.w1.material.uniforms, u2 = I.w2.material.uniforms, uw = I.wash.material.uniforms;
     u1.uStyle.value = u2.uStyle.value = 1;
     u1.uLip.value = u2.uLip.value = 0.44;   /* the crest's v in the wave keys (the 5th of 10 profile points) */ uw.uFoam.value = 1; uw.uLip.value = 0.02; uw.uErode.value = 0.04; uw.uHot.value = 0; uw.uOp.value = 1; u1.uWob.value = 0.03; u2.uWob.value = 0.04; u2.uOp.value = 0.8;
-    I.w1.onBeforeRender = function () { try { stepTsunami(I); } catch (e) { warn('tsu', e); I.on = false; I.root.visible = false; I.wash.visible = false; } };
+    const stepFn = function () { try { stepTsunami(I); } catch (e) { warn('tsu', e); I.on = false; I.root.visible = false; I.wash.visible = false; } };
+    I.w1.onBeforeRender = stepFn; I.w2.onBeforeRender = stepFn;
     hookP189(I.wash, function () { });
     I.fx = null; I.gw = null; I.gwNo = 0; I.tEnd = null; beats(I);
+    stepTsunami(I);
     return true;
   };
   // the gameplay wave this visual belongs to (pushed just after the VFX event): its progress drives the visual, so the crest
   // is always on the hit lane, at any frame rate, through pauses and freezes
   const findWave = (I) => { const A = window.Game && Game.activeWaves; if (!A) return null; for (let i = A.length - 1; i >= 0; i--) { const W = A[i]; if (W && Math.abs((W.x1 || 0) - I.x1) < 1 && Math.abs((W.z1 || 0) - I.z1) < 1 && W.endP > W.startP) return W; } return null; };
   const stepTsunami = (I) => {
+    if (I._sf === tsuFrame) return; /* PATCH_P1110: w1 and w2 share one step per frame */
+    I._sf = tsuFrame;
     let t = now() - I.t0;
     if (!window.__P1016_WALL) {
       if (!I.gw && !I.gwNo && t < 0.5) I.gw = findWave(I); else if (!I.gw) I.gwNo = 1;
@@ -268687,12 +268820,19 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
     if (t > I.life) { I.on = false; I.root.visible = false; I.wash.visible = false; return; }
     const d = I.dur, r = Math.min(1, t / d), zt = I.len * r, H = I.H * (0.55 + 0.45 * sm(0, 0.3, r));
     const k = K4(t, I), k2 = K4(Math.max(0, t - 0.18), I), k3 = k[3], pc0 = t - d;
-    const wx = I.x1 + I.sa * zt, wz = I.z1 + I.ca * zt;
-    I.wr.position.set(0, floorY(wx, wz) - I.root.position.y, zt);
+    const wx = I.x1 + I.sa * zt, wz = I.z1 + I.ca * zt, fyW = floorY(wx, wz); /* PATCH_P1110 */
+    I.wr.position.set(0, fyW - I.root.position.y, zt);
     const zs = Math.max(0.3, Math.min(H, I.back / 1.7 + 0.4 * zt, lerp(H * 9, I.fwd / 1.9, k3)));   /* the mound and back slope stop at walls */
     const Hc = H * (pc0 > 0 ? lerp(1, 0.42, sm(0.12, 0.6, pc0)) : 1);   /* the thrown spray sheet falls back as it erodes */
     I.w1.scale.set(I.wid * 0.5, Hc, zs); I.w2.scale.set(I.wid * 0.43, H * 0.62, H * 0.7); I.w2.position.z = -2.4;
+    I.wr.updateMatrixWorld(true); /* PATCH_P1110: apply position & scale before Three builds modelViewMatrix */
     const u1 = I.w1.material.uniforms, u2 = I.w2.material.uniforms, uw = I.wash.material.uniforms, tm = now() % 1000;
+    const P15 = window.__P1015, st15 = P15 && P15.ready && P15.ready() && P15.state;
+    if (st15 && st15.tex) {
+      u1.uTsuTex.value = u2.uTsuTex.value = st15.tex;
+      u1.uTsuMap.value.set(st15.x0, st15.z0, 1 / st15.cell, 0); u2.uTsuMap.value.copy(u1.uTsuMap.value);
+      u1.uTsuWaveY.value = u2.uTsuWaveY.value = fyW; u1.uTsuFollow.value = u2.uTsuFollow.value = 1;
+    } else { u1.uTsuFollow.value = u2.uTsuFollow.value = 0; }
     u1.uK.value.set(k[0], k[1], k[2], k[3]); u2.uK.value.set(k2[0], k2[1], k2[2], k2[3]);
     u1.uCurl.value = k[2] + 0.5 * k[3]; u2.uCurl.value = k2[2] + 0.5 * k2[3]; u1.uCrash.value = k[3]; u2.uCrash.value = k2[3];
     const pc = t - d, hot = pc >= 0 ? Math.max(0, 1 - Math.abs(pc - 0.1) / 0.13) : 0;   /* the white-hot crash, 0.0-0.23 s */
@@ -268760,6 +268900,7 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
     let n = 0; const iv = setInterval(() => { if (tryAll() || ++n > 240) clearInterval(iv); }, 250);
   }
   try { if (window.VFX && typeof VFX.update === 'function' && !VFX.update._p1016) { const ou = VFX.update; const w = function (dt) { const o = ou.apply(this, arguments); try { if (!VFX._create._p1016) installRings(); const rn = performance.now() * 0.001, rd = clkR ? rn - clkR : 0; clkR = rn; if (typeof dt === 'number' && dt >= 0 && dt < 1) { CLK += Math.max(0, Math.min(rd, dt, 0.1)); clkOn = true; } const R3 = window.Renderer3D; if (poolWash && R3 && R3.vfxGroup && poolWash.parent !== R3.vfxGroup) R3.vfxGroup.add(poolWash); } catch (_e) {} return o; }; w._p1016 = true; VFX.update = w; } } catch (e) { warn('update', e); }
+  try { if (window.Renderer3D && typeof Renderer3D.render === 'function' && !Renderer3D.render._p1110) { const or = Renderer3D.render; const w = function () { tsuFrame++; return or.apply(this, arguments); }; w._p1110 = true; Renderer3D.render = w; } } catch (e) { warn('render', e); } /* PATCH_P1110 */
   try { if (window.Game && typeof Game.startRun === 'function' && !Game.startRun._p1016) { const os = Game.startRun; const w = function () { const o = os.apply(this, arguments); setTimeout(() => { try { warm(true); } catch (_e) {} }, 1200); return o; }; w._p1016 = true; Game.startRun = w; } } catch (e) { warn('startRun', e); }
   window.__PATCH_P1016 = { version: 1, warm, geos, POOL, start: startTsunami };
 })();
@@ -268859,6 +269000,485 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
   window.__PATCH_P1060 = { version: 1, W, H, SPEC, DEF, setSpecs, applyDefaults };
 })();
 /* PATCH_P1060_UNIT_FRAMES_END */
+
+/* PATCH_P1105_FPS_CAP_AND_FULLSCREEN_KEY
+   - Frame Rate Cap graphics setting: 30, 60, 120, 144, 240, and Unlimited (0, default).
+   - Saved in localStorage ('riftbound_fps_cap_p1105').
+   - Target-time accumulator with small tolerance prevents 60fps cap on 60Hz dropping to 30fps, while skipping
+     unneeded rAF ticks via a single early return in mainLoop before dt/lastFrameMs updates.
+   - Exposed in main menu Settings (#mm-fps-sel in demos/menu_ng/menu.js), in-game Pause banner
+     (#p1105-pause-fps-select), and legacy Lobby bar (#lobby-fps-btn).
+   - Fullscreen hotkey moved from F to L in PATCH_P984_FULLSCREEN and demos/menu_ng/. */
+(function installFpsCap1105() {
+  if (window.__PATCH_P1105) return;
+  const STORAGE_KEY = 'riftbound_fps_cap_p1105';
+  const CAPS = [0, 30, 60, 120, 144, 240];
+  const parseCap = (v) => {
+    const n = Number(v);
+    return CAPS.includes(n) ? n : 0;
+  };
+  let fpsCap = 0;
+  try { fpsCap = parseCap(localStorage.getItem(STORAGE_KEY)); } catch (_e) {}
+  const channels = Object.create(null);
+  const resetChannels = () => {
+    Object.keys(channels).forEach((k) => { channels[k].nextDueMs = 0; });
+  };
+  const allowFrame1105 = (channel, nowMs) => {
+    if (fpsCap <= 0) return true;
+    const key = channel || 'main';
+    let st = channels[key];
+    if (!st) st = channels[key] = { nextDueMs: 0 };
+    const interval = 1000 / fpsCap;
+    const tol = Math.min(2.0, interval * 0.12);
+    if (!st.nextDueMs) {
+      st.nextDueMs = nowMs + interval;
+      return true;
+    }
+    if (nowMs + tol < st.nextDueMs) return false;
+    st.nextDueMs += interval;
+    if (st.nextDueMs < nowMs - interval) st.nextDueMs = nowMs + interval;
+    return true;
+  };
+  const labelShort = (v) => (v > 0 ? String(v) : 'Max');
+  const labelFull = (v) => (v > 0 ? v + ' FPS' : 'Unlimited');
+  const syncFpsUi = () => {
+    const lb = document.getElementById('lobby-fps-btn');
+    if (lb) {
+      lb.textContent = '⏱ FPS: ' + labelShort(fpsCap);
+      lb.title = 'Cycle Frame Rate Cap (Current: ' + labelFull(fpsCap) + ')';
+    }
+    const ps = document.getElementById('p1105-pause-fps-select');
+    if (ps && ps.value !== String(fpsCap)) ps.value = String(fpsCap);
+    const ms = document.getElementById('mm-fps-sel');
+    if (ms && ms.value !== String(fpsCap)) ms.value = String(fpsCap);
+  };
+  const setFpsCap = (val) => {
+    fpsCap = parseCap(val);
+    try { localStorage.setItem(STORAGE_KEY, String(fpsCap)); } catch (_e) {}
+    resetChannels();
+    if (window.Renderer3D) Renderer3D.fpsCap = fpsCap;
+    syncFpsUi();
+    return fpsCap;
+  };
+  const cycleFpsCap = () => {
+    const idx = CAPS.indexOf(fpsCap);
+    const next = CAPS[(idx + 1) % CAPS.length];
+    setFpsCap(next);
+    if (window.AudioSys && typeof AudioSys.playUiClick === 'function') {
+      try { AudioSys.playUiClick(true); } catch (_e) {}
+    }
+    return next;
+  };
+  const ensureFpsUi = () => {
+    const lobbyAnchor = document.getElementById('lobby-vis-q-btn') || document.getElementById('lobby-gfx-btn');
+    if (lobbyAnchor && lobbyAnchor.parentNode && !document.getElementById('lobby-fps-btn')) {
+      const btn = document.createElement('button');
+      btn.id = 'lobby-fps-btn';
+      btn.type = 'button';
+      btn.className = 'px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-sky-600/60 text-sky-200 text-xs font-semibold cursor-pointer';
+      btn.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); cycleFpsCap(); });
+      lobbyAnchor.insertAdjacentElement('afterend', btn);
+    }
+    const pauseBanner = document.getElementById('p78-pause-banner');
+    const visRow = document.getElementById('p118-pause-vis-row');
+    const unpauseBtn = document.getElementById('p78-unpause-btn');
+    if (pauseBanner && !document.getElementById('p1105-pause-fps-row')) {
+      const row = document.createElement('div');
+      row.id = 'p1105-pause-fps-row';
+      row.style.cssText =
+        'display:flex;align-items:center;justify-content:space-between;gap:10px;' +
+        'padding:8px 10px;margin-bottom:10px;border-radius:8px;' +
+        'background:rgba(15,23,42,0.85);border:1px solid rgba(100,116,139,0.45);' +
+        'font-size:12px;color:#e2e8f0;text-align:left;';
+      const lbl = document.createElement('span');
+      lbl.style.fontWeight = '700';
+      lbl.textContent = 'Frame Rate Cap';
+      const sel = document.createElement('select');
+      sel.id = 'p1105-pause-fps-select';
+      sel.setAttribute('aria-label', 'Frame Rate Cap');
+      sel.style.cssText =
+        'padding:4px 8px;border-radius:6px;border:1px solid rgba(56,189,248,0.85);' +
+        'background:#0f172a;color:#bae6fd;font-size:11.5px;font-weight:800;cursor:pointer;';
+      [0, 240, 144, 120, 60, 30].forEach((v) => {
+        const opt = document.createElement('option');
+        opt.value = String(v);
+        opt.textContent = labelFull(v);
+        sel.appendChild(opt);
+      });
+      sel.addEventListener('change', (ev) => {
+        ev.stopPropagation();
+        setFpsCap(sel.value);
+        if (window.AudioSys && typeof AudioSys.playUiClick === 'function') {
+          try { AudioSys.playUiClick(true); } catch (_e) {}
+        }
+      });
+      row.appendChild(lbl);
+      row.appendChild(sel);
+      if (visRow && visRow.parentNode === pauseBanner) visRow.insertAdjacentElement('afterend', row);
+      else if (unpauseBtn && unpauseBtn.parentNode === pauseBanner) pauseBanner.insertBefore(row, unpauseBtn);
+      else pauseBanner.appendChild(row);
+    }
+    syncFpsUi();
+  };
+  if (window.Renderer3D) {
+    Renderer3D.fpsCap = fpsCap;
+    Renderer3D.getFpsCap = () => fpsCap;
+    Renderer3D.setFpsCap = setFpsCap;
+    Renderer3D.cycleFpsCap = cycleFpsCap;
+    Renderer3D.allowFrame1105 = allowFrame1105;
+  }
+  if (window.PauseSys78 && typeof PauseSys78.ensureUi === 'function' && !PauseSys78._p1105Wrapped) {
+    PauseSys78._p1105Wrapped = true;
+    const origEnsure = PauseSys78.ensureUi.bind(PauseSys78);
+    PauseSys78.ensureUi = function () {
+      const r = origEnsure();
+      ensureFpsUi();
+      return r;
+    };
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) resetChannels(); });
+  const boot = () => { ensureFpsUi(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+  window.__PATCH_P1105 = { CAPS, getFpsCap: () => fpsCap, setFpsCap, cycleFpsCap, allowFrame1105, syncFpsUi, ensureFpsUi };
+})();
+
+/* PATCH_P1107_GATEKEEPER_FIXATE_ARTIFICER_NAMEPLATE
+   Fixes three play-test issues (15 Dec list item 15, pic 06):
+   1. Fixate expiration & fixated-only kiting:
+      - Clears stale/dead/non-crawl fixateTargetId & fixateTimer cleanly on Crawl85.tickCrawlHost so fixates never hang.
+      - When an enemy fixates a target (e.fixateTargetId && e.fixateTimer > 0), ONLY the fixated AI companion kites away
+        along a safe walkable path; non-fixated AI companions stay engaged at their normal combat positions.
+      - Transfers an Artificer Golem's accumulated threat & taunt onto the Artificer on Golem death so Gatekeepers and
+        packs stay on the Artificer off-tank instead of chasing DPS around the room.
+   2. AI Artificer without Golem:
+      - Treated as a frontline melee off-tank in P994 reachOf() (3.8m instead of 18.0m) so Crowned Vanguard and other
+        ranged-only hazards never push a golem-less Artificer out to caster range.
+   3. Enemy nameplate width & anti-truncation:
+      - Miniboss / Gatekeeper enemies (e.isMiniboss || e.isGatekeeper85) receive the wider boss-plate class (232px),
+        matching P117's miniboss width expectation.
+      - Strips 'truncate' and enforces wrapping/non-clipping on enemy nameplate names after UI.updateOverheadNameplatesAndCallouts
+        so P644's attribute sync cannot re-truncate long names like "Gatekeeper Toon Ancient Gear Golem", while keeping
+        .np-buffs icons cleanly above the name row with zero overlap. */
+(function applyPatchP1107() {
+  'use strict';
+  if (window.__PATCH_P1107) return;
+
+  const ensurePlateStyle = () => {
+    if (document.getElementById('p1107-np-style')) return;
+    const st = document.createElement('style');
+    st.id = 'p1107-np-style';
+    st.textContent =
+      '.nameplate.boss-plate { width: 232px; }' +
+      '.nameplate.enemy-plate .p1107-np-name {' +
+      '  white-space: normal !important;' +
+      '  overflow: visible !important;' +
+      '  text-overflow: clip !important;' +
+      '  overflow-wrap: break-word;' +
+      '  word-break: normal;' +
+      '}';
+    (document.head || document.documentElement).appendChild(st);
+  };
+
+  const clearInvalidFixates = () => {
+    if (!window.Game || !Array.isArray(Game.enemies)) return;
+    const inCrawl = !!(window.Crawl85 && Crawl85.active && Crawl85.phase === 'crawl');
+    for (let i = 0; i < Game.enemies.length; i++) {
+      const e = Game.enemies[i];
+      if (!e || (!e.fixateTargetId && !(e.fixateTimer > 0))) continue;
+      if (!e.alive || !e.aggroed || !(e.fixateTimer > 0) || (e.isCrawlTrash85 && !inCrawl)) {
+        e.fixateTargetId = null;
+        e.fixateTimer = 0;
+        continue;
+      }
+      const vic = typeof Game.findEntityById === 'function'
+        ? Game.findEntityById(e.fixateTargetId)
+        : (Game.players || []).find((p) => p && p.id === e.fixateTargetId);
+      if (!vic || !vic.alive || vic.untargetable) {
+        e.fixateTargetId = null;
+        e.fixateTimer = 0;
+      }
+    }
+  };
+
+  const findFixatingEnemyFor = (p) => {
+    if (!p || !window.Game || !Array.isArray(Game.enemies)) return null;
+    for (let i = 0; i < Game.enemies.length; i++) {
+      const e = Game.enemies[i];
+      if (e && e.alive && e.aggroed && e.fixateTargetId === p.id && e.fixateTimer > 0) return e;
+    }
+    return null;
+  };
+
+  const computeKiteGoal = (p, chaser) => {
+    const CA = window.CompanionAI, R3 = window.Renderer3D, C = window.Crawl85;
+    const dx = p.x - chaser.x, dz = p.z - chaser.z;
+    const curD = Math.hypot(dx, dz);
+    if (curD >= 10.5) return null;
+    const baseAng = curD > 0.25 ? Math.atan2(dx, dz) : ((p.slotIdx || 0) * 1.3);
+    const inCrawl = !!(C && C.active && C.phase === 'crawl' && typeof C.isPointWalkable === 'function');
+    const offsets = [0, 0.55, -0.55, 1.1, -1.1, 1.7, -1.7, 2.4, -2.4, Math.PI];
+    let best = null, bestScore = -Infinity;
+    for (let i = 0; i < offsets.length; i++) {
+      const ang = baseAng + offsets[i];
+      const tx = chaser.x + Math.sin(ang) * 12.0;
+      const tz = chaser.z + Math.cos(ang) * 12.0;
+      const cl = R3 && typeof R3.clampToArena === 'function' ? R3.clampToArena(tx, tz, 1.4) : { x: tx, z: tz };
+      if (inCrawl && !C.isPointWalkable(cl.x, cl.z, 1.1)) continue;
+      const pen = CA && typeof CA.evalHazardPenalty === 'function' ? CA.evalHazardPenalty(cl.x, cl.z, p) : 0;
+      const dChaser = Math.hypot(cl.x - chaser.x, cl.z - chaser.z);
+      const dStep = Math.hypot(cl.x - p.x, cl.z - p.z);
+      const sc = dChaser * 10 - dStep * 1.2 - pen * 5;
+      if (sc > bestScore) { bestScore = sc; best = cl; }
+    }
+    if (!best) return null;
+    if (inCrawl && typeof C.steerTowards === 'function') {
+      return C.steerTowards(p.x, p.z, best.x, best.z);
+    }
+    return best;
+  };
+
+  const installHooks = () => {
+    ensurePlateStyle();
+
+    if (window.Crawl85 && typeof Crawl85.tickCrawlHost === 'function' && !Crawl85.tickCrawlHost.__p1107) {
+      const origTick = Crawl85.tickCrawlHost;
+      const wrappedTick = function () {
+        const out = origTick.apply(this, arguments);
+        try { clearInvalidFixates(); } catch (_e) {}
+        return out;
+      };
+      wrappedTick.__p1107 = true;
+      Crawl85.tickCrawlHost = wrappedTick;
+    }
+
+    if (window.Combat && typeof Combat.handleEntityDeath === 'function' && !Combat.handleEntityDeath.__p1107) {
+      const origDeath = Combat.handleEntityDeath;
+      const wrappedDeath = function (entity) {
+        const out = origDeath.apply(this, arguments);
+        try {
+          if (entity && entity.kind === 'golem' && entity.ownerId && window.Game && Array.isArray(Game.enemies)) {
+            const art = (Game.players || []).find((p) => p && p.id === entity.ownerId && p.alive);
+            if (art) {
+              for (let i = 0; i < Game.enemies.length; i++) {
+                const en = Game.enemies[i];
+                if (!en || !en.alive) continue;
+                if (en.threat && en.threat[entity.id] > 0) {
+                  en.threat[art.id] = Math.max(en.threat[art.id] || 0, en.threat[entity.id]);
+                }
+                if (en.tauntedBy === entity.id) en.tauntedBy = art.id;
+              }
+            }
+          }
+        } catch (_e) {}
+        return out;
+      };
+      wrappedDeath.__p1107 = true;
+      Combat.handleEntityDeath = wrappedDeath;
+    }
+
+    if (window.CompanionAI && typeof CompanionAI.computeMoveGoal === 'function' && !CompanionAI.computeMoveGoal.__p1107) {
+      const origGoal = CompanionAI.computeMoveGoal;
+      const wrappedGoal = function (p) {
+        if (p && p.alive && p.isAI && window.Game) {
+          const chaser = findFixatingEnemyFor(p);
+          if (chaser && !(typeof this.isInTelegraphDanger === 'function' && this.isInTelegraphDanger(p))) {
+            const kite = computeKiteGoal(p, chaser);
+            if (kite) return kite;
+          }
+        }
+        return origGoal.apply(this, arguments);
+      };
+      wrappedGoal.__p1107 = true;
+      CompanionAI.computeMoveGoal = wrappedGoal;
+    }
+
+    if (window.UI && typeof UI.updateOverheadNameplatesAndCallouts === 'function' && !UI.updateOverheadNameplatesAndCallouts.__p1107) {
+      const origPlates = UI.updateOverheadNameplatesAndCallouts;
+      const wrappedPlates = function () {
+        const out = origPlates.apply(this, arguments);
+        try {
+          if (this.plateEls && window.Game) {
+            this.plateEls.forEach((el, eid) => {
+              if (!el) return;
+              const e = typeof Game.findEntityById === 'function' ? Game.findEntityById(eid) : null;
+              if (!e || e.team !== 'enemy') return;
+              const miniB1 = (e.isB1Droid || e.isPokeSwarm) && Game.selectedTargetId !== e.id;
+              if (miniB1) return;
+              if (e.isBoss || e.isMiniboss || e.isGatekeeper85 || e.isKitavaHeart || e.shape === 'kitava_heart') {
+                if (!el.classList.contains('boss-plate')) el.classList.add('boss-plate');
+              }
+              const nd = el.querySelector('.leading-tight');
+              if (nd) {
+                if (!nd.classList.contains('p1107-np-name')) nd.classList.add('p1107-np-name');
+                if (nd.classList.contains('truncate')) nd.classList.remove('truncate');
+                if (!nd.classList.contains('whitespace-normal')) nd.classList.add('whitespace-normal', 'break-words');
+                if (nd.style.whiteSpace !== 'normal') nd.style.whiteSpace = 'normal';
+                if (nd.style.overflow !== 'visible') nd.style.overflow = 'visible';
+                if (nd.style.textOverflow !== 'clip') nd.style.textOverflow = 'clip';
+              }
+            });
+          }
+        } catch (_e) {}
+        return out;
+      };
+      wrappedPlates.__p1107 = true;
+      UI.updateOverheadNameplatesAndCallouts = wrappedPlates;
+    }
+  };
+
+  installHooks();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => { installHooks(); setTimeout(installHooks, 100); });
+  } else {
+    setTimeout(installHooks, 100);
+  }
+  window.__PATCH_P1107 = { version: 1, installHooks, clearInvalidFixates };
+})();
+
+/* PATCH_P1109_MALAKOR_RING_AI
+   Malakor ("bring the ring to the edge"):
+   1) Block AI Ring fetchers/bearers from starting cast-time spells at all (Combat.canCast / Combat.startAbility)
+      while allowing instant abilities, and clear any cast that was already in flight before picking up the Ring.
+   2) Allow Ring bearers already on the narrow Crack of Doom ledge (z < -15) to ignore the Great Eye look-ahead lock
+      so lookPt doesn't freeze them across the 2.15m-wide bridge while still dodging it in the main arena.
+   (Paired with dense detour chord/lookPt checks and wider ledge-mouth funneling in demos/race_ng/mech/40_malakor.js.) */
+(function () {
+  'use strict';
+  if (window.__PATCH_P1109) return;
+
+  const getMalakorLive = () => {
+    const P = window.__P840;
+    const S = P && P.S;
+    if (!P || !P.enabled || !S || S.key !== 'malakor' || !S.live || !S.live.pub) return null;
+    return S.live;
+  };
+
+  const isMalakorRingRunner = (p, L) => {
+    if (!p || !p.alive || !p.isAI || !L || !L.pub) return false;
+    const u = L.pub;
+    if (u.st === 'drop' && L.mem && L.mem.age >= 5 && L.mem.ai === p.id) return true;
+    if (u.st === 'held' && u.by === p.id) return true;
+    return false;
+  };
+
+  const effectiveCastTime = (unit, slotIdx) => {
+    const cls = window.CLASSES && CLASSES[unit && unit.classId];
+    const ab = cls && cls.abilities && cls.abilities[slotIdx];
+    if (!ab) return 0;
+    const rank = (unit.abilityRanks && unit.abilityRanks[slotIdx]) || 0;
+    let castTime = ab.castTime || 0;
+    if (unit.classId === 'chef' && slotIdx === 0) {
+      castTime = (rank >= 4 || (window.Game && Game.isChefNearGrill && Game.isChefNearGrill(unit))) ? 0 : 1.1;
+    } else if (unit.classId === 'hunter' && slotIdx === 1) {
+      if ((unit.hunterFreeSnipe || 0) > 0 || (unit.hunterQuickDraw || 0) > 0 || (unit.trueshotTimer > 0 && rank >= 4)) castTime = 0;
+    } else if (unit.classId === 'druid' && slotIdx === 1 && rank >= 4) {
+      castTime = 0;
+    } else if (unit.classId === 'fencer' && slotIdx === 3 && rank >= 4) {
+      castTime = 0.42;
+    } else if (unit.classId === 'commander' && slotIdx === 4 && (unit.permMounted || rank >= 4)) {
+      castTime = 0;
+    } else if (unit.classId === 'machinegunner') {
+      if (slotIdx === 0) castTime = ((unit.panzerTimer || 0) > 0 || (window.Game && Game.isMgGunnerAtGun && Game.isMgGunnerAtGun(unit)) || unit.mgRedeployReady) ? 0 : (rank >= 4 ? 0.65 : 1.1);
+      else if (slotIdx === 1) castTime = rank >= 4 ? 1.2 : 2.0;
+      else if (slotIdx === 4) castTime = (unit.panzerTimer || 0) > 0 ? 0 : (rank >= 4 ? 0.65 : 1.25);
+    } else if (unit.classId === 'priest' && slotIdx === 1 && rank >= 4) {
+      castTime = 0.5;
+    }
+    if (castTime <= 0) return 0;
+    const haste = (window.Combat && typeof Combat.getUnitHaste === 'function') ? Combat.getUnitHaste(unit) : 0;
+    return castTime / (1 + Math.max(0, haste || 0));
+  };
+
+  const installHooks = () => {
+    const CA = window.CompanionAI;
+    const CB = window.Combat;
+    if (!CA) return;
+
+    if (CB && typeof CB.canCast === 'function' && !CB.canCast.__p1109) {
+      const origCan = CB.canCast;
+      const wrappedCan = function (unit, slotIdx) {
+        if (unit && unit.isAI) {
+          const L = getMalakorLive();
+          if (L && isMalakorRingRunner(unit, L) && effectiveCastTime(unit, slotIdx) > 0.05) {
+            return { ok: false, reason: 'Moving with Ring' };
+          }
+        }
+        return origCan.apply(this, arguments);
+      };
+      wrappedCan.__p1109 = true;
+      CB.canCast = wrappedCan;
+    }
+
+    if (CB && typeof CB.startAbility === 'function' && !CB.startAbility.__p1109) {
+      const origStart = CB.startAbility;
+      const wrappedStart = function (unit, slotIdx) {
+        if (unit && unit.isAI) {
+          const L = getMalakorLive();
+          if (L && isMalakorRingRunner(unit, L) && effectiveCastTime(unit, slotIdx) > 0.05) {
+            return { ok: false, reason: 'Moving with Ring' };
+          }
+        }
+        return origStart.apply(this, arguments);
+      };
+      wrappedStart.__p1109 = true;
+      CB.startAbility = wrappedStart;
+    }
+
+    if (typeof CA.update === 'function' && !CA.update.__p1109) {
+      const origUpdate = CA.update;
+      const wrappedUpdate = function (dt) {
+        const L = getMalakorLive();
+        if (L && window.Game && Array.isArray(Game.players)) {
+          for (const p of Game.players) {
+            if (isMalakorRingRunner(p, L) && p.casting) p.casting = null;
+          }
+        }
+        return origUpdate.apply(this, arguments);
+      };
+      wrappedUpdate.__p1109 = true;
+      CA.update = wrappedUpdate;
+    }
+
+    if (typeof CA.evalHazardPenalty === 'function' && !CA.evalHazardPenalty.__p1109) {
+      const origPen = CA.evalHazardPenalty;
+      const wrappedPen = function (x, z, p, ignoreTgId) {
+        if (ignoreTgId == null && p && p.isAI && p.z < -15) {
+          const L = getMalakorLive();
+          if (L && L.pub.st === 'held' && L.pub.by === p.id && L.pub.eye && L.mem && L.mem.gz && L.mem.gz.id) {
+            return origPen.call(this, x, z, p, L.mem.gz.id);
+          }
+        }
+        return origPen.apply(this, arguments);
+      };
+      wrappedPen.__p1109 = true;
+      CA.evalHazardPenalty = wrappedPen;
+    }
+  };
+
+  installHooks();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => { installHooks(); setTimeout(installHooks, 120); });
+  } else {
+    setTimeout(installHooks, 120);
+  }
+  window.__PATCH_P1109 = { version: 1, installHooks, isMalakorRingRunner };
+})();
+
+/* PATCH_P1111_PEGASUS_SLOT_STABILITY - Pegasus's Duel Roulette window stays vertically and horizontally locked on both host and guest:
+   1. P284 layout stability: .p284-desc now pre-measures the tallest PEGASUS_CARDS description for the slot width in buildStage and locks
+      exact height on every card box from first open; removed .pending translateY(4px) shift; locked 1-card min-width (376px), white-space: nowrap
+      and tabular-nums on header/timer/note so flipping Duel Roulette -> Shadow Hand Revealed never grows height or width.
+   2. fit() & hide(): buildStage populates header/footer before calling fit() and fit() skips zero-sized display:none frames; hide() clears stale
+      queue inline positioning (top: 12px) when switching modes.
+   3. Co-op & P1017 sync: Host obj.pr now syncs tot and _p1017go, guest preserves P1017 state across snapshots instead of wiping it each packet,
+      and PegasusLock1017.syncHold(pegBoss) runs synchronously inside P284.render() before showing #pegasus-card-slot. */
+(function applyPatchP1111PegasusSlotStability() {
+  'use strict';
+  if (window.__PATCH_P1111) return;
+  window.__PATCH_P1111 = { version: 1 };
+})();
+/* PATCH_P1111_PEGASUS_SLOT_STABILITY_END */
 
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -272047,6 +272667,7 @@ A.ready = (c, r, s) => A.peek({ classId: c, raceId: r, skinId: s });
     const me = on = { root, cv, aim: 0, yaw: 0, still: true, hidden: o.hidden }, f = o.k * q, px = Math.max(64, Math.min(N, Math.ceil(N * f))); let last = 0, first = true, looked = 0;
     const loop = (now) => {
       if (on !== me) return; if (!inMenu()) return LV.stop(); requestAnimationFrame(loop);
+      if (window.Renderer3D && typeof Renderer3D.allowFrame1105 === 'function' && !Renderer3D.allowFrame1105('menu_live', now)) return;   /* PATCH_P1105 */
       if (now - last < 30 && me.still) return; last = now;
       if (root.parent !== st.spin) st.spin.add(root);   // P336 takes the last hero off its pedestal when a new one has linked
       me.yaw += (me.aim - me.yaw) * (me.still ? 0.2 : 0.5); timed('live', () => paint(po, me.yaw, root, px));
@@ -272361,9 +272982,10 @@ A.ready = (c, r, s) => A.peek({ classId: c, raceId: r, skinId: s });
           if (q.tier) bst = `<i class="mm-bst ${tierCls(q.tier)}" data-tip="Best: Mythic +${q.tier}${q.timeSec ? ' in ' + mmss(q.timeSec) : ''}${q.parSec ? ', time to beat ' + mmss(q.parSec) : ''}">${KEYMINI}<u>+${q.tier}</u></i>`;
           if (!me && online() && Net.isHost) acts = `<button class="mm-btn" data-a="kick" data-i="${i}">${ask === s.clientId ? 'Click again to kick' : 'Kick'}</button>`;
         }
+        /* PATCH_P1106: render COMBO pill in .mm-mhead beside member name so it never covers class/skin text and explains itself */
         const k = L[n], ours = !!k && (n === myRow || k.j === myRow);
-        const badge = k ? `<i class="mm-cbb${ours ? ' mm-ours' : ''}" style="--cb:${k.p.color}" data-tip="${esc(k.p.name + ' with ' + noAi(R[k.j].name))}">${cbIcon(k.p)}${k.many ? `<u>${k.n}</u>` : ''}</i>` : '';
-        return `<div class="mm-mem${me ? ' mm-me' : ''}${S.pf === i ? ' mm-sel' : ''}${k ? ' mm-cb' : ''}${acts && !s.isAI ? ' mm-kk' : ''}">${badge}${tile}${bst}<div><b>${esc(noAi(s.name))}</b><span>${esc(what)}</span>${!fill && worn(s) ? `<span class="mm-wn">${esc(worn(s))}</span>` : ''}${s.isAI ? st : `<div class="mm-stl">${ask && ask === s.clientId ? '' : st}${acts}</div>`}${s.isAI && acts ? `<div class="mm-acts">${acts}</div>` : ''}</div></div>`;
+        const badge = k ? `<i class="mm-cbb${ours ? ' mm-ours' : ''}" style="--cb:${k.p.color}" data-tip="${esc('Combo: ' + k.p.name + ' with ' + noAi(R[k.j].name))}">${cbIcon(k.p)}<span>COMBO${k.many ? ' #' + k.n : ''}</span></i>` : '';
+        return `<div class="mm-mem${me ? ' mm-me' : ''}${S.pf === i ? ' mm-sel' : ''}${k ? ' mm-cb' : ''}${acts && !s.isAI ? ' mm-kk' : ''}">${tile}${bst}<div><div class="mm-mhead"><b>${esc(noAi(s.name))}</b>${badge}</div><span>${esc(what)}</span>${!fill && worn(s) ? `<span class="mm-wn">${esc(worn(s))}</span>` : ''}${s.isAI ? st : `<div class="mm-stl">${ask && ask === s.clientId ? '' : st}${acts}</div>`}${s.isAI && acts ? `<div class="mm-acts">${acts}</div>` : ''}</div></div>`;
       }).join('') + L.map((k, i) => (k && k.top && k.j === i + 1 ? `<i class="mm-cbl${i === myRow || k.j === myRow ? ' mm-ours' : ''}" style="--cb:${k.p.color};--a:${i};--b:${k.j}"></i>` : '')).join('');
     });
     part('room', [online(), Net.roomCode].join(), () => {
@@ -272421,8 +273043,10 @@ A.ready = (c, r, s) => A.peek({ classId: c, raceId: r, skinId: s });
       $('mm-abs').querySelectorAll('.mm-ab').forEach((b) => b.classList.toggle('on', +b.dataset.i === S.ab));
       const a = c.abilities[S.ab], x = $('mm-abx'); x.scrollTop = 0;
       if (a) { x.innerHTML = `<b>${esc(plain(a.name))}</b><em>${esc(facts(a, c))}</em>` + abText(a); return; }
+      /* PATCH_P1106: capitalize leading letter after class passive title (e.g. Field Kitchen: Plan...) */
       const t = clean(c.passiveDesc || ''), k = t.indexOf(':'), named = k > 0 && k < 40;
-      x.innerHTML = `<b>${esc(named ? t.slice(0, k) : 'How to play')}</b><em>Uses ${esc(c.resName || 'Mana')}</em><p>${esc(named ? t.slice(k + 1).trim() : t)}</p>` + (c.id === 'chef' ? '<button class="mm-link" data-a="codex">See all the recipes</button>' : c.id === 'cartomancer' ? '<button class="mm-link" data-a="codex">See all the cards</button>' : '');
+      const body = (named ? t.slice(k + 1).trim() : t).replace(/^[a-z]/, (ch) => ch.toUpperCase());
+      x.innerHTML = `<b>${esc(named ? t.slice(0, k) : 'How to play')}</b><em>Uses ${esc(c.resName || 'Mana')}</em><p>${esc(body)}</p>` + (c.id === 'chef' ? '<button class="mm-link" data-a="codex">See all the recipes</button>' : c.id === 'cartomancer' ? '<button class="mm-link" data-a="codex">See all the cards</button>' : '');
     });
   }
   // PATCH_P991: the keystone plaque. All seven are drawn up front (dress()); a level whose plaque isn't ready yet keeps the one on
@@ -272556,11 +273180,14 @@ A.ready = (c, r, s) => A.peek({ classId: c, raceId: r, skinId: s });
   const oldText = (id) => plain(($(id) || {}).textContent).replace(/^[^:]*:\s*/, '');
   const pct = (e) => Math.round(e.value * (+e.max <= 2 ? 100 : 1)) + '%';
   // every row drives the old lobby's own control, so the saved setting and its effect stay the game's
+  /* PATCH_P1105: Frame Rate Cap selector in Settings + Fullscreen key moved from F to L */
   function settings() {
     const off = (id) => { const b = $(id); return !!b && (b.dataset.p188 === 'off' || /muted|off|\u{1F507}/iu.test(b.textContent)); };
     const btn = (l, id, v) => ($(id) ? `<div class="mm-set"><span>${l}</span><button class="mm-btn" data-a="old" data-o="${id}">${esc(v)}</button></div>` : '');
     const sl = (l, id, tg) => { const e = $(id); return e ? `<div class="mm-set"><span>${l}</span>${tg ? `<button class="mm-btn mm-tg" data-a="old" data-o="${tg}">${off(tg) ? 'Off' : 'On'}</button>` : ''}<input type="range" data-o="${id}" min="${e.min || 0}" max="${e.max || 100}" step="${e.step || 1}" value="${e.value}" aria-label="${l}"><output>${pct(e)}</output></div>` : ''; };
-    modal('settings', 'Settings', btn('Graphics', 'lobby-gfx-btn', { low: 'Low', med: 'Medium', medium: 'Medium', high: 'High' }[Renderer3D.quality] || 'High') + btn('Visuals', 'lobby-vis-q-btn', oldText('lobby-vis-q-btn')) + btn('Nameplates', 'lobby-np-mode-btn', oldText('lobby-np-mode-btn')) + (window.FullScreen984 && FullScreen984.supported ? `<div class="mm-set"><span>Full screen</span><button class="mm-btn" data-a="fullscreen" data-fs984row="1" data-tip="Key: F">${FullScreen984.isOn() ? 'On' : 'Off'}</button></div>` : '')
+    const fpsCur = (window.Renderer3D && typeof Renderer3D.getFpsCap === 'function') ? Renderer3D.getFpsCap() : 0;
+    const fpsRow = `<div class="mm-set"><span>Frame rate cap</span><select class="mm-btn mm-sel" id="mm-fps-sel" aria-label="Frame rate cap">${[0, 240, 144, 120, 60, 30].map((v) => `<option value="${v}"${fpsCur === v ? ' selected' : ''}>${v ? v + ' FPS' : 'Unlimited'}</option>`).join('')}</select></div>`;
+    modal('settings', 'Settings', btn('Graphics', 'lobby-gfx-btn', { low: 'Low', med: 'Medium', medium: 'Medium', high: 'High' }[Renderer3D.quality] || 'High') + btn('Visuals', 'lobby-vis-q-btn', oldText('lobby-vis-q-btn')) + fpsRow + btn('Nameplates', 'lobby-np-mode-btn', oldText('lobby-np-mode-btn')) + (window.FullScreen984 && FullScreen984.supported ? `<div class="mm-set"><span>Full screen</span><button class="mm-btn" data-a="fullscreen" data-fs984row="1" data-tip="Key: L">${FullScreen984.isOn() ? 'On' : 'Off'}</button></div>` : '')
       + sl('Brightness', 'lobby-bright-slider') + sl('Music', 'lobby-music-vol', 'lobby-music-btn') + sl('Effects', 'lobby-sfx-vol', 'lobby-sfx-btn')
       + '<div class="mm-set"><span>Adventurer</span><button class="mm-btn" data-a="rename">Change name</button></div><div class="mm-set"><span>Saved profile</span><button class="mm-btn" data-a="import">Import</button></div>');
   }
@@ -272655,6 +273282,10 @@ A.ready = (c, r, s) => A.peek({ classId: c, raceId: r, skinId: s });
     if (t.id === 'mm-find') { S.q = t.value; grid(); }
     if (t.id === 'mm-code') { t.value = t.value.toUpperCase().replace(/[^A-Z]/g, ''); MM.say(''); }
     if (t.type === 'range' && t.dataset.o) { const o = $(t.dataset.o); if (o) { o.value = t.value; o.dispatchEvent(new Event('input', { bubbles: true })); t.nextElementSibling.textContent = pct(t); } }
+  });
+  mm.addEventListener('change', (e) => {
+    const t = e.target; if (!MM.ready || !t) return;
+    if (t.id === 'mm-fps-sel' && window.Renderer3D && typeof Renderer3D.setFpsCap === 'function') { Renderer3D.setFpsCap(Number(t.value) || 0); click(true); }
   });
   // one of the game's own windows is open over the menu (Soul Forge, profile import, a notice)
   const otherWindow = () => { const c = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return !!c && !c.closest('#mm'); };
