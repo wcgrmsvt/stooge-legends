@@ -33344,6 +33344,13 @@ composer: null,
         UI.spawnFloatText(enemy.x, enemy.z, 'TAUNTED!', '#fb923c', 11);
       },
 
+      /* PATCH_P1100_BOSS_DISPLACEMENT: may a player ability push, pull or otherwise move this enemy? Never a boss (the user), nor anything
+         rooted in place. Every player displacement asks here: Artificer golem taunt, Hemomancer chains, Cartomancer Dark Hole,
+         Hydromancer Typhoon and Tsunami, Mage Arcane Orb and anomaly, the tanks' [4] gather. Damage and debuffs don't. */
+      canDisplace(e) {
+        return !!e && !e.isBoss && !e.immobile && e.baseSpeed !== 0 && e.shape !== 'kitava' && !e.isKitavaHeart && !e.isCocoon;
+      },
+
       interruptEnemy(source, enemy, stunDur = 2.5) {
         if (!enemy || !enemy.alive) return false;
         let interrupted = false;
@@ -34308,7 +34315,7 @@ composer: null,
                 livingEnemies.forEach(e => {
                   if (e.id !== tgt.id && Math.hypot(e.x - tgt.x, e.z - tgt.z) <= 5.0) {
                     this.interruptEnemy(unit, e, 2.0);
-                    if (!e.immobile && e.baseSpeed !== 0 && e.shape !== 'kitava' && !e.isKitavaHeart && !e.isCocoon) {
+                    if (Combat.canDisplace(e)) {
                       const pdx = tankAnchor.x - e.x, pdz = tankAnchor.z - e.z, pd = Math.hypot(pdx, pdz);
                       if (pd > 2.4 && (!window.Crawl85 || !Crawl85.active || Crawl85.phase !== 'crawl' || Crawl85.hasLineOfSight(tankAnchor.x, tankAnchor.z, e.x, e.z))) {
                         const pullD = Math.min(3.4, pd - 2.2);
@@ -34465,7 +34472,7 @@ composer: null,
               if (mega) {
                 livingEnemies.forEach(e => {
                   if (e.id !== tgt.id && Math.hypot(e.x - tgt.x, e.z - tgt.z) <= 6.5) {
-                    if (!e.immobile && e.baseSpeed !== 0 && e.shape !== 'kitava' && !e.isKitavaHeart && !e.isCocoon) {
+                    if (Combat.canDisplace(e)) {
                       const pdx = unit.x - e.x, pdz = unit.z - e.z, pd = Math.hypot(pdx, pdz);
                       if (pd > 2.4 && (!window.Crawl85 || !Crawl85.active || Crawl85.phase !== 'crawl' || Crawl85.hasLineOfSight(unit.x, unit.z, e.x, e.z))) {
                         const pullD = Math.min(3.4, pd - 2.2);
@@ -37320,7 +37327,7 @@ composer: null,
                 pullX = unit.x; pullZ = unit.z;
               }
               dhTargets.forEach(e => {
-                if (!e.immobile && e.baseSpeed !== 0 && e.shape !== 'kitava' && !e.isKitavaHeart && !e.isCocoon) {
+                if (Combat.canDisplace(e)) {
                   const dx = pullX - e.x, dz = pullZ - e.z, dist = Math.hypot(dx, dz);
                   if (dist > 1.4 && (!inCrawlDH || Crawl85.hasLineOfSight(pullX, pullZ, e.x, e.z))) {
                     const pullDist = Math.min(4.2, dist * 0.50);
@@ -44203,7 +44210,7 @@ composer: null,
                   sourceId: z.ownerId
                 });
                 if (z.mega) {
-                  if (!e.immobile && e.baseSpeed !== 0 && e.shape !== 'kitava' && !e.isKitavaHeart && !e.isCocoon) {
+                  if (Combat.canDisplace(e)) {
                     const inCrT = !!(window.Crawl85 && Crawl85.active && Crawl85.phase === 'crawl');
                     if (!inCrT || (e.aggroed && Crawl85.hasLineOfSight(z.x, z.z, e.x, e.z))) {
                       const pdx = z.x - e.x, pdz = z.z - e.z;
@@ -44237,7 +44244,7 @@ composer: null,
               enemiesIn.forEach(e => {
                 const baseTick = z.kind === 'meteor_crater' ? 115 : (z.kind === 'flame_patch' ? (z.mega ? 115 : 78) : (z.mega ? 135 : 90));
                 Combat.dealDamage(owner, e, baseTick * (z.rankMult || 1));
-                if (z.kind === 'arcane_orb' && !e.immobile && e.baseSpeed !== 0 && e.shape !== 'kitava' && !e.isKitavaHeart && !e.isCocoon) {
+                if (z.kind === 'arcane_orb' && Combat.canDisplace(e)) {
                   const odx = z.x - e.x, odz = z.z - e.z, od = Math.hypot(odx, odz);
                   if (od > 0.6 && (!window.Crawl85 || !Crawl85.active || Crawl85.phase !== 'crawl' || Crawl85.hasLineOfSight(z.x, z.z, e.x, e.z))) {
                     const stepO = Math.min(1.15, od * 0.22);
@@ -44316,8 +44323,8 @@ composer: null,
                 w.hitEnemies[en.id] = true;
                 Combat.dealDamage(owner, en, (w.mega ? 345 : 245) * (w.rankMult || 1));
                 Combat.addDebuff(en, { id: 'tsunami_vuln', icon: '🌊', slow: 0.35, vuln: w.mega ? 0.20 : 0.12, remaining: w.mega ? 8.0 : 5.0, sourceId: w.ownerId });
-                if (!en.immobile && en.baseSpeed !== 0 && en.shape !== 'kitava' && !en.isKitavaHeart && !en.isCocoon) {
-                  const kbDist = en.isBoss ? 5.0 : 7.8;
+                if (Combat.canDisplace(en)) {
+                  const kbDist = 7.8;
                   let kbTx = en.x + w.fx * kbDist, kbTz = en.z + w.fz * kbDist;
                   if (window.Crawl85 && Crawl85.active && Crawl85.phase === 'crawl' && Crawl85.rayTrimToWall) {
                     const tr = Crawl85.rayTrimToWall(en.x, en.z, kbTx, kbTz, 1.4);
@@ -44329,7 +44336,7 @@ composer: null,
                     en._kbAllowedUntil = performance.now() + 400;
                   }
                 }
-                UI.spawnFloatText(en.x, en.z, '🌊 KNOCKBACK!', '#38bdf8', 12);
+                if (Combat.canDisplace(en)) UI.spawnFloatText(en.x, en.z, '🌊 KNOCKBACK!', '#38bdf8', 12); // PATCH_P1100
               }
             }
 
@@ -59640,7 +59647,7 @@ composer: null,
                     px = tr.x; pz = tr.z;
                   }
                   const cl = Renderer3D.clampToArena(px, pz, 1.3);
-                  if (!window.Crawl85 || !Crawl85.active || Crawl85.phase !== 'crawl' || Math.hypot(cl.x - en.x, cl.z - en.z) <= pull + 0.6) {
+                  if (Combat.canDisplace(en) && (!window.Crawl85 || !Crawl85.active || Crawl85.phase !== 'crawl' || Math.hypot(cl.x - en.x, cl.z - en.z) <= pull + 0.6)) { // PATCH_P1100: a rooted add stays put but still takes the threat below
                     en._smoothPull = { tx: cl.x, tz: cl.z, rem: 0.28, spd: 12.5 };
                   }
                   en.targetId = unit.id;
@@ -65690,7 +65697,7 @@ composer: null,
                     if (Math.hypot(e.x - z.x, e.z - z.z) <= z.radius + (e.shape === 'kitava' ? 4.2 : 0.4)) {
                       Combat.dealDamage(owner, e, (z.mega ? 54 : 38) * (z.rankMult || 1));
                       Combat.addDebuff(e, { id: 'arcane_grav_slow', icon: '💥', slow: 0.25, remaining: 1.6, sourceId: owner.id });
-                      if (z.mega && !e.isBoss && !e.immobile && e.baseSpeed !== 0 && e.shape !== 'kitava' && !e.isKitavaHeart && !e.isCocoon) {
+                      if (z.mega && Combat.canDisplace(e)) {
                         const cl = Renderer3D.clampToArena(e.x + (z.x - e.x) * 0.26, e.z + (z.z - e.z) * 0.26, 1.3);
                         if (Math.hypot(cl.x - e.x, cl.z - e.z) <= 2.4) { e.x = cl.x; e.z = cl.z; }
                       }
@@ -91283,8 +91290,9 @@ composer: null,
               tg._p75KaelPlus3 = true;
               const curD = Number.isFinite(tg.duration) ? tg.duration : 3.25;
               const curR = Number.isFinite(tg.remaining) ? tg.remaining : curD;
-              tg.duration = +(curD + 3.0).toFixed(2);
-              tg.remaining = +(curR + 3.0).toFixed(2);
+              // PATCH_P1100: +1.0 s, was +3.0 (the user: the run back to the centre was too generous, cut by exactly 2 s: 5.95 -> 3.95 s)
+              tg.duration = +(curD + 1.0).toFixed(2);
+              tg.remaining = +(curR + 1.0).toFixed(2);
             }
           }
           return out;
@@ -91297,10 +91305,11 @@ composer: null,
         Game.broadcastDbm = function(title, sub, urgent = false, dur = 3.0) {
           const hasKael = Array.isArray(Game.enemies) && Game.enemies.some(e => e && e.alive && isKaelthyrBoss75(e));
           if (hasKael && /tidal|push|middle|center|centre|inward|maelstrom|surge|abyss/i.test(String(title || '') + ' ' + String(sub || ''))) {
+            const add1100 = /fight inward/i.test(String(title || '')) ? 0.6 : 3.0; // PATCH_P1100: the surge's own countdown (3.4 -> 4.0 s, its telegraph lasts 3.95)
             const add3s = (str) => typeof str === 'string'
               ? str.replace(/(\d+(?:\.\d+)?)s\b/g, (_, num) => {
                   const v = parseFloat(num);
-                  return (Number.isFinite(v) && v >= 2.2 && v <= 4.5) ? ((v + 3.0).toFixed(1) + 's') : (num + 's');
+                  return (Number.isFinite(v) && v >= 2.2 && v <= 4.5) ? ((v + add1100).toFixed(1) + 's') : (num + 's');
                 })
               : str;
             return origDbm75(add3s(title), add3s(sub), urgent, dur);
@@ -110864,6 +110873,7 @@ composer: null,
               const en = Game.enemies[i];
               if (!en || !en.alive || en.dormant85 || !Number.isFinite(en.x) || !Number.isFinite(en.z)) continue;
               // Advance queued smooth pulls/knockbacks smoothly via wall-sliding instead of 1-frame teleports
+              if (en._smoothPull && en.isBoss) en._smoothPull = null; // PATCH_P1100: only player pushes and pulls queue a glide; a boss never takes one
               if (en._smoothPull) {
                 const sp = en._smoothPull;
                 sp.rem -= stepDt;
