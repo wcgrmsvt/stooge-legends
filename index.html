@@ -144669,6 +144669,27 @@ composer: null,
         } catch (_e) { return 'unknown'; }
       };
 
+      /* PATCH_P1099_SOFTWARE_RENDER_GUARD: is the browser drawing on the CPU instead of the graphics card? Read from the same renderer
+         string as the F8 report's env.gpu (from a throwaway context while the game's own renderer isn't up yet). The menu warns the
+         player once per session (demos/menu_ng/menu_first.js); F8 reports env.softwareRenderer. Testing: open the page with ?swrender=1.
+         Also here: the combo props and the Pegasus castle compile their shaders as they are built, not in the first frame that draws them. */
+      let softGpu129 = null;
+      const softwareRenderer129 = () => {
+        try { if (/[?&]swrender=1\b/.test(location.search)) return true; } catch (_e) {}
+        if (softGpu129 !== null) return softGpu129;
+        let g = gpuName129();
+        if (g === 'unknown') {
+          try {
+            const c = document.createElement('canvas'), gl = c.getContext('webgl');
+            if (!gl) return false;
+            const ext = gl.getExtension('WEBGL_debug_renderer_info');
+            g = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+            const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+          } catch (_e) { return false; }
+        }
+        return (softGpu129 = /Microsoft Basic Render|SwiftShader|llvmpipe|softpipe|software/i.test(g));
+      };
+
       const buildReport129 = () => {
         const durSec = Math.max(0.001, (nowMs129() - prof129.startedAt) / 1000);
         const deltas = prof129.deltas.slice().sort((a, b) => a - b);
@@ -144693,6 +144714,7 @@ composer: null,
           const raw = ctx && ctx.rawContext;
           env = {
             gpu: gpuName129(),
+            softwareRenderer: softwareRenderer129(),
             screen: (window.innerWidth || 0) + 'x' + (window.innerHeight || 0) + ' @ devicePixelRatio ' + (window.devicePixelRatio || 1),
             renderPixelRatio: (r3d && r3d.renderer && r3d.renderer.getPixelRatio) ? r3d.renderer.getPixelRatio() : null,
             graphicsTier: r3d ? r3d.quality : null,
@@ -144873,6 +144895,7 @@ composer: null,
       }
 
       window.__PATCH_P129 = {
+        softwareRenderer: softwareRenderer129,
         state: state129,
         prewarmShaders: prewarmShaders129,
         setProfiling: setProfiling129,
@@ -162502,6 +162525,8 @@ composer: null,
           ANIM6.on = true; ANIM6.last = 0;
           const re = () => { try { if (ANIM6.wingG === wingG && typeof P5.reassert === 'function') P5.reassert(); } catch (_e) {} };
           re(); setTimeout(re, 90); setTimeout(re, 420);
+          /* PATCH_P1099: the castle and its sky compile before the first frame draws them: a microtask runs once the whole wing build is done */
+          if (name === 'buildPegasusWing3D') Promise.resolve().then(() => { try { prewarmRealms(wingG); } catch (_e) {} });
           if (name === 'buildPegasusWing3D') setTimeout(() => { try { prewarmRealms(wingG); } catch (_e) {} }, 260);
         };
       });
@@ -260638,6 +260663,9 @@ body.sl-cinematic-active #win-combo900{display:none}
     try { Object.assign(props[p.id], p.build(kit, g) || {}); } catch (e) { warn(e); }
     g.traverse((o) => { o.userData.shared = true; if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } });
     Renderer3D.scene.add(g); g.position.y = -60; g.visible = true; warm = { g, n: 3 };
+    /* PATCH_P1099: the props' shaders compile here, hidden children too, not in whatever frame first draws them. (The warm-up used to wait for
+       every 20th frame: at 6 fps that is 3 s in, after the run's own compile pass, and each material then compiled mid-run.) */
+    try { Renderer3D.renderer.compile(Renderer3D.scene, Renderer3D.camera); } catch (e) { warn(e); }
   };
   // a scene's props, shown (null if they were never built)
   CB.stage = (p) => { const q = props[p.id]; if (!q) return null; if (q.g.parent !== Renderer3D.scene) Renderer3D.scene.add(q.g); if (warm && warm.g === q.g) warm = null; q.g.position.y = 0; q.g.visible = true; return q; };
@@ -260650,7 +260678,7 @@ body.sl-cinematic-active #win-combo900{display:none}
     const cc = Combat.canCast; Combat.canCast = function (u, slot) { if (slot === 4 && u && u.isAI && saving(u)) return { ok: false, reason: 'Saving' }; return cc.apply(this, arguments); };
     const sa = Combat.startAbility; Combat.startAbility = function (u, slot) { if (slot === 4 && u && u.isAI && saving(u)) return { ok: false, reason: 'Saving' }; return sa.apply(this, arguments); };
     const sim = G.tickHostSimulation; G.tickHostSimulation = function (dt) { const o = sim.apply(this, arguments); try { if (!(this.isBoonFrozen && this.isBoonFrozen()) && isHost() && G.inRun) hostTick(dt); } catch (e) { warn(e); } return o; };
-    const rr = R.render; R.render = function () { try { if (S.scene) frame(); else if (warm || (S.wT = (S.wT || 0) + 1) % 20 === 0) warmTick(); } catch (e) { warn(e); } return rr.apply(this, arguments); };
+    const rr = R.render; R.render = function () { try { if (S.scene) frame(); else if (warm || performance.now() - (S.wT || 0) > 300) { S.wT = performance.now(); warmTick(); } } catch (e) { warn(e); } return rr.apply(this, arguments); };
     N.on('COMBO_900', onNet);
     ['startRun', 'returnToLobby'].forEach((n) => { const o = G[n]; if (typeof o === 'function') G[n] = function () { if (S.scene) endScene(true); S.pend = []; S.avail = {}; S.used = {}; S.cd = {}; S.clock = 0; S.fightT = 0; S.prefSent = 0; return o.apply(this, arguments); }; });
     const ic = window.getEffectIconSvg; if (typeof ic === 'function') window.getEffectIconSvg = function (id, size) { const p = /^combo900_/.test(id || '') && CB.byId[String(id).slice(9)], z = size || 24; return p ? '<span class="p100-wow-icon" style="display:inline-grid;place-items:center;width:' + z + 'px;height:' + z + 'px;box-sizing:border-box;border:1px solid ' + p.color + ';border-radius:3px;background:#15110c;color:' + p.color + '">' + CB.icon(p, Math.round(z * 0.82)) + '</span>' : ic.apply(this, arguments); };
@@ -272939,6 +272967,15 @@ A.ready = (c, r, s) => A.peek({ classId: c, raceId: r, skinId: s });
   document.addEventListener('input', (e) => { if (e.target && e.target.id === 'mm-frb') { PV.expo = +e.target.value; pvPaint(); } });
   MM.keyHook = (e) => { if (!FR.state || e.key !== 'Enter') return false; e.stopImmediatePropagation(); e.preventDefault(); finish(false); return true; };
   MM.afterName = () => { if (ls.get(KEY) === 'pending') open(false); };
+  // PATCH_P1099: the browser is drawing on the CPU (P129 reads the renderer's name): say so once per session, in the lobby, once nothing else is open
+  const SW = 'riftbound_swrender_told', told = () => { try { return sessionStorage.getItem(SW); } catch (_e) { return null; } };
+  if (!told()) { const iv = setInterval(() => {
+    const L = document.getElementById('lobby-screen'), S = MM.S, P = window.__PATCH_P129;
+    if (!MM.ready || !P || !P.softwareRenderer || !window.NameGate || !NameGate.completed || FR.state || ls.get(KEY) === 'pending' || !S || S.modal || !L || L.classList.contains('hidden')) return;
+    clearInterval(iv); if (!P.softwareRenderer()) return;
+    try { sessionStorage.setItem(SW, '1'); } catch (_e) {}
+    MM.notice('No graphics card in use', 'The game is running without your graphics card, so it will be very slow. Turn on graphics acceleration in your browser\u2019s settings, then restart the browser.');
+  }, 500); }
 })();
 </script>
 <!-- PATCH_P972_MENU_END -->
