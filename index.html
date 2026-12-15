@@ -32686,6 +32686,10 @@ composer: null,
         if (!target.debuffs) target.debuffs = [];
         const existing = target.debuffs.find(d => d.id === debuff.id && d.sourceId === debuff.sourceId);
         if (existing) {
+          /* PATCH_P1116_PYROMANCER_FIXES: keep stronger active pyro_burn from the same source */
+          if (debuff.id === 'pyro_burn' && (existing.remaining || 0) > 0 && (existing.dotTick || 0) > (debuff.dotTick || 0)) {
+            return;
+          }
           Object.assign(existing, debuff);
         } else {
           target.debuffs.push(Object.assign({}, debuff));
@@ -35863,10 +35867,11 @@ composer: null,
               // Dragon's Breath: +9 Fire Energy (+13 Mega)
               addHeat(mega ? 13 : 9);
               this.interruptEnemy(unit, tgt, 2.5);
-              const hits = mega ? livingEnemies.filter(e => Math.hypot(e.x - unit.x, e.z - unit.z) <= 7.0) : [tgt];
+              /* PATCH_P1116_PYROMANCER_FIXES: Rank 4 AoE centers on tgt (not unit) so 8-14m casts hit tgt's pack */
+              const hits = mega ? livingEnemies.filter(e => e.id === tgt.id || Math.hypot(e.x - tgt.x, e.z - tgt.z) <= 7.0) : [tgt];
               hits.forEach(e => this.dealDamage(unit, e, 155 * rankMult, { forceCrit: mega }));
               if (mega) unit.heatingUp = true;
-              VFX.spawn({ kind: 'ring', x: unit.x, z: unit.z, radius: 6.5, color: 0xf97316, dur: 0.4 });
+              VFX.spawn({ kind: 'ring', x: mega ? tgt.x : unit.x, z: mega ? tgt.z : unit.z, radius: mega ? 7.0 : 6.5, color: 0xf97316, dur: 0.4 });
             } else if (slotIdx === 3) {
               // Flame Patch: +12 Fire Energy (+16 Mega)
               addHeat(mega ? 16 : 12);
@@ -260041,7 +260046,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
   const sm = (a, b, t) => { t = c01((t - a) / (b - a)); return t * t * (3 - 2 * t); };
   const ease = { in2: (t) => t * t, in3: (t) => t * t * t, out2: (t) => 1 - (1 - t) * (1 - t), out3: (t) => 1 - Math.pow(1 - t, 3), io: (t) => t * t * (3 - 2 * t) };
   let warned = 0; const warn = (e) => { if (warned++ < 6) console.warn('[P900]', e); };
-  const S = { pend: [], avail: {}, used: {}, cd: {}, prefs: {}, scene: null, passT: 0, pressT: 0, pid: 0, gone: 0, clock: 0, stats: { asks: 0, gos: 0, ends: 0, cancels: 0 } };
+  const S = { pend: [], avail: {}, used: {}, cd: {}, pairCd: {}, pairUsed: {}, prefs: {}, scene: null, passT: 0, pressT: 0, pid: 0, gone: 0, clock: 0, outcome: null, soloBypass: false, hold: { active: false, done: false, t0: 0, timer: 0, mode: '' }, stats: { asks: 0, gos: 0, ends: 0, cancels: 0, askAlerts: 0 } };
   const CB = window.Combo900 = { pairs: [], byId: {}, S, enabled: true, ease, sm, lerp, cl, c01 };
   // P1062: frame-rate independence for the scenes. A stream emits per second, not per frame, so it looks the same at 30, 60 or 144 fps:
   //   per(x, key, perSec, dt): how many emissions are due this frame (a running remainder per scene and key; at most 24 in one frame)
@@ -260057,7 +260062,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
   const netOn = () => !!(window.Net && Net.connected), isHost = () => !netOn() || !!Net.isHost, isGuest = () => netOn() && !Net.isHost;
   const unit = (id) => (Game.players || []).find((p) => p && p.id === id) || null;
   const me = () => Game.getLocalUnit && Game.getLocalUnit();
-  const T = { PROMPT: 5, AI: 0.7, HOLD: 20, CD: 90, SAVE: 30 };
+  const T = { PROMPT: 5, AI: 0.7, HOLD: 20, CD: 90, SAVE: 30, HOLD_KEY_MS: 400, OUTCOME_S: 3.0 };
 
   // ---------------------------------------------------------------- the pairs
   // def: { id, name, a, b (class ids; the order is the roles), color, line (menu text), effect (buff tooltip), icon (svg inner markup,
@@ -260102,31 +260107,86 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
   };
 
   // ---------------------------------------------------------------- network
+  /* PATCH_P1114: always-visible combo HUD, hold-R vs tap-R consent, outcome sync & AI/human consent guards */
+  const setOutcome = (p, res) => { S.outcome = res ? { p, res, at: now() } : null; };
   const send = (m) => { if (!netOn() || !window.NetBus77) return; try { NetBus77.send('COMBO_900', m); } catch (e) { warn(e); } };
   const say = () => { send({ op: 'pend', l: S.pend.map((k) => ({ id: k.id, p: k.p, a: k.a, b: k.b, t: +Math.max(0, k.t).toFixed(1), r: k.ready ? 1 : 0 })) }); };
   const onNet = (m, pkt) => {
     if (!m || !window.Game || !Game.inRun) return;
     if (isHost()) {
-      const cid = pkt && pkt.fromCid, u = (Game.players || []).find((p) => p && p.clientId === cid); if (!u) return;
-      if (m.op === 'ask') hostAsk(u); else if (m.op === 'join') hostJoin(u); else if (m.op === 'solo') hostSolo(u); else if (m.op === 'pref') S.prefs[cid] = !!m.v;
+      const cid = pkt && pkt.fromCid, u = (Game.players || []).find((p) => p && p.clientId === cid); if (!u || u.isAI) return;
+      if (m.op === 'ask') hostAsk(u);
+      else if (m.op === 'join') hostJoin(u);
+      else if (m.op === 'decline') hostDecline(u);
+      else if (m.op === 'solo') hostSolo(u);
+      else if (m.op === 'pref') S.prefs[cid] = !!m.v;
       return;
     }
-    if (m.op === 'avail') { S.avail = m.v || {}; return; }
-    if (m.op === 'pend') { S.pend = (m.l || []).map((k) => ({ id: k.id, p: k.p, a: k.a, b: k.b, t: k.t, ready: !!k.r, at: now() })); return; }
-    if (m.op === 'go') { S.pend = []; S.avail = {}; startScene(m); }
+    if (m.op === 'avail') {
+      S.avail = m.v || {};
+      const t = now();
+      S.pairCd = {};
+      S.pairUsed = m.used || {};
+      if (m.cd) Object.keys(m.cd).forEach((pid) => { const rem = +m.cd[pid]; if (rem > 0) S.pairCd[pid] = t + rem; });
+      return;
+    }
+    if (m.op === 'pend') {
+      const list = (m.l || []).map((k) => ({ id: k.id, p: k.p, a: k.a, b: k.b, t: k.t, ready: !!k.r, at: now() }));
+      if (list.length) S.outcome = null;
+      S.pend = list;
+      return;
+    }
+    if (m.op === 'out') { setOutcome(m.p, m.res); return; }
+    if (m.op === 'go') {
+      S.pend = []; S.avail = {}; S.outcome = null;
+      S.pairCd[m.p] = now() + T.CD;
+      S.pairUsed[m.p] = true;
+      startScene(m);
+    }
   };
 
   // ---------------------------------------------------------------- host: asking, agreeing, waiting, going
   const hostAsk = (u) => {
+    /* PATCH_P1114: AI partner must NEVER start/initiate a combo with a human who has not agreed */
+    if (!u || u.isAI) return;
     const boss = bossNow(); if (!boss || S.scene) return;
     if (S.pend.some((k) => k.b === u.id)) { hostJoin(u); return; }
     if (S.pend.some((k) => k.a === u.id)) return;
     const o = optionFor(u, boss); if (!o) { say(); return; }
+    S.outcome = null;
     S.pend.push({ id: ++S.pid, p: o.p, a: u.id, b: o.b, t: T.PROMPT, ready: false, hold: 0, ai: T.AI, at: now() }); S.stats.asks++; say();
   };
-  const hostJoin = (u) => { const k = S.pend.find((q) => q.b === u.id && !q.ready); if (k) { k.ready = true; k.hold = 0; say(); } };
-  const hostSolo = (u) => { const n = S.pend.length; S.pend = S.pend.filter((k) => !(k.a === u.id && !k.ready)); if (S.pend.length !== n) say(); };
-  const drop = (k) => { S.pend = S.pend.filter((q) => q !== k); S.stats.cancels++; say(); };
+  const hostJoin = (u) => {
+    const k = S.pend.find((q) => q.b === u.id && !q.ready);
+    if (k) { k.ready = true; k.hold = 0; S.outcome = null; say(); }
+  };
+  const hostDecline = (u) => {
+    const k = S.pend.find((q) => q.b === u.id && !q.ready);
+    if (!k) return;
+    S.pend = S.pend.filter((q) => q !== k);
+    S.stats.cancels++;
+    setOutcome(k.p, 'declined');
+    send({ op: 'out', p: k.p, res: 'declined' });
+    say();
+  };
+  const hostSolo = (u) => {
+    const k = S.pend.find((q) => q.a === u.id && !q.ready);
+    if (!k) return;
+    S.pend = S.pend.filter((q) => q !== k);
+    S.stats.cancels++;
+    setOutcome(k.p, 'cancelled');
+    send({ op: 'out', p: k.p, res: 'cancelled' });
+    say();
+  };
+  const drop = (k, reason) => {
+    S.pend = S.pend.filter((q) => q !== k);
+    S.stats.cancels++;
+    if (reason) {
+      setOutcome(k.p, reason);
+      send({ op: 'out', p: k.p, res: reason });
+    }
+    say();
+  };
 
   // a calm moment: nothing about to land, no signature mechanic, no phase change, both heroes free to act
   const calm = (boss, a, b) => {
@@ -260161,24 +260221,46 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     if (!boss) {
       S.gone += dt; if (S.gone > 2) { S.used = {}; S.fightT = 0; }
       if (S.pend.length) { S.pend = []; say(); }
-      if (Object.keys(S.avail).length) { S.avail = {}; send({ op: 'avail', v: {} }); }
+      const cdOut = {}; let hasCd = false;
+      Object.keys(S.cd).forEach((pid) => { const rem = S.cd[pid] - S.clock; if (rem > 0.2) { cdOut[pid] = Math.ceil(rem); hasCd = true; } });
+      if (Object.keys(S.avail).length || (S.avT = (S.avT || 0) - dt) <= 0) {
+        S.avT = 0.25; S.avail = {};
+        const pkt = { v: {}, cd: hasCd ? cdOut : {}, used: S.used };
+        const j = JSON.stringify(pkt); S.avN = (S.avN || 0) + 1;
+        if (j !== S.avJ || S.avN % 10 === 0) { S.avJ = j; if (netOn()) send(Object.assign({ op: 'avail' }, pkt)); }
+      }
       return;
     }
     S.gone = 0; S.fightT = (S.fightT || 0) + dt;
     for (const k of S.pend.slice()) {
       const a = unit(k.a), b = unit(k.b);
-      if (!a || !b || !a.alive || !b.alive) { drop(k); continue; }
+      if (!a || !b || !a.alive || !b.alive) { drop(k, 'declined'); continue; }
       if (!k.ready) {
-        if (!ultReady(a, boss) || !ultReady(b, boss)) { drop(k); continue; }
-        if (b.isAI && (k.ai -= dt) <= 0) { k.ready = true; say(); } else if ((k.t -= dt) <= 0) drop(k);
+        if (!ultReady(a, boss) || !ultReady(b, boss)) {
+          const reason = (!b.alive || (b.cds && b.cds[4] > 0.1)) ? 'declined' : 'cancelled';
+          drop(k, reason);
+          continue;
+        }
+        /* PATCH_P1114: human partners ALWAYS consent for themselves; only AI partners auto-agree after human has asked */
+        if (b.isAI && (k.ai -= dt) <= 0) { k.ready = true; say(); }
+        else if ((k.t -= dt) <= 0) drop(k, 'timeout');
       } else {
-        k.hold += dt; if (k.hold > T.HOLD) drop(k); else if (calm(boss, a, b)) { go(k, boss); return; }
+        /* PATCH_P1114: once agreed, do NOT cancel on temporary ultReady drops (stuns / untargetable).
+           Cancel early ONLY on death/leave (checked above) or if either ult was actually spent. */
+        const spent = (a.cds && a.cds[4] > 0.05) || (b.cds && b.cds[4] > 0.05);
+        if (spent) { drop(k, 'cancelled'); continue; }
+        k.hold += dt;
+        if (k.hold > T.HOLD) drop(k, 'timeout');
+        else if (calm(boss, a, b) && ultReady(a, boss) && ultReady(b, boss)) { go(k, boss); return; }
       }
     }
     if ((S.avT = (S.avT || 0) - dt) <= 0) {
-      S.avT = 0.2; const v = {};
+      S.avT = 0.12; const v = {};
       Game.players.forEach((u) => { if (u && u.alive && !u.isAI) { const o = optionFor(u, boss); if (o) v[u.id] = o; } });
-      const j = JSON.stringify(v); S.avail = v; S.avN = (S.avN || 0) + 1; if (j !== S.avJ || S.avN % 10 === 0) { S.avJ = j; if (netOn()) send({ op: 'avail', v }); }
+      const cdOut = {}; Object.keys(S.cd).forEach((pid) => { const rem = S.cd[pid] - S.clock; if (rem > 0.2) cdOut[pid] = Math.ceil(rem); });
+      const pkt = { v, cd: cdOut, used: S.used };
+      const j = JSON.stringify(pkt); S.avail = v; S.avN = (S.avN || 0) + 1;
+      if (j !== S.avJ || S.avN % 10 === 0) { S.avJ = j; if (netOn()) send(Object.assign({ op: 'avail' }, pkt)); }
     }
   };
   // An AI partner keeps its ultimate for the hero beside it through the start of a fight, or it would spend it on the first swing and
@@ -260190,42 +260272,203 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     return Game.players.some((h) => h && h.alive && !h.isAI && h.cds && (h.cds[4] || 0) < 5 && CB.pairs.some((p) => pairOpen(p) && CB.between(h.classId, u.classId) === p));
   };
 
-  // ---------------------------------------------------------------- the key press
-  // true: the press was the combo's. The same key asks, agrees, or (a second press) says "no, my own".
-  const blip = (k) => { try { __PATCH_P151.play(k ? 'ui_lockin' : 'cd_tick', { gain: 0.7 }); } catch (_e) {} };
-  const onPress = () => {
-    const m = me(); if (!m || !m.alive || !CB.enabled) return false;
-    if (S.scene) return true;
-    const t = now(), held = t - S.pressT < 0.32; S.pressT = t;
-    const mine = S.pend.find((k) => k.a === m.id), theirs = S.pend.find((k) => k.b === m.id);
-    if ((mine && mine.ready) || (theirs && theirs.ready)) return true;
-    if (theirs) { if (!held) { if (isHost()) hostJoin(m); else send({ op: 'join' }); blip(1); } return true; }
-    if (mine) { if (held) return true; S.passT = t + 8; S.pend = S.pend.filter((k) => k !== mine); if (isHost()) say(); else send({ op: 'solo' }); return false; }
-    if (t < S.passT || Game.aimingSlot === 4) return false;
-    const o = S.avail[m.id]; if (!o || !bossNow()) return false;
-    if (isHost()) hostAsk(m); else { S.pend.push({ id: -1, p: o.p, a: m.id, b: o.b, t: T.PROMPT, ready: false, at: t }); send({ op: 'ask' }); }
-    if (S.pend.some((k) => k.a === m.id)) { blip(0); return true; }
-    return false;
+  // ---------------------------------------------------------------- PATCH_P1114: hold-R vs tap-R consent & compact left-side combo HUD
+  const blip = (k) => {
+    if (window.AudioSys && AudioSys.muted) return;
+    try { if (window.__PATCH_P151 && __PATCH_P151.play) __PATCH_P151.play(k ? 'ui_lockin' : 'cd_tick', { gain: 0.7 }); } catch (_e) {}
+  };
+  const playAskAlert = () => {
+    S.stats.askAlerts = (S.stats.askAlerts || 0) + 1;
+    if (window.AudioSys && AudioSys.muted) return;
+    try {
+      if (window.__PATCH_P151 && __PATCH_P151.play) {
+        __PATCH_P151.play('ui_lockin', { gain: 0.78, gap: 0 });
+      } else if (window.AudioSys && typeof AudioSys.playUiClick === 'function') {
+        AudioSys.playUiClick();
+      }
+    } catch (_e) {}
+  };
+  const typing = () => { const a = document.activeElement; return !!(a && (['INPUT', 'SELECT', 'TEXTAREA'].includes(a.tagName) || a.isContentEditable)); };
+  const isPaused = () => !!(window.PauseSys78 && PauseSys78.isPaused && PauseSys78.isPaused());
+  const RING_C = 2 * Math.PI * 10;
+  const AB_RING_C = 2 * Math.PI * 24;
+  let lastAskAlertId = '';
+
+  const partnerFor = (m) => {
+    if (!m || !window.Game || !Array.isArray(Game.players)) return null;
+    const pend = S.pend.find((q) => q.a === m.id || q.b === m.id);
+    if (pend) {
+      const mate = unit(pend.a === m.id ? pend.b : pend.a), p = CB.byId[pend.p];
+      if (mate && p) return { p, mate };
+    }
+    const av = S.avail[m.id];
+    if (av) {
+      const mate = unit(av.b), p = CB.byId[av.p];
+      if (mate && p) return { p, mate };
+    }
+    for (const p of CB.pairs) {
+      if (p.a !== m.classId && p.b !== m.classId) continue;
+      const want = CB.other(p, m.classId);
+      const list = Game.players.filter((q) => q && q !== m && q.classId === want);
+      if (!list.length) continue;
+      list.sort((x, y) => {
+        const ax = x.alive ? 0 : 1, ay = y.alive ? 0 : 1;
+        if (ax !== ay) return ax - ay;
+        const cx = (x.cds && x.cds[4]) || 0, cy = (y.cds && y.cds[4]) || 0;
+        if (Math.abs(cx - cy) > 0.1) return cx - cy;
+        return d2(x, m) - d2(y, m);
+      });
+      return { p, mate: list[0] };
+    }
+    return null;
   };
 
-  // ---------------------------------------------------------------- the prompt
+  const canComboNow = (m) => {
+    if (!m || !m.alive || !CB.enabled || S.scene || window._slCinematicActive) return null;
+    const theirs = S.pend.find((k) => k.b === m.id);
+    if (theirs) return { mode: theirs.ready ? 'locked' : 'join', k: theirs };
+    const mine = S.pend.find((k) => k.a === m.id);
+    if (mine) return { mode: mine.ready ? 'locked' : 'waiting', k: mine };
+    const boss = bossNow();
+    if (!boss) return null;
+    const o = isHost() ? optionFor(m, boss) : S.avail[m.id];
+    if (o) return { mode: 'ask', o };
+    return null;
+  };
+
+  const setRingPct = (pct) => {
+    const p = cl(pct || 0, 0, 1);
+    const panel = ui.p;
+    if (panel) {
+      panel.classList.toggle('holding', p > 0);
+      if (ui.ringFg) ui.ringFg.style.strokeDashoffset = (RING_C * (1 - p)).toFixed(2);
+    }
+    const btn = document.getElementById('ab-btn-4');
+    if (btn) {
+      let abSvg = document.getElementById('p1114-ab-ring');
+      if (!abSvg && p > 0) {
+        abSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        abSvg.id = 'p1114-ab-ring';
+        abSvg.setAttribute('viewBox', '0 0 56 56');
+        abSvg.innerHTML = '<circle class="p1114-ab-bg" cx="28" cy="28" r="24"/><circle class="p1114-ab-fg" cx="28" cy="28" r="24"/>';
+        btn.appendChild(abSvg);
+      }
+      if (abSvg) {
+        abSvg.style.display = p > 0 ? 'block' : 'none';
+        const fg = abSvg.querySelector('.p1114-ab-fg');
+        if (fg) {
+          const info = partnerFor(me());
+          abSvg.style.setProperty('--cb', (info && info.p && info.p.color) || '#facc15');
+          fg.style.strokeDashoffset = (AB_RING_C * (1 - p)).toFixed(2);
+        }
+      }
+    }
+  };
+
+  const cancelHold = () => {
+    const h = S.hold;
+    if (h.timer) { clearTimeout(h.timer); h.timer = 0; }
+    h.active = false; h.done = false; h.t0 = 0; h.mode = '';
+    setRingPct(0);
+  };
+
+  const completeHold = () => {
+    const h = S.hold;
+    if (!h.active || h.done) return;
+    h.done = true;
+    if (h.timer) { clearTimeout(h.timer); h.timer = 0; }
+    setRingPct(1);
+    const m = me();
+    if (!m || !m.alive || !CB.enabled || S.scene || window._slCinematicActive) return;
+    const theirs = S.pend.find((k) => k.b === m.id && !k.ready);
+    if (theirs) {
+      if (isHost()) hostJoin(m);
+      else { theirs.ready = true; send({ op: 'join' }); }
+      blip(1);
+      drawPrompt();
+      return;
+    }
+    if (S.pend.some((k) => k.a === m.id)) return;
+    const boss = bossNow();
+    const o = boss ? (isHost() ? optionFor(m, boss) : S.avail[m.id]) : null;
+    if (!o) return;
+    S.outcome = null;
+    if (isHost()) hostAsk(m);
+    else {
+      S.pend.push({ id: -1, p: o.p, a: m.id, b: o.b, t: T.PROMPT, ready: false, at: now() });
+      send({ op: 'ask' });
+    }
+    if (S.pend.some((k) => k.a === m.id)) blip(0);
+    drawPrompt();
+  };
+
+  const fireSoloUlt = () => {
+    const m = me();
+    if (!m || !m.alive || S.scene) return;
+    const mine = S.pend.find((k) => k.a === m.id && !k.ready);
+    if (mine) {
+      if (isHost()) hostSolo(m);
+      else { S.pend = S.pend.filter((k) => k !== mine); setOutcome(mine.p, 'cancelled'); send({ op: 'solo' }); }
+    }
+    const theirs = S.pend.find((k) => k.b === m.id && !k.ready);
+    if (theirs) {
+      if (isHost()) hostDecline(m);
+      else { S.pend = S.pend.filter((k) => k !== theirs); setOutcome(theirs.p, 'declined'); send({ op: 'decline' }); }
+    }
+    if (typeof Game.triggerLocalAbility === 'function') {
+      S.soloBypass = true;
+      try { Game.triggerLocalAbility(4); } finally { S.soloBypass = false; }
+    }
+  };
+
   const CSS = `
-#win-combo900{position:fixed;left:50%;bottom:23.5vh;transform:translateX(-50%) translateY(6px);z-index:44;pointer-events:none;opacity:0;transition:opacity .16s ease,transform .16s ease;display:flex;align-items:center;gap:14px;padding:9px 16px 11px 12px;border:1px solid var(--cb);border-radius:3px;background:linear-gradient(180deg,rgba(22,19,17,.95),rgba(10,9,10,.95));box-shadow:0 0 0 1px rgba(0,0,0,.9),0 8px 24px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,240,205,.12);font-family:'Cinzel',Georgia,serif}
-#win-combo900.on{opacity:1;transform:translateX(-50%)}
-#win-combo900 .cb-link{display:flex;align-items:center}
-#win-combo900 .cb-ult{width:42px;height:42px;border-radius:3px;overflow:hidden;border:1px solid var(--cb);background:#0b0a0c}
+@keyframes p1114-ask-glow{0%,100%{box-shadow:0 0 0 1px rgba(0,0,0,.9),0 0 12px color-mix(in srgb,var(--cb,#f5c451) 70%,transparent),0 0 24px color-mix(in srgb,var(--cb,#f5c451) 38%,transparent)}50%{box-shadow:0 0 0 1.5px var(--cb,#f5c451),0 0 20px var(--cb,#f5c451),0 0 34px color-mix(in srgb,var(--cb,#f5c451) 60%,transparent)}}
+@keyframes p1114-ab-pulse{0%,100%{box-shadow:0 0 0 2px var(--cb,#facc15),0 0 12px var(--cb,#facc15);border-color:var(--cb,#facc15)}50%{box-shadow:0 0 0 3px #fff,0 0 22px var(--cb,#facc15),0 0 34px color-mix(in srgb,var(--cb,#facc15) 75%,transparent);border-color:#fff}}
+#ab-btn-4.p1114-cb-ask{animation:p1114-ab-pulse .75s ease-in-out infinite!important;z-index:6}
+html body #hud-root #win-combo900,html body #win-combo900.draggable-win{position:fixed;top:320px;bottom:auto!important;left:10px;width:250px;height:auto!important;max-width:calc(100vw - 16px);z-index:27;pointer-events:auto;display:none;flex-direction:column;gap:3px;padding:4px 7px 5px;border:1px solid color-mix(in srgb,var(--cb,#f5c451) 62%,#3b2f1c);border-radius:6px;background:linear-gradient(180deg,rgba(15,19,30,.93),rgba(9,11,18,.95));box-shadow:0 0 0 1px rgba(0,0,0,.85),0 6px 16px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,240,205,.1);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-sizing:border-box;user-select:none}
+html body #hud-root #win-combo900.on,html body #win-combo900.draggable-win.on{display:flex}
+#win-combo900.avail{border-color:color-mix(in srgb,var(--cb,#f5c451) 88%,#fff)}
+#win-combo900.ask{border-color:var(--cb,#f5c451);animation:p1114-ask-glow .85s ease-in-out infinite}
+#win-combo900 .cb-hd{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;height:17px}
+#win-combo900 .cb-hd-l{display:flex;align-items:center;gap:4px;min-width:0}
+#win-combo900 .cb-hd-l .drag-handle{font-size:11px;line-height:1;opacity:.65;cursor:grab}
+#win-combo900 .cb-em{width:15px;height:15px;flex:none;border-radius:50%;background:#131620;border:1px solid var(--cb,#f5c451);color:var(--cb,#f5c451);display:grid;place-items:center}
+#win-combo900 .cb-em svg{width:10px;height:10px;display:block}
+#win-combo900 .cb-name{color:var(--cb,#f5c451);font-family:'Cinzel',Georgia,serif;font-weight:800;font-size:11px;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px #000}
+#win-combo900 .cb-state{flex:none;font-size:9px;font-weight:800;letter-spacing:.04em;padding:1px 5px;border-radius:3px;background:rgba(30,41,59,.9);border:1px solid rgba(148,163,184,.35);color:#cbd5e1;text-transform:uppercase;line-height:1.2}
+#win-combo900.avail .cb-state{background:rgba(20,83,45,.55);border-color:rgba(74,222,128,.6);color:#bbf7d0}
+#win-combo900.wait .cb-state{background:rgba(120,53,15,.65);border-color:rgba(251,191,36,.7);color:#fde68a}
+#win-combo900.ask .cb-state{background:rgba(154,52,18,.88);border-color:var(--cb,#f5c451);color:#fff}
+#win-combo900.ready .cb-state{background:rgba(21,128,61,.75);border-color:#4ade80;color:#fff}
+#win-combo900.out .cb-state{background:rgba(127,29,29,.7);border-color:#f87171;color:#fecaca}
+#win-combo900 .cb-ults{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#win-combo900 .cb-uitem{display:flex;align-items:center;gap:4px;height:20px;padding:1px 4px;border-radius:4px;background:rgba(8,10,16,.68);border:1px solid rgba(71,85,105,.38);min-width:0;box-sizing:border-box}
+#win-combo900 .cb-ult{width:16px;height:16px;flex:none;border-radius:3px;overflow:hidden;border:1px solid rgba(250,204,21,.45);background:#0b0a0c}
 #win-combo900 .cb-ult svg,#win-combo900 .cb-ult img{width:100%;height:100%;display:block}
-#win-combo900 .cb-em{width:30px;height:30px;margin:0 -7px;z-index:1;border-radius:50%;background:#141113;border:1px solid var(--cb);color:var(--cb);display:grid;place-items:center}
-#win-combo900 .cb-em svg{width:20px;height:20px}
-#win-combo900 .cb-wait{opacity:.5;filter:saturate(.35)}
-#win-combo900 .cb-name{color:var(--cb);font-weight:800;font-size:18px;letter-spacing:.06em;white-space:nowrap;text-shadow:0 2px 6px #000}
-#win-combo900 .cb-line{color:#e7dfd0;font:600 13px/1.3 'Cinzel',Georgia,serif;white-space:nowrap;margin-top:1px}
-#win-combo900 .cb-keys{display:flex;align-items:center;gap:8px;margin-left:4px;color:#b9ae9a;font:600 12px/1 'Cinzel',Georgia,serif;white-space:nowrap}
-#win-combo900 .cb-key{min-width:28px;height:28px;display:grid;place-items:center;border:1px solid #6d6353;border-bottom-width:3px;border-radius:4px;background:#1c1917;color:#f6ecd6;font:800 15px/1 'Cinzel',Georgia,serif}
-#win-combo900.ask .cb-key{border-color:var(--cb);color:#fff}
-#win-combo900 .cb-bar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--cb);transform-origin:left;border-radius:0 0 3px 3px}
-#win-combo900.ready .cb-bar,#win-combo900.ready .cb-keys{display:none}
-body.sl-cinematic-active #win-combo900{display:none}
+#win-combo900 .cb-ult.cb-wait{opacity:.45;filter:saturate(.35)}
+#win-combo900 .cb-uname{flex:1;min-width:0;color:#e2e8f0;font-size:10px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#win-combo900 .cb-cd{flex:none;font-size:10px;font-weight:800;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#94a3b8}
+#win-combo900 .cb-cd.ok{color:#4ade80}
+#win-combo900 .cb-cd.warn{color:#fbbf24}
+#win-combo900 .cb-cd.bad{color:#f87171}
+#win-combo900 .cb-foot{display:flex;align-items:center;gap:6px;min-width:0;height:18px}
+#win-combo900 .cb-keywrap{position:relative;width:18px;height:18px;flex:none;display:grid;place-items:center}
+#win-combo900 .cb-ring{position:absolute;inset:-2px;width:22px;height:22px;transform:rotate(-90deg);pointer-events:none}
+#win-combo900 .cb-ring-bg{fill:none;stroke:rgba(148,163,184,.2);stroke-width:2.5}
+#win-combo900 .cb-ring-fg{fill:none;stroke:var(--cb,#facc15);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:${RING_C.toFixed(2)};stroke-dashoffset:${RING_C.toFixed(2)};opacity:0;transition:opacity .08s ease}
+#win-combo900.holding .cb-ring-fg{opacity:1}
+#win-combo900 .cb-key{width:16px;height:16px;display:grid;place-items:center;border:1px solid #6d6353;border-bottom-width:2px;border-radius:3px;background:#1c1917;color:#f6ecd6;font:800 10px/1 'Cinzel',Georgia,serif;position:relative;z-index:1}
+#win-combo900.avail .cb-key,#win-combo900.ask .cb-key,#win-combo900.holding .cb-key{border-color:var(--cb,#f5c451);color:#fff}
+#win-combo900 .cb-hint{color:#cbd5e1;font-size:10.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+#win-combo900.ask .cb-hint{color:#fff;font-weight:700}
+#win-combo900 .cb-bar{position:absolute;left:0;bottom:0;height:2.5px;width:100%;background:var(--cb,#f5c451);transform-origin:left;border-radius:0 0 6px 6px;opacity:0}
+#win-combo900.pend .cb-bar{opacity:1}
+#win-combo900.ready .cb-bar{opacity:0}
+body.sl-cinematic-active #win-combo900,body.mm-in #win-combo900{display:none!important}
+body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{cursor:crosshair!important}
+#p1114-ab-ring{position:absolute;inset:-2px;width:calc(100% + 4px);height:calc(100% + 4px);transform:rotate(-90deg);pointer-events:none;z-index:8;display:none}
+#p1114-ab-ring .p1114-ab-bg{fill:none;stroke:rgba(0,0,0,.45);stroke-width:4}
+#p1114-ab-ring .p1114-ab-fg{fill:none;stroke:var(--cb,#facc15);stroke-width:4;stroke-linecap:round;stroke-dasharray:${AB_RING_C.toFixed(2)};stroke-dashoffset:${AB_RING_C.toFixed(2)}}
 #combo900-root{position:fixed;inset:0;z-index:59;pointer-events:none;display:none;overflow:hidden}
 #combo900-root.on{display:block}
 #combo900-root .cb-top,#combo900-root .cb-bot{position:absolute;left:0;right:0;height:10vh;background:#040405}
@@ -260238,47 +260481,243 @@ body.sl-cinematic-active #win-combo900{display:none}
 #combo900-root .cb-title i svg{color:var(--cb);width:1.9em;height:1.9em;filter:drop-shadow(0 2px 4px #000)}
 #p900-pause-row button[data-on="1"]{background:#facc15;color:#1c1917}`;
   const ui = {};
+  const POS_KEY = 'sl_combo900_pos_p1114';
+  let draggedPos = null;
+  try {
+    const raw = localStorage.getItem(POS_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p && Number.isFinite(p.left) && Number.isFinite(p.top)) draggedPos = { left: Math.round(p.left), top: Math.round(p.top) };
+    }
+  } catch (_e) {}
+
   const dom = () => {
-    if (ui.p || !document.body) return ui;
+    const hud = document.getElementById('hud-root');
+    if (ui.p) {
+      if (hud && ui.p.parentElement !== hud) hud.appendChild(ui.p);
+      return ui;
+    }
+    if (!document.body) return ui;
     const st = document.createElement('style'); st.id = 'p900-css'; st.textContent = CSS; document.head.appendChild(st);
     ui.p = document.createElement('div'); ui.p.id = 'win-combo900';
-    ui.p.innerHTML = '<div class="cb-link"><div class="cb-ult cb-u1"></div><div class="cb-em"></div><div class="cb-ult cb-u2"></div></div><div><div class="cb-name"></div><div class="cb-line"></div></div><div class="cb-keys"><span class="cb-key">R</span><span class="cb-act"></span></div><div class="cb-bar"></div>';
-    document.body.appendChild(ui.p);
+    ui.p.className = 'draggable-win';
+    ui.p.innerHTML =
+      '<div class="cb-hd">' +
+        '<div class="cb-hd-l"><span class="drag-handle" data-drag-target="win-combo900" title="Drag Combo Panel">⋮⋮</span><span class="cb-em"></span><span class="cb-name"></span></div>' +
+        '<span class="cb-state"></span>' +
+      '</div>' +
+      '<div class="cb-ults">' +
+        '<div class="cb-uitem cb-r1"><span class="cb-ult cb-u1"></span><span class="cb-uname cb-p1"></span><span class="cb-cd cb-s1"></span></div>' +
+        '<div class="cb-uitem cb-r2"><span class="cb-ult cb-u2"></span><span class="cb-uname cb-p2"></span><span class="cb-cd cb-s2"></span></div>' +
+      '</div>' +
+      '<div class="cb-foot">' +
+        '<div class="cb-keywrap"><svg class="cb-ring" viewBox="0 0 24 24"><circle class="cb-ring-bg" cx="12" cy="12" r="10"/><circle class="cb-ring-fg" cx="12" cy="12" r="10"/></svg><span class="cb-key">R</span></div>' +
+        '<span class="cb-hint"></span>' +
+      '</div>' +
+      '<div class="cb-bar"></div>';
+    (hud || document.body).appendChild(ui.p);
+    ui.ringFg = ui.p.querySelector('.cb-ring-fg');
     ui.r = document.createElement('div'); ui.r.id = 'combo900-root';
     ui.r.innerHTML = '<div class="cb-flash"></div><div class="cb-top"></div><div class="cb-bot"></div><div class="cb-title"><i></i><b></b></div>';
     document.body.appendChild(ui.r);
     ['flash', 'top', 'bot', 'title'].forEach((k) => { ui[k] = ui.r.querySelector('.cb-' + k); });
     return ui;
   };
-  const ultIcon = (cid) => { try { return __PATCH_P100.getAbilityIconSvg(cid, 'R', 42) || ''; } catch (_e) { return ''; } };
-  let shown = '';
-  // the prompt sits just above the action bar (its R key is the combo's key), wherever the player has moved or sized that window
-  let placed = '';
-  const placePrompt = () => {
-    const u = dom(); if (!u.p || !u.p.classList.contains('on')) return;
-    const ab = document.getElementById('win-action-bar'), r = ab ? ab.getBoundingClientRect() : null; // (a fixed window has no offsetParent: a hidden one measures 0 wide)
-    if (!r || r.width < 1) { if (placed) { placed = ''; u.p.style.left = u.p.style.top = u.p.style.bottom = u.p.style.transform = ''; } return; }
-    // anchored to the bar: centred just above it and scaled with it (P93/P94 size it, so the prompt grows and shrinks with it and needs no layout of
-    // its own); slid sideways to stay on screen; below the bar when the bar sits at the top. It takes no clicks (pointer-events: none)
-    const k = cl(r.height / 62, 0.6, 1.8), w = (u.p.offsetWidth || 440) * k, h = (u.p.offsetHeight || 66) * k, gap = 10 * k;
-    const cx = Math.round(Math.max(w / 2 + 8, Math.min(innerWidth - w / 2 - 8, r.left + r.width / 2)));
-    let y = Math.round(r.top - gap - h); if (y < 8) y = Math.round(r.bottom + gap);
-    const key = cx + ',' + y + ',' + k.toFixed(3); if (key !== placed) { placed = key; u.p.style.left = cx + 'px'; u.p.style.top = y + 'px'; u.p.style.bottom = 'auto'; u.p.style.transformOrigin = '50% 0'; u.p.style.transform = 'translateX(-50%) scale(' + k.toFixed(3) + ')'; }
+
+  const ultIcon = (cid) => { try { return __PATCH_P100.getAbilityIconSvg(cid, 'R', 24) || ''; } catch (_e) { return ''; } };
+  const clsTitle = (cid) => (window.CLASSES && CLASSES[cid] && CLASSES[cid].name) || cid;
+  const ultUi = (u) => {
+    if (!u || !u.alive) return { text: 'Dead', cls: 'bad', ok: false };
+    const cd = (u.cds && u.cds[4]) || 0;
+    if (cd > 0.08) return { text: (cd >= 10 ? Math.ceil(cd) : cd.toFixed(1)) + 's', cls: 'warn', ok: false };
+    const cost = (window.Combat && Combat.getAbilityEffectiveCost) ? Combat.getAbilityEffectiveCost(u, 4) : 0;
+    if ((u.res || 0) < cost) return { text: 'Low ' + ((window.CLASSES && CLASSES[u.classId] && CLASSES[u.classId].resName) || 'Res'), cls: 'warn', ok: false };
+    if (u.classId === 'cartomancer' && (!u.activeCard || !u.bankedCard)) return { text: 'No Card', cls: 'warn', ok: false };
+    if (u.classId === 'woodland_queen') { const r = Combat.getWoodlandRecastInfo && Combat.getWoodlandRecastInfo(u, 4); if (r && r.active) return { text: 'Recast', cls: 'warn', ok: false }; }
+    if (u.stunTimer > 0 || u.untargetable || u.bladeWaltz || u.bloodPoolTimer > 0 || u.panzerTimer > 0 || u.syringeDash) return { text: 'Busy', cls: 'warn', ok: false };
+    return { text: 'Ready', cls: 'ok', ok: true };
   };
+  const pairCdLeft = (p) => {
+    if (isHost()) return Math.max(0, (S.cd[p.id] || 0) - S.clock);
+    return Math.max(0, (S.pairCd[p.id] || 0) - now());
+  };
+  const pairUsedNow = (p) => isHost() ? !!S.used[p.id] : !!S.pairUsed[p.id];
+
+  const setAbAskPulse = (on, col) => {
+    const btn = document.getElementById('ab-btn-4');
+    if (!btn) return;
+    if (on) {
+      if (col) btn.style.setProperty('--cb', col);
+      btn.classList.add('p1114-cb-ask');
+    } else {
+      btn.classList.remove('p1114-cb-ask');
+    }
+  };
+
+  let draggingCombo = false;
+  let shown = '';
+  let lastPendSig = '';
+  const placePrompt = () => {
+    const u = dom(); if (!u.p || !u.p.classList.contains('on') || draggingCombo) return;
+    const vw = window.innerWidth || 1280, vh = window.innerHeight || 720;
+    const w = u.p.offsetWidth || 250, h = u.p.offsetHeight || 72;
+    let lx, ty;
+    if (draggedPos) {
+      lx = Math.max(6, Math.min(vw - w - 6, draggedPos.left));
+      ty = Math.max(6, Math.min(vh - h - 6, draggedPos.top));
+    } else {
+      /* PATCH_P1114: default placement on the left, directly above #win-party (tracks 2-5 members + Artificer golem).
+         On compact viewports (e.g. 1280x720 with 5 members) where #win-party reaches close to #win-topbar, dock cleanly
+         just to the right of #win-party below any pet frame so it never overlaps #win-topbar, #win-party, or center HUD. */
+      const party = document.getElementById('win-party');
+      let placed = false;
+      if (party && getComputedStyle(party).display !== 'none') {
+        const pr = party.getBoundingClientRect();
+        if (pr.width > 0 && pr.height > 0) {
+          let topEdge = pr.top;
+          const list = document.getElementById('party-frames-list');
+          if (list) {
+            const lr = list.getBoundingClientRect();
+            if (lr.height > 0 && lr.top < topEdge) topEdge = lr.top;
+          }
+          let minTop = 6;
+          const topbar = document.getElementById('win-topbar');
+          if (topbar && getComputedStyle(topbar).display !== 'none') {
+            const tr = topbar.getBoundingClientRect();
+            if (tr.width > 0 && tr.height > 0) minTop = Math.max(minTop, Math.round(tr.bottom + 6));
+          }
+          const aboveY = Math.round(topEdge - h - 6);
+          if (aboveY >= minTop) {
+            lx = Math.max(6, Math.min(vw - w - 6, Math.round(pr.left)));
+            ty = Math.max(minTop, Math.min(vh - h - 6, aboveY));
+          } else {
+            lx = Math.max(6, Math.min(vw - w - 6, Math.round(pr.right + 6)));
+            ty = Math.max(minTop, Math.round(pr.top));
+            const pets = party.querySelectorAll('.p93-pet-col');
+            for (let i = 0; i < pets.length; i++) {
+              const pe = pets[i];
+              if (getComputedStyle(pe).display === 'none') continue;
+              const er = pe.getBoundingClientRect();
+              if (er.width > 0 && er.height > 0 && lx < er.right + 4 && lx + w > er.left - 4 && ty < er.bottom + 4 && ty + h > er.top - 4) {
+                ty = Math.round(er.bottom + 6);
+              }
+            }
+            ty = Math.max(minTop, Math.min(vh - h - 6, ty));
+          }
+          placed = true;
+        }
+      }
+      if (!placed) {
+        lx = Math.max(8, Math.round(vw * 0.5 - 471));
+        ty = Math.max(6, Math.min(vh - h - 6, vh - h - 260));
+      }
+    }
+    const wantL = lx + 'px', wantT = ty + 'px';
+    if (u.p.style.transform !== 'none') u.p.style.transform = 'none';
+    if (u.p.style.right) u.p.style.right = '';
+    if (u.p.style.bottom) u.p.style.bottom = '';
+    if (u.p.style.left !== wantL) u.p.style.left = wantL;
+    if (u.p.style.top !== wantT) u.p.style.top = wantT;
+  };
+
   const drawPrompt = () => {
     const u = dom(), m = me(); if (!u.p) return;
-    const k = m && Game.inRun && !S.scene ? S.pend.find((q) => q.a === m.id || q.b === m.id) : null, p = k && CB.byId[k.p];
-    const key = p ? [k.a, k.b, k.p, k.ready ? 1 : 0].join() : '';
-    if (key === shown) return;
-    shown = key;
-    u.p.className = p ? 'on' + (k.ready ? ' ready' : k.b === m.id ? ' ask' : '') : '';
-    if (!p) return;
-    const mate = unit(k.a === m.id ? k.b : k.a), cid = m.classId, nm = (mate && mate.name || '').replace(/ \(AI\)$/, ''), q = (s) => u.p.querySelector(s);
-    u.p.style.setProperty('--cb', p.color); q('.cb-em').innerHTML = CB.icon(p, 20); q('.cb-u1').innerHTML = ultIcon(cid); q('.cb-u2').innerHTML = ultIcon(CB.other(p, cid));
-    q('.cb-u1').classList.toggle('cb-wait', !k.ready && k.b === m.id); q('.cb-u2').classList.toggle('cb-wait', !k.ready && k.a === m.id);
-    q('.cb-name').textContent = p.name; q('.cb-line').textContent = k.ready ? 'Combo ready' : k.a === m.id ? 'Waiting for ' + nm : nm + ' calls on you';
-    q('.cb-act').textContent = k.a === m.id ? 'Go alone' : 'Join in';
-    const bar = q('.cb-bar'); if (bar.animate) { bar.getAnimations().forEach((n) => n.cancel()); bar.animate([{ transform: 'scaleX(' + c01(k.t / T.PROMPT) + ')' }, { transform: 'scaleX(0)' }], { duration: Math.max(60, k.t * 1000), fill: 'forwards' }); }
+    const info = m && Game.inRun && !S.scene ? partnerFor(m) : null;
+    if (!info) {
+      if (shown !== '') { shown = ''; lastPendSig = ''; u.p.className = 'draggable-win'; }
+      lastAskAlertId = '';
+      setAbAskPulse(false);
+      return;
+    }
+    const { p, mate } = info;
+    const k = S.pend.find((q) => (q.a === m.id && q.b === mate.id) || (q.b === m.id && q.a === mate.id) || q.a === m.id || q.b === m.id) || null;
+    if (S.outcome && (now() - S.outcome.at > T.OUTCOME_S || k)) S.outcome = null;
+    const boss = bossNow();
+    const s1 = ultUi(m), s2 = ultUi(mate);
+    const pcd = pairCdLeft(p), pUsed = pairUsedNow(p);
+    const comboReady = !!(boss && !pUsed && pcd <= 0.1 && s1.ok && s2.ok && (isHost() ? !!optionFor(m, boss) : !!S.avail[m.id]));
+    const mateName = (mate.name || '').replace(/ \(AI\)$/, '');
+    const myName = (m.name || '').replace(/ \(AI\)$/, '');
+    const outRes = (!k && S.outcome && S.outcome.p === p.id) ? S.outcome.res : '';
+    const isAsking = !!(k && !k.ready && k.b === m.id);
+
+    setAbAskPulse(isAsking, p.color);
+    if (isAsking) {
+      const askKey = [k.id, k.p, k.a, k.b].join(':');
+      if (askKey !== lastAskAlertId) {
+        lastAskAlertId = askKey;
+        playAskAlert();
+      }
+    } else {
+      lastAskAlertId = '';
+    }
+
+    let stateCls = '', stateTxt = 'Standby', hintTxt = '';
+    if (k) {
+      if (k.ready) { stateCls = 'pend ready'; stateTxt = 'Agreed'; hintTxt = 'Combo launching...'; }
+      else if (k.b === m.id) { stateCls = 'pend ask'; stateTxt = 'Asking'; hintTxt = mateName + ' asked — Hold R'; }
+      else { stateCls = 'pend wait'; stateTxt = 'Waiting'; hintTxt = 'Waiting for ' + mateName + '...'; }
+    } else if (outRes) {
+      stateCls = 'out';
+      stateTxt = outRes === 'timeout' ? 'Timed out' : outRes === 'declined' ? 'Declined' : 'Cancelled';
+      hintTxt = stateTxt + ' · no ult spent';
+    } else if (S.hold.active) {
+      stateCls = comboReady ? 'avail' : '';
+      stateTxt = 'Holding';
+      hintTxt = 'Holding R...';
+    } else if (!boss) {
+      stateTxt = 'At Boss';
+      hintTxt = (s1.ok && s2.ok) ? 'Hold R at Boss' : 'Charge ults for Boss';
+    } else if (pUsed || pcd > 0.1) {
+      stateTxt = pcd > 0.1 ? (Math.ceil(pcd) + 's CD') : 'Used';
+      hintTxt = pcd > 0.1 ? ('Ready in ' + Math.ceil(pcd) + 's') : 'Used this fight';
+    } else if (comboReady) {
+      stateCls = 'avail';
+      stateTxt = 'Ready';
+      hintTxt = 'Hold R · Combo  |  Tap · Solo';
+    } else {
+      stateTxt = 'Not Ready';
+      hintTxt = !s1.ok ? ('Your ult: ' + s1.text) : (mateName + ': ' + s2.text);
+    }
+
+    const holdCls = S.hold.active ? ' holding' : '';
+    const sig = [p.id, m.id, mate.id, m.classId, mate.classId, s1.text, s2.text, stateCls, stateTxt, hintTxt, myName, mateName].join('|');
+    const pendSig = k ? [k.id, k.a, k.b, k.ready ? 1 : 0].join(':') : '';
+
+    if (sig !== shown) {
+      shown = sig;
+      u.p.className = 'draggable-win on' + (stateCls ? ' ' + stateCls : '') + holdCls;
+      const q = (sel) => u.p.querySelector(sel);
+      u.p.style.setProperty('--cb', p.color);
+      q('.cb-em').innerHTML = CB.icon(p, 10);
+      q('.cb-name').textContent = p.name;
+      q('.cb-state').textContent = stateTxt;
+      q('.cb-u1').innerHTML = ultIcon(m.classId);
+      q('.cb-u2').innerHTML = ultIcon(mate.classId);
+      q('.cb-u1').classList.toggle('cb-wait', !s1.ok);
+      q('.cb-u2').classList.toggle('cb-wait', !s2.ok);
+      q('.cb-p1').textContent = myName;
+      q('.cb-s1').textContent = s1.text;
+      q('.cb-s1').className = 'cb-cd cb-s1 ' + s1.cls;
+      q('.cb-p2').textContent = mateName;
+      q('.cb-s2').textContent = s2.text;
+      q('.cb-s2').className = 'cb-cd cb-s2 ' + s2.cls;
+      q('.cb-hint').textContent = hintTxt;
+    } else {
+      u.p.classList.toggle('holding', S.hold.active);
+    }
+
+    if (pendSig !== lastPendSig) {
+      lastPendSig = pendSig;
+      const bar = u.p.querySelector('.cb-bar');
+      if (bar && bar.animate) {
+        bar.getAnimations().forEach((n) => n.cancel());
+        if (k && !k.ready) {
+          const rem = Math.max(0.06, isGuest() ? Math.max(0, k.t - (now() - k.at)) : k.t);
+          bar.animate([{ transform: 'scaleX(' + c01(rem / T.PROMPT) + ')' }, { transform: 'scaleX(0)' }], { duration: rem * 1000, fill: 'forwards' });
+        }
+      }
+    }
   };
 
   // ---------------------------------------------------------------- the cutscene switch (pause menu)
@@ -260785,14 +261224,115 @@ body.sl-cinematic-active #win-combo900{display:none}
   const install = () => {
     const G = window.Game, R = window.Renderer3D, N = window.NetBus77; if (!G || !R || !window.Combat || !N || G._p900) return !!(G && G._p900);
     G._p900 = true;
-    const tl = G.triggerLocalAbility; G.triggerLocalAbility = function (slot) { if (slot === 4) { try { if (onPress()) return; } catch (e) { warn(e); } } return tl.apply(this, arguments); };
+    const tl = G.triggerLocalAbility;
+    G.triggerLocalAbility = function (slot) {
+      if (slot === 4 && !S.soloBypass) {
+        if (S.scene) return;
+        const m = me();
+        if (m && S.pend.some((k) => (k.a === m.id || k.b === m.id) && k.ready)) return;
+        if (m && G.aimingSlot !== 4) {
+          const mine = S.pend.find((k) => k.a === m.id && !k.ready);
+          if (mine) {
+            if (isHost()) hostSolo(m);
+            else { S.pend = S.pend.filter((k) => k !== mine); setOutcome(mine.p, 'cancelled'); send({ op: 'solo' }); }
+          }
+          const theirs = S.pend.find((k) => k.b === m.id && !k.ready);
+          if (theirs) {
+            if (isHost()) hostDecline(m);
+            else { S.pend = S.pend.filter((k) => k !== theirs); setOutcome(theirs.p, 'declined'); send({ op: 'decline' }); }
+          }
+        }
+      }
+      return tl.apply(this, arguments);
+    };
     const cc = Combat.canCast; Combat.canCast = function (u, slot) { if (slot === 4 && u && u.isAI && saving(u)) return { ok: false, reason: 'Saving' }; return cc.apply(this, arguments); };
     const sa = Combat.startAbility; Combat.startAbility = function (u, slot) { if (slot === 4 && u && u.isAI && saving(u)) return { ok: false, reason: 'Saving' }; return sa.apply(this, arguments); };
     const sim = G.tickHostSimulation; G.tickHostSimulation = function (dt) { const o = sim.apply(this, arguments); try { if (!(this.isBoonFrozen && this.isBoonFrozen()) && isHost() && G.inRun) hostTick(dt); } catch (e) { warn(e); } return o; };
-    const rr = R.render; R.render = function () { try { if (S.scene) frame(); else if (warm || performance.now() - (S.wT || 0) > 300) { S.wT = performance.now(); warmTick(); } } catch (e) { warn(e); } return rr.apply(this, arguments); };
+    const rr = R.render; R.render = function () {
+      try {
+        if (S.hold.active && !S.hold.done) {
+          const p = cl((performance.now() - S.hold.t0) / T.HOLD_KEY_MS, 0, 1);
+          setRingPct(p);
+          if (p >= 1) completeHold();
+        }
+        if (S.scene) frame();
+        else if (warm || performance.now() - (S.wT || 0) > 300) { S.wT = performance.now(); warmTick(); }
+      } catch (e) { warn(e); }
+      return rr.apply(this, arguments);
+    };
     N.on('COMBO_900', onNet);
-    ['startRun', 'returnToLobby'].forEach((n) => { const o = G[n]; if (typeof o === 'function') G[n] = function () { if (S.scene) endScene(true); S.pend = []; S.avail = {}; S.used = {}; S.cd = {}; S.clock = 0; S.fightT = 0; S.prefSent = 0; return o.apply(this, arguments); }; });
+    ['startRun', 'returnToLobby'].forEach((n) => {
+      const o = G[n];
+      if (typeof o === 'function') G[n] = function () {
+        cancelHold();
+        lastAskAlertId = '';
+        setAbAskPulse(false);
+        if (S.scene) endScene(true);
+        S.pend = []; S.avail = {}; S.used = {}; S.cd = {}; S.pairCd = {}; S.pairUsed = {}; S.outcome = null; S.clock = 0; S.fightT = 0; S.prefSent = 0; shown = ''; lastPendSig = '';
+        return o.apply(this, arguments);
+      };
+    });
     const ic = window.getEffectIconSvg; if (typeof ic === 'function') window.getEffectIconSvg = function (id, size) { const p = /^combo900_/.test(id || '') && CB.byId[String(id).slice(9)], z = size || 24; return p ? '<span class="p100-wow-icon" style="display:inline-grid;place-items:center;width:' + z + 'px;height:' + z + 'px;box-sizing:border-box;border:1px solid ' + p.color + ';border-radius:3px;background:#15110c;color:' + p.color + '">' + CB.icon(p, Math.round(z * 0.82)) + '</span>' : ic.apply(this, arguments); };
+
+    /* PATCH_P1114: capture-phase KeyR hold vs tap */
+    window.addEventListener('keydown', (e) => {
+      if (!e || e.code !== 'KeyR' || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (!G.inRun || typing() || (G.isBoonFrozen && G.isBoonFrozen()) || isPaused()) return;
+      if (S.scene || window._slCinematicActive) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+      if (G.aimingSlot === 4 || G.countdownTimer > 0) return;
+      const m = me(), c = canComboNow(m);
+      if (!c) return;   /* No combo available and not answering a request: let bindInputs fire solo ult instantly on keydown */
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (e.repeat || S.hold.active || c.mode === 'locked') return;
+      const h = S.hold;
+      h.active = true; h.done = false; h.t0 = performance.now(); h.mode = c.mode;
+      h.timer = setTimeout(() => { if (h.active && !h.done) completeHold(); }, T.HOLD_KEY_MS);
+      setRingPct(0.02);
+      drawPrompt();
+    }, true);
+    window.addEventListener('keyup', (e) => {
+      if (!e || e.code !== 'KeyR') return;
+      if (G.keys) G.keys.KeyR = false;
+      if (!S.hold.active) return;
+      const wasDone = S.hold.done;
+      cancelHold();
+      if (!wasDone) fireSoloUlt();
+      drawPrompt();
+    }, true);
+    window.addEventListener('blur', cancelHold);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) cancelHold(); });
+
+    /* PATCH_P1114: persist dragged position and reset on UI.resetLayout */
+    document.addEventListener('mousedown', (e) => {
+      const h = e.target && e.target.closest && e.target.closest('[data-drag-target="win-combo900"]');
+      if (h) draggingCombo = true;
+    }, true);
+    window.addEventListener('mouseup', () => {
+      if (!draggingCombo) return;
+      draggingCombo = false;
+      if (ui.p) {
+        const l = parseFloat(ui.p.style.left), t = parseFloat(ui.p.style.top);
+        if (Number.isFinite(l) && Number.isFinite(t)) {
+          draggedPos = { left: Math.round(l), top: Math.round(t) };
+          try { localStorage.setItem(POS_KEY, JSON.stringify(draggedPos)); } catch (_e) {}
+        }
+      }
+    });
+    window.addEventListener('resize', placePrompt);
+    if (window.UI && typeof UI.resetLayout === 'function' && !UI._p1114ResetWrap) {
+      UI._p1114ResetWrap = true;
+      const origReset = UI.resetLayout.bind(UI);
+      UI.resetLayout = function () {
+        draggedPos = null;
+        try { localStorage.removeItem(POS_KEY); } catch (_e) {}
+        if (ui.p) { ui.p.style.left = ui.p.style.top = ui.p.style.right = ui.p.style.bottom = ui.p.style.transform = ''; }
+        const r = origReset();
+        placePrompt();
+        return r;
+      };
+    }
+
     setInterval(() => {
       try {
         // a hidden tab draws no frames: the scene still ends on time
@@ -269879,6 +270419,134 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
   window.__PATCH_P1113 = { version: 1, apply: applyPyroCopy1113 };
 })();
 /* PATCH_P1113_PYROMANCER_COPY_GLOWS_END */
+
+/* PATCH_P1116_PYROMANCER_FIXES:
+   1. Combat.addDebuff protects stronger active pyro_burn from the same source (pyro_burn only).
+   2. Rank 4 Dragon's Breath [3] 7m AoE centers on tgt instead of unit so 8-14m casts hit the target's pack.
+   3. CompanionAI Pyromancer improvements (AI-only, no GCD or P88-P92 pacing changes, no other class changed):
+      - Saves [R] Cataclysm Meteor for 90 Fire Energy (guaranteed crit threshold).
+      - Fires [R] early at end-of-fight (boss HP <= 15% or non-boss pack remaining HP <= 22% with >= 35 FE).
+      - Uses [Q] Snap Pyroblast whenever ready (removes the old heat < 95 gate).
+      - Interrupts active major casts reliably and weaves [3] Dragon's Breath when no interrupt is imminent. */
+(function applyPatchP1116PyromancerFixes() {
+  'use strict';
+  if (window.__PATCH_P1116) return;
+
+  const isInterruptImminent1116 = (enemies) => {
+    for (let i = 0; i < enemies.length; i++) {
+      const e = enemies[i];
+      if (!e || !e.alive) continue;
+      if (e.casting && !e.casting.uninterruptible && e.casting.major) return true;
+      if (e.isWormtongue) return true;
+      if (e.isBoss && e.bossDef && e.bossDef.id === 'pegasus') return true;
+      if (e.isBoss && e.bossDef && Array.isArray(e.bossDef.patterns) && e.bossDef.patterns.includes('majorCast')) {
+        const pats = e.bossDef.patterns;
+        const cur = e.patternCursor || 0;
+        const nextPat = pats[cur % pats.length];
+        const afterPat = pats[(cur + 1) % pats.length];
+        const tNext = Number.isFinite(e.mechTimer) ? e.mechTimer : 0;
+        if (nextPat === 'majorCast' && tNext <= 13.0) return true;
+        if (afterPat === 'majorCast' && tNext <= 3.5) return true;
+      } else if (!e.isBoss && e.archDef && (e.archDef.major || e.archDef.id === 'frieren_land')) {
+        const tNext = Number.isFinite(e.mechTimer) ? e.mechTimer : 0;
+        if (tNext <= 12.0) return true;
+      }
+    }
+    return false;
+  };
+
+  const isFightNearlyOver1116 = (livingEnemies) => {
+    const bosses = livingEnemies.filter(e => e && e.isBoss);
+    if (bosses.length > 0) {
+      return bosses.some(b => (b.hp / Math.max(1, b.maxHp)) <= 0.15);
+    }
+    if (livingEnemies.length === 0) return false;
+    let curHp = 0;
+    let maxHp = 0;
+    for (let i = 0; i < livingEnemies.length; i++) {
+      curHp += Math.max(0, livingEnemies[i].hp || 0);
+      maxHp += Math.max(1, livingEnemies[i].maxHp || 1);
+    }
+    return maxHp > 0 && (curHp / maxHp) <= 0.22;
+  };
+
+  const installAi1116 = () => {
+    if (!window.CompanionAI || typeof CompanionAI.chooseAndCast !== 'function') return;
+    if (CompanionAI._p1116PyroAi) return;
+    CompanionAI._p1116PyroAi = true;
+    const origChoose1116 = CompanionAI.chooseAndCast.bind(CompanionAI);
+
+    CompanionAI.chooseAndCast = function (p, justMoved) {
+      if (!p || !p.alive || !p.isAI || p.classId !== 'pyromancer' || !window.Game || !window.Combat || !window.CLASSES) {
+        return origChoose1116(p, justMoved);
+      }
+
+      const cls = CLASSES.pyromancer;
+      const enemies = (Game.enemies || []).filter(e => e && e.alive);
+      const livingEnemies = enemies.filter(e => !e.phaseLocked && !e.sarumanInvisible && !e.tagReserve);
+
+      // 1) Active major-cast interrupt (same reliable 0.45s reaction + 1.4s cancel window as P90)
+      const caster = enemies.find(e => e.casting && !e.casting.uninterruptible && e.casting.major && (e.casting.total - e.casting.remaining) >= 0.45);
+      if (caster && ((p.cds && p.cds[2]) || 0) <= 0.05) {
+        if (p.casting && caster.casting.remaining <= 1.4) p.casting = null;
+        if (!p.casting) {
+          const chkInt = Combat.canCast(p, 2, caster.id, null);
+          if (chkInt && chkInt.ok) {
+            Combat.startAbility(p, 2, caster.id, null);
+            return;
+          }
+        }
+      }
+
+      if (p.casting) return;
+
+      const enemy = Game.findPriorityEnemy ? Game.findPriorityEnemy(p) : livingEnemies[0];
+      if (!enemy) return origChoose1116(p, justMoved);
+
+      const inHazardNow = !!(CompanionAI.isInTelegraphDanger && CompanionAI.isInTelegraphDanger(p))
+        || !!(justMoved && Array.isArray(Game.telegraphs) && Game.telegraphs.some(t => t.kind === 'wing_sweep' || t.kind === 'sweep' || t.kind === 'safespot' || t.kind === 'outer_safe'));
+      const resPct = p.maxRes > 0 ? (p.res / p.maxRes) : 1.0;
+
+      const tryCast1116 = (slot, tid = null, gpos = null) => {
+        const ab = cls && cls.abilities && cls.abilities[slot];
+        if (!ab) return false;
+        if (inHazardNow && (ab.castTime || 0) > 0) return false;
+        const chk = Combat.canCast(p, slot, tid, gpos);
+        if (!chk || !chk.ok) return false;
+        Combat.startAbility(p, slot, tid, gpos);
+        return true;
+      };
+
+      const heat = p.fireEnergy || 0;
+      const earlyMeteor = heat >= 35 && isFightNearlyOver1116(livingEnemies);
+
+      // 2) [R] Cataclysm Meteor (off-GCD): save for 90 FE (guaranteed crit), or fire early at end-of-fight
+      if ((heat >= 90 || earlyMeteor) && tryCast1116(4, null, { x: enemy.x, z: enemy.z })) return;
+
+      // 3) [Q] Snap Pyroblast: use whenever ready (no heat < 95 gate)
+      if (p.heatingUp && Combat.canCastPyroSnap && Combat.canCastPyroSnap(p, enemy.id).ok) {
+        Combat.castPyroSnap(p, enemy.id);
+        return;
+      }
+
+      // 4) [3] Dragon's Breath (off-GCD): weave for damage/FE/Snap Charge when no interrupt is imminent
+      if (!isInterruptImminent1116(enemies) && tryCast1116(2, enemy.id)) return;
+
+      // 5) Low-Mana discipline: build Mana with [1] Fireball
+      if (resPct < 0.24 && tryCast1116(0, enemy.id)) return;
+
+      // 6) Core rotation: [4] Flame Patch -> [2] Pyroblast -> [1] Fireball
+      if (tryCast1116(3, null, { x: enemy.x, z: enemy.z })) return;
+      if (tryCast1116(1, enemy.id)) return;
+      if (tryCast1116(0, enemy.id)) return;
+      return;
+    };
+  };
+
+  installAi1116();
+  window.__PATCH_P1116 = { version: 1, installAi: installAi1116 };
+})();
+/* PATCH_P1116_PYROMANCER_FIXES_END */
 
 
     window.addEventListener('DOMContentLoaded', () => {
