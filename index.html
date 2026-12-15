@@ -254285,7 +254285,9 @@ window.EnemyKit206 = (function () {
     // stay on the treads; in the fight no one reaches them. Behind the portcullis the threshold slopes back down to the road over 3 u.
     const STEP_Z = 18.7, STEP_H = 0.18, STEP_W = 5.5;
     const stepY = (x, z) => { if (Math.abs(x) > STEP_W + 0.1 || z < STEP_Z || z > 26.5) return 0; if (z >= 23.5) return STEP_H * 4 * (1 - (z - 23.5) / 3); return STEP_H * Math.min(4, 1 + Math.floor((z - STEP_Z) / 0.95)); };
-    if (typeof C.getFloorY === 'function') { const floor0 = C.getFloorY; C.getFloorY = function (x, z) { const y = floor0.apply(this, arguments); return live.wing && this.wingGroup === live.wing && this.phase === 'crawl' ? Math.max(y, stepY(x, z)) : y; }; }
+    // PATCH_P1102: only on the steps themselves. stepY is 0 everywhere else and the road starts at y -28, so a plain max() against it held
+    // the whole party and every pack at y 0, up to 28 u over the road.
+    if (typeof C.getFloorY === 'function') { const floor0 = C.getFloorY; C.getFloorY = function (x, z) { const y = floor0.apply(this, arguments), s = live.wing && this.wingGroup === live.wing && this.phase === 'crawl' ? stepY(x, z) : 0; return s > 0 ? Math.max(y, s) : y; }; }
     P.doom = { tip: { x: 0, z: -29 }, fire: { x: 0, y: SEA, z: -37 }, eyeAt: EYE, active: () => !!(live.wing && C.wingGroup === live.wing && onDoom()), wake: () => { live.want = 1; live.at = performance.now(); } };
 
     // ---------------------------------------------------------------- surfaces
