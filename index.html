@@ -1750,24 +1750,29 @@ body.mm-in #sl-chat-wrap,body.mm-in #sl-chat-pill{display:none!important}
          timer           seconds to beat for a timed run
          shards          Soul Shards for a timed full clear, before any vault / shrine / bounty bonus
          old             the original keystone this one is as hard as (17, 18: past the original top) */
+    /* PATCH_P1115_THIRD_MYTHIC_CRUNCH (supersedes PATCH_P891/P892/P895/P1017 table rows & thresholds):
+       Third mythic crunch: every selectable keystone becomes as hard as the next one up was
+       (new 1=old 3, new 3=old 5, new 5=old 8, new 8=old 10, new 10=old 12, new 12=old 15;
+       new 15 is ~4% more enemy HP and damage than new 12). Soul Shard rewards, unlock levels,
+       and prices are untouched. All keystone-gated rules shift down one step to match. */
     const KEYSTONE891 = (() => {
       const TABLE = {
         //     hp    dmg   aoe   timer shards old
-        1:  [  3.12, 3.12, 2.44,  980, 160,  5 ],
-        2:  [  3.38, 3.26, 2.53, 1010, 185,  6 ],
-        3:  [  3.64, 3.39, 2.62, 1040, 210,  8 ],
-        4:  [  3.90, 3.53, 2.71, 1060, 235,  9 ],
-        5:  [  4.15, 3.66, 2.80, 1080, 260, 10 ],
-        6:  [  4.55, 3.87, 2.93, 1110, 285, 11 ],
-        7:  [  4.94, 4.07, 3.07, 1140, 310, 11 ],
-        8:  [  5.34, 4.28, 3.20, 1170, 335, 12 ],
-        9:  [  5.90, 4.94, 3.60, 1215, 365, 14 ],
-        10: [  6.45, 5.60, 4.00, 1260, 400, 16 ],
-        11: [  7.30, 5.90, 4.15, 1305, 465, 16 ],
-        12: [  7.74, 6.20, 4.30, 1350, 540, 17 ], // PATCH_P1017: 8.15 before (5% less)
-        13: [  7.84, 6.70, 4.50, 1380, 615, 17 ],
-        14: [  7.95, 7.20, 4.70, 1410, 695, 18 ],
-        15: [  8.05, 7.80, 4.90, 1440, 780, 18 ]  // PATCH_P1017: 10.05 before; now 4% above +12
+        1:  [  3.64, 3.39, 2.62, 1040, 160,  8 ],
+        2:  [  3.90, 3.53, 2.71, 1060, 185,  9 ],
+        3:  [  4.15, 3.66, 2.80, 1080, 210, 10 ],
+        4:  [  4.75, 3.97, 3.00, 1125, 235, 11 ],
+        5:  [  5.34, 4.28, 3.20, 1170, 260, 12 ],
+        6:  [  5.71, 4.72, 3.47, 1200, 285, 13 ],
+        7:  [  6.08, 5.16, 3.73, 1230, 310, 15 ],
+        8:  [  6.45, 5.60, 4.00, 1260, 335, 16 ],
+        9:  [  7.10, 5.90, 4.15, 1305, 365, 17 ],
+        10: [  7.74, 6.20, 4.30, 1350, 400, 17 ],
+        11: [  7.90, 7.00, 4.60, 1395, 465, 18 ],
+        12: [  8.05, 7.80, 4.90, 1440, 540, 18 ],
+        13: [  8.16, 7.90, 4.97, 1450, 615, 18 ],
+        14: [  8.26, 8.01, 5.03, 1460, 695, 19 ],
+        15: [  8.37, 8.11, 5.10, 1470, 780, 19 ]  // PATCH_P1115: ~4% above new +12 (old +15)
       };
       const FULL_CLEAR = 104;   // computeShardReward's units for all 16 chambers and 4 bosses: 48 + 32 + 24
       const TIMER_CHEST = 1.25; // the timed-run chest
@@ -1775,19 +1780,18 @@ body.mm-in #sl-chat-wrap,body.mm-in #sl-chat-pill{display:none!important}
       const cur = () => num(typeof window.Game !== 'undefined' && window.Game && window.Game.keystone);
       const K = {
         TABLE,
-        // the original keystone this one is worth (5 .. 18)
+        // the original keystone this one is worth (8 .. 19)
         old: (k) => TABLE[num(k == null ? cur() : k)][5],
-        // how far along the old +1 .. +15 line this keystone sits: 0.29 at +1, 1.07 at +10, 1.21 at +15. Callers keep their own caps.
+        // how far along the old +1 .. +15 line this keystone sits: 0.50 at +1, 1.07 at +8, 1.21 at +12, 1.29 at +15. Callers keep their own caps.
         frac: (k) => (K.old(k) - 1) / 14,
-        // the party-pressure surge (from +5): 0.17 at +5, 0.5 at +8, 1.06 at +10, 1.12 at +12, 1.18 at +15
+        // the party-pressure surge (from +3): 0.17 at +3, 0.50 at +5, 1.06 at +8, 1.12 at +10, 1.18 at +12, 1.24 at +15
         surge: (k) => Math.max(0, Math.min(1, (K.old(k) - 9) / 6)) + Math.max(0, K.old(k) - 15) * 0.06,
-        // a boss's unavoidable hits (P868: one every 10 s) come this much sooner at +12 and +15
-        pace: (k) => ({ 12: 0.8, 13: 0.8, 14: 0.7, 15: 0.7 }[num(k == null ? cur() : k)] || 1),
-        // a boss's share of the health multiplier (PATCH_P895)
-        // PATCH_P1017: from +12 a boss's share is 0.891 (with the 5% table cut, bosses have 8% less health than before)
-        bossHp: (k) => { k = num(k == null ? cur() : k); return k >= 12 ? 0.891 : (k >= 10 ? 0.92 : (k === 9 ? 0.96 : 1)); },
-        // PATCH_P1017: the extra share for units a boss fight brings in (cocoons, summoned pieces, waves): 8% less in all from +12
-        addHp: (k) => (num(k == null ? cur() : k) >= 12 ? 0.92 / 0.95 : 1),
+        // a boss's unavoidable hits (P868: one every 10 s) come this much sooner at +10 and +12..15 (PATCH_P1115: shifted down 1 step)
+        pace: (k) => ({ 10: 0.8, 11: 0.8, 12: 0.7, 13: 0.7, 14: 0.7, 15: 0.7 }[num(k == null ? cur() : k)] || 1),
+        // a boss's share of the health multiplier (PATCH_P1115: shifted down 1 step: 0.92 at +8, 0.891 at +10..15)
+        bossHp: (k) => { k = num(k == null ? cur() : k); return k >= 10 ? 0.891 : (k >= 8 ? 0.92 : (k >= 6 ? 0.96 : 1)); },
+        // PATCH_P1115: boss-room adds trim 3.2% from +10 (shifted down 1 step from +12)
+        addHp: (k) => (num(k == null ? cur() : k) >= 10 ? 0.92 / 0.95 : 1),
         timer: (k) => TABLE[num(k)][3],
         apply: () => {
           for (let k = 1; k <= 15; k++) {
@@ -38215,7 +38219,7 @@ composer: null,
 
       /* PATCH_OVERHAUL_P8_BOSS_CUES */
       applyM8FailPunish(groupStun = true) {
-        if ((Game.keystone || 1) >= 3 && groupStun) { // PATCH_P892: was 5, originally 8
+        if ((Game.keystone || 1) >= 1 && groupStun) { // PATCH_P1115: was 3 (originally 8 -> 5 -> 3 -> 1)
           Game.broadcastBossCue('enrage_siren', 0, 0, true);
           Game.players.forEach(p => { if (p.alive) p.stunTimer = Math.max(p.stunTimer || 0, 2.8); });
           Game.broadcastDbm('Party stunned!', 'Punitive shockwave stunned the Party for 2.8s!', 'defensive', 3.0);
@@ -40043,7 +40047,7 @@ composer: null,
                   /* PATCH_P1072: the rim shockwave and Astral Fallout ease off above +12 (the user: their sum was a little too much at +15, +12 fine):
                      x1 up to +12, down to x0.885 at +15, on the shockwave's max-HP cap (which is what binds from about +5 on) and on the DoT tick;
                      with the party-wide dodge pulse that lands with it, the whole landing comes about 10% lighter at +15 */
-                  const fall1072 = 1 - 0.115 * Math.max(0, Math.min(1, ((Game.keystone || 1) - 12) / 3));
+                  const fall1072 = 1 - 0.115 * Math.max(0, Math.min(1, ((Game.keystone || 1) - 10) / 2)); // PATCH_P1115: shifted down 1 step (x1 at <=+10, x0.885 at +12/+15)
                   Combat.dealDamage(src, a, 255 * tier.dmgMult * fall1072, { noCrit: true, maxHpPctCap: 0.44 * fall1072 });
                   Combat.addDebuff(a, { id: 'astral_fallout', icon: '✨', dotTick: Math.round(24 * tier.dmgMult * fall1072), remaining: 4.5, cleansable: true, sourceId: tg.sourceId });
                 }
@@ -57445,7 +57449,7 @@ composer: null,
                 /* PATCH_P52B_AOE_TUNING / PATCH_P86_MYTHIC_CURVE_SHIFT */
                 // Unified M+1..M+15 non-lethal AoE curve aligned to the P86 downward shift (New M1=Old M3 .. New M12=Old M15, smooth M15)
                 amt = amt * aoeMult;
-                const _effKsAoe86 = { 1: 6.7, 2: 7.03, 3: 7.35, 4: 7.68, 5: 8.0, 6: 8.33, 7: 8.67, 8: 9.0, 9: 9.5, 10: 10.0, 11: 11.0, 12: 12.0, 13: 12.67, 14: 13.33, 15: 14.0, 16: 14.5, 17: 15.0, 18: 15.0 };
+                const _effKsAoe86 = { 1: 6.7, 2: 7.03, 3: 7.35, 4: 7.68, 5: 8.0, 6: 8.33, 7: 8.67, 8: 9.0, 9: 9.5, 10: 10.0, 11: 11.0, 12: 12.0, 13: 12.67, 14: 13.33, 15: 14.0, 16: 14.5, 17: 15.0, 18: 15.0, 19: 15.0 }; // PATCH_P1115: added 19
                 const effKs54 = _effKsAoe86[KEYSTONE891.old(ks)]; // PATCH_P891: by the old keystone
                 const ksFracAll = Math.min(1, Math.max(0, (effKs54 - 1) / 14));
                 const isTank = (target.role === 'tank');
@@ -57513,7 +57517,7 @@ composer: null,
           const t = MYTHIC_TIERS[k];
           if (!t) return;
           const title = tierTitles[k] || ('Tier ' + k);
-          const tag = k >= 12 ? ' • Near-Lethal AoEs' : '';
+          const tag = k >= 10 ? ' • Near-Lethal AoEs' : ''; // PATCH_P1115: was 12
           opt.textContent = 'Mythic +' + k + ' — ' + title + ' (' + t.hpMult.toFixed(2) + '× HP • ' + t.dmgMult.toFixed(2) + '× Dmg' + tag + ')';
         });
       };
@@ -74235,7 +74239,7 @@ composer: null,
             const ks = Number(window.Game && Game.keystone) || 1;
             if (ks >= 1) {
               // Extra pressure multiplier aligned to P86 curve shift (New M1=Old M3 +12% -> New M12=Old M15 +22.5% -> New M15 +24.8%)
-              const _effKsP86 = { 1: 3.0, 2: 4.0, 3: 5.0, 4: 6.5, 5: 8.0, 6: 8.33, 7: 8.67, 8: 9.0, 9: 9.5, 10: 10.0, 11: 11.0, 12: 12.0, 13: 12.67, 14: 13.33, 15: 14.0, 16: 14.5, 17: 15.0, 18: 15.0 };
+              const _effKsP86 = { 1: 3.0, 2: 4.0, 3: 5.0, 4: 6.5, 5: 8.0, 6: 8.33, 7: 8.67, 8: 9.0, 9: 9.5, 10: 10.0, 11: 11.0, 12: 12.0, 13: 12.67, 14: 13.33, 15: 14.0, 16: 14.5, 17: 15.0, 18: 15.0, 19: 15.0 }; // PATCH_P1115: added 19
               const effKsP86 = _effKsP86[KEYSTONE891.old(ks)]; // PATCH_P891: by the old keystone
               const pressure = 1.12 + Math.min(1, Math.max(0, (effKsP86 - 3) / 12)) * 0.14;
               const isTrueLethal = amt >= (target.maxHp || 1200) * 3.8;
@@ -100676,12 +100680,12 @@ composer: null,
         { id: 'soul_tether',   tier: 1,  label: '⛓️ Soul Tether' },
         { id: 'chrono_pockets',tier: 1,  label: '⏳ Chrono-Pockets' },
         { id: 'crowned_van',   tier: 1,  label: '👑 Crowned Vanguard' },
-        { id: 'singularity',   tier: 3,  label: '🧲 Singularity Drift' },
-        { id: 'cinder_wake',   tier: 3,  label: '🔥 Cinder Wake' },
-        { id: 'arc_charge',    tier: 3,  label: '⚡ Arc Charge' },
-        { id: 'glass_doppel',  tier: 5, label: '🪞 Glass Doppelgänger' },
-        { id: 'rift_bounty',   tier: 8, label: '👁️ Rift Bounty' }
-      ];
+        { id: 'singularity',   tier: 1,  label: '🧲 Singularity Drift' },
+        { id: 'cinder_wake',   tier: 1,  label: '🔥 Cinder Wake' },
+        { id: 'arc_charge',    tier: 1,  label: '⚡ Arc Charge' },
+        { id: 'glass_doppel',  tier: 3,  label: '🪞 Glass Doppelgänger' },
+        { id: 'rift_bounty',   tier: 5,  label: '👁️ Rift Bounty' }
+      ]; /* PATCH_P1115: tiers shifted down 1 step (3->1, 5->3, 8->5) */
 
       // -----------------------------------------------------------------------
       // 2. BESPOKE BIOME DRESSING KITS FOR ALL 15 BOSSES (ZERO GENERIC KITS!)
@@ -111360,7 +111364,7 @@ composer: null,
           }
           const picks = shuffled.slice(0, 2);
           const ks = Game.keystone || 1;
-          const anomCount = ks >= 10 ? 2 : (ks >= 5 ? 1 : 0); // PATCH_P892: was 12 / 8
+          const anomCount = ks >= 8 ? 2 : (ks >= 3 ? 1 : 0); // PATCH_P1115: was 10 / 5 (originally 12 / 8)
           const eligibleAnoms = ANOMALY_PREVIEWS_85.filter(a => ks >= a.tier);
 
           const buildOption = (bossDef, idx) => {
@@ -113178,14 +113182,15 @@ composer: null,
 
       const ANOMALIES_P2 = [
         // PATCH_P999c: every anomaly line in plain words (no symbols, shorthand or exclamations), checked against the tick code
+        // PATCH_P1115: tiers shifted down 1 step (3->1, 5->3, 8->5)
         { id: 'soul_tether',    tier: 1,  icon: '⛓️', name: 'Soul Tether',       color: 0xf43f5e, desc: 'Two allies are chained for 6 seconds. Drift more than 9 m apart and both burn; enemies caught across the chain are cut.' },
         { id: 'chrono_pockets', tier: 1,  icon: '⏳', name: 'Chrono-Pockets',    color: 0xfacc15, desc: 'Gold bubbles speed up anyone inside them, ally or enemy; violet bubbles slow anyone inside them.' },
         { id: 'crowned_van',    tier: 1,  icon: '👑', name: 'Crowned Vanguard',  color: 0xf59e0b, desc: 'Each pack has a crowned enemy. It takes 30% of the damage aimed at its packmates and pulses every 6 seconds. Slay it to stun the pack.' },
-        { id: 'singularity',    tier: 3,  icon: '🧲', name: 'Singularity Drift', color: 0xa855f7, desc: 'A slow gravity well pulls allies and enemies in, then bursts after 3.5 seconds.' },
-        { id: 'cinder_wake',    tier: 3,  icon: '🔥', name: 'Cinder Wake',       color: 0xf97316, desc: 'Enemies under half health leave burning embers where they walk. Stay out of them.' },
-        { id: 'arc_charge',     tier: 3,  icon: '⚡', name: 'Arc Charge',        color: 0x38bdf8, desc: 'A random hero charges with lightning for 4 seconds, then bursts: allies close by are hurt, enemies close by are struck hard.' },
-        { id: 'glass_doppel',   tier: 5, icon: '🪞', name: 'Glass Doppelgänger',color: 0xc084fc, desc: 'At half health, elites, pack leaders and gatekeepers split off a fragile glass copy that casts a blast at the party. Interrupt or kill it.' },
-        { id: 'rift_bounty',    tier: 8, icon: '👁️', name: 'Rift Bounty',       color: 0xef4444, desc: 'Kill the Rift Stalker within 10 s to cut remaining Ultimate cooldowns by 25% and earn bonus Shards.' }   // PATCH_P992c/d/e: plain words and one colon; the real window (bountyRem, 10 s) and a one-off cut of the time left, as the kill does (each living hero's remaining Ultimate cooldown x0.75), not a lasting cooldown change
+        { id: 'singularity',    tier: 1,  icon: '🧲', name: 'Singularity Drift', color: 0xa855f7, desc: 'A slow gravity well pulls allies and enemies in, then bursts after 3.5 seconds.' },
+        { id: 'cinder_wake',    tier: 1,  icon: '🔥', name: 'Cinder Wake',       color: 0xf97316, desc: 'Enemies under half health leave burning embers where they walk. Stay out of them.' },
+        { id: 'arc_charge',     tier: 1,  icon: '⚡', name: 'Arc Charge',        color: 0x38bdf8, desc: 'A random hero charges with lightning for 4 seconds, then bursts: allies close by are hurt, enemies close by are struck hard.' },
+        { id: 'glass_doppel',   tier: 3,  icon: '🪞', name: 'Glass Doppelgänger',color: 0xc084fc, desc: 'At half health, elites, pack leaders and gatekeepers split off a fragile glass copy that casts a blast at the party. Interrupt or kill it.' },
+        { id: 'rift_bounty',    tier: 5,  icon: '👁️', name: 'Rift Bounty',       color: 0xef4444, desc: 'Kill the Rift Stalker within 10 s to cut remaining Ultimate cooldowns by 25% and earn bonus Shards.' }   // PATCH_P992c/d/e: plain words and one colon; the real window (bountyRem, 10 s) and a one-off cut of the time left, as the kill does (each living hero's remaining Ultimate cooldown x0.75), not a lasting cooldown change
       ];
 
       const RELICS_P2 = [
@@ -113263,7 +113268,7 @@ composer: null,
 
         rollKeystoneAnomaly(ks, seed) {
           const k = Math.max(1, Number(ks) || 1);
-          if (k < 3) return null; // PATCH_P892: was 5
+          if (k < 1) return null; // PATCH_P1115: active from +1 (was 3, originally 5)
           const pool = ANOMALIES_P2.filter(a => k >= a.tier);
           if (!pool.length) return null;
           const rng = mulberry32P2((seed || this.runSeed) + k * 31);
@@ -113290,12 +113295,12 @@ composer: null,
           if (!anomId) {
             badge.innerHTML =
               `<div class="flex items-center justify-between gap-2">` +
-                `<span class="text-slate-400">🌌 Rift Anomalies unlock at <b class="text-amber-300">Mythic +3 and higher</b></span>` +
+                `<span class="text-slate-400">🌌 Rift Anomalies unlock at <b class="text-amber-300">Mythic +1 and higher</b></span>` +
                 `<span class="font-mono font-bold text-emerald-300 shrink-0">⏱️ Timer ${parTxt}</span>` +
               `</div>`;
           } else {
             const def = this.getAnomalyDef(anomId);
-            const extraTxt = ks >= 10 ? ' • +2 Portal Anomalies' : (ks >= 5 ? ' • +1 Portal Anomaly' : '');
+            const extraTxt = ks >= 8 ? ' • +2 Portal Anomalies' : (ks >= 3 ? ' • +1 Portal Anomaly' : ''); // PATCH_P1115: was 10 / 5
             badge.innerHTML =
               `<div class="flex items-center justify-between gap-2">` +
                 `<span class="font-bold text-fuchsia-300">${def.icon} Keystone Anomaly: ${def.name}</span>` +
@@ -114299,7 +114304,7 @@ composer: null,
         const out = origSpawnPortalsP2();
         if (this.portals && Array.isArray(this.portals.options)) {
           const ks = (window.Game && Game.keystone) || 1;
-          const cnt = ks >= 10 ? 2 : (ks >= 5 ? 1 : 0); // PATCH_P892: was 12 / 8
+          const cnt = ks >= 8 ? 2 : (ks >= 3 ? 1 : 0); // PATCH_P1115: was 10 / 5 (originally 12 / 8)
           const pool = ANOMALIES_P2.filter(a => ks >= a.tier && a.id !== Crawl85P2.runKeystoneAnomalyId);
           this.portals.options.forEach(opt => {
             const picks = pool.slice().sort(() => Math.random() - 0.5).slice(0, cnt);
@@ -115284,8 +115289,8 @@ composer: null,
         const A = window.Crawl85P2;
         if ((Game.tethers || []).length || (A && (A.tether || (A.singularities && A.singularities.length)))) return;
         if ((Game.telegraphs || []).some((t) => t && !/^(boss_expose_trap|lava_puddle|water_pool|fire_tornado)$/.test(t.kind) && (t.p840 || t._p49bCustom || t.sourceId === b.id || (b.partnerId && t.sourceId === b.partnerId)))) return;
-        const F = Game._p90FightT, ph = (Game.keystone || 1) >= 5 && F >= 8 ? (F - 8) % 26 : 20;
-        if (ph < 9 || ph > ((Game.keystone || 1) >= 8 && (window.__P840.MECHS[S.key] || {}).pressureEvery ? 20 : 25)) return; // PATCH_P880: they hit more often, so from keystone 8 they leave time to heal before a surge
+        const F = Game._p90FightT, ph = (Game.keystone || 1) >= 3 && F >= 8 ? (F - 8) % 26 : 20; // PATCH_P1115: was 5
+        if (ph < 9 || ph > ((Game.keystone || 1) >= 5 && (window.__P840.MECHS[S.key] || {}).pressureEvery ? 20 : 25)) return; // PATCH_P1115: was 8 (P880: leave time to heal before a surge)
         const prof = resolveBossProfile87(b), all = prof && prof.steps, pty = all && all.find((q) => q.profile === 'party');
         const st = all && (pty && p868.i % 3 < 2 ? pty : all[Math.floor(p868.i / 3) % all.length]); // two on the whole party, then one of his others
         if (!st) return;
@@ -115320,7 +115325,7 @@ composer: null,
         const S = window.__P840 && window.__P840.S, b = S && S.boss, cfg = S && S.key && P1019[S.key];
         const live = !!(S && S.live); if (live) p1019.liveAt = p1019.clock;
         if (live && !p1019.was && p1019.rng) p1019.extra = 0.5 + 1.5 * p1019.rng(); p1019.was = live;
-        if (!cfg || !b || !b.alive || (Game.keystone || 1) < 12) { if (p1019.wind) fx1040({ ph: 'x', boss: p1019.wind.key, id: p1019.wind.id }); p1019.wind = null; p1019.key = null; return; }
+        if (!cfg || !b || !b.alive || (Game.keystone || 1) < 10) { if (p1019.wind) fx1040({ ph: 'x', boss: p1019.wind.key, id: p1019.wind.id }); p1019.wind = null; p1019.key = null; return; } // PATCH_P1115: was 12
         if (p1019.key !== S.bossId) { p1019.key = S.bossId; p1019.t = 6; p1019.n = 0; p1019.wind = null; let h = 2166136261; String(b.id || S.bossId).split('').forEach((c) => { h = Math.imul(h ^ c.charCodeAt(0), 16777619); }); p1019.rng = rng1040(h + 1040); p1019.extra = 0.5 + 1.5 * p1019.rng(); }
         const away = b.phaseLocked || b.tagReserve || b.untargetable || b.dormant85;
         if (p1019.wind) { // winding up: the hit lands at the peak, unless a mechanic or a phase took him away meanwhile
@@ -118688,7 +118693,7 @@ composer: null,
               const isMajorOrTele = !!(opts && (opts.isMajorCast || opts.isTelegraph || opts.isSoakFail));
               // Tank M+15 survivability margin calibration (applied BEFORE anti-one-shot caps so caps can never be exceeded!)
               const ks = (window.Game && Game.keystone) || 1;
-              if (ks >= 8 && !isMajorOrTele) { // PATCH_P892: was 10
+              if (ks >= 5 && !isMajorOrTele) { // PATCH_P1115: was 8 (originally 10; covers tank & P1108 Aegis Golem)
                 if (target.classId === 'artificer' || isTankGolem1108) {
                   const g = isTankGolem1108 ? target : ((window.Game && typeof Game.getArtificerGolem === 'function') ? Game.getArtificerGolem(target.id) : null);
                   amt = amt * ((g && g.alive) ? 0.72 : 0.78);
@@ -118773,7 +118778,7 @@ composer: null,
         const origTick90 = Game.tickHostSimulation.bind(Game);
         Game.tickHostSimulation = function(dt) {
           const out = origTick90(dt);
-          if (this.inRun && this.combatActive && (this.keystone || 1) >= 5 && Array.isArray(this.enemies) && Array.isArray(this.players)) {
+          if (this.inRun && this.combatActive && (this.keystone || 1) >= 3 && Array.isArray(this.enemies) && Array.isArray(this.players)) { // PATCH_P1115: was 5
             const liveBoss = this.enemies.find(e => e && e.alive && e.isBoss && !e._isDummy && !e.dormant85);
             if (liveBoss) {
               if (this._p90BossId !== liveBoss.id) {
@@ -129285,7 +129290,7 @@ composer: null,
         if (span.textContent && span.textContent.includes('Rift Anomalies unlock at')) {
           span.style.display = 'inline-flex';
           span.style.alignItems = 'center';
-          span.innerHTML = RIFT_VORTEX_SVG_107 + '<span>Rift Anomalies unlock at <b class="text-amber-300">Mythic +3 and higher</b></span>';
+          span.innerHTML = RIFT_VORTEX_SVG_107 + '<span>Rift Anomalies unlock at <b class="text-amber-300">Mythic +1 and higher</b></span>'; // PATCH_P1115: was +3
         }
       };
 
@@ -133170,7 +133175,7 @@ composer: null,
             stripP99Svgs111(sp);
             const svgs = sp.querySelectorAll('svg');
             for (let j = 0; j < svgs.length; j++) svgs[j].remove();
-            sp.innerHTML = 'Rift Anomalies unlock at <b class="text-amber-300">Mythic +3 and higher</b>';
+            sp.innerHTML = 'Rift Anomalies unlock at <b class="text-amber-300">Mythic +1 and higher</b>'; // PATCH_P1115: was +3
           } else if (/Keystone Anomaly:/i.test(txt)) {
             stripP99Svgs111(sp);
             const svgs = sp.querySelectorAll('svg');
@@ -133744,17 +133749,17 @@ composer: null,
         const parTxt = mm + ':' + ss;
         const anomId = Crawl85P2.runKeystoneAnomalyId || (typeof Crawl85P2.rollKeystoneAnomaly === 'function' ? Crawl85P2.rollKeystoneAnomaly(ks, Crawl85P2.runSeed) : null);
 
-        if (!anomId || ks < 3) {
+        if (!anomId || ks < 1) { // PATCH_P1115: active from +1 (was 3)
           badge.innerHTML =
             '<div class="flex items-center justify-between gap-2 w-full">' +
-              '<span class="text-slate-400">Rift Anomalies unlock at <b class="text-amber-300">Mythic +3 and higher</b></span>' +
+              '<span class="text-slate-400">Rift Anomalies unlock at <b class="text-amber-300">Mythic +1 and higher</b></span>' +
               '<span class="font-mono font-bold text-emerald-300 shrink-0 inline-flex items-center">' + TIMER_CIRCLE_SVG_112 + '<span>Timer ' + parTxt + '</span></span>' +
             '</div>';
         } else {
           const def = typeof Crawl85P2.getAnomalyDef === 'function' ? Crawl85P2.getAnomalyDef(anomId) : null;
           const anomName = def ? stripEmojis112(def.name) : String(anomId);
           const anomDesc = def ? stripEmojis112(def.desc) : '';
-          const portalLine = ks >= 10 ? '+2 Portal Anomalies' : (ks >= 5 ? '+1 Portal Anomaly' : '');
+          const portalLine = ks >= 8 ? '+2 Portal Anomalies' : (ks >= 3 ? '+1 Portal Anomaly' : ''); // PATCH_P1115: was 10 / 5
           badge.innerHTML =
             '<div class="flex items-center justify-between gap-2 w-full">' +
               '<span class="font-bold text-fuchsia-300 inline-flex items-center">' + RIFT_ANOMALY_SVG_112 + '<span>Rift Anomaly: ' + anomName + '</span></span>' +
@@ -230422,9 +230427,9 @@ window.EnemyKit206 = (function () {
     trashOf(bossId).forEach((id) => list.push(id));
     (SUMMONS[bossId] || []).forEach((s) => list.push(s));
     SHRINE.forEach((s) => { if (list.indexOf(s) < 0) list.push(s); });
-    // the rift bounty (about 0.6 s to build) only when its M+8 anomaly is rolled for this run
+    // the rift bounty (about 0.6 s to build) only when its M+5 anomaly is rolled for this run (PATCH_P1115: was M+8)
     const P2 = window.Crawl85P2;
-    const bounty = keystone != null ? keystone >= 8 : (P2 && Array.isArray(P2.activeAnomalyIds) ? P2.activeAnomalyIds.includes('rift_bounty') : !!(window.Game && Game.keystone >= 8));
+    const bounty = keystone != null ? keystone >= 5 : (P2 && Array.isArray(P2.activeAnomalyIds) ? P2.activeAnomalyIds.includes('rift_bounty') : !!(window.Game && Game.keystone >= 5));
     if (bounty) ANY.forEach((s) => list.push(s));
     return list;
   };
@@ -239460,7 +239465,7 @@ window.EnemyKit206 = (function () {
       if (!LP || !LP.mounted || G.inRun || isGuest() || T || !HN || !HN.tplSpec || !K || window.__P620_NOPREFETCH) { lobbySince = 0; return; }
       if (!lobbySince) { lobbySince = now(); return; }
       if (now() - lobbySince < 3000) return;
-      const b = want(), sig = b + '|' + (keystone() >= 8);
+      const b = want(), sig = b + '|' + (keystone() >= 5); // PATCH_P1115: rift_bounty shifted 8 -> 5
       if (S.prefetchSig === sig) return;
       const svc = K.get(window.Renderer3D.renderer).headSvc; if (!svc) return;
       S.prefetchSig = sig;
@@ -241665,7 +241670,7 @@ window.EnemyKit206 = (function () {
   // new wave waits until the last is mostly cleared. The clock's pawn only comes while fewer than 2 pawns and 5 pieces in all stand;
   // Pawn Storm brings only as many as fit one over those caps (none: Rex marks a diagonal instead); a new phase places pieces only
   // up to 4 standing non-pawns (the queen first). The opening board is unchanged, and so is every keystone below +12.
-  const GATE = () => lvl() >= 12, CAP = { pawns: 2, pieces: 4, all: 5 };
+  const GATE = () => lvl() >= 10, CAP = { pawns: 2, pieces: 4, all: 5 }; // PATCH_P1115: was 12
   const liveCount = () => { let pw = 0, pc = 0; S.pieces.forEach((e) => { if (e && e.alive && e.p750 && !e.p750.removed) { if (e.p750.kind === 'pawn') pw++; else pc++; } }); return { pw, pc, all: pw + pc }; };
   const stormRoom = () => { if (!GATE()) return 2; const c = liveCount(); return Math.max(0, Math.min(2, CAP.pawns + 1 - c.pw, CAP.all + 1 - c.all)); };
   const isClient = () => !!(window.Net && Net.connected && !Net.isHost);
@@ -241835,7 +241840,7 @@ window.EnemyKit206 = (function () {
   };
 
   // ---------------------------------------------------------------- the clock (host)
-  const curPeriod = () => PERIOD[S.phase], curArm = () => ARM[S.phase] - (lvl() >= 8 ? 0.15 : 0);
+  const curPeriod = () => PERIOD[S.phase], curArm = () => ARM[S.phase] - (lvl() >= 5 ? 0.15 : 0); // PATCH_P1115: was 8
   const arm = () => {
     const per = new Map(), th = computeThreat(true, per), cnt = th.cnt, rays = th.rays, fixed = new Uint8Array(64);
     if (S.phase >= 1 && S.boss && S.boss.alive) { const bq = sqOf(S.boss.x, S.boss.z); if (bq >= 0) threatOf('king', bq & 7, bq >> 3, th.occ, fixed, null); }
@@ -243983,7 +243988,7 @@ window.EnemyKit206 = (function () {
       poseTick();
       // clients warm at the pull too (the host warms from P1019's clock)
       const S = window.__P840 && __P840.S, key = S && S.key;
-      if (key && PAL[key] && !st.warmed[key] && (window.Game && (Game.keystone || 1) >= 12) && S.boss) warm(key, S.boss.x, S.boss.z);
+      if (key && PAL[key] && !st.warmed[key] && (window.Game && (Game.keystone || 1) >= 10) && S.boss) warm(key, S.boss.x, S.boss.z); // PATCH_P1115: was 12
     } catch (e) { warn(e); }
     return out;
   };
@@ -244307,7 +244312,7 @@ window.EnemyKit206 = (function () {
   const TAU = Math.PI * 2, clamp01 = (v) => Math.max(0, Math.min(1, v)), rnd = Math.random;
   const lvl = () => Math.max(1, Math.min(15, (window.Game && Game.keystone) || 1));
   const tierOf = () => { const T = typeof MYTHIC_TIERS !== 'undefined' ? MYTHIC_TIERS : {}; return T[lvl()] || T[1] || { hpMult: 1, dmgMult: 1 }; };
-  const byLvl = (a, b) => a + (b - a) * KEYSTONE891.frac(); // PATCH_P892: 0.29 of the way at +1, all of it at +10, a little past it above
+  const byLvl = (a, b) => a + (b - a) * KEYSTONE891.frac(); // PATCH_P1115: 0.50 of the way at +1, 1.07 at +8, 1.21 at +12, 1.28 at +15
   const R = () => (window.Renderer3D && Renderer3D.arenaRadius) || 21;
   const alive = () => Game.players.filter((p) => p && p.alive);
   const free = (p) => p && p.alive && !p.untargetable;
@@ -247267,7 +247272,7 @@ window.EnemyKit206 = (function () {
     const speak = (e, t) => { try { UI.spawnSpeechBark(e, t); } catch (_e) {} };
     const pickTank = () => { const l = alive().filter(free); return l.find((p) => p.role === 'tank') || l.find((p) => S.boss && p.id === S.boss.targetId) || l[0]; };
     // the pressure surge (from keystone 8: 8 s of every 26) bites on its own: near it their party hits are softer and the mages' extra hits stop
-    const surge = () => { const F = Game._p90FightT, ph = lvl() >= 8 && F >= 8 ? (F - 8) % 26 : 15; return ph > 22 || ph < 9 ? 0.5 : 1; };
+    const surge = () => { const F = Game._p90FightT, ph = lvl() >= 5 && F >= 8 ? (F - 8) % 26 : 15; return ph > 22 || ph < 9 ? 0.5 : 1; }; // PATCH_P1115: was 8
     let last = null; // the last hero sniped, so it isn't the same one twice
     const pickHero = (not) => { const l = alive().filter((p) => free(p) && p.role !== 'tank' && !not.includes(p.id)), o = l.filter((p) => p.id !== last); const p = (o.length ? o : l.length ? l : alive().filter((q) => free(q) && !not.includes(q.id)))[0] && (o.length ? o : l.length ? l : alive().filter((q) => free(q) && !not.includes(q.id))); if (!p) return null; const q = p[Math.floor(rnd() * p.length)]; last = q.id; return q; };
 
@@ -274134,7 +274139,7 @@ A.ready = (c, r, s) => A.peek({ classId: c, raceId: r, skinId: s });
   const note = (c, h, t) => `<div class="mm-note ${c}" data-tip="${esc(t)}"><b>${esc(h)}</b><span>${esc(t)}</span></div>`;
   function dungeon() {
     const k = Lobby.keystone || 1, g = guest(), T = KEYSTONE891.TABLE[k] || [], me = roster().find(mine);
-    const an = k < 3 ? null : call(() => Crawl85P2.rollKeystoneAnomaly(k, Crawl85P2.runSeed)), ad = an && call(() => Crawl85P2.getAnomalyDef(an));
+    const an = k < 1 ? null : call(() => Crawl85P2.rollKeystoneAnomaly(k, Crawl85P2.runSeed)), ad = an && call(() => Crawl85P2.getAnomalyDef(an)); // PATCH_P1115: active from +1 (was +3)
     const best = call(() => (me && BestRunSync85.getForSlot(me)) || BestRunSync85.getLocalBest()) || null;
     part('dun', [k, g, an, best && best.tier, best && best.timeSec, cid(), skins(cid()).map((s) => (s.owned ? 2 : 0) + (s.able ? 1 : 0)).join()].join(), () => {
       const o = document.querySelector('#keystone-select option[value="' + k + '"]'); $('mm-kt').textContent = o ? plain(o.textContent).split(' \u2014 ')[1] || '' : '';
@@ -274142,7 +274147,7 @@ A.ready = (c, r, s) => A.peek({ classId: c, raceId: r, skinId: s });
       $('mm-ks').innerHTML = KEYS.map((n) => `<button class="mm-btn mm-k${n === k ? ' on' : ''}" data-a="key" data-k="${n}" ${g ? 'disabled' : ''} aria-label="Keystone ${n}">${n}</button>`).join('');
       const x = (v) => (+v || 1).toFixed(2) + '×';
       $('mm-kst').innerHTML = [['Enemy health', x(T[0])], ['Boss health', x((T[0] || 1) * (call(() => KEYSTONE891.bossHp(k)) || 1))], ['Enemy damage', x(T[1])], ['Time to beat', mmss(call(() => KEYSTONE891.timer(k)) || T[3])], ['Soul Shards', N0(T[4])]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
-      const what = k < 3 ? 'None below +3.' : (ad ? clean(ad.name) + ': ' + clean(ad.desc) : 'One strengthens the dungeon.') + (k >= 10 ? ' Two more wait behind portals.' : k >= 5 ? ' One more waits behind a portal.' : ''); // PATCH_P991: clamped to its box, the whole text on hover
+      const what = (ad ? clean(ad.name) + ': ' + clean(ad.desc) : 'One strengthens the dungeon.') + (k >= 8 ? ' Two more wait behind portals.' : k >= 3 ? ' One more waits behind a portal.' : ''); // PATCH_P1115: active from +1, portals at +3/+8 (was +3, +5/+10)
       // PATCH_P999d: skins unlock per class (its own best keystone), while 'Your best' is the account's best run, so the note names the class; an earned look only needs its shards. Two lines (the look, then what it takes): the longest names fit
       const nx = skins(cid()).filter((s) => !s.owned && s.req).sort((a, b) => a.req - b.req)[0];
       $('mm-notes').innerHTML = `${note('mm-an', 'Rift Anomaly', what)}${note('mm-nx', 'Next unlock', nx ? nx.name + '\n' + (nx.able ? 'Earned: ' + N0(nx.cost) + ' Soul Shards' : 'Time a +' + nx.req + ' as ' + plain(CLASSES[cid()].name)) : 'Every look for this class is yours')}${note('', 'Your best', best && best.tier ? 'Mythic +' + best.tier + (best.timeSec ? ' in ' + mmss(best.timeSec) : '') : 'Nothing cleared yet')}`;
