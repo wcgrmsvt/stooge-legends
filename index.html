@@ -707,6 +707,11 @@ body.mm-in #soulforge-modal :is(.text-indigo-200,.text-amber-300,.text-amber-200
 /* the stone and leather arrive softly instead of popping over the flat buttons; the struck logo fades in over the word one */
 #mm.mm-dressed :is(.mm-plate,.mm-big):before{animation:mmDress .5s ease-out both}@keyframes mmDress{from{opacity:0}}
 #mm #mm-logo img{animation:mmDress .6s ease-out both}
+#mm .mm-lb-row:not(.mm-lb-hdr){background:#0006;border:1px solid #000;box-shadow:inset 0 0 0 1px var(--mm-edge)}
+#mm .mm-lb-row.mm-lb-top1{background:linear-gradient(90deg,#d8b67622,#0006 60%);box-shadow:inset 0 0 0 1px var(--mm-edge2)}
+#mm .mm-lb-row.mm-lb-me{background:linear-gradient(90deg,#d8b67638,#8e1f1a24 72%,#0006);box-shadow:inset 0 0 0 2px var(--mm-gold)}
+#mm .mm-lb-you{background:var(--mm-gold);color:#120e0a}
+#mm .mm-lb-note{background:#231b11cc;border:1px solid var(--mm-edge2);color:var(--mm-gold)}
 #mm #mm-st #mm-logo>b{font-size:184px;line-height:.9;letter-spacing:.03em}#mm #mm-st #mm-logo>b small{font-size:60px}
 /* tooltips are solid */
 #mm #mm-tip{background:#15110e;border:1px solid #000;box-shadow:inset 0 0 0 1px var(--mm-edge2),0 8px 22px #000c}
@@ -960,6 +965,27 @@ body.mm-in #sl-chat-wrap,body.mm-in #sl-chat-pill{display:none!important}
 /* P1002 three presets: the preset row is a labelled row like Detail and the nameplate rows (label column, then three) */
 #mm #mm-frpre{grid-template-columns:150px repeat(3,1fr);align-items:center}#mm #mm-frpre>span{font-size:17px}
 #mm #mm-frl .mm-set{grid-template-columns:150px repeat(3,1fr)}
+/* PATCH_P1117: Leaderboard modal layout (fixed 1920x1080 stage coordinates) */
+#mm #mm-mbox.mm-lb{width:860px;max-height:920px;padding:28px 38px 30px}
+#mm .mm-lb-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #ffffff12}
+#mm .mm-lb-sub{font-size:15px;color:var(--mm-dim)}
+#mm .mm-lb-top .mm-btn{height:36px;padding:0 16px;font-size:15px}
+#mm .mm-lb-list{display:flex;flex-direction:column;gap:6px}
+#mm .mm-lb-row{display:grid;grid-template-columns:54px minmax(150px,1.15fr) minmax(220px,1.45fr) 74px 132px;align-items:center;gap:12px;min-height:46px;padding:6px 14px;font-size:16px}
+#mm .mm-lb-hdr{min-height:30px;padding:2px 14px 6px;font:700 13px var(--mm-font-title);letter-spacing:.08em;text-transform:uppercase;color:var(--mm-dim)}
+#mm .mm-lb-rk{font:800 17px var(--mm-font-title);color:var(--mm-gold);font-variant-numeric:tabular-nums}
+#mm .mm-lb-nm{font-weight:700;color:var(--mm-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:8px;min-width:0}
+#mm .mm-lb-nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mm .mm-lb-you{flex:none;font:700 11px/1 var(--mm-font-body);letter-spacing:.06em;text-transform:uppercase;padding:3px 6px;border-radius:3px}
+#mm .mm-lb-rc{color:var(--mm-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mm .mm-lb-ks{font:800 16px var(--mm-font-body);text-align:right;font-variant-numeric:tabular-nums;color:var(--mm-gold)}
+#mm .mm-lb-tm{font:600 16px var(--mm-font-body);text-align:right;font-variant-numeric:tabular-nums;color:var(--mm-bright);white-space:nowrap}
+#mm .mm-lb-tm small{font-size:14px;color:var(--mm-dim);font-weight:500}
+#mm .mm-lb-sep{margin:12px 0 8px;padding-top:10px;border-top:1px solid #ffffff16;font:700 13px var(--mm-font-title);letter-spacing:.08em;text-transform:uppercase;color:var(--mm-gold)}
+#mm .mm-lb-state{padding:44px 24px;text-align:center;font-size:18px;line-height:1.5;color:var(--mm-dim)}
+#mm .mm-lb-state b{display:block;font:700 21px var(--mm-font-title);color:var(--mm-bright);margin-bottom:8px}
+#mm .mm-lb-note{margin-top:14px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:15px}
+#mm .mm-lb-note .mm-btn{height:36px;padding:0 16px;font-size:15px;flex:none}
 </style>
 <div id="mm">
   <div id="mm-scene"></div>
@@ -980,7 +1006,7 @@ body.mm-in #sl-chat-wrap,body.mm-in #sl-chat-pill{display:none!important}
       <div id="mm-setup" class="mm-pan mm-hide" role="dialog" aria-label="Set up your game"></div>
       <div id="mm-hub" class="mm-hide">
         <div id="mm-who"><b id="mm-whoname"></b><button class="mm-link" data-a="rename">Change name</button><span id="mm-sync"></span></div>
-        <div class="mm-tools"><button class="mm-btn mm-plate" data-a="forge">Soul Forge<span class="mm-shards"></span></button><button class="mm-btn mm-plate" data-a="settings">Settings</button><button class="mm-btn mm-plate mm-fs" data-a="fullscreen" data-fs984="1" data-tip="Full screen (L)" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
+        <div class="mm-tools"><button class="mm-btn mm-plate" data-a="leaderboard">Leaderboard</button><button class="mm-btn mm-plate" data-a="forge">Soul Forge<span class="mm-shards"></span></button><button class="mm-btn mm-plate" data-a="settings">Settings</button><button class="mm-btn mm-plate mm-fs" data-a="fullscreen" data-fs984="1" data-tip="Full screen (L)" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
         <div id="mm-play">
           <button class="mm-btn mm-plate mm-side" data-a="host" id="mm-host">Host a party</button>
           <button class="mm-big" data-a="play" id="mm-playb">Play</button>
@@ -1013,7 +1039,7 @@ body.mm-in #sl-chat-wrap,body.mm-in #sl-chat-pill{display:none!important}
     <div id="mm-toast"></div>
   </div>
 </div>
-<i hidden class="on mm-a mm-ab mm-abd mm-abs mm-abx mm-accent mm-acts mm-alive mm-an mm-arr mm-art mm-back mm-bar mm-bg mm-big mm-bright mm-bst mm-btn mm-busy mm-c mm-car mm-card mm-cb mm-cbb mm-cbi mm-cbl mm-cblk mm-cbm mm-cbx mm-chip mm-code mm-codew mm-codex mm-copied mm-cpy mm-danger mm-dark mm-dim mm-dng mm-done mm-dots mm-dps mm-dressed mm-edge mm-edge2 mm-em mm-ember mm-err mm-f mm-faint mm-field mm-fig mm-fill mm-filt mm-find mm-fl mm-font-body mm-font-title mm-fps-sel mm-fradv mm-fradvb mm-frb mm-frdev mm-frgo mm-frl mm-frm mm-frpre mm-frpv mm-frpvw mm-frr mm-frs mm-frsay mm-frsub mm-frtest mm-frveil mm-fs mm-gd mm-gh mm-gold mm-grid mm-hascb mm-hc mm-head mm-healer mm-hglow mm-hhead mm-hide mm-hn mm-home mm-host mm-hot mm-hr mm-hub mm-in mm-info mm-ink mm-irace mm-iskin mm-join mm-k mm-kk mm-ks mm-kst mm-ksw mm-kt mm-lc mm-ld mm-ldin mm-ldp mm-link mm-lit mm-live mm-lk mm-lkd mm-lock mm-log mm-logo mm-long mm-mb mm-mbox mm-me mm-med mm-mem mm-mhead mm-modal mm-mt mm-mx mm-n mm-n5 mm-n6 mm-n7 mm-n8 mm-n9 mm-name mm-nameback mm-namebox mm-namego mm-namehint mm-new mm-nm mm-nm2 mm-nml mm-note mm-notes mm-nx mm-off mm-ok mm-old mm-on mm-open mm-opening mm-ours mm-pabs mm-pan mm-panel mm-panel2 mm-party mm-pchat mm-pdun mm-pgrid mm-ph mm-ph2 mm-pick mm-picking mm-pinfo mm-plate mm-play mm-playb mm-por mm-pparty mm-predressed mm-pv mm-r mm-r-dps mm-r-healer mm-r-support mm-r-tank mm-races mm-rc mm-rh mm-rl mm-room mm-roomcode mm-row2 mm-rw mm-s1 mm-s2 mm-s3 mm-saved mm-say mm-scene mm-scr mm-seg mm-sel mm-set mm-setup mm-shards mm-shd mm-side mm-sil mm-sk mm-st mm-st2 mm-stage mm-stagecard mm-step mm-steps mm-stl mm-support mm-sync mm-sys mm-t1 mm-t2 mm-t3 mm-t4 mm-tab mm-tank mm-tck mm-tg mm-tiers mm-tip mm-title mm-toast mm-tools mm-torches mm-tsm mm-u mm-u-frame mm-u-hide mm-u-home mm-u-plate mm-u-red mm-wait mm-well mm-who mm-whoname mm-why mm-wide mm-wn mm-worn"></i>
+<i hidden class="on mm-a mm-ab mm-abd mm-abs mm-abx mm-accent mm-acts mm-alive mm-an mm-arr mm-art mm-back mm-bar mm-bg mm-big mm-bright mm-bst mm-btn mm-busy mm-c mm-car mm-card mm-cb mm-cbb mm-cbi mm-cbl mm-cblk mm-cbm mm-cbx mm-chip mm-code mm-codew mm-codex mm-copied mm-cpy mm-danger mm-dark mm-dim mm-dng mm-done mm-dots mm-dps mm-dressed mm-edge mm-edge2 mm-em mm-ember mm-err mm-f mm-faint mm-field mm-fig mm-fill mm-filt mm-find mm-fl mm-font-body mm-font-title mm-fps-sel mm-fradv mm-fradvb mm-frb mm-frdev mm-frgo mm-frl mm-frm mm-frpre mm-frpv mm-frpvw mm-frr mm-frs mm-frsay mm-frsub mm-frtest mm-frveil mm-fs mm-gd mm-gh mm-gold mm-grid mm-hascb mm-hc mm-head mm-healer mm-hglow mm-hhead mm-hide mm-hn mm-home mm-host mm-hot mm-hr mm-hub mm-in mm-info mm-ink mm-irace mm-iskin mm-join mm-k mm-kk mm-ks mm-kst mm-ksw mm-kt mm-lb mm-lb-hdr mm-lb-ks mm-lb-list mm-lb-me mm-lb-nm mm-lb-note mm-lb-rc mm-lb-rk mm-lb-row mm-lb-sep mm-lb-state mm-lb-sub mm-lb-tm mm-lb-top mm-lb-top1 mm-lb-you mm-lc mm-ld mm-ldin mm-ldp mm-link mm-lit mm-live mm-lk mm-lkd mm-lock mm-log mm-logo mm-long mm-mb mm-mbox mm-me mm-med mm-mem mm-mhead mm-modal mm-mt mm-mx mm-n mm-n5 mm-n6 mm-n7 mm-n8 mm-n9 mm-name mm-nameback mm-namebox mm-namego mm-namehint mm-new mm-nm mm-nm2 mm-nml mm-note mm-notes mm-nx mm-off mm-ok mm-old mm-on mm-open mm-opening mm-ours mm-pabs mm-pan mm-panel mm-panel2 mm-party mm-pchat mm-pdun mm-pgrid mm-ph mm-ph2 mm-pick mm-picking mm-pinfo mm-plate mm-play mm-playb mm-por mm-pparty mm-predressed mm-pv mm-r mm-r-dps mm-r-healer mm-r-support mm-r-tank mm-races mm-rc mm-rh mm-rl mm-room mm-roomcode mm-row2 mm-rw mm-s1 mm-s2 mm-s3 mm-saved mm-say mm-scene mm-scr mm-seg mm-sel mm-set mm-setup mm-shards mm-shd mm-side mm-sil mm-sk mm-st mm-st2 mm-stage mm-stagecard mm-step mm-steps mm-stl mm-support mm-sync mm-sys mm-t1 mm-t2 mm-t3 mm-t4 mm-tab mm-tank mm-tck mm-tg mm-tiers mm-tip mm-title mm-toast mm-tools mm-torches mm-tsm mm-u mm-u-frame mm-u-hide mm-u-home mm-u-plate mm-u-red mm-wait mm-well mm-who mm-whoname mm-why mm-wide mm-wn mm-worn"></i>
 <script id="mm-early">
 /* PATCH_P971 (early part): runs before the game has loaded. Scales the stage, starts the Home scene, shows the name screen
    (with the last name filled in) and keeps the player's click or typed name until the game is ready (menu.js takes over). */
@@ -39019,7 +39045,7 @@ composer: null,
           };
           // P1061: the warning's time and countdown come from the cast itself, so the two can't drift apart
           const castT1061 = boss.casting.total;
-          Game.broadcastDbm(`Interrupt ${boss.name}! (${castT1061.toFixed(1)}s)`, 'Use [3] Interrupt before the flashing gold cast finishes!', 'interrupt', Math.max(0.5, castT1061 - 0.2));
+          Game.broadcastDbm(`Interrupt ${boss.name}! (${castT1061.toFixed(1)}s)`, 'Stop the cast!', 'interrupt', Math.max(0.5, castT1061 - 0.2)); /* PATCH_P1118: 2-5 words, no key names */
         } else if (pat === 'partyWave') {
           const waveNames = {
             valkorath: 'Arcane Shockwave', solarius: 'Eclipse Pulse', malakor: 'Crucible Superheat',
@@ -43367,6 +43393,17 @@ composer: null,
           existing.hp = maxHp;
           existing.stdShield = mega ? Math.round(maxHp * 0.35) : 0;
           existing.x = artificer.x; existing.z = artificer.z - 2.2;
+          /* PATCH_P1119: ensure re-summoned golem mesh matches owner's current skin variant (e.g. AI AdMech Dreadnought) */
+          try {
+            const gm = window.Renderer3D && Renderer3D.meshMap && Renderer3D.meshMap.get(existing.id);
+            const CN = window.CreatureNG203;
+            const wantV = CN && CN.enabled && typeof CN.variant === 'function' ? CN.variant(existing) : null;
+            const curKey = gm && gm.userData && gm.userData.cr203 && gm.userData.cr203.v ? gm.userData.cr203.v.key : null;
+            if (!gm || (wantV && curKey !== wantV.key)) {
+              if (gm) Renderer3D.removeMesh(existing.id);
+              Renderer3D.createMinionMesh(existing);
+            }
+          } catch (_e) {}
           return existing;
         }
         const g = {
@@ -56755,11 +56792,26 @@ composer: null,
               });
               if (Array.isArray(this.minions)) {
                 this.minions.forEach(m => {
-                  if (m && m.alive && chSet.has(m.ownerId)) {
+                  if (m && chSet.has(m.ownerId)) { /* PATCH_P1119: rebuild even if currently dead so re-summon has the right skin */
                     Renderer3D.removeMesh(m.id);
                     Renderer3D.createMinionMesh(m);
                   }
                 });
+              }
+            }
+            /* PATCH_P1119: self-heal any golem whose mesh variant lags behind its owner's synced skin on co-op guests */
+            if (Array.isArray(this.minions) && window.Renderer3D && window.CreatureNG203 && CreatureNG203.enabled && typeof CreatureNG203.variant === 'function') {
+              for (let i = 0; i < this.minions.length; i++) {
+                const m = this.minions[i];
+                if (!m || m.kind !== 'golem' || !m.ownerId) continue;
+                const gm = Renderer3D.meshMap && Renderer3D.meshMap.get(m.id);
+                if (!gm) continue;
+                const wantV = CreatureNG203.variant(m);
+                const curKey = gm.userData && gm.userData.cr203 && gm.userData.cr203.v ? gm.userData.cr203.v.key : null;
+                if (wantV && curKey !== wantV.key) {
+                  Renderer3D.removeMesh(m.id);
+                  Renderer3D.createMinionMesh(m);
+                }
               }
             }
 
@@ -59354,141 +59406,141 @@ composer: null,
       // =====================================================================
       // 0. 15/15 BESPOKE WING BOSS TANK-MECHANIC LORE & VISUAL REGISTRY
       // =====================================================================
-      const BOSS_TANK_LORE = {
+      const BOSS_TANK_LORE = { /* PATCH_P1118: remove raw percentage numbers from boss messages; no balance changes */
         valkorath: {
           motif: 'blade', pri: 0xf43f5e, acc: 0xfacc15, trapCol: 0xf59e0b, sfx: 'metal',
           tbName: 'SABER EXECUTION', tbBark: 'Hold your shield high—or lose it!', tbParry: '⚔️ SABER PARRIED!',   // PATCH_P1003: his tankbuster is a giant saber now; 'guillotine' is the Force Guillotine cone
           cleaveName: 'Sovereign Arc',
-          towerName: 'CITADEL VANGUARD BANNER', towerSub: 'Claim Valkorath’s fallen war-banner to shield the Party!', towerOk: '🚩 BANNER CLAIMED (+8% SHIELD)!',
+          towerName: 'CITADEL VANGUARD BANNER', towerSub: 'Claim Valkorath’s fallen war-banner to shield the Party!', towerOk: '🚩 BANNER CLAIMED!',
           tetherName: 'BLOOD-OATH CHAIN', tetherSub: 'Step through Valkorath’s crimson chain to snatch the duel onto yourself!', tetherSnatch: '⛓️ DUEL CHAIN SNATCHED!',
           chargeName: 'CRIMSON WARLORD RUSH', chargeSub: 'Plant your shield in Valkorath’s lunge lane to stagger the Warlord!', chargeStop: '⚔️ WARLORD RUSH HALTED!',
-          trapName: 'SHATTERED BLADE PIT', trapSub: 'Drag Valkorath onto the jagged blade trap to break his poise (+14% Boss Vuln)!', trapSprung: '⚔️ POISE BROKEN (+14% VULN)!', trapBark: 'Gah—my footing!'
+          trapName: 'SHATTERED BLADE PIT', trapSub: 'Drag Valkorath onto the jagged blade trap to break his poise!', trapSprung: '⚔️ POISE BROKEN!', trapBark: 'Gah—my footing!'
         },
         solarius: {
           motif: 'sun', pri: 0xfacc15, acc: 0xfef08a, trapCol: 0x38bdf8, sfx: 'holy',
           tbName: 'SOLAR JUDGMENT', tbBark: 'Kneel beneath the noon sun!', tbParry: '☀️ JUDGMENT WITHSTOOD!',
           cleaveName: 'Dawnbreaker Sweep',
-          towerName: 'SANCTIFIED SUN-PILLAR', towerSub: 'Stand inside Solarius’s sunlit pillar to share its radiant ward!', towerOk: '☀️ SOLAR WARD CLAIMED (+8% SHIELD)!',
+          towerName: 'SANCTIFIED SUN-PILLAR', towerSub: 'Stand inside Solarius’s sunlit pillar to share its radiant ward!', towerOk: '☀️ SOLAR WARD CLAIMED!',
           tetherName: 'SEAR OF CONDEMNATION', tetherSub: 'Step across the golden beam of judgment to shield your ally!', tetherSnatch: '☀️ CONDEMNATION INTERCEPTED!',
           chargeName: 'BLAZING CHARIOT RUSH', chargeSub: 'Stand firm in Solarius’s solar path to halt his radiant advance!', chargeStop: '☀️ RADIANT CHARGE HALTED!',
-          trapName: 'ECLIPSED SUNDIAL', trapSub: 'Drag Solarius into the shadowed sundial to dim his radiance (+14% Boss Vuln)!', trapSprung: '🌘 RADIANCE ECLIPSED (+14% VULN)!', trapBark: 'Shadows... dimming my light!'
+          trapName: 'ECLIPSED SUNDIAL', trapSub: 'Drag Solarius into the shadowed sundial to dim his radiance!', trapSprung: '🌘 RADIANCE ECLIPSED!', trapBark: 'Shadows... dimming my light!'
         },
         malakor: {
           motif: 'forge', pri: 0xf97316, acc: 0xfde047, trapCol: 0x00f7ff, sfx: 'forge',
           tbName: 'CRUCIBLE HAMMERFALL', tbBark: 'Be forged—or broken—on my anvil!', tbParry: '🔨 HAMMERFALL DEFLECTED!',
           cleaveName: 'Slag-Cleaver Arc',
-          towerName: 'MOLTEN ANVIL DROP', towerSub: 'Brace beneath the falling forge anvil to temper the Party’s guard!', towerOk: '🔨 ANVIL WITHSTOOD (+8% SHIELD)!',
+          towerName: 'MOLTEN ANVIL DROP', towerSub: 'Brace beneath the falling forge anvil to temper the Party’s guard!', towerOk: '🔨 ANVIL WITHSTOOD!',
           tetherName: 'CHAIN OF THE FURNACE', tetherSub: 'Cross the white-hot furnace chain to yank the heat onto yourself!', tetherSnatch: '🔥 FURNACE CHAIN SNATCHED!',
           chargeName: 'CINDER BULL-RUSH', chargeSub: 'Brace in Malakor’s molten charge lane to stop the Forge Titan cold!', chargeStop: '🔨 TITAN RUSH HALTED!',
-          trapName: 'QUENCHING STEAM VENT', trapSub: 'Drag Malakor over the freezing coolant vent to crack his molten armor (+14% Boss Vuln)!', trapSprung: '💨 MOLTEN ARMOR QUENCHED (+14% VULN)!', trapBark: 'Hiss—my forge-plate cracks!'
+          trapName: 'QUENCHING STEAM VENT', trapSub: 'Drag Malakor over the freezing coolant vent to crack his molten armor!', trapSprung: '💨 MOLTEN ARMOR QUENCHED!', trapBark: 'Hiss—my forge-plate cracks!'
         },
         nyxara: {
           motif: 'void', pri: 0xc084fc, acc: 0x38bdf8, trapCol: 0x00ff88, sfx: 'void',
           tbName: 'SINGULARITY CRUSH', tbBark: 'Let gravity fold your armor!', tbParry: '🌌 SINGULARITY RESISTED!',
           cleaveName: 'Event Horizon Scythe',
-          towerName: 'COLLAPSING STAR WELL', towerSub: 'Anchor the collapsing star well to shield the party from void fallout!', towerOk: '🌌 STAR WELL ANCHORED (+8% SHIELD)!',
+          towerName: 'COLLAPSING STAR WELL', towerSub: 'Anchor the collapsing star well to shield the party from void fallout!', towerOk: '🌌 STAR WELL ANCHORED!',
           tetherName: 'ABYSSAL VOID-THREAD', tetherSub: 'Sever Nyxara’s void-thread by stepping through it before it consumes your ally!', tetherSnatch: '🌌 VOID-THREAD INTERCEPTED!',
           chargeName: 'COMET WARP-RUSH', chargeSub: 'Step into Nyxara’s warp trajectory to collapse her momentum!', chargeStop: '🌌 WARP-RUSH SHATTERED!',
-          trapName: 'ASTRAL ANCHOR SEAL', trapSub: 'Drag Nyxara into the star-anchor seal to unravel her void veil (+14% Boss Vuln)!', trapSprung: '✨ VOID VEIL UNRAVELED (+14% VULN)!', trapBark: 'The starlight binds my cosmos!'
+          trapName: 'ASTRAL ANCHOR SEAL', trapSub: 'Drag Nyxara into the star-anchor seal to unravel her void veil!', trapSprung: '✨ VOID VEIL UNRAVELED!', trapBark: 'The starlight binds my cosmos!'
         },
         chronos_ix: {
           motif: 'clock', pri: 0xf59e0b, acc: 0x38bdf8, trapCol: 0x00ff88, sfx: 'clock',
           tbName: 'PARADOX DETONATION', tbBark: 'Your time is up, vanguard!', tbParry: '⏳ PARADOX PARRIED!',
           cleaveName: 'Pendulum Sweep',
-          towerName: 'CHRONO-VAULT ANCHOR', towerSub: 'Step into the ticking Chrono-Vault to lock a protective ward onto your team!', towerOk: '⏳ CHRONO-WARD LOCKED (+8% SHIELD)!',
+          towerName: 'CHRONO-VAULT ANCHOR', towerSub: 'Step into the ticking Chrono-Vault to lock a protective ward onto your team!', towerOk: '⏳ CHRONO-WARD LOCKED!',
           tetherName: 'TEMPORAL LEASH', tetherSub: 'Cross Zilean’s temporal leash to take the aging curse onto your shield!', tetherSnatch: '⏳ TIME-LEASH SNATCHED!',
           chargeName: 'TIME-WARP SURGE', chargeSub: 'Block Zilean’s temporal glide to break his grip on time!', chargeStop: '⏳ TIMELINE INTERRUPTED!',
-          trapName: 'FRACTURED HOURGLASS', trapSub: 'Drag Zilean into the cracked hourglass to tear him out of time (+14% Boss Vuln)!', trapSprung: '⏳ TORN OUT OF TIME (+14% VULN)!', trapBark: 'No... the hours run through my fingers!'
+          trapName: 'FRACTURED HOURGLASS', trapSub: 'Drag Zilean into the cracked hourglass to tear him out of time!', trapSprung: '⏳ TORN OUT OF TIME!', trapBark: 'No... the hours run through my fingers!'
         },
         morvath: {
           motif: 'venom', pri: 0x84cc16, acc: 0x4ade80, trapCol: 0xf97316, sfx: 'venom',
           tbName: 'VENOMOUS FANG REND', tbBark: 'My fangs pierce the thickest shell!', tbParry: '🕷️ FANGS DEFLECTED!',
           cleaveName: 'Chitin Scythe Swipe',
-          towerName: 'BROOD-SAC IMPACT', towerSub: 'Crush the descending brood-sac beneath your shield to guard the Party!', towerOk: '🕷️ BROOD-SAC CRUSHED (+8% SHIELD)!',
+          towerName: 'BROOD-SAC IMPACT', towerSub: 'Crush the descending brood-sac beneath your shield to guard the Party!', towerOk: '🕷️ BROOD-SAC CRUSHED!',
           tetherName: 'SILKEN PREY-LINE', tetherSub: 'Step across Morvath’s silk snare line to pull her hunt onto yourself!', tetherSnatch: '🕸️ SILK LINE SNAPPED!',
           chargeName: 'BROODMOTHER POUNCE', chargeSub: 'Stand in Morvath’s pounce lane to flip the spider onto her back!', chargeStop: '🕷️ POUNCE BLOCKED!',
-          trapName: 'ALCHEMICAL FIRE BRAZIER', trapSub: 'Drag Morvath over the burning brazier to singe her carapace (+14% Boss Vuln)!', trapSprung: '🔥 CARAPACE SCORCHED (+14% VULN)!', trapBark: 'Skreee—the flames burn my silk!'
+          trapName: 'ALCHEMICAL FIRE BRAZIER', trapSub: 'Drag Morvath over the burning brazier to singe her carapace!', trapSprung: '🔥 CARAPACE SCORCHED!', trapBark: 'Skreee—the flames burn my silk!'
         },
         aurelia: {
           motif: 'feather', pri: 0xa855f7, acc: 0xf43f5e, trapCol: 0x00ff88, sfx: 'void',
           tbName: 'FALLEN SMITE', tbBark: 'No grace remains for the wicked!', tbParry: '🪽 SMITE REPELLED!',
           cleaveName: 'Black-Wing Slash',
-          towerName: 'DESECRATED SPIRE', towerSub: 'Endure Aurelia’s dark spire to turn its fallout into a party shield!', towerOk: '🪽 SPIRE ENDURED (+8% SHIELD)!',
+          towerName: 'DESECRATED SPIRE', towerSub: 'Endure Aurelia’s dark spire to turn its fallout into a party shield!', towerOk: '🪽 SPIRE ENDURED!',
           tetherName: 'SHACKLE OF PENANCE', tetherSub: 'Step through the violet shackle to bear Aurelia’s penance yourself!', tetherSnatch: '🪽 PENANCE BORNE!',
           chargeName: 'SERAPHIC DIVE-RUSH', chargeSub: 'Stand in Aurelia’s low swoop lane to knock the Fallen Seraph off balance!', chargeStop: '🪽 DIVE-RUSH BROKEN!',
-          trapName: 'CONSECRATED SILVER SEAL', trapSub: 'Drag Aurelia into the consecrated seal to burn away her corruption (+14% Boss Vuln)!', trapSprung: '✨ CORRUPTION PURGED (+14% VULN)!', trapBark: 'Silver light—it sears my wings!'
+          trapName: 'CONSECRATED SILVER SEAL', trapSub: 'Drag Aurelia into the consecrated seal to burn away her corruption!', trapSprung: '✨ CORRUPTION PURGED!', trapBark: 'Silver light—it sears my wings!'
         },
         kaelthyr: {
           motif: 'tide', pri: 0x0ea5e9, acc: 0x2dd4bf, trapCol: 0xfacc15, sfx: 'water',
           tbName: 'LEVIATHAN MAW', tbBark: 'The crush of the abyss claims you!', tbParry: '🌊 MAW WITHSTOOD!',
           cleaveName: 'Riptide Fin-Sweep',
-          towerName: 'MAELSTROM PRESSURE PILLAR', towerSub: 'Plant yourself in the ocean pillar to break the pressure wave for your team!', towerOk: '🌊 TIDE BROKEN (+8% SHIELD)!',
+          towerName: 'MAELSTROM PRESSURE PILLAR', towerSub: 'Plant yourself in the ocean pillar to break the pressure wave for your team!', towerOk: '🌊 TIDE BROKEN!',
           tetherName: 'UNDERTOW GRASP', tetherSub: 'Swim across Kael’thyr’s undertow tether to wrench your ally free!', tetherSnatch: '🌊 UNDERTOW INTERCEPTED!',
           chargeName: 'TIDAL BREAKER RUSH', chargeSub: 'Stand firm in the surging breaker lane to halt Kael’thyr’s charge!', chargeStop: '🌊 LEVIATHAN HALTED!',
-          trapName: 'GROUNDING REEF SPIRE', trapSub: 'Drag Kael’thyr across the jagged reef spire to crack his tidal scales (+14% Boss Vuln)!', trapSprung: '🔱 TIDAL SCALES CRACKED (+14% VULN)!', trapBark: 'The reef tears through my tide!'
+          trapName: 'GROUNDING REEF SPIRE', trapSub: 'Drag Kael’thyr across the jagged reef spire to crack his tidal scales!', trapSprung: '🔱 TIDAL SCALES CRACKED!', trapBark: 'The reef tears through my tide!'
         },
         saruman: {
           motif: 'orthanc', pri: 0xe2e8f0, acc: 0xf97316, trapCol: 0x00f7ff, sfx: 'forge',
           tbName: 'STAFF OF ORTHANC', tbBark: 'You have elected the way of pain!', tbParry: '🧙 ORTHANC BLAST DEFLECTED!',
           cleaveName: 'White-Hand Wave',
-          towerName: 'PALANTÍR BEACON', towerSub: 'Stand within the blazing Palantír beacon to shield the Party from Saruman’s gaze!', towerOk: '🔮 PALANTÍR SHIELDED (+8% SHIELD)!',
+          towerName: 'PALANTÍR BEACON', towerSub: 'Stand within the blazing Palantír beacon to shield the Party from Saruman’s gaze!', towerOk: '🔮 PALANTÍR SHIELDED!',
           tetherName: 'VOICE OF SARUMAN', tetherSub: 'Step through Saruman’s dark enchantment beam to break his hold on your ally!', tetherSnatch: '🔮 ENCHANTMENT BROKEN!',
           chargeName: 'ISENGARD SHOCK-SURGE', chargeSub: 'Step into the white-fire surge path to scatter Saruman’s focus!', chargeStop: '🧙 ORTHANC SURGE BROKEN!',
-          trapName: 'CRACKED ORTHANC RUNE', trapSub: 'Drag Saruman onto the unstable floor rune to shatter his white ward (+14% Boss Vuln)!', trapSprung: '💥 ORTHANC WARD SHATTERED (+14% VULN)!', trapBark: 'Fools—you dare turn my own runes against me?!'
+          trapName: 'CRACKED ORTHANC RUNE', trapSub: 'Drag Saruman onto the unstable floor rune to shatter his white ward!', trapSprung: '💥 ORTHANC WARD SHATTERED!', trapBark: 'Fools—you dare turn my own runes against me?!'
         },
         dooku: {
           motif: 'saber', pri: 0xef4444, acc: 0xfacc15, trapCol: 0x00f7ff, sfx: 'saber',
           tbName: 'MAKASHI FLOURISH', tbBark: 'Brave—but foolish, vanguard!', tbParry: '⚔️ MAKASHI PARRIED!',
           cleaveName: 'Curved-Hilt Riposte',
-          towerName: 'SEPARATIST ORBITAL DROP', towerSub: 'Brace inside the red targeting zone to deflect the droid-pod impact!', towerOk: '🛡️ IMPACT DEFLECTED (+8% SHIELD)!',
+          towerName: 'SEPARATIST ORBITAL DROP', towerSub: 'Brace inside the red targeting zone to deflect the droid-pod impact!', towerOk: '🛡️ IMPACT DEFLECTED!',
           tetherName: 'SITH FORCE CHOKE', tetherSub: 'Run through Dooku’s crimson Force tether to break his choke on your ally!', tetherSnatch: '⚡ FORCE CHOKE BROKEN!',
           chargeName: 'FORM II LUNGE', chargeSub: 'Step into Dooku’s dueling lunge to turn his blade aside and stagger him!', chargeStop: '⚔️ DUELIST LUNGE STAGGERED!',
-          trapName: 'LIVE GEONOSIS CONDUIT', trapSub: 'Drag Count Dooku over the sparking floor conduit to overload his stance (+14% Boss Vuln)!', trapSprung: '⚡ STANCE OVERLOADED (+14% VULN)!', trapBark: 'A crude arena trick—most uncivilized!'
+          trapName: 'LIVE GEONOSIS CONDUIT', trapSub: 'Drag Count Dooku over the sparking floor conduit to overload his stance!', trapSprung: '⚡ STANCE OVERLOADED!', trapBark: 'A crude arena trick—most uncivilized!'
         },
         pegasus: {
           motif: 'card', pri: 0xfacc15, acc: 0xf472b6, trapCol: 0x00ff88, sfx: 'ygo',
           tbName: 'MILLENNIUM PENALTY', tbBark: 'Oh, how tragic—brace your shield, boy!', tbParry: '🃏 PENALTY NEGATED!',
           cleaveName: 'Toon Mallet Swing',
-          towerName: 'SHADOW-GAME PILLAR', towerSub: 'Step onto the Golden Duel Pillar to shield your party from the Shadow Realm!', towerOk: '🃏 SHADOW PILLAR CLAIMED (+8% SHIELD)!',
+          towerName: 'SHADOW-GAME PILLAR', towerSub: 'Step onto the Golden Duel Pillar to shield your party from the Shadow Realm!', towerOk: '🃏 SHADOW PILLAR CLAIMED!',
           tetherName: 'SOUL-SEAL TETHER', tetherSub: 'Step through Pegasus’s golden Soul-Seal ray to save your teammate’s card!', tetherSnatch: '👁️ SOUL-SEAL INTERCEPTED!',
           chargeName: 'TOON RUSH ATTACK', chargeSub: 'Block Pegasus’s direct attack lane to flip the duel in your favor!', chargeStop: '🃏 DIRECT ATTACK BLOCKED!',
-          trapName: 'FACE-DOWN TRAP CARD', trapSub: 'Lure Pegasus onto the glowing Face-Down Trap Card to spring it (+14% Boss Vuln)!', trapSprung: '🃏 TRAP CARD SPRUNG (+14% VULN)!', trapBark: 'Ooh! A clever counter-trap—how delightful!'
+          trapName: 'FACE-DOWN TRAP CARD', trapSub: 'Lure Pegasus onto the glowing Face-Down Trap Card to spring it!', trapSprung: '🃏 TRAP CARD SPRUNG!', trapBark: 'Ooh! A clever counter-trap—how delightful!'
         },
         ash: {
           motif: 'poke', pri: 0xef4444, acc: 0xfacc15, trapCol: 0x00ff88, sfx: 'poke',
           tbName: 'GIGA IMPACT', tbBark: 'Full power—hit them with Giga Impact!', tbParry: '⚡ GIGA IMPACT TANKED!',
           cleaveName: 'Iron Tail Sweep',
-          towerName: 'DYNAMAX POWER SPOT', towerSub: 'Claim the glowing Stadium Power Spot to grant your whole team a barrier!', towerOk: '🔴 POWER SPOT CLAIMED (+8% SHIELD)!',
+          towerName: 'DYNAMAX POWER SPOT', towerSub: 'Claim the glowing Stadium Power Spot to grant your whole team a barrier!', towerOk: '🔴 POWER SPOT CLAIMED!',
           tetherName: 'ELECTRO-WEB LOCK', tetherSub: 'Cut across the crackling Electro-Web tether to free your teammate!', tetherSnatch: '⚡ ELECTRO-WEB SNAPPED!',
           chargeName: 'VOLT TACKLE RUSH', chargeSub: 'Stand in the Volt Tackle lane to stop the stadium blitz cold!', chargeStop: '⚡ VOLT TACKLE STOPPED!',
-          trapName: 'COUNTER-TYPE TERRAIN', trapSub: 'Lure Ash’s champion onto the super-effective terrain tile (+14% Boss Vuln)!', trapSprung: '💥 SUPER EFFECTIVE (+14% VULN)!', trapBark: 'Whoa—they used the stadium terrain against us!'
+          trapName: 'COUNTER-TYPE TERRAIN', trapSub: 'Lure Ash’s champion onto the super-effective terrain tile!', trapSprung: '💥 SUPER EFFECTIVE!', trapBark: 'Whoa—they used the stadium terrain against us!'
         },
         kitava: {
           motif: 'blood', pri: 0xdc2626, acc: 0xf97316, trapCol: 0xfacc15, sfx: 'forge',
           tbName: 'RAVENOUS HORN-SLAM', tbBark: 'KITAVA FEEDS ON THE FRONT LINE!', tbParry: '🩸 HORN-SLAM ENDURED!',
           cleaveName: 'Altar Cleave',
-          towerName: 'BLOOD-ALTAR COLLAPSE', towerSub: 'Stand beneath Kitava’s falling blood-pylon to shield the Party!', towerOk: '🩸 ALTAR PYRE BLOCKED (+8% SHIELD)!',
+          towerName: 'BLOOD-ALTAR COLLAPSE', towerSub: 'Stand beneath Kitava’s falling blood-pylon to shield the Party!', towerOk: '🩸 ALTAR PYRE BLOCKED!',
           tetherName: 'SIN-EATER’S UMBILICAL', tetherSub: 'Step through Kitava’s crimson feeding cord to spare your ally!', tetherSnatch: '🩸 FEEDING CORD SEVERED!',
           chargeName: 'ALTAR SHOCK-SURGE', chargeSub: 'Block the blood-wave surge!', chargeStop: '🩸 SURGE BROKEN!',
-          trapName: 'INNOCENCE’S BRAND', trapSub: 'Expose Kitava’s dark heart!', trapSprung: '🔥 HEART EXPOSED (+14% VULN)!', trapBark: 'ROAAAR!'
+          trapName: 'INNOCENCE’S BRAND', trapSub: 'Expose Kitava’s dark heart!', trapSprung: '🔥 HEART EXPOSED!', trapBark: 'ROAAAR!'
         },
         chess_king: {
           motif: 'chess', pri: 0xfacc15, acc: 0xe2e8f0, trapCol: 0x00ff88, sfx: 'clock',
           tbName: 'ROYAL CHECK', tbBark: 'Your vanguard is in check!', tbParry: '♔ CHECK COUNTERED!',
           cleaveName: 'Queen’s Diagonal',
-          towerName: 'ROOK’S BASTION', towerSub: 'Occupy the marked Rook square to fortify the Party (+8% Shield)!', towerOk: '♖ ROOK SQUARE SECURED (+8% SHIELD)!',
+          towerName: 'ROOK’S BASTION', towerSub: 'Occupy the marked Rook square to fortify the Party!', towerOk: '♖ ROOK SQUARE SECURED!',
           tetherName: 'KNIGHT’S FORK', tetherSub: 'Step across the royal fork line to protect your teammate from capture!', tetherSnatch: '♘ FORK INTERCEPTED!',
           chargeName: 'CASTLING CHARGE', chargeSub: 'Block the King’s Castling file to stun Grandmaster Rex!', chargeStop: '♔ CASTLING BLOCKED!',
-          trapName: 'GAMBIT PIN SQUARE', trapSub: 'Lure Grandmaster Rex onto the glowing Gambit Square to pin his defense (+14% Boss Vuln)!', trapSprung: '♔ KING PINNED (+14% VULN)!', trapBark: 'A brilliant tactical pin... well played!'
+          trapName: 'GAMBIT PIN SQUARE', trapSub: 'Lure Grandmaster Rex onto the glowing Gambit Square to pin his defense!', trapSprung: '♔ KING PINNED!', trapBark: 'A brilliant tactical pin... well played!'
         },
         frieren_fern: {
           motif: 'mana', pri: 0x38bdf8, acc: 0xa855f7, trapCol: 0x00ff88, sfx: 'frieren',
           tbName: 'FOCUSED ZOLTRAAK', tbBark: 'Ordinary offensive magic—let’s see you block it.', tbParry: '❄️ ZOLTRAAK DEFLECTED!',
           cleaveName: 'Arcane Mana Wave',
-          towerName: 'FIRST-CLASS MANA MONOLITH', towerSub: 'Absorb the falling arcane monolith to weave a barrier across your party!', towerOk: '💎 MONOLITH ABSORBED (+8% SHIELD)!',
+          towerName: 'FIRST-CLASS MANA MONOLITH', towerSub: 'Absorb the falling arcane monolith to weave a barrier across your party!', towerOk: '💎 MONOLITH ABSORBED!',
           tetherName: 'BINDING MANA THREAD', tetherSub: 'Cross the shimmering mana thread to draw the spell onto your shield!', tetherSnatch: '✨ MANA THREAD INTERCEPTED!',
           chargeName: 'AETHERIC GLIDE-STRIKE', chargeSub: 'Step into the mage’s glide vector to break her casting rhythm!', chargeStop: '❄️ RHYTHM BROKEN!',
-          trapName: 'MANA-SAPPING CRYSTAL', trapSub: 'Drag the mage into the mythril crystal ring to drain her Mana & expose her (+14% Boss Vuln)!', trapSprung: '💎 MANA SAPPED & EXPOSED (+14% VULN)!', trapBark: 'A mana-draining crystal... clever.'
+          trapName: 'MANA-SAPPING CRYSTAL', trapSub: 'Drag the mage into the mythril crystal ring to drain her Mana & expose her!', trapSprung: '💎 MANA SAPPED & EXPOSED!', trapBark: 'A mana-draining crystal... clever.'
         }
       };
 
@@ -59496,10 +59548,10 @@ composer: null,
         motif: 'blade', pri: 0xff1a3c, acc: 0xffd000, trapCol: 0x00ff88, sfx: 'metal',
         tbName: 'CRUSHING TANKBUSTER', tbBark: 'Brace your guard!', tbParry: '🛡️ PARRIED!',
         cleaveName: 'Frontal Cleave',
-        towerName: 'TANK SHIELD TOWER', towerSub: 'Soak the Shield Tower to grant the Party a +8% Shield!', towerOk: '🛡️ SHIELD TOWER BLOCKED (+8% SHIELD)!',
+        towerName: 'TANK SHIELD TOWER', towerSub: 'Soak the Shield Tower to grant the Party a Shield!', towerOk: '🛡️ SHIELD TOWER BLOCKED!',
         tetherName: 'EXECUTION TETHER', tetherSub: 'Run through the crimson tether line to snatch it onto yourself!', tetherSnatch: '🛡️ TETHER SNATCHED!',
         chargeName: 'BOSS BULL-RUSH', chargeSub: 'Step into the charge lane to halt and stun the boss!', chargeStop: '💥 CHARGE HALTED!',
-        trapName: 'EXPOSURE TRAP', trapSub: 'Drag the boss into the glowing trap to expose their armor (+14% Boss Vuln)!', trapSprung: '💥 ARMOR EXPOSED (+14% VULN)!', trapBark: 'My guard is broken!'
+        trapName: 'EXPOSURE TRAP', trapSub: 'Drag the boss into the glowing trap to expose their armor!', trapSprung: '💥 ARMOR EXPOSED!', trapBark: 'My guard is broken!'
       };
 
       const getBossIdForLore = (boss) => {
@@ -60094,7 +60146,7 @@ composer: null,
                   sourceId: activeBoss.id, duration: 4.8, remaining: 4.8
                 });
                 playLoreSfx(lore, 'tower', cl.x, cl.z);
-                Game.broadcastDbm('Tank, soak tower! (4.8s)', 'Tank: soak tower (+8% party shield)', 'soak', 4.8);
+                Game.broadcastDbm('Tank, soak tower! (4.8s)', 'Soak tower for party shield', 'soak', 4.8); /* PATCH_P1118: no raw % */
               } else if (pick === 1) {
                 const squishies = alivePlayers.filter(isRangedOrHealer);
                 const victim = squishies.length ? squishies[Math.floor(Math.random() * squishies.length)] : healer;
@@ -75808,6 +75860,7 @@ composer: null,
               'transition: opacity 0.22s ease;' +
               'pointer-events: auto;' +
             '}' +
+            '#boon-modal { z-index: 100020 !important; }' + /* PATCH_P1118: Boon picker always above party chat */
             '#sl-chat-wrap.idle-fade:not(:hover):not(:focus-within) { opacity: 0.68; }' +
             '#sl-chat-panel {' +
               'background: rgba(8, 12, 22, 0.88);' +
@@ -114192,7 +114245,25 @@ composer: null,
               `⏱️ TIMER ${fmtTimeP2(elapsed)} / ${fmtTimeP2(parSec)} ${onPace ? '• +25% 💎' : '• OVER TIME'}` +
             `</div>` +
             (anomHtml || relicHtml || curseHtml ? `<div class="flex flex-wrap justify-end gap-1 max-w-[300px] pointer-events-auto">${anomHtml}${relicHtml}${curseHtml}</div>` : '');
-          if (this._parPillHtml276 !== parHtml276) { this._parPillHtml276 = parHtml276; el.innerHTML = parHtml276; }
+          const parDirty1118 = this._parPillHtml276 !== parHtml276;
+          if (parDirty1118) { this._parPillHtml276 = parHtml276; el.innerHTML = parHtml276; }
+          /* PATCH_P1118: at 1280x720 #win-topbar reaches near the right edge; drop #crawl85-par-pill below it so it never covers the music slider.
+             Gated on 1 Hz text update or viewport resize to avoid per-frame forced reflow; ignores hidden #win-topbar (tbr.width === 0) during cutscenes. */
+          const vw1118 = window.innerWidth || 1280;
+          if (parDirty1118 || this._parPillVw1118 !== vw1118) {
+            this._parPillVw1118 = vw1118;
+            try {
+              const tb = document.getElementById('win-topbar');
+              if (tb && !tb.classList.contains('hidden')) {
+                const tbr = tb.getBoundingClientRect();
+                if (tbr.width > 0) {
+                  const pw = el.offsetWidth || 225;
+                  const wantTop = (tbr.right + pw + 16 > vw1118) ? (Math.round(tbr.bottom + 6) + 'px') : '10px';
+                  if (el.style.top !== wantTop) el.style.top = wantTop;
+                }
+              }
+            } catch (_e) {}
+          }
         },
 
         // ---------------------------------------------------------------------
@@ -124514,6 +124585,9 @@ composer: null,
         '\u26A0':    SVG_LIB_99.warn,
         '\u2725':    SVG_LIB_99.grip,
         '\u21A9':    SVG_LIB_99.undo,
+        /* PATCH_P1118: map pause & play symbols explicitly using .p99-svg-ico so P99 never falls back to SVG_LIB_99.rune (yellow star) */
+        '\u23F8':    (sz) => `<span class="p99-svg-ico"><svg viewBox="0 0 16 16" width="${sz || 14}" height="${sz || 14}" aria-hidden="true" style="display:inline-block;vertical-align:-2px;margin-right:3px;flex-shrink:0"><rect x="3" y="2.5" width="3.5" height="11" rx="0.8" fill="#fde047"/><rect x="9.5" y="2.5" width="3.5" height="11" rx="0.8" fill="#fde047"/></svg></span>`,
+        '\u25B6':    (sz) => `<span class="p99-svg-ico"><svg viewBox="0 0 16 16" width="${sz || 14}" height="${sz || 14}" aria-hidden="true" style="display:inline-block;vertical-align:-2px;margin-right:3px;flex-shrink:0"><path d="M4 2.5L13 8L4 13.5Z" fill="#86efac"/></svg></span>`,
         // Superfluous decorative emojis -> stripped cleanly
         '\u{1F5B1}': () => '',
         '\u270B':    () => '',
@@ -236573,6 +236647,309 @@ window.EnemyKit206 = (function () {
   window.addEventListener('DOMContentLoaded', () => { install(); setTimeout(install, 900); });
 })();
 
+/* PATCH_P1117_LEADERBOARD
+   Global Mythic+ leaderboard (Season 1, post-P1115 crunch):
+   - Reads top 10 + caller's own row/rank via Supabase RPC get_leaderboard_board (falls back cleanly
+     to offline / unconfigured / error states; never blocks the menu or end screen).
+   - Submits ONLY finished timed runs recorded by this patch (never migrates old bestMythicClear),
+     via RPC submit_leaderboard_run. Both solo/host and co-op guests submit their own run under
+     their own adventurer name; AI companions never submit; default name "Hero" is refused with
+     a prompt to choose a name.
+   - Failed sends are persisted locally per (season, nameKey) keeping only the best run and retried
+     automatically on next boot / leaderboard open. */
+(function () {
+  'use strict';
+  if (window.__PATCH_P1117) return;
+  const SEASON = 1;
+  const MIN_VALID_SEC = 120;
+  const VALID_KEYS = new Set([1, 3, 5, 8, 10, 12, 15]);
+  const QUEUE_KEY = 'sl_p1117_lb_pending_v1';
+
+  const normalizeName = (raw) => {
+    try {
+      if (window.SoulForge && typeof SoulForge.normalizeName === 'function') return SoulForge.normalizeName(raw);
+    } catch (_e) {}
+    const clean = String(raw || 'Hero').trim().slice(0, 16) || 'Hero';
+    const key = clean.toUpperCase().replace(/[^A-Z0-9_-]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '') || 'HERO';
+    return { clean, key };
+  };
+  const parFor = (ks) => {
+    try {
+      if (typeof KEYSTONE891 !== 'undefined' && KEYSTONE891 && typeof KEYSTONE891.timer === 'function') return KEYSTONE891.timer(ks);
+      if (window.Crawl85P2 && typeof Crawl85P2.getParSeconds === 'function') return Crawl85P2.getParSeconds(ks);
+    } catch (_e) {}
+    return ({ 1: 1040, 3: 1080, 5: 1170, 8: 1260, 10: 1350, 12: 1440, 15: 1470 }[ks]) || 1080;
+  };
+  const isBetter = (a, b) => {
+    if (!b) return true;
+    if (a.keystone !== b.keystone) return a.keystone > b.keystone;
+    return a.time_sec < b.time_sec;
+  };
+  const getClient = () => {
+    if (api._client !== undefined) return api._client;
+    return (typeof sbClient !== 'undefined' && sbClient) ? sbClient : null;
+  };
+  const classifyError = (err) => {
+    const msg = String((err && (err.message || err.details || err.hint || err.code)) || err || '');
+    const code = String((err && err.code) || '');
+    if (
+      code === '42P01' || code === '42883' || code === 'PGRST202' || code === 'PGRST205' ||
+      /does not exist|could not find the function|schema cache|not found.*mythic_leaderboard|not found.*leaderboard/i.test(msg)
+    ) return 'unconfigured';
+    if (
+      (typeof navigator !== 'undefined' && navigator.onLine === false) ||
+      /failed to fetch|networkerror|network request failed|load failed|offline|timeout|aborted|err_internet|err_name_not_resolved/i.test(msg)
+    ) return 'offline';
+    return 'error';
+  };
+  const withTimeout = (promise, ms) => new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('timeout')), ms);
+    Promise.resolve(promise).then(
+      (v) => { clearTimeout(t); resolve(v); },
+      (e) => { clearTimeout(t); reject(e); }
+    );
+  });
+
+  const readQueue = () => {
+    try {
+      const raw = localStorage.getItem(QUEUE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_e) { return []; }
+  };
+  const writeQueue = (list) => {
+    try { localStorage.setItem(QUEUE_KEY, JSON.stringify(list)); } catch (_e) {}
+  };
+  const enqueuePending = (entry) => {
+    const q = readQueue();
+    const idx = q.findIndex((x) => x && x.season === entry.season && x.name_key === entry.name_key);
+    if (idx >= 0) {
+      if (isBetter(entry, q[idx])) q[idx] = entry;
+    } else {
+      q.push(entry);
+    }
+    writeQueue(q);
+  };
+  const removePending = (season, nameKey, keystone, timeSec) => {
+    const q = readQueue().filter((x) => {
+      if (!x || x.season !== season || x.name_key !== nameKey) return true;
+      return x.keystone > keystone || (x.keystone === keystone && x.time_sec < timeSec);
+    });
+    writeQueue(q);
+  };
+
+  const getLocalNameInfo = () => {
+    const inp = typeof document !== 'undefined' ? document.getElementById('player-name-input') : null;
+    const raw = (window.SoulForge && SoulForge.activeProfileName) || (inp && inp.value) || 'Hero';
+    return normalizeName(raw);
+  };
+  const isHeroName = (raw) => normalizeName(raw != null ? raw : getLocalNameInfo().clean).key === 'HERO';
+
+  const validateEntry = (entry) => {
+    if (!entry || typeof entry !== 'object') return { ok: false, reason: 'invalid_entry' };
+    const ks = Math.round(Number(entry.keystone) || 0);
+    const sec = Math.round(Number(entry.time_sec) || 0);
+    if (!VALID_KEYS.has(ks)) return { ok: false, reason: 'invalid_keystone' };
+    const parSec = parFor(ks);
+    if (sec < MIN_VALID_SEC || sec > parSec) return { ok: false, reason: 'invalid_time' };
+    const { clean, key } = normalizeName(entry.player_name);
+    if (clean.length < 2 || key.length < 2 || key === 'HERO') return { ok: false, reason: 'default_or_bad_name' };
+    const raceId = String(entry.race_id || '');
+    const classId = String(entry.class_id || '');
+    if (typeof RACES !== 'undefined' && RACES && !RACES[raceId]) return { ok: false, reason: 'invalid_race' };
+    if (typeof CLASSES !== 'undefined' && CLASSES && !CLASSES[classId]) return { ok: false, reason: 'invalid_class' };
+    return {
+      ok: true,
+      entry: {
+        season: Number(entry.season) || SEASON,
+        name_key: key,
+        player_name: clean,
+        race_id: raceId,
+        class_id: classId,
+        keystone: ks,
+        time_sec: sec,
+        par_sec: parSec
+      }
+    };
+  };
+
+  const sendOne = async (entry, opts) => {
+    const v = validateEntry(entry);
+    if (!v.ok) return { ok: false, status: 'invalid', reason: v.reason };
+    const e = v.entry;
+    const client = getClient();
+    if (!client || typeof client.rpc !== 'function' || (typeof navigator !== 'undefined' && navigator.onLine === false && api._client === undefined)) {
+      if (!opts || opts.queueOnFail !== false) enqueuePending(e);
+      return { ok: false, status: 'offline' };
+    }
+    try {
+      const res = await withTimeout(client.rpc('submit_leaderboard_run', {
+        p_season: e.season,
+        p_player_name: e.player_name,
+        p_race_id: e.race_id,
+        p_class_id: e.class_id,
+        p_keystone: e.keystone,
+        p_time_sec: e.time_sec
+      }), 8000);
+      if (res && res.error) {
+        const st = classifyError(res.error);
+        if (!opts || opts.queueOnFail !== false) enqueuePending(e);
+        return { ok: false, status: st, error: res.error };
+      }
+      const data = res && res.data;
+      if (data && data.ok === false) {
+        removePending(e.season, e.name_key, e.keystone, e.time_sec);
+        return { ok: false, status: 'rejected', reason: data.reason || 'rejected' };
+      }
+      removePending(e.season, e.name_key, e.keystone, e.time_sec);
+      return { ok: true, status: 'ok', improved: !!(data && data.improved), rank: data && data.rank, entry: (data && data.entry) || e };
+    } catch (err) {
+      const st = classifyError(err);
+      if (!opts || opts.queueOnFail !== false) enqueuePending(e);
+      return { ok: false, status: st, error: err };
+    }
+  };
+
+  let flushing = null;
+  const flushPending = async () => {
+    if (flushing) return flushing;
+    flushing = (async () => {
+      const q = readQueue().filter((x) => x && x.season === SEASON);
+      const results = [];
+      for (let i = 0; i < q.length; i++) {
+        const r = await sendOne(q[i], { queueOnFail: false });
+        results.push(r);
+        if (r.status === 'offline' || r.status === 'unconfigured') break;
+      }
+      return results;
+    })().finally(() => { flushing = null; });
+    return flushing;
+  };
+
+  const fetchBoard = async (nameOverride) => {
+    const client = getClient();
+    const meInfo = normalizeName(nameOverride != null ? nameOverride : getLocalNameInfo().clean);
+    if (!client || typeof client.rpc !== 'function' || (typeof navigator !== 'undefined' && navigator.onLine === false && api._client === undefined)) {
+      return { status: 'offline', season: SEASON, top10: [], me: null, myKey: meInfo.key };
+    }
+    try {
+      await flushPending();
+    } catch (_e) {}
+    try {
+      const res = await withTimeout(client.rpc('get_leaderboard_board', {
+        p_season: SEASON,
+        p_name_key: meInfo.key === 'HERO' ? null : meInfo.key
+      }), 8000);
+      if (res && res.error) {
+        return { status: classifyError(res.error), season: SEASON, top10: [], me: null, myKey: meInfo.key };
+      }
+      const data = (res && res.data) || {};
+      const top10 = Array.isArray(data.top10) ? data.top10.slice(0, 10) : [];
+      const me = data.me || null;
+      return { status: top10.length ? 'ok' : 'empty', season: data.season || SEASON, top10, me, myKey: meInfo.key };
+    } catch (err) {
+      return { status: classifyError(err), season: SEASON, top10: [], me: null, myKey: meInfo.key };
+    }
+  };
+
+  let runSeq = 0;
+  let lastHandledSeq = -1;
+  const onRunEnd = (victory, ksIn, secIn) => {
+    if (!victory) return { skipped: 'defeat' };
+    const ks = Math.round(Number(ksIn != null ? ksIn : (window.Game && Game.keystone)) || 0);
+    const sec = Math.round(Number(secIn != null ? secIn : (window.Game && Game.elapsedSec)) || 0);
+    if (!VALID_KEYS.has(ks)) return { skipped: 'invalid_keystone' };
+    const parSec = parFor(ks);
+    if (sec < MIN_VALID_SEC || sec > parSec) return { skipped: 'untimed_or_too_fast' };
+    const me = window.Game && typeof Game.getLocalUnit === 'function' ? Game.getLocalUnit() : null;
+    if (!me || me.isAI) return { skipped: 'no_local_human' };
+    const nameInfo = getLocalNameInfo();
+    if (nameInfo.key === 'HERO') {
+      try {
+        const rewEl = document.getElementById('end-modal-rewards');
+        if (rewEl && !rewEl.querySelector('.p1117-hero-note')) {
+          const d = document.createElement('div');
+          d.className = 'p1117-hero-note rounded-md px-3 py-2 bg-amber-950/60 border border-amber-500/40 text-amber-200 text-[12px]';
+          d.textContent = 'Choose an adventurer name on the main menu to record runs on the Leaderboard.';
+          rewEl.appendChild(d);
+        }
+      } catch (_e) {}
+      return { skipped: 'default_name_hero' };
+    }
+    const entry = {
+      season: SEASON,
+      name_key: nameInfo.key,
+      player_name: nameInfo.clean,
+      race_id: me.raceId || (window.Lobby && Lobby.selectedRace) || 'hyuran',
+      class_id: me.classId || (window.Lobby && Lobby.selectedClass) || 'warrior',
+      keystone: ks,
+      time_sec: sec,
+      par_sec: parSec
+    };
+    const p = sendOne(entry, { queueOnFail: true });
+    p.catch(() => {});
+    return { submitted: true, entry, promise: p };
+  };
+
+  let depth = 0;
+  const install = () => {
+    const G = window.Game;
+    if (!G || typeof G.showEndState !== 'function') return;
+    if (typeof G.startRun === 'function' && !G.startRun._p1117) {
+      const prevStart = G.startRun;
+      const wStart = function () { runSeq++; return prevStart.apply(this, arguments); };
+      wStart._p1117 = true;
+      G.startRun = wStart;
+    }
+    if (G.showEndState._p1117) return;
+    const prev = G.showEndState;
+    const wrapped = function (victory, cleared, reason) {
+      if (depth > 0) return prev.apply(this, arguments);
+      depth++;
+      const ks = Number(this.keystone) || 0;
+      const sec = Math.round(Number(this.elapsedSec) || 0);
+      let out;
+      try {
+        out = prev.apply(this, arguments);
+      } finally {
+        depth--;
+      }
+      try {
+        if (victory && runSeq !== lastHandledSeq) {
+          lastHandledSeq = runSeq;
+          onRunEnd(true, ks, sec);
+        }
+      } catch (_e) {}
+      return out;
+    };
+    wrapped._p1117 = true;
+    G.showEndState = wrapped;
+  };
+
+  const api = window.Leaderboard1117 = window.__PATCH_P1117 = {
+    version: 1,
+    SEASON,
+    MIN_VALID_SEC,
+    _client: undefined,
+    fetchBoard,
+    submitRun: sendOne,
+    flushPending,
+    getPending: readQueue,
+    clearPending: () => writeQueue([]),
+    isHeroName,
+    getLocalNameInfo,
+    onRunEnd,
+    parFor,
+    _resetRunSeq: () => { runSeq++; }
+  };
+
+  install();
+  window.addEventListener('DOMContentLoaded', () => {
+    install();
+    setTimeout(() => { install(); flushPending().catch(() => {}); }, 1200);
+  });
+})();
+
 /* PATCH_P383_GUEST_TELEGRAPH_SMOOTHING
    On a co-op guest every hostile telegraph (AoE, cone, line, soak) is replaced wholesale by the host's world
    snapshot, so its fill only moved when a packet arrived - visibly stepping at the snapshot rate while the host saw a
@@ -260470,6 +260847,7 @@ html body #hud-root #win-combo900.on,html body #win-combo900.draggable-win.on{di
 #win-combo900.pend .cb-bar{opacity:1}
 #win-combo900.ready .cb-bar{opacity:0}
 body.sl-cinematic-active #win-combo900,body.mm-in #win-combo900{display:none!important}
+body.cb900-scene #win-topbar{display:none!important} /* PATCH_P1118: hide top bar during combo cutscenes only; keep chat visible and boss intros unchanged */
 body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{cursor:crosshair!important}
 #p1114-ab-ring{position:absolute;inset:-2px;width:calc(100% + 4px);height:calc(100% + 4px);transform:rotate(-90deg);pointer-events:none;z-index:8;display:none}
 #p1114-ab-ring .p1114-ab-bg{fill:none;stroke:rgba(0,0,0,.45);stroke-width:4}
@@ -274248,7 +274626,7 @@ A.ready = (c, r, s) => A.peek({ classId: c, raceId: r, skinId: s });
 
   // ---------------------------------------------------------------- windows, tips, notices
   const toast = MM.toast = (t) => { t = plain(t); if (!t) return; const d = document.createElement('div'); d.className = 'mm-pan'; d.textContent = t; const b = $('mm-toast'); b.textContent = ''; b.appendChild(d); setTimeout(() => d.remove(), 4200); };   // the newest only
-  function modal(kind, title, html, wide) { S.modal = kind; $('mm-mt').textContent = title; $('mm-mb').innerHTML = html; $('mm-mbox').classList.toggle('mm-wide', !!wide); $('mm-modal').classList.remove('mm-hide'); tip(null); }
+  function modal(kind, title, html, wide) { S.modal = kind; $('mm-mt').textContent = title; $('mm-mb').innerHTML = html; $('mm-mbox').classList.toggle('mm-wide', wide === true); $('mm-mbox').classList.toggle('mm-lb', wide === 'lb'); $('mm-modal').classList.remove('mm-hide'); tip(null); }
   const closeModal = () => { S.modal = ''; $('mm-modal').classList.add('mm-hide'); };
   const oldText = (id) => plain(($(id) || {}).textContent).replace(/^[^:]*:\s*/, '');
   const pct = (e) => Math.round(e.value * (+e.max <= 2 ? 100 : 1)) + '%';
@@ -274268,6 +274646,52 @@ A.ready = (c, r, s) => A.peek({ classId: c, raceId: r, skinId: s });
     const four = (o) => `<p class="mm-dim">At rank 4, ${esc(plain(o.megaName))}: ${esc(clean(o.megaDesc))}</p>`;
     if (cid() === 'chef') modal('codex', 'Recipe book', '<div class="mm-codex">' + CHEF_RECIPES.map((r) => { const gs = (r.ings || [r.base, r.spice]).map(getChefIngredient).filter(Boolean).map((g) => esc(plain(g.name))); return `<div><i>${call(() => getChefRecipeIconSvg(r.id, 54)) || ''}</i><div><h3>${esc(plain(r.name))}</h3><p class="mm-dim">${gs.length > 2 ? gs.slice(0, -1).join(', ') + ' and ' + gs[gs.length - 1] : gs.join(' and ')}</p><p>${esc(clean(r.desc))}</p>${four(r)}</div></div>`; }).join('') + '</div><p class="mm-dim">Plan three of them as your Menu. A dish left on the grill too long burns to Tavern Slop.</p>', true);
     else if (cid() === 'cartomancer') modal('codex', 'The deck', '<div class="mm-codex">' + ARCANA_DECK.map((c) => `<div><i>${call(() => getArcanaCardArt(c, false)) || ''}</i><div><h3>${esc(plain(c.name))}</h3><p>In hand: ${esc(clean(c.baseDesc))}</p><p>Banked: ${esc(clean(c.bankDesc))}</p>${four(c)}</div></div>`).join('') + '</div>', true);
+  }
+  /* PATCH_P1117: Leaderboard modal in the menu's own style (top 10 + caller's own row/rank, clean states) */
+  let lbReqId = 0;
+  function lbRowHtml(r, myKey) {
+    const isMe = !!(myKey && myKey !== 'HERO' && r.name_key === myKey);
+    const raceName = (window.RACES && RACES[r.race_id] && plain(RACES[r.race_id].name)) || String(r.race_id || '');
+    const className = (window.CLASSES && CLASSES[r.class_id] && plain(CLASSES[r.class_id].name)) || String(r.class_id || '');
+    const par = r.par_sec || (window.Leaderboard1117 && Leaderboard1117.parFor(r.keystone)) || 0;
+    const cls = 'mm-lb-row' + (isMe ? ' mm-lb-me' : '') + (r.rank === 1 ? ' mm-lb-top1' : '');
+    return `<div class="${cls}"><span class="mm-lb-rk">${r.rank}.</span><span class="mm-lb-nm" title="${esc(r.player_name)}"><span>${esc(r.player_name)}</span>${isMe ? '<em class="mm-lb-you">You</em>' : ''}</span><span class="mm-lb-rc" title="${esc(raceName + ' ' + className)}">${esc(raceName)} ${esc(className)}</span><span class="mm-lb-ks">+${Number(r.keystone) || 1}</span><span class="mm-lb-tm">${mmss(r.time_sec)} <small>/ ${mmss(par)}</small></span></div>`;
+  }
+  function renderLeaderboard(res) {
+    if (S.modal !== 'leaderboard') return;
+    const LB = window.Leaderboard1117;
+    const season = (res && res.season) || (LB && LB.SEASON) || 1;
+    const heroWarn = LB && LB.isHeroName && LB.isHeroName()
+      ? '<div class="mm-lb-note"><span>Choose an adventurer name to appear on the leaderboard.</span><button class="mm-btn" data-a="rename">Change name</button></div>'
+      : '';
+    const top = `<div class="mm-lb-top"><span class="mm-lb-sub">Season ${season} &middot; Top 10 Timed Runs</span><button class="mm-btn" data-a="lb-refresh">Refresh</button></div>`;
+    let body = '';
+    if (!res || res.status === 'loading') {
+      body = '<div class="mm-lb-state"><b>Loading leaderboard...</b><span>Fetching the fastest Mythic+ clears.</span></div>';
+    } else if (res.status === 'offline') {
+      body = '<div class="mm-lb-state"><b>Leaderboard unavailable offline</b><span>Connect to the internet to view rankings. Any timed runs you finish will be sent next time you open the game.</span></div>';
+    } else if (res.status === 'unconfigured') {
+      body = '<div class="mm-lb-state"><b>Leaderboard not set up yet</b><span>The leaderboard table has not been created on the server yet.</span></div>';
+    } else if (res.status === 'error') {
+      body = '<div class="mm-lb-state"><b>Could not load leaderboard</b><span>Try refreshing in a moment.</span></div>';
+    } else if (!res.top10 || !res.top10.length) {
+      body = '<div class="mm-lb-state"><b>No runs recorded yet</b><span>Finish a Mythic+ dungeon inside the timer to claim the first spot in Season ' + season + '.</span></div>';
+    } else {
+      const hdr = '<div class="mm-lb-row mm-lb-hdr"><span>#</span><span>Adventurer</span><span>Lineage &amp; Class</span><span style="text-align:right">Key</span><span style="text-align:right">Time / Limit</span></div>';
+      const rows = res.top10.map((r) => lbRowHtml(r, res.myKey)).join('');
+      const inTop = !!(res.me && res.top10.some((r) => r.name_key === res.me.name_key));
+      const mine = (res.me && !inTop) ? '<div class="mm-lb-sep">Your Best Run</div>' + lbRowHtml(res.me, res.myKey) : '';
+      body = '<div class="mm-lb-list">' + hdr + rows + '</div>' + mine;
+    }
+    $('mm-mb').innerHTML = top + body + heroWarn;
+  }
+  function openLeaderboard() {
+    const req = ++lbReqId;
+    modal('leaderboard', 'Leaderboard', '', 'lb');
+    renderLeaderboard({ status: 'loading' });
+    const LB = window.Leaderboard1117;
+    if (!LB || typeof LB.fetchBoard !== 'function') return renderLeaderboard({ status: 'unconfigured' });
+    LB.fetchBoard().then((res) => { if (req === lbReqId && S.modal === 'leaderboard') renderLeaderboard(res); }).catch(() => { if (req === lbReqId && S.modal === 'leaderboard') renderLeaderboard({ status: 'error' }); });
   }
   function tip(el) {
     const T = $('mm-tip'), d = el ? el.dataset : {}; let h = '';
@@ -274312,7 +274736,7 @@ A.ready = (c, r, s) => A.peek({ classId: c, raceId: r, skinId: s });
       click(true); $('join-code-input').value = v; connect(() => Net.joinRoom(), 'Joining ' + v + '...', () => { $('mm-code').value = ''; if (!(window.Game && Game.inRun)) go('pick', 'A'); });
     },
     leave: () => { click(false); call(() => Net.leaveRoom()); MM.say(''); toast('You left the party'); draw(); },
-    copy, forge: () => { click(true); openSoulForge(); }, settings: () => { click(true); settings(); }, fullscreen: () => { click(true); if (window.FullScreen984) FullScreen984.toggle(); }, close: () => { click(false); closeModal(); },
+    copy, leaderboard: () => { click(true); openLeaderboard(); }, 'lb-refresh': () => { click(true); openLeaderboard(); }, forge: () => { click(true); openSoulForge(); }, settings: () => { click(true); settings(); }, fullscreen: () => { click(true); if (window.FullScreen984) FullScreen984.toggle(); }, close: () => { click(false); closeModal(); },
     old: (d) => { const e = $(d.o); if (e) e.click(); setTimeout(() => { if (S.modal === 'settings') settings(); }, 30); },
     rename: () => { closeModal(); click(true); go('home'); const n = plain($('player-name-input').value); $('mm-name').value = MM.okName(n) ? n : ''; $('mm-nameback').classList.remove('mm-hide'); savedNames(); MM.homeView('name'); },
     'name-back': () => { click(false); MM.homeView('hub'); }, 'name-go': () => setName($('mm-name').value), saved: (d) => setName(d.n),
