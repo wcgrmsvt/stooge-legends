@@ -252805,8 +252805,46 @@ window.EnemyKit206 = (function () {
         if (inOld(v3.x, v3.y, v3.z)) hide.push(o);
       });
       hide.forEach((o) => { o.visible = false; });
-      // P181's passage ceilings (a camera-solid shell, seen from inside only) are drawn unlit, so where P182's star ceiling doesn't cover them they read as a flat beige slab: lit dark stone instead, still back-faced
-      { const shellM = near(mkMat('p1054shell2', { tex: 'p182_cathStone', color: 0x47494c, metal: 0.03, env: 0.15, envHi: 0.3, ns: 1.0, side: THREE.BackSide })); wingG.traverse((o) => { if (o.isMesh && o.userData.camSolid && o.material && o.material.isMeshBasicMaterial && o.material.map && o.material.color.getHex() === 0xb8b0d0) o.material = shellM; }); }
+      // P182's star vault (the cathedral's ceilings, one camSolid mesh of down-facing quads; vaultMat's 0xb8b0d0 is used by nothing else) is drawn
+      // unlit, a flat beige: lit dark stone instead.
+      // PATCH_P1094: front-faced, as a ceiling is: seen from below, culled from above. P1054 had it back-faced (taking it for a shell seen from
+      //   inside), so it drew only from ABOVE and the camera arm's grid, which takes each material's side, read it as an up-facing surface and
+      //   passed through every vault. In the sunken shrine room (floor -12, ceiling -3) the lens rose over the ceiling and its back filled about
+      //   85% of the screen. Front-faced, P187's hold under the vaults is back: in that room the arm stays under the -3 ceiling (a closer camera
+      //   there); the nave, aisles and crossing vaults stand 16-30 u over their floors.
+      { const ceilM = near(mkMat('p1094ceil', { tex: 'p182_cathStone', color: 0x47494c, metal: 0.03, env: 0.15, envHi: 0.3, ns: 1.0, side: THREE.FrontSide }));
+        const vaults = [];
+        wingG.traverse((o) => { if (o.isMesh && o.userData.camSolid && o.material && o.material.isMeshBasicMaterial && o.material.map && o.material.color.getHex() === 0xb8b0d0) { o.material = ceilM; vaults.push(o); } });
+        // PATCH_P1094: the sunken shrine room's ceiling (y -3) and the sloped ceiling over its stair (2.5 to -3) hang 9 u and less over their
+        //   floors; held under them the arm shrank to 11 u in the room and 4-5 u on the stair. Those quads move to a mesh of their own that the
+        //   arm ignores (noCamCollide): still drawn front-faced, so seen from below and culled when the lens rises through them. The nave,
+        //   aisle and crossing vaults (8.5 u and up) keep holding the arm.
+        const LOW = 5, M4 = new THREE.Matrix4(), V = new THREE.Vector3();
+        vaults.forEach((o) => {
+          const g = o.geometry, pos = g && g.attributes.position; if (!pos) return;
+          o.updateMatrixWorld(true); M4.copy(o.matrixWorld);
+          const idx = g.index, n = idx ? idx.count : pos.count, keep = [], low = [];
+          const yAt = (i) => V.fromBufferAttribute(pos, i).applyMatrix4(M4).y;
+          for (let t = 0; t + 2 < n; t += 3) {
+            const tri = [0, 1, 2].map((k) => (idx ? idx.getX(t + k) : t + k));
+            (Math.max(yAt(tri[0]), yAt(tri[1]), yAt(tri[2])) < LOW ? low : keep).push(tri[0], tri[1], tri[2]);
+          }
+          if (!low.length) return;
+          const lg = new THREE.BufferGeometry();
+          Object.keys(g.attributes).forEach((k) => {
+            const A = g.attributes[k], out = new Float32Array(low.length * A.itemSize);
+            low.forEach((vi, j) => { for (let c = 0; c < A.itemSize; c++) out[j * A.itemSize + c] = A.array[vi * A.itemSize + c]; });
+            lg.setAttribute(k, new THREE.BufferAttribute(out, A.itemSize));
+          });
+          lg.computeBoundingSphere(); lg.computeBoundingBox();
+          g.setIndex(keep); g.computeBoundingSphere(); g.computeBoundingBox();
+          const lm = new THREE.Mesh(lg, o.material);
+          lm.name = 'p1094_lowVault'; lm.position.copy(o.position); lm.quaternion.copy(o.quaternion); lm.scale.copy(o.scale);
+          lm.receiveShadow = o.receiveShadow; lm.castShadow = o.castShadow; lm.renderOrder = o.renderOrder;
+          lm.userData = Object.assign({}, o.userData, { camSolid: false, noCamCollide: true, p1094: true });
+          (o.parent || wingG).add(lm);
+        });
+      }
       // P182's arena lamp over the apse turns to cold starlight
       wingG.traverse((o) => { if (o.isPointLight && Math.abs(o.position.x) < 0.5 && Math.abs(o.position.z) < 0.5 && o.position.y > 10) { live.lamp = o; o.color.setHex(0xb6bdcc); o.position.y = 22; } });
 
