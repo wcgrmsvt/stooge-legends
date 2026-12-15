@@ -33351,6 +33351,12 @@ composer: null,
         return !!e && !e.isBoss && !e.immobile && e.baseSpeed !== 0 && e.shape !== 'kitava' && !e.isKitavaHeart && !e.isCocoon;
       },
 
+      /* PATCH_P1101_BOSS_STUN: may a stun from a hero, companion, minion or boon hold this enemy? Never a boss (the user). Every such stun asks
+         here. A boss's own scripted stuns set stunTimer themselves and stay: the blocked tank charge (2.2 s), Morvath's lift. */
+      canStun(e) {
+        return !!e && !e.isBoss;
+      },
+
       interruptEnemy(source, enemy, stunDur = 2.5) {
         if (!enemy || !enemy.alive) return false;
         let interrupted = false;
@@ -33380,7 +33386,7 @@ composer: null,
             }
           }
         }
-        if (stunDur > 0 && !enemy.isBoss) {
+        if (stunDur > 0 && this.canStun(enemy)) {
           enemy.stunTimer = Math.max(enemy.stunTimer || 0, stunDur);
         } else if (stunDur > 0 && enemy.isBoss) {
           // Bosses resist full stun but take brief interrupt stagger
@@ -35087,7 +35093,7 @@ composer: null,
               if (mega) {
                 livingEnemies.forEach(e => {
                   if (Math.hypot(e.x - tgt.x, e.z - tgt.z) <= 5.0) {
-                    if (!e.isBoss) e.stunTimer = Math.max(e.stunTimer || 0, 2.2);
+                    if (Combat.canStun(e)) e.stunTimer = Math.max(e.stunTimer || 0, 2.2);
                     this.addDebuff(e, { id: 'bard_shriek_vuln', icon: '🎼', vuln: 0.12, remaining: 6.0, sourceId: unit.id });
                   }
                 });
@@ -35919,7 +35925,7 @@ composer: null,
               if (mega) {
                 livingEnemies.forEach(e => {
                   if (Math.hypot(e.x - tgt.x, e.z - tgt.z) <= 5.5) {
-                    if (!e.isBoss) e.stunTimer = Math.max(e.stunTimer || 0, 2.5);
+                    if (Combat.canStun(e)) e.stunTimer = Math.max(e.stunTimer || 0, 2.5);
                     this.addDebuff(e, { id: 'emp_vuln', icon: '⚡', vuln: 0.15, remaining: 6.0, sourceId: unit.id });
                   }
                 });
@@ -36458,7 +36464,7 @@ composer: null,
               if (mega && hit) {
                 unit.res = Math.min(unit.maxRes, unit.res + 20);
                 livingEnemies.forEach(e => {
-                  if (e.id !== tgt.id && !e.isBoss && Math.hypot(e.x - tgt.x, e.z - tgt.z) <= 5.0) e.stunTimer = Math.max(e.stunTimer || 0, 2.0);
+                  if (e.id !== tgt.id && Combat.canStun(e) && Math.hypot(e.x - tgt.x, e.z - tgt.z) <= 5.0) e.stunTimer = Math.max(e.stunTimer || 0, 2.0);
                 });
               }
             } else if (slotIdx === 3) {
@@ -36904,7 +36910,7 @@ composer: null,
             enemies.forEach(e => {
               if (Math.hypot(e.x - target.x, e.z - target.z) <= rad + 0.5) {
                 this.dealDamage(m, e, base * 1.02);
-                if (!e.isBoss) e.stunTimer = Math.max(e.stunTimer || 0, 1.4);
+                if (Combat.canStun(e)) e.stunTimer = Math.max(e.stunTimer || 0, 1.4);
                 else this.addDebuff(e, { id: 'spec_sing', icon: '🎵', slow: 0.25, remaining: 3.0, sourceId: m.ownerId });
               }
             });
@@ -37311,7 +37317,7 @@ composer: null,
               _rEnemies.forEach((en, ri) => {
                 this.dealDamage(unit, en, _rBase * _rMult);
                 this.addDebuff(en, { id: 'card_dh', icon: '⚡', vuln: 0.22, slow: 0.30, remaining: 8.0, sourceId: unit.id });
-                if (!en.isBoss) en.stunTimer = Math.max(en.stunTimer || 0, 1.8);
+                if (Combat.canStun(en)) en.stunTimer = Math.max(en.stunTimer || 0, 1.8);
                 VFX.spawn({ kind: 'beam', x1: en.x, z1: en.z, x2: en.x + 0.01, z2: en.z + 0.01, color: ri % 2 === 0 ? 0xfde047 : 0x38bdf8, width: 0.38, dur: 0.50, style: 'skybolt' });
                 VFX.spawn({ kind: 'ring', x: en.x, z: en.z, radius: 3.4, color: 0x38bdf8, dur: 0.55 });
               });
@@ -49549,7 +49555,7 @@ composer: null,
               const pad = e.shape === 'kitava' ? 4.5 : (e.isBoss ? 0.9 : 0.4);
               if (Math.hypot(e.x - unit.x, e.z - unit.z) <= stompR + pad) {
                 this.dealDamage(unit, e, 145 * scale, { threatMult: unit.role === 'tank' ? 5.2 : 1.0 });
-                if (!e.isBoss) e.stunTimer = Math.max(e.stunTimer || 0, 1.5);
+                if (Combat.canStun(e)) e.stunTimer = Math.max(e.stunTimer || 0, 1.5);
                 this.addDebuff(e, { id: 'racial_minotaur_slow', icon: '💥', slow: 0.35, remaining: 4.0, sourceId: unit.id });
               }
             });
@@ -59663,7 +59669,7 @@ composer: null,
             // Pillar 4: Tank [3] Interrupt Elite CC Mastery (+1.0s stun + AoE threat!)
             if (slotIdx === 2 && window.Game && Array.isArray(Game.enemies)) {
               const tEnt = targetId ? Game.findEntityById(targetId) : null;
-              if (tEnt && tEnt.alive && !tEnt.isBoss) {
+              if (tEnt && tEnt.alive && Combat.canStun(tEnt)) {
                 tEnt.stunTimer = Math.max(tEnt.stunTimer || 0, 3.2);
               }
               Game.enemies.forEach(en => {
@@ -113553,7 +113559,9 @@ composer: null,
               const en = aggroedEnemies[ei];
               if (en.stunTimer > 0) continue;
               if (en.atkTimer > 0) en.atkTimer = Math.max(0, en.atkTimer - dt * 0.15);
-              if (en.casting && en.casting.remaining > 0) en.casting.remaining = Math.max(0.05, en.casting.remaining - dt * 0.15);
+              // PATCH_P1101: the last 0.05 s is left to the cast itself. The floor used to apply at 0.04 s too and pushed the time back UP every
+              // frame, so above 20 fps no enemy cast in a cursed wing ever finished (the user: Kael'thyr's endless Abyssal Maelstrom).
+              if (en.casting && en.casting.remaining > 0.05) en.casting.remaining = Math.max(0.05, en.casting.remaining - dt * 0.15);
             }
           }
 
@@ -114363,7 +114371,7 @@ composer: null,
           // Crowned Vanguard slain -> briefly stun packmates (2.2s)!
           if (entity.isCrowned85 && entity.packId) {
             Game.enemies.forEach(m => {
-              if (m && m.alive && m.packId === entity.packId && m.id !== entity.id) {
+              if (m && m.alive && m.packId === entity.packId && m.id !== entity.id && Combat.canStun(m)) {
                 m.stunTimer = Math.max(m.stunTimer || 0, 2.2);
               }
             });
