@@ -36535,7 +36535,7 @@ composer: null,
         if (!unit || !unit.alive || unit.classId !== 'pyromancer') return { ok: false, reason: 'Invalid' };
         if (unit.stunTimer > 0) return { ok: false, reason: 'Stunned' };
         if (unit.casting) return { ok: false, reason: 'Casting' };
-        if (!unit.heatingUp) return { ok: false, reason: 'Need Heating Up (cast [1] Fireball)!' };
+        if (!unit.heatingUp) return { ok: false, reason: 'Need Snap Charge (cast [1] Fireball)!' }; /* PATCH_P1113 */
         if ((unit.pyroSnapCd || 0) > 0.05) return { ok: false, reason: 'Snap Pyroblast On Cooldown' };
         if (unit.gcd > 0.05) return { ok: false, reason: 'GCD' };
         const tgt = this.resolveTargetForCast(unit, CLASSES.pyromancer.abilities[1], targetId);
@@ -45148,7 +45148,7 @@ composer: null,
           me._predCastAt = performance.now();
           me.gcd = +Math.max(1.00, 1.50 / (1 + Combat.getUnitHaste(me) * 0.72)).toFixed(2); me.gcdMax = me.gcd;
           me.heatingUp = false;
-          me.pyroSnapCd = 3.4 * Math.max(0.65, 1 - (me.abilityRanks[1] || 0) * 0.07);
+          me.pyroSnapCd = +(5.5 * Math.max(0.78, 1 - (me.abilityRanks[1] || 0) * 0.05)).toFixed(2); /* PATCH_P1113 */
           Renderer3D.triggerClassAnim(me.id, 'pyromancer', 1, false);
           AudioSys.playAbilitySfx('pyromancer', 1);
           Net.send('CLIENT_CAST', { pyroSnap: true, targetId, pos: { x: +me.x.toFixed(2), z: +me.z.toFixed(2), facing: +me.facing.toFixed(2) } });
@@ -46713,16 +46713,16 @@ composer: null,
         let extraHtml = '';
         if (me.classId === 'chef' && idx >= 1 && window.__P1059) {   /* PATCH_P1059: what [2]-[R] will do right now */
           extraHtml = __P1059.abilityTipExtra(me, idx);
-        } else if (me.classId === 'pyromancer' && idx === 1) {
+        } else if (me.classId === 'pyromancer' && idx === 1) { /* PATCH_P1113 */
           extraHtml = `<div class="mt-1.5 p-1.5 rounded bg-slate-900/90 border border-orange-500/70 text-[11px]">
-            <div class="font-bold text-orange-300">☄️ Heavy Cast</div>
-            <div class="text-slate-200">Always casts the full volcanic boulder. When Heating Up triggers, press <b>[Q]</b> or <b>Shift+2</b> to weave an Instant Snap Pyroblast instead.</div>
+            <div class="font-bold text-orange-300">☄️ Always Full Cast</div>
+            <div class="text-slate-200">Never spends your <b>Snap Charge</b>. When a Snap Charge is ready, press <b>[Q]</b> or <b>Shift+2</b> for an instant Snap Pyroblast instead.</div>
           </div>`;
-        } else if (me.classId === 'pyromancer' && idx === 4) {
+        } else if (me.classId === 'pyromancer' && idx === 4) { /* PATCH_P1113 */
           const fe = Math.round(me.fireEnergy || 0);
           extraHtml = `<div class="mt-1.5 p-1.5 rounded bg-orange-950/85 border border-amber-400/75 text-[11px]">
             <div class="font-bold text-amber-300">🔥 Stored Fire Energy: ${fe} / 100</div>
-            <div class="text-slate-200">Wait for high heat to unleash a devastating impact, or drop it early for quick area burst.</div>
+            <div class="text-slate-200">Only <b>[R] Cataclysm Meteor</b> consumes Fire Energy. Yellow glow means <b>90+ Fire Energy</b> is ready for a <b>Guaranteed Crit</b> (off cooldown).</div>
           </div>`;
         } else if (me.classId === 'machinegunner' && (me.panzerTimer || 0) > 0) {
           const isT = !!(me.panzerMega || (me.abilityRanks[4] || 0) >= 4);
@@ -47264,6 +47264,14 @@ composer: null,
             customDesc: `${me.pomCharges} bouncing charge(s) left. Taking damage heals you and jumps to another ally.`
           });
         }
+        /* PATCH_P1113: show active Pyromancer Snap Charge in the Buffs window */
+        if (me.classId === 'pyromancer' && me.heatingUp) {
+          buffs.push({
+            id: 'passive_pyro_snap_charge', icon: '⚡', remaining: null, passive: true,
+            customName: 'Snap Charge',
+            customDesc: 'Instant-cast charge ready: press [Q] or Shift+2 for Snap Pyroblast (0 Mana, adds Fire Energy; never spends Fire Energy).'
+          });
+        }
         (me.buffs || []).forEach(b => buffs.push(b));
 
         const debuffs = [];
@@ -47341,21 +47349,20 @@ composer: null,
         this.moveTooltip(e);
       },
 
-      showPyroSnapTooltip(e) {
+      showPyroSnapTooltip(e) { /* PATCH_P1113 */
         const me = Game.getLocalUnit();
         if (!me) return;
         const rk = me.abilityRanks[1] || 0;
-        const mega = rk >= 4;
-        const cd = (3.4 * Math.max(0.65, 1 - rk * 0.07)).toFixed(1);
+        const cd = (+(5.5 * Math.max(0.78, 1 - rk * 0.05)).toFixed(2)).toFixed(1);
         const tip = document.getElementById('game-tooltip');
         this._tooltipKind = 'pyro_snap';
         tip.innerHTML = `
           <div class="flex items-center justify-between gap-2">
             <span class="font-cinzel font-bold text-amber-300">[Q / Shift+2] ⚡ Snap Pyroblast</span>
-            <span class="text-[10px] font-bold ${me.heatingUp ? 'text-emerald-300' : 'text-slate-400'}">${me.heatingUp ? 'READY (HEATING UP)' : 'NEEDS [1] PROC'}</span>
+            <span class="text-[10px] font-bold ${me.heatingUp ? 'text-emerald-300' : 'text-slate-400'}">${me.heatingUp ? 'SNAP CHARGE READY' : 'NEEDS SNAP CHARGE'}</span>
           </div>
           <div class="text-[11px] text-sky-300 mt-0.5">Range: <b>24m</b> • Cast: <b>Instant</b> • Cost: <b>0 Mana</b> • CD: <b>${cd}s</b></div>
-          <div class="text-slate-200 mt-1">Consumes <b>Heating Up</b> to hurl an instant, lighter Pyroblast on the move at no Mana cost while building modest Fire Energy. Scales with Pyroblast upgrades (Rank ${rk}/4).</div>`;
+          <div class="text-slate-200 mt-1">Consumes your <b>Snap Charge</b> (never Fire Energy) to hurl an instant Pyroblast on the move for 0 Mana while <b>adding Fire Energy</b>. Scales with Pyroblast upgrades (Rank ${rk}/4). Yellow glow means a <b>Snap Charge</b> is ready and off cooldown.</div>`;
         tip.style.display = 'block';
         this.moveTooltip(e);
       },
@@ -47720,14 +47727,14 @@ composer: null,
             const heatStage = fe >= 85 ? 'Blazing' : (fe >= 45 ? 'Kindled' : 'Smoldering');
             title.textContent = '🔥 FIRE ENERGY';
             extra.textContent = `${heatStage} • Carries between chambers`;
-            const nextPyroHtml = `
+            const nextPyroHtml = /* PATCH_P1113 */ `
               <div class="space-y-1.5">
                 <div class="relative h-4 rounded bg-slate-950 border border-orange-500/60 overflow-hidden">
                   <div class="h-full bg-gradient-to-r from-amber-600 via-orange-500 to-yellow-300 transition-all duration-100" style="width:${fe}%"></div>
                   <div class="absolute inset-0 text-[10px] font-extrabold text-white flex items-center justify-center drop-shadow">🔥 FIRE ENERGY: ${fe} / 100</div>
                 </div>
                 <div class="text-center py-1 px-2 rounded font-bold text-[10.5px] ${me.heatingUp ? 'bg-orange-600/80 text-yellow-100 border border-yellow-300' : 'bg-slate-900/95 text-slate-300 border border-slate-700'}">
-                  ${me.heatingUp ? '⚡ Heating Up! Press [Q] or Shift+2 for Instant Snap Pyroblast' : 'Build Fire Energy with spells • Unleash with [R] Cataclysm Meteor'}
+                  ${me.heatingUp ? '⚡ Snap Charge Ready! Press [Q] or Shift+2 for Instant Snap Pyroblast' : 'Build Fire Energy with spells • Spend it with [R] Cataclysm Meteor'}
                 </div>
               </div>`;
             if (nextPyroHtml !== this._lastClassHudHtml) { this._lastClassHudHtml = nextPyroHtml; body.innerHTML = nextPyroHtml; }
@@ -47854,7 +47861,7 @@ composer: null,
           const _rogueProcTgt = (me.classId === 'rogue' && i === 1) ? Combat.resolveTargetForCast(me, ab, Game.selectedTargetId) : null;
           btn.classList.toggle('proc-glow-mega', chefMegaGlow);
           btn.classList.toggle('proc-glow', !chefMegaGlow && (
-            (me.classId === 'pyromancer' && i === 4 && (me.fireEnergy || 0) >= 80 && (me.cds[4] || 0) <= 0.05) ||
+            (me.classId === 'pyromancer' && i === 4 && (me.fireEnergy || 0) >= 90 && (me.cds[4] || 0) <= 0.05) || /* PATCH_P1113 */
             (me.classId === 'rogue' && i === 1 && !!(_rogueProcTgt && _rogueProcTgt.debuffs && _rogueProcTgt.debuffs.some(d => d && d.id === 'rogue_deadly_poison' && d.sourceId === me.id && (d.stacks || 1) >= 5))) ||
             (me.classId === 'aegisweaver' && i === 1 && (me.prismResonance || 0) >= 3) ||
             (me.classId === 'hemomancer' && i === 0 && (me.abilityRanks[0] || 0) >= 4 && ((me.transfusionCount || 0) % 3 === 2)) ||
@@ -136331,7 +136338,7 @@ composer: null,
                   '<div class="h-full bg-gradient-to-r from-amber-600 via-orange-500 to-yellow-300 transition-all duration-100" style="width:' + fe + '%"></div>' +
                   '<div class="absolute inset-0 text-[10px] font-extrabold text-white flex items-center justify-center drop-shadow">FIRE ENERGY: ' + fe + ' / 100</div>' +
                 '</div>' +
-                (hot ? '<div class="text-center py-1 px-2 rounded font-bold text-[10.5px] bg-orange-600/80 text-yellow-100 border border-yellow-300">Heating Up! Press [Q] for Instant Pyroblast</div>' : '') +
+                (hot ? '<div class="text-center py-1 px-2 rounded font-bold text-[10.5px] bg-orange-600/80 text-yellow-100 border border-yellow-300">⚡ Snap Charge Ready! Press [Q] for Instant Snap Pyroblast</div>' : '') + /* PATCH_P1113 */
               '</div>';
           }
           return;
@@ -241279,7 +241286,7 @@ window.EnemyKit206 = (function () {
     [/^select ground location$/i, 'Choose a location'],
     [/^invalid( class)?$/i, "You can't do that"],
     [/passive trait/i, 'Your race has no active ability'],
-    [/^need heating up/i, 'Requires Heating Up — cast [1] Fireball']
+    [/^need (?:heating up|snap charge)/i, 'Requires Snap Charge — cast [1] Fireball'] /* PATCH_P1113 */
   ];
   const translate = (raw, slot) => {
     const s = String(raw == null ? '' : raw).trim();
@@ -268924,6 +268931,9 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
   const W = 280, H = 80;
   const css = [
     'html body #win-player, html body #win-target { box-sizing: border-box !important; width: ' + W + 'px !important; height: ' + H + 'px !important; min-height: 0 !important; padding: calc(4px * var(--p101-sy, 1)) 6px !important; display: flex !important; flex-direction: column !important; justify-content: flex-start !important; overflow: visible !important; }',
+    /* PATCH_P1103: hidden means hidden. The flex rule above beat the .hidden class, so from P1060 on a dead, removed or cleared target's
+       frame stayed on screen with its last values, into the next wing too, although the target itself had been deselected. */
+    'html body #win-player.hidden, html body #win-target.hidden { display: none !important; }',
     'html body #win-player.p94-resized { width: var(--p94-vitals-w, ' + W + 'px) !important; height: var(--p94-vitals-h, ' + H + 'px) !important; }',
     'html body #win-target.p94-resized { width: var(--p94-target-w, ' + W + 'px) !important; height: var(--p94-target-h, ' + H + 'px) !important; }',
     /* the header: one height in both */
@@ -269479,6 +269489,396 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
   window.__PATCH_P1111 = { version: 1 };
 })();
 /* PATCH_P1111_PEGASUS_SLOT_STABILITY_END */
+
+/* PATCH_P1103_TARGET_FRAME_CLEAR - Completes P1103 target-frame clearing across lobby return, guest snapshots, and out-of-run guards:
+   - Game.returnToLobby clears selectedTargetId / mouseoverId and adds .hidden to #win-target so no stale target persists in lobby.
+   - Game.applyWorldSnapshot (guest) clears selectedTargetId immediately when a targeted enemy arrives dead (!e.alive || e.hp <= 0).
+   - UI.updateTargetFrame hides #win-target and clears selectedTargetId whenever !Game.inRun. */
+(function applyPatchP1103TargetFrameClear() {
+  'use strict';
+  if (window.__PATCH_P1103) return;
+  const clearTargetState = () => {
+    if (window.Game) {
+      Game.selectedTargetId = null;
+      Game.mouseoverId = null;
+    }
+    const win = document.getElementById('win-target');
+    if (win) win.classList.add('hidden');
+  };
+  const install = () => {
+    const G = window.Game, U = window.UI;
+    if (G && typeof G.returnToLobby === 'function' && !G.returnToLobby._p1103) {
+      const origRet = G.returnToLobby;
+      const wrappedRet = function () {
+        clearTargetState();
+        const out = origRet.apply(this, arguments);
+        clearTargetState();
+        return out;
+      };
+      wrappedRet._p1103 = true;
+      G.returnToLobby = wrappedRet;
+    }
+    if (G && typeof G.applyWorldSnapshot === 'function' && !G.applyWorldSnapshot._p1103) {
+      const origSnap = G.applyWorldSnapshot;
+      const wrappedSnap = function (snap) {
+        const out = origSnap.apply(this, arguments);
+        try {
+          if (this.selectedTargetId != null && typeof this.findEntityById === 'function') {
+            const tgt = this.findEntityById(this.selectedTargetId);
+            if (tgt && tgt.team === 'enemy' && (!tgt.alive || (typeof tgt.hp === 'number' && tgt.hp <= 0))) {
+              this.selectedTargetId = null;
+            }
+          }
+        } catch (_e) {}
+        return out;
+      };
+      wrappedSnap._p1103 = true;
+      G.applyWorldSnapshot = wrappedSnap;
+    }
+    if (U && typeof U.updateTargetFrame === 'function' && !U.updateTargetFrame._p1103) {
+      const origTgt = U.updateTargetFrame;
+      const wrappedTgt = function () {
+        if (!window.Game || !Game.inRun) {
+          clearTargetState();
+          return;
+        }
+        return origTgt.apply(this, arguments);
+      };
+      wrappedTgt._p1103 = true;
+      U.updateTargetFrame = wrappedTgt;
+    }
+  };
+  install();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => { install(); setTimeout(install, 400); });
+  } else {
+    setTimeout(install, 400);
+  }
+  window.__PATCH_P1103 = { version: 1, clearTargetState, install };
+})();
+/* PATCH_P1103_TARGET_FRAME_CLEAR_END */
+
+/* PATCH_P1112_DAMAGE_FLASH - WoW-style screen-edge red damage flash & low-HP pulse for the local hero:
+   - Single fixed screen-edge radial vignette overlay (#p1112-damage-flash, pointer-events: none, z-index: 10 under HUD/nameplates,
+     transparent center so red ground markers and HUD remain completely unobstructed). Animates opacity ONLY.
+   - Driven strictly once per rendered frame via a lightweight Renderer3D.render wrapper (never touches mainLoop).
+   - Triggers ONLY when Game.getLocalUnit() actually loses hp (prevHp - curHp > 0 on the same unit.id and room); ignores
+     shield-absorbed hits, heals, unit swaps, wing/chamber resets, and damage to other party members (host/AI) on co-op guests.
+   - Scales hit flash strength by % maxHp lost; accumulates small repeated DoT ticks smoothly without strobing/flickering.
+   - Slowly and softly pulses screen edges while alive at <= 30% HP; clears to opacity 0 when dead, outside a run, or in lobby. */
+(function applyPatchP1112DamageFlash() {
+  'use strict';
+  if (window.__PATCH_P1112) return;
+
+  const STYLE_ID = 'p1112-damage-flash-style';
+  const EL_ID = 'p1112-damage-flash';
+  const clamp = (v, a, b) => (v < a ? a : (v > b ? b : v));
+
+  const S = {
+    el: null,
+    lastUnitId: null,
+    lastRoomKey: null,
+    lastHp: null,
+    lastMaxHp: null,
+    lastTickMs: 0,
+    hitAlpha: 0,
+    dotHeat: 0,
+    dotAlpha: 0,
+    lowAlpha: 0,
+    pulsePhase: 0,
+    appliedStr: '0'
+  };
+
+  const ensureOverlay = () => {
+    if (!document.head || !document.body) return null;
+    if (!document.getElementById(STYLE_ID)) {
+      const st = document.createElement('style');
+      st.id = STYLE_ID;
+      st.textContent =
+        '#' + EL_ID + ' {' +
+        ' position: fixed; inset: 0; pointer-events: none; z-index: 10; opacity: 0; will-change: opacity;' +
+        ' box-shadow: inset 0 0 110px 22px rgba(210, 12, 18, 0.72);' +
+        ' background: radial-gradient(ellipse at center,' +
+        ' rgba(140, 10, 16, 0) 46%,' +
+        ' rgba(185, 14, 22, 0.30) 68%,' +
+        ' rgba(220, 18, 24, 0.72) 86%,' +
+        ' rgba(155, 6, 12, 0.96) 100%);' +
+        '}';
+      document.head.appendChild(st);
+    }
+    let el = document.getElementById(EL_ID);
+    if (!el) {
+      el = document.createElement('div');
+      el.id = EL_ID;
+      el.setAttribute('aria-hidden', 'true');
+      el.style.opacity = '0';
+      document.body.appendChild(el);
+    }
+    S.el = el;
+    return el;
+  };
+
+  const setOpacity = (val) => {
+    const el = S.el || ensureOverlay();
+    if (!el) return;
+    const clamped = clamp(val, 0, 0.95);
+    const str = clamped < 0.002 ? '0' : clamped.toFixed(3);
+    if (str !== S.appliedStr) {
+      S.appliedStr = str;
+      el.style.opacity = str;
+    }
+  };
+
+  const resetFlash = () => {
+    S.lastUnitId = null;
+    S.lastRoomKey = null;
+    S.lastHp = null;
+    S.lastMaxHp = null;
+    S.lastTickMs = 0;
+    S.hitAlpha = 0;
+    S.dotHeat = 0;
+    S.dotAlpha = 0;
+    S.lowAlpha = 0;
+    S.pulsePhase = 0;
+    setOpacity(0);
+  };
+
+  const tickOncePerFrame = () => {
+    const G = window.Game;
+    if (!G || !G.inRun) {
+      if (S.appliedStr !== '0' || S.lastUnitId !== null) resetFlash();
+      return;
+    }
+    const lobby = document.getElementById('lobby-screen');
+    if (lobby && !lobby.classList.contains('hidden')) {
+      if (S.appliedStr !== '0' || S.lastUnitId !== null) resetFlash();
+      return;
+    }
+    const me = typeof G.getLocalUnit === 'function' ? G.getLocalUnit() : null;
+    if (!me || !me.alive || !(me.hp > 0)) {
+      if (S.appliedStr !== '0' || S.hitAlpha > 0 || S.dotAlpha > 0 || S.lowAlpha > 0) {
+        S.hitAlpha = 0; S.dotHeat = 0; S.dotAlpha = 0; S.lowAlpha = 0; S.pulsePhase = 0;
+        setOpacity(0);
+      }
+      S.lastUnitId = me ? me.id : null;
+      S.lastHp = me ? me.hp : null;
+      S.lastMaxHp = me ? me.maxHp : null;
+      return;
+    }
+
+    const nowMs = performance.now();
+    const dt = S.lastTickMs > 0 ? clamp((nowMs - S.lastTickMs) / 1000, 0.001, 0.05) : 0.016;
+    S.lastTickMs = nowMs;
+
+    if (window.PauseSys78 && PauseSys78.active) {
+      S.lastHp = me.hp;
+      S.lastMaxHp = me.maxHp;
+      return;
+    }
+
+    const wing = (window.Crawl85 && Crawl85.active && Crawl85.wing) ? Crawl85.wing : (G.wing || 1);
+    const roomKey = wing + ':' + (G.chamber || 1);
+    const maxHp = Math.max(1, me.maxHp || 1);
+
+    if (me.id !== S.lastUnitId || roomKey !== S.lastRoomKey || S.lastHp == null) {
+      S.lastUnitId = me.id;
+      S.lastRoomKey = roomKey;
+      S.lastHp = me.hp;
+      S.lastMaxHp = maxHp;
+      S.hitAlpha = 0;
+      S.dotHeat = 0;
+      S.dotAlpha = 0;
+      S.lowAlpha = 0;
+      S.pulsePhase = 0;
+      setOpacity(0);
+      return;
+    }
+
+    /* Guard against maxHp buff expiry clamping current HP without damage */
+    if (S.lastMaxHp && maxHp < S.lastMaxHp && me.hp >= maxHp) {
+      S.lastHp = me.hp;
+    }
+
+    const lost = S.lastHp - me.hp;
+    S.lastHp = me.hp;
+    S.lastMaxHp = maxHp;
+
+    if (lost > 0) {
+      const pct = lost / maxHp;
+      if (pct >= 0.06) {
+        const spike = clamp(0.24 + pct * 2.1, 0, 0.95);
+        if (spike > S.hitAlpha) S.hitAlpha = spike;
+      } else {
+        /* Small ticks (e.g. DoT ticks) feed a smoothed accumulator so they never strobe */
+        S.dotHeat = Math.min(0.40, S.dotHeat + Math.max(0.05, pct * 4.5));
+      }
+    }
+
+    if (S.hitAlpha > 0) {
+      S.hitAlpha *= Math.exp(-3.6 * dt);
+      if (S.hitAlpha < 0.004) S.hitAlpha = 0;
+    }
+
+    if (S.dotHeat > 0 || S.dotAlpha > 0) {
+      S.dotHeat = Math.max(0, S.dotHeat - dt * 0.14);
+      S.dotAlpha += (S.dotHeat - S.dotAlpha) * Math.min(1, dt * 7.0);
+      if (S.dotHeat < 0.002 && S.dotAlpha < 0.004) {
+        S.dotHeat = 0;
+        S.dotAlpha = 0;
+      }
+    }
+
+    const hpRatio = me.hp / maxHp;
+    if (hpRatio <= 0.30) {
+      S.pulsePhase = (S.pulsePhase + dt * 2.4) % (Math.PI * 2);
+      const sev = 0.35 + 0.65 * clamp((0.30 - hpRatio) / 0.22, 0, 1);
+      const wave = 0.5 - 0.5 * Math.cos(S.pulsePhase);
+      const lowTarget = sev * (0.14 + 0.20 * wave);
+      S.lowAlpha += (lowTarget - S.lowAlpha) * Math.min(1, dt * 6.0);
+    } else if (S.lowAlpha > 0) {
+      S.lowAlpha = Math.max(0, S.lowAlpha - dt * 0.65);
+      if (S.lowAlpha < 0.004) {
+        S.lowAlpha = 0;
+        S.pulsePhase = 0;
+      }
+    }
+
+    const finalAlpha = Math.max(S.hitAlpha, S.dotAlpha, S.lowAlpha);
+    setOpacity(finalAlpha);
+  };
+
+  const installHooks = () => {
+    ensureOverlay();
+    const R3 = window.Renderer3D;
+    if (R3 && typeof R3.render === 'function' && !R3.render._p1112) {
+      const origRender = R3.render;
+      const wrappedRender = function () {
+        const out = origRender.apply(this, arguments);
+        try { tickOncePerFrame(); } catch (_e) {}
+        return out;
+      };
+      wrappedRender._p1112 = true;
+      R3.render = wrappedRender;
+    }
+    const G = window.Game;
+    if (G) {
+      ['returnToLobby', 'startRun', 'setupChamber', 'syncChamberStartClient'].forEach((fn) => {
+        if (typeof G[fn] === 'function' && !G[fn]._p1112) {
+          const orig = G[fn];
+          const wrapped = function () {
+            resetFlash();
+            return orig.apply(this, arguments);
+          };
+          wrapped._p1112 = true;
+          G[fn] = wrapped;
+        }
+      });
+    }
+  };
+
+  installHooks();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => { installHooks(); setTimeout(installHooks, 200); });
+  } else {
+    setTimeout(installHooks, 200);
+  }
+
+  window.__PATCH_P1112 = {
+    version: 1,
+    getOpacity: () => parseFloat(S.appliedStr) || 0,
+    getState: () => ({
+      opacity: parseFloat(S.appliedStr) || 0,
+      hitAlpha: +S.hitAlpha.toFixed(4),
+      dotAlpha: +S.dotAlpha.toFixed(4),
+      dotHeat: +S.dotHeat.toFixed(4),
+      lowAlpha: +S.lowAlpha.toFixed(4),
+      lastUnitId: S.lastUnitId,
+      lastHp: S.lastHp
+    }),
+    reset: resetFlash
+  };
+})();
+/* PATCH_P1112_DAMAGE_FLASH_END */
+
+/* PATCH_P1113_PYROMANCER_COPY_GLOWS:
+   1. Gives Pyromancer's Fireball instant-cast charge one clear, distinct name ("Snap Charge") across passive,
+      abilities [1]-[3], [Q] button tooltip, [2] tooltip, HUD banner, error text, and Buffs status window.
+   2. Clarifies [Q] vs [R]: only [R] Cataclysm Meteor consumes Fire Energy; [Q] consumes Snap Charge and adds Fire Energy.
+   3. Aligns [Q] Snap Pyroblast cooldown to 5.5s base (4.4s at Rank 4) across real cast, tooltip, and co-op guest prediction.
+   4. Raises [R] yellow proc-glow threshold from 80 to 90 Fire Energy (matching Guaranteed Crit) and explains both [Q] and [R] glows. */
+(function applyPatchP1113PyromancerCopyGlows() {
+  'use strict';
+  if (window.__PATCH_P1113) return;
+
+  const PYRO_COPY_1113 = {
+    passiveDesc: 'Combustion Master: Spells build lasting Fire Energy between chambers to supercharge Cataclysm Meteor (only Cataclysm Meteor consumes Fire Energy). Fireball builds a Snap Charge for instant [Q] Snap Pyroblast without blocking your full-cast Pyroblast.',
+    ab: [
+      ['Hurls a blazing orb that restores Mana, burns your target, and builds a little Fire Energy. Every second cast (or a lucky strike) grants a Snap Charge for instant [Q] Snap Pyroblast.',
+       'Restores extra Mana, builds more Fire Energy, splashes fire onto nearby foes, and boosts [Q] Snap Pyroblast damage.'],
+      ['Heavy full-cast volcanic boulder dealing massive damage, igniting your foe, and building substantial Fire Energy. Never consumes your Snap Charge — press [Q] or Shift+2 for instant Snap Pyroblast.',
+       'Explodes on impact to scorch nearby foes, spreads Ignite Burn, and builds even more Fire Energy. Also empowers [Q] Snap Pyroblast to splash nearby foes and add extra Fire Energy.'],
+      ['Off-GCD blast of dragonfire that interrupts your target’s cast, stuns them, and builds moderate Fire Energy.',
+       'Always Crits, scorches all foes nearby, builds extra Fire Energy, and immediately grants a Snap Charge for [Q].'],
+      ['Ignites the target ground, scorching enemies inside over time and building strong Fire Energy.',
+       'Widens the blaze, deals stronger burn damage, builds more Fire Energy on cast, and feeds extra Fire Energy while enemies burn inside.'],
+      ['Off-GCD meteor that consumes all stored Fire Energy — the only spell that spends it. Damage, blast radius, and Ignite Burn scale sharply with stored Fire Energy, and high Fire Energy guarantees a Critical Strike.',
+       'Strikes even harder at full Fire Energy, leaves a burning molten crater pulsing area damage, and retains a spark of Fire Energy after impact.']
+    ]
+  };
+
+  const applyPyroCopy1113 = () => {
+    const clsMap = window.CLASSES || (typeof CLASSES !== 'undefined' ? CLASSES : null);
+    const pyro = clsMap && clsMap.pyromancer;
+    if (pyro) {
+      pyro.passiveDesc = PYRO_COPY_1113.passiveDesc;
+      if (Array.isArray(pyro.abilities)) {
+        PYRO_COPY_1113.ab.forEach(([desc, megaDesc], idx) => {
+          if (!pyro.abilities[idx]) return;
+          pyro.abilities[idx].desc = desc;
+          pyro.abilities[idx].megaDesc = megaDesc;
+        });
+      }
+    }
+    if (window.UI && UI.STATUS_META) {
+      UI.STATUS_META.passive_pyro_snap_charge = {
+        name: 'Snap Charge',
+        desc: 'Instant-cast charge ready: press [Q] or Shift+2 for Snap Pyroblast (0 Mana, adds Fire Energy; never spends Fire Energy).'
+      };
+    }
+  };
+
+  applyPyroCopy1113();
+  ['applyIdiomaticDescriptions', 'applyPart25IdiomaticPolish'].forEach((fnName) => {
+    if (typeof window[fnName] !== 'function' || window['_p1113Wrap_' + fnName]) return;
+    window['_p1113Wrap_' + fnName] = true;
+    const orig = window[fnName];
+    window[fnName] = function () {
+      const out = orig.apply(this, arguments);
+      applyPyroCopy1113();
+      return out;
+    };
+  });
+  if (window.Lobby && typeof Lobby.init === 'function' && !Lobby._p1113Wrap) {
+    Lobby._p1113Wrap = true;
+    const origLobby = Lobby.init.bind(Lobby);
+    Lobby.init = function () {
+      const out = origLobby.apply(this, arguments);
+      applyPyroCopy1113();
+      return out;
+    };
+  }
+  if (window.Game && typeof Game.startRun === 'function' && !Game._p1113Wrap) {
+    Game._p1113Wrap = true;
+    const origStart = Game.startRun.bind(Game);
+    Game.startRun = function () {
+      applyPyroCopy1113();
+      return origStart.apply(this, arguments);
+    };
+  }
+
+  window.__PATCH_P1113 = { version: 1, apply: applyPyroCopy1113 };
+})();
+/* PATCH_P1113_PYROMANCER_COPY_GLOWS_END */
 
 
     window.addEventListener('DOMContentLoaded', () => {
