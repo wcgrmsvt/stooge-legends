@@ -40373,7 +40373,7 @@ composer: null,
       evalHazardPenalty(x, z, p, ignoreTgId = null) {
         let pen = 0;
         for (const tg of Game.telegraphs) {
-          if (!tg || tg.id === ignoreTgId) continue;
+          if (!tg || tg.id === ignoreTgId || tg.aiMute) continue; /* PATCH_P1146: aiMute = a marker that can't go off yet (Zilean's bombs before the pull-back) */
           if (tg.kind === 'circle') {
             const r = (tg.radius || 4.0) + 0.85;
             const d = Math.hypot(x - tg.x, z - tg.z);
@@ -246663,17 +246663,27 @@ window.EnemyKit206 = (function () {
       play('BU', m, x, 1.0, z, 26, { spread: 'sphere', spd: 9 * s, grav: 12, rotv: 9, size: 0.5 * s }); play('SM', m, x, 0.4, z, 10, { r: 2.4 * s, size: 2.0 * s, rise: 0.8, out: 2.4, life: 1.0, a: 0.5 }); play('light', m, x, z, 1.4, 0.3, 11);
       for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; play('SO', m, { geo: 'shard', mode: 1, x: x + Math.sin(a) * 0.8, z: z + Math.cos(a) * 0.8, ry: a, rx: -0.5, scale: 0.7 * s, sy: 2, edge: 0xfcd34d, gloss: 0.95, w: 0.03, p: 0.18, d: 0.35 }); }
     };
+    // PATCH_P1146: a Rewind bomb bursts over its whole circle: a white-hot column, a shock wall and broken floor running out to the red rim
+    const blast = (x, z, r) => {
+      const m = M0(), G = { c1: 0xffb347, core: 0xfff6dc }, low = Renderer3D.quality === 'low'; shake(0.18, 0.4);
+      play('node', m, x, 3, z, 9, { d: 0.22 }); play('glow', m, x, z, r, Object.assign({ a: 0.9, w: 0.03, p: 0.12, d: 0.4 }, G));
+      play('VL', m, Object.assign({ geo: 'pillar', x, z, sx: 5.5, sy: 15, motion: 1, scroll: 3, a: 0.95, w: 0.04, p: 0.16, d: 0.4 }, G));
+      play('VL', m, Object.assign({ geo: 'wall', x, z, sx: r / 1.2, sy: 3.4, motion: 2, fres: 1.1, a: 0.85, w: 0.03, p: 0.16, d: 0.42 }, G)); play('VL', m, { geo: 'wall', x, z, sx: r * 0.55, sy: 5.5, motion: 2, fres: 1.4, a: 0.6, w: 0.03, p: 0.12, d: 0.34 });
+      play('BU', m, x, 1.5, z, 44, { spread: 'sphere', spd: 21, grav: 13, rotv: 9, size: 0.75, life: 0.7 }); play('SM', m, x, 0.5, z, 12, { r: 5, size: 4.2, rise: 1.2, out: 7, life: 1.1, a: 0.5 }); play('light', m, x, z, 1.8, 0.35, 20);
+      for (let i = 0; i < 9; i++) { const a = (i + rnd() * 0.6) / 9 * TAU, v = 9 + rnd() * 9; play('SO', m, { geo: 'chunk', x: x + Math.sin(a) * 1.5, y: 0.6, z: z + Math.cos(a) * 1.5, vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: 8 + rnd() * 7, grav: 26, wx: rnd() * 14 - 7, wz: rnd() * 14 - 7, scale: 0.6 + rnd() * 0.6, c1: 0x8a7048, edge: 0xfcd34d, heatK: 0.12, w: 0.02, p: 0.5, d: 0.35 }); }
+      for (let i = 0, n = low ? 6 : 12; i < n; i++) { const a = i / n * TAU, f = i % 2 ? 0.88 : 0.55, sx = x + Math.sin(a) * r * f, sz = z + Math.cos(a) * r * f; if (Math.hypot(sx, sz) > R()) continue; play('SO', m, { geo: 'shard', mode: 1, x: sx, z: sz, ry: a, rx: -0.6, scale: 1.1, sy: 2, c1: 0xb08a4a, edge: 0xfcd34d, heatK: 0.25, gloss: 0.6, w: 0.05, p: 0.2, d: 0.35 }); play('SM', m, sx, 0.2, sz, 2, { r: 1.2, size: 2.6, rise: 0.6, out: 2.5, life: 0.8, a: 0.4 }); }
+    };
     // time bombs: drop in, tick, swell, blow
     const bombs = (dt, boss, T, on, now) => {
       const seen = new Set(); let i = 0, blew = false;
       T.forEach((t) => {
         if (t.kind !== 'circle' || !(t.radius >= 5)) return; seen.add(t.id);
         let b = A.bombs.get(t.id); if (!b) { b = { age: 0 }; A.bombs.set(t.id, b); if (!t.p840) swing(); }
-        b.x = t.x; b.z = t.z; b.s = t.radius > 8 ? 1.5 : 1; b.left = t.remaining; b.d = Math.max(0.5, t.duration || 3);
+        b.x = t.x; b.z = t.z; b.re = b.re || !!(S.live && S.live.pub && S.live.pub.b && S.live.pub.b.some((q) => dist(q, t) < 0.3)); /* P1146: told by its place: a guest's copy of a marker doesn't say it is the Rewind's */ b.r = t.radius; b.big = t.radius > 8; b.s = b.re ? 1.8 : b.big ? 1.5 : 1; b.left = t.remaining; b.d = Math.max(0.5, t.duration || 3);
       });
       A.bombs.forEach((b, id) => {
         b.age += dt;
-        if (!seen.has(id)) { if (on && b.left < 0.4) { boom(b.x, b.z, b.s); blew = true; if (b.s > 1) A.B.push(ZD.hourOf(b.x, b.z)); A.bombs.delete(id); return; } b.sink = (b.sink || 0) + dt; if (!on || b.sink > 0.5) { A.bombs.delete(id); return; } }
+        if (!seen.has(id)) { if (on && b.left < 0.4) { if (b.re) { blast(b.x, b.z, b.r); sfx('tgb_chronos_ix_circle'); } else { boom(b.x, b.z, b.s); blew = true; } if (b.big) A.B.push(ZD.hourOf(b.x, b.z)); A.bombs.delete(id); return; } b.sink = (b.sink || 0) + dt; if (!on || b.sink > 0.5) { A.bombs.delete(id); return; } }
         if (i >= 6) return;
         const o = prop('zbomb', i++, makeBomb), q = o.userData.parts, fall = Math.min(1, b.age / 0.32), k = clamp01(1 - b.left / b.d), hot = b.left < 0.7;
         if (fall >= 1 && !b.land) { b.land = true; play('BU', M0(), b.x, 0.3, b.z, 8, { spd: 4, grav: 9 }); play('SM', M0(), b.x, 0.2, b.z, 5, { r: 1.2 * b.s, size: 1.2, rise: 0.3, out: 1.6, life: 0.6, a: 0.4 }); }
@@ -246725,8 +246735,8 @@ window.EnemyKit206 = (function () {
     const dial = (dt, on, T) => {
       const W = window.Crawl85 && Crawl85.wingGroup, U = A.U, D = ZD.H, near = ZD.near, H = A.H, w = T.find((t) => t.kind === 'wing_sweep');
       D.f = performance.now();
-      const st = on && S.live && S.live.pub ? S.live.pub.st : null, big = []; A.bombs.forEach((b) => { if (b.s > 1 && !(b.sink > 0)) big.push(b); }); big.sort((p, q) => p.left - q.left); if (!big.length) A.B.length = 0;
-      const own = w ? 'sweep' : st ? 'rewind' : big.length ? 'bombs' : (U.c || U.out >= 0) ? 'pulse' : 'idle', was = A.own; A.own = own;
+      const st = on && S.live && S.live.pub ? S.live.pub.st : null, big = []; A.bombs.forEach((b) => { if (b.big && !(b.sink > 0)) big.push(b); }); big.sort((p, q) => p.left - q.left); if (!big.length && st !== 'back') A.B.length = 0;
+      const own = w ? 'sweep' : st && !(st === 'back' && big.length) ? 'rewind' : /* P1146: once the party is back, the hand and the hours count off the bombs still to blow */ big.length ? 'bombs' : (U.c || U.out >= 0) ? 'pulse' : 'idle', was = A.own; A.own = own;
       A.pa += ((own === 'pulse' || own === 'idle' ? 1 : 0) - A.pa) * Math.min(1, dt * 8);
       let d = A.d; if (!d || A.dw !== W) { A.dw = W; d = A.d = { v: 0.1, in: 0 }; D.m0 = near(D.m); D.h0 = near(D.h); }
       if (own !== was) { d.t = 0; d.m0 = near(D.m); d.h0 = near(D.h); d.k = -1; } d.t += dt;
@@ -246837,10 +246847,19 @@ window.EnemyKit206 = (function () {
   // makes one backward turn that ends at that moment. Standing still costs the burst and a bomb (about 83% of health before
   // mitigation at +12: it hurts and needs healing, but never kills from full); locking outside the bombs and then leaving
   // your spot costs nothing. The banners read "Out of the bombs!" and "Leave your spot!", each with its countdown.
+  /* PATCH_P1146: the Rewind's bombs were tiny (5.6, 7% of the floor each; the user). Now always three, each 12.4 (34% of the floor, the
+     size of his other time bombs), 120 degrees apart and turned to a new angle every cast, and they go off one after another: 1 as the
+     party is pulled back, 2 and 3 a beat apart. Each strikes whoever stands in it as it blows.
+     - The way out is the bare floor between two circles (three gaps at the rim, about 18 wide and 4.7 deep). It has no marker of its own.
+       Locking inside a later bomb also works: once pulled back, bomb 1's ground is clear.
+     - Longest run to a gap 14.7: 3.1 s for a hero under his own 28% chill, so the choosing time is 4.0 s (was 3.2).
+     - One bomb at most strikes each hero in a Rewind, so standing still still costs the burst and a bomb, never a life from full.
+     - The order reads from the numbers by the bombs, from the next circle burning hottest, and from the floor's clock snapping to each. */
   (function () {
-    const PICK = 3.2, BACK = 3.2, SPOT = BACK - 0.9, BOMB_R = 5.6, SPOT_R = 3.4;
+    const PICK = 4.0, BACK = 3.2, SPOT = BACK - 0.9, SPOT_R = 3.4, BOMB_R = 12.4, BOMB_D = 9.6, STEP = 1.2, N = 3, GAP_D = 17.6;
+    const blowAt = (i) => PICK + BACK + i * STEP;
     // P1019: the P79 retime (Chronos warnings with "bomb" or "time" in them lose 2 s) is for the old base casts, not these
-    const sayRaw = (text, type) => { try { Game._p1019raw = true; say(text, type); } finally { Game._p1019raw = false; } };
+    const sayRaw = (text, type, dur) => { try { Game._p1019raw = true; say(text, type, dur); } finally { Game._p1019raw = false; } };
     // a hero caught by several overlapping circles is only hit once, and one mistake never kills a healthy hero
     const strike = (list, r, lo, hi, tag) => alive().forEach((p) => { if (free(p) && list.some((q) => dist(q, p) <= r + 0.4)) hurt(p, lo, hi, tag); });
     const clock = () => canvasTex('clock', 512, (g, h) => {
@@ -246872,27 +246891,38 @@ window.EnemyKit206 = (function () {
       b.scale.set(1.3, 3.2, 1); b.position.y = 3.2; c.scale.setScalar(0.8); h.scale.setScalar(0.62); c.position.y = h.position.y = 2.7; h.position.z = 0.02;
       [b, c, h].forEach((o, i) => { o.renderOrder = 42 + i; o.frustumCulled = false; }); G.add(b, c, h); G.userData.parts = [b, c, h]; return G;
     };
+    // PATCH_P1146: each bomb's number on the floor in front of it, and the heat over the circle that blows next
+    const numeral = (i) => () => canvasTex('zbnum' + i, 256, (g, h) => {
+      g.font = 'bold ' + h * 1.45 + 'px Georgia'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = h * 0.2; g.strokeStyle = 'rgba(30,4,6,.92)'; g.strokeText(i + 1, 0, h * 0.06);
+      const gr = g.createLinearGradient(0, -h * 0.6, 0, h * 0.6); gr.addColorStop(0, '#fff4d6'); gr.addColorStop(1, '#ffb45a'); g.fillStyle = gr; g.fillText(i + 1, 0, h * 0.06);
+    });
+    const heat = () => canvasTex('zbheat', 512, (g, h) => {
+      const gr = g.createRadialGradient(0, 0, 0, 0, 0, h); gr.addColorStop(0, 'rgba(255,70,30,.5)'); gr.addColorStop(0.55, 'rgba(255,40,24,.16)'); gr.addColorStop(0.86, 'rgba(255,46,26,.3)'); gr.addColorStop(0.97, 'rgba(255,120,60,.95)'); gr.addColorStop(1, 'rgba(255,60,30,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(0, 0, h, 0, TAU); g.fill();
+    });
     const { sfx, swing, ghosts } = ZIL;
     // the party frame shows who is bound to a moment, and for how long
     const bind = (p) => { p.debuffs = (p.debuffs || []).filter((d) => d.id !== 'p840_rewind'); p.debuffs.push({ id: 'p840_rewind', name: 'Rewind', icon: '⏳', remaining: BACK, cosmetic: true }); };
     const back = (p, a) => { p.x = a.x; p.z = a.z; p.renderX = a.x; p.renderZ = a.z; p._lastLocalMoveAt = 0; };
+    let turned = null; // P1146: the angle the last Rewind's bombs stood at
     let warmed = 0; // drawn under the floor for a moment while his wing loads
     setInterval(() => { try {
       if (warmed > 2 || !window.Game || !Game.inRun || !window.Crawl85 || Crawl85.bossId !== 'chronos_ix' || S.live || !root()) return;
       const on = warmed < 2; ZIL.warm(on); const e = prop('zecho', 0, makeEcho); e.visible = on; e.position.set(0, -60, 0);
-      [decal('zclock', 0, clock, 1.9, { ro: 40 }), decal('zhand', 0, hand, 1.45, { ro: 41, add: true })].forEach((d) => { d.visible = on; d.material.opacity = 0.001; }); warmed++;
+      [decal('zclock', 0, clock, 1.9, { ro: 40 }), decal('zhand', 0, hand, 1.45, { ro: 41, add: true }), decal('zbheat', 0, heat, BOMB_R, { ro: 30, add: true }), ...[0, 1, 2].map((i) => decal('zbnum', i, numeral(i), 2.3, { ro: 38 }))].forEach((d) => { d.visible = on; d.material.opacity = 0.001; }); warmed++;
     } catch (e) { warn(e); warmed = 3; } }, 900);
     MECHS.chronos_ix = {
       first: 10, every: 22, tank: { heroic: 1 },
       patterns: ['chronos_sweep', 'chronos_bombs', 'partyWave'],
-      summary: 'Rewind (leave the bombs, then leave your spot) • Clock-hand lasers • Time bombs 1-2-3 • Obelisks (50%)',
+      summary: 'Rewind (leave the bombs, then your spot; they blow 1-2-3) • Clock-hand lasers • Time bombs 1-2-3 • Obelisks (50%)',
       start(s) {
-        const n = Math.min(5, 3 + Math.min(2, phaseOf()));
-        s.mem.bombs = []; s.mem.marks = [];
-        // P1019: a bomb under every hero (heroes standing together share one), then filled up to n, so standing still is never the answer
-        const under = [];
-        alive().forEach((v) => { if (!free(v)) return; const c = clampA(v.x, v.z, 4.5), q = { x: +c.x.toFixed(2), z: +c.z.toFixed(2) }; if (!under.some((u) => dist(u, q) < 3.0)) under.push(q); });
-        under.concat(spots(Math.max(0, n - under.length), 11.5, 4.5, under)).forEach((q) => { s.mem.bombs.push(q); tg('circle', { x: q.x, z: q.z, radius: BOMB_R, duration: PICK + BACK, dmg: 0 }); });
+        // P1146: three bombs at even angles, turned at least 25 degrees from the last cast's, their order running either way round
+        const T3 = TAU / N, a0 = turned = turned == null ? rnd() * T3 : (turned + 0.44 + rnd() * (T3 - 0.88)) % T3, first = Math.floor(rnd() * N), way = rnd() < 0.5 ? 1 : -1;
+        s.mem.marks = []; s.mem.struck = {}; s.mem.blown = 0; s.mem.gaps = [];
+        const at = (a, r) => ({ x: +(Math.cos(a) * r).toFixed(2), z: +(Math.sin(a) * r).toFixed(2) });
+        s.pub.b = [];
+        for (let i = 0; i < N; i++) { s.pub.b.push(at(a0 + (first + way * i + N) * T3, BOMB_D)); s.mem.gaps.push(a0 + (i + 0.5) * T3); }
+        s.mem.tgs = s.pub.b.map((q, i) => tg('circle', { x: q.x, z: q.z, radius: BOMB_R, duration: blowAt(i), dmg: 0 }));
         s.pub.st = 'pick'; s.pub.a = {}; emit('pick', 0);
         sayRaw('Out of the bombs! (' + PICK.toFixed(1) + 's)', 'move'); bark('Choose your moment well. You will live it twice.');
       },
@@ -246904,19 +246934,42 @@ window.EnemyKit206 = (function () {
             if (marks.some((q) => dist(q, p) < 3.0)) return; // stacked heroes share one burst
             marks.push({ x: p.x, z: p.z }); tg('circle', { x: p.x, z: p.z, radius: SPOT_R, duration: SPOT, dmg: 0 });
           });
+          s.mem.tgs.forEach((t) => { t.aiMute = true; }); /* P1146: no bomb can blow before the pull-back, so companions may cross them to leave their spot */
           emit('lock', s.pub.a); publish(); sayRaw('Leave your spot! (' + SPOT.toFixed(1) + 's)', 'move');
         } else if (s.pub.st === 'lock' && S.t >= PICK + BACK) {
-          s.pub.st = 'back'; emit('back', s.pub.a); publish();
-          // P1019: the bombs go off as the party is pulled back, and strike where each hero is pulled back to (their locked moment)
-          if (!s.mem.hit2) { s.mem.hit2 = true; const A = s.pub.a; alive().forEach((p) => { const at = A[p.id] || p; if (free(p) && s.mem.bombs.some((q) => dist(q, at) <= BOMB_R + 0.4)) hurt(p, 0.28, 0.5, 'zbomb'); }); }
+          s.pub.st = 'back'; emit('back', s.pub.a); publish(); s.mem.tgs.forEach((t) => { t.aiMute = false; }); sayRaw('Dodge bombs 2 and 3!', 'move', STEP * (N - 1));
+        }
+        // P1146: bomb 1 goes off as the party is pulled back and strikes each hero's locked moment; 2 and 3 strike whoever stands in them then.
+        // Only the first bomb to catch a hero hurts (the circles overlap): the burst and one bomb stay under a healthy hero's health
+        while (s.pub.st === 'back' && s.mem.blown < N && S.t >= blowAt(s.mem.blown)) {
+          const i = s.mem.blown++, q = s.pub.b[i], A = s.pub.a;
+          alive().forEach((p) => { const at = (i === 0 && A[p.id]) || p; if (free(p) && !s.mem.struck[p.id] && dist(q, at) <= BOMB_R + 0.4) { s.mem.struck[p.id] = i + 1; hurt(p, 0.28, 0.5, 'zbomb'); } });
         }
         // P870: on a slow line the guest's old position keeps arriving after the pull, and undid it. Theirs don't count until one is from near the moment they were sent back to
-        const seen = s.mem.seen || (s.mem.seen = {}), stale = (p, a) => { if (p.isAI || p.id === Game.localPlayerId) return false; const d = dist(p, a); if (d > 0.01 && d <= 3.5) seen[p.id] = 1; return !seen[p.id]; };
-        // a guest's late move packet can't undo the rewind: held for 0.35 s, then pulled back only from further than anyone could walk
-        if (s.pub.st === 'back') alive().forEach((p) => { const a = s.pub.a[p.id]; if (a && free(p) && (stale(p, a) || S.t < PICK + BACK + 0.35 || (S.t < PICK + BACK + 0.8 && dist(p, a) > 7))) { p.x = a.x; p.z = a.z; } });
+        const here = (p) => p.isAI || p.id === Game.localPlayerId, seen = s.mem.seen || (s.mem.seen = {}), stale = (p, a) => { if (here(p)) return false; const d = dist(p, a); if (d > 0.01 && d <= 3.5) seen[p.id] = 1; return !seen[p.id]; };
+        // a guest's late move packet can't undo the rewind: held for 0.35 s, then pulled back only from further than anyone could walk.
+        // P1146: heroes of this machine have no late packets, and need those first steps to get clear of bomb 2, so they are free at once
+        if (s.pub.st === 'back') alive().forEach((p) => { const a = s.pub.a[p.id]; if (a && free(p) && (stale(p, a) || S.t < PICK + BACK + (here(p) ? 0.06 : 0.35) || (!here(p) && S.t < PICK + BACK + 0.8 && dist(p, a) > 7))) { p.x = a.x; p.z = a.z; } });
         // P1019: the spot burst is lighter (about 30% at +12), so the burst and a bomb together stay under one hero's health
         if (!s.mem.hit1 && S.t >= PICK + SPOT) { s.mem.hit1 = true; strike(s.mem.marks, SPOT_R, 0.16, 0.28, 'zburst'); }
-        return S.t >= PICK + BACK + 1.1;
+        return S.t >= blowAt(N - 1) + 1.0;
+      },
+      // P1146: companions run to the nearest gap and wait there for the lock, leave their spot, and after the pull-back dodge bombs 2 and 3
+      ai(p, s, t) {
+        if (s.pub.st === 'pick') {
+          const i = Math.max(0, Game.players.indexOf(p)) % 5 - 2, a = s.mem.gaps.slice().sort((u, v) => Math.hypot(p.x - Math.cos(u) * GAP_D, p.z - Math.sin(u) * GAP_D) - Math.hypot(p.x - Math.cos(v) * GAP_D, p.z - Math.sin(v) * GAP_D))[0];
+          const g = { x: Math.cos(a) * GAP_D - Math.sin(a) * i * 1.2, z: Math.sin(a) * GAP_D + Math.cos(a) * i * 1.2 };
+          return dist(p, g) > 0.5 ? g : true;
+        }
+        if (s.pub.st === 'lock' && !s.mem.hit1) {
+          const need = SPOT_R + 1.0, off = (q) => s.mem.marks.every((m) => dist(m, q) >= need);
+          if (off(p)) return null;
+          const k = s.mem.run || (s.mem.run = {}); if (k[p.id]) return k[p.id];
+          let best = null, bs = 1e9;
+          s.mem.marks.forEach((m) => { for (let j = 0; j < 16; j++) { const c = clampA(m.x + Math.cos(j / 16 * TAU) * (need + 0.3), m.z + Math.sin(j / 16 * TAU) * (need + 0.3), 1.5), v = dist(c, p) + (s.pub.b.some((q) => dist(q, c) < BOMB_R + 0.9) ? 2 : 0); if (v < bs && off(c)) { bs = v; best = c; } } });
+          return best ? (k[p.id] = best) : null;
+        }
+        return null;
       },
       on: {
         pick() { swing(); sfx('sig_chronos_sweep'); },
@@ -246952,6 +247005,10 @@ window.EnemyKit206 = (function () {
           pt[0].material.opacity = 0.85 * k * pulse; pt[1].material.opacity = 0.95 * k; pt[2].material.opacity = k; pt[2].rotation.z = Math.min(1, (t - PICK) / BACK) * TAU;
         }
         hideDecals('zclock', ids.length); hideDecals('zhand', ids.length);
+        // P1146: the numbers, turned to the lens, and the heat on whichever circle blows next
+        const B = pub.b || [], nx = B.findIndex((q, i) => t < blowAt(i)), yaw = cam ? Math.atan2(cam.matrixWorld.elements[8], cam.matrixWorld.elements[10]) : 0, ht = decal('zbheat', 0, heat, BOMB_R, { ro: 30, add: true });
+        B.forEach((q, i) => { const d = decal('zbnum', i, numeral(i), 2.3, { ro: 38 }), on = t < blowAt(i); d.visible = on; if (!on) return; d.position.set(q.x + Math.sin(yaw) * 4.6, 0.26, q.z + Math.cos(yaw) * 4.6); d.rotation.y = yaw; d.scale.setScalar(i === nx ? 2.6 + 0.2 * Math.sin(t * 9) : 2.1); d.material.opacity = Math.min(1, t / 0.4) * (i === nx ? 1 : 0.62); });
+        ht.visible = nx >= 0; if (ht.visible) { const u = clamp01(1 - (blowAt(nx) - t) / STEP); ht.position.set(B[nx].x, 0.2, B[nx].z); ht.material.opacity = Math.min(1, t / 0.4) * (0.22 + 0.6 * u * u) * (0.85 + 0.15 * Math.sin(t * (8 + 14 * u))); }
         if (pub.st === 'lock') { // a thread ties each hero to the moment they'll return to
           const beat = Math.floor((t - PICK) / 0.55);
           if (mem.beat !== beat) { mem.beat = beat; ids.forEach((q) => { const p = Game.players.find((u) => u && u.id === q[0]); if (p && p.alive && q[0] === mine && Math.hypot(px(p) - q[1], pz(p) - q[2]) > 1.5) play('BM', M('chronos_ix'), { ax: px(p), az: pz(p), bx: q[1], bz: q[2], ay: 0.9, by: 0.25, width: 0.16, w: 0.08, p: 0.3, d: 0.25 }); }); }
