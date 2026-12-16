@@ -172737,7 +172737,7 @@ composer: null,
         kit: { AX, UNIT, Batch, band, ledge, along, roomOf, boxStairs, navFloors, ceilings, ceilDisc, bakeInstances, part, rod, archFrameGeo, archPaneGeo,
           hideStockArena, chandelier, tagNoCam, live, portal, augmentWaypoints, skyDome, skyMat, spin, bob, sconces, pilasters, coping, romanColumn,
           annulus, gearGeo, cellGeo, meltGeo, frameGeo, clockMat, piece, plinth, goldM, brassM, ironM, flameM, crystalM, hsh, sstep, lerp, clamp, num, setC, mul, toward,
-          cutV730 } // PATCH_P760: the vertical camera cut-out, shared with later biomes (the Astral Cathedral's piers, arcades and banners)
+          cutV730, cutSlab1018 } // PATCH_P1131 (the slab cut-out, for Malakor's gate) // PATCH_P760: the vertical camera cut-out, shared with later biomes (the Astral Cathedral's piers, arcades and banners)
       };
     })();
 
@@ -244085,7 +244085,7 @@ window.EnemyKit206 = (function () {
     // PATCH_P1018: floors under the sight line stay drawn: the cut itself (cutV730) opens only what rises over the line from the lens to
     // the party's feet, so a descending tunnel's floor behind the party no longer opens onto the void under it.
     const visit = (o) => {
-      if (o.isMesh && !o.isSkinnedMesh && (!solid.has(o) || force.has(o.material) || (C.bossId === 'ash' && /^p163_wall/.test(o.name))) && canCut(o.material) && o.name !== 'p762_gatePane') {
+      if (o.isMesh && !o.isSkinnedMesh && !(o.userData && o.userData.p1131solid) /* PATCH_P1131: ground with nothing but sky beneath it never opens */ && (!solid.has(o) || force.has(o.material) || (C.bossId === 'ash' && /^p163_wall/.test(o.name))) && canCut(o.material) && o.name !== 'p762_gatePane') {
         // decals and other ground-flat pieces stay as they are (the cut-out only opens what rises above the hero's feet)
         let tall = !!o.isInstancedMesh;
         if (!tall && o.geometry) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); tall = box.max.y - box.min.y > 0.4; }
@@ -250340,7 +250340,14 @@ window.EnemyKit206 = (function () {
     });
     // glass: drawn before every other see-through thing (renderOrder) and never into depth, so effects in front always win
     const glassMat = () => addMat('vkglass', paneTex(), 0x7f9cc4, 0.15);
-    const addGlass = (wingG, gb, name) => { const m = addMesh(wingG, gb.build(false), glassMat(), { noRecv: true, name }); if (m) { m.renderOrder = -10; m.castShadow = false; tagNoCam(m); } return m; };
+    // PATCH_P1131: the barracks court's window wall read as a missing wall (a 0.15 glow over open space). Its panes are smoked armour glass now: a
+    // steel-blue body that the stars only glimmer through, sheen streaks and a lit rim round every light of the lattice.
+    const courtGlass = () => spaceMat('vkglassCourt', { map: canvasTex('vkpaneCourt', 256, (g, h) => {
+      const b = g.createLinearGradient(-h, -h, h * 0.4, h); b.addColorStop(0, '#3d4f6c'); b.addColorStop(0.5, '#26344a'); b.addColorStop(1, '#1a2434'); g.fillStyle = b; g.fillRect(-h, -h, h * 2, h * 2);
+      const d = g.createLinearGradient(-h, -h, h, h); [[0.12, 0], [0.2, 0.3], [0.31, 0.22], [0.32, 0], [0.44, 0], [0.46, 0.2], [0.5, 0.16], [0.51, 0], [1, 0.05]].forEach(([t, a]) => d.addColorStop(t, 'rgba(190,212,245,' + a + ')')); g.fillStyle = d; g.fillRect(-h, -h, h * 2, h * 2);
+      g.strokeStyle = 'rgba(150,180,225,.75)'; g.lineWidth = 5; g.strokeRect(-h + 4, -h + 4, h * 2 - 8, h * 2 - 8);
+    }), color: 0xffffff, transparent: true, opacity: 0.84, depthWrite: false, side: THREE.DoubleSide });
+    const addGlass = (wingG, gb, name, mat) => { const m = addMesh(wingG, gb.build(false), mat || glassMat(), { noRecv: true, name }); if (m) { m.renderOrder = -10; m.castShadow = false; tagNoCam(m); } return m; };
 
     // P182's hooded masters with their robes re-cut: deep pleats to the hem, folds in the mantle, a peaked hood round the void
     const pleat = (key, pts, n, amp, seg, front) => shareGeo(key, () => {
@@ -250664,15 +250671,17 @@ window.EnemyKit206 = (function () {
           [-8.25, 7.45].forEach((y) => { const [w3, d3] = W(0.5, 1.05); part(TP, UNIT(), rib, x + fx * 0.25, y, z + fz * 0.25, w3, 0.9, d3);
             [-0.3, 0.3].forEach((o) => rv.push([x + fx * 0.52 + Math.abs(fz) * o, y, z + fz * 0.52 + Math.abs(fx) * o, ry])); }); };
         const wg = GB();
-        [182.4, 201.6].forEach((z, e) => { wg.quad(-42, -8.8, z, -36, -8.8, z, -36, 8, z, -42, 8, z, 0, 0, e ? -1 : 1, 0, 0, 1, 1); part(wingG, UNIT(), rib, -42.2, -1, z, 0.9, 18, 0.9); mull(-39, z, e ? Math.PI : 0); });
+        const ROW = [-8.8, -4.6, -0.4, 3.8, 8]; // PATCH_P1131: four lights a bay, a transom bar between them
+        [182.4, 201.6].forEach((z, e) => { for (let r = 0; r < 4; r++) wg.quad(-42, ROW[r], z, -36, ROW[r], z, -36, ROW[r + 1], z, -42, ROW[r + 1], z, 0, 0, e ? -1 : 1, 0, 0, 1, 1); for (let r = 1; r < 4; r++) part(TP, UNIT(), rib, -39, ROW[r], z, 6, 0.24, 0.3); part(wingG, UNIT(), rib, -42.2, -1, z, 0.9, 18, 0.9); mull(-39, z, e ? Math.PI : 0); });
         [[168.4, 181.6], [202.4, 207.6]].forEach(([z0, z1]) => {
           const n = Math.max(1, Math.round((z1 - z0) / 4.4)), dz = (z1 - z0) / n;
-          for (let i = 0; i < n; i++) wg.quad(-36.1, -8.8, z0 + i * dz, -36.1, -8.8, z0 + (i + 1) * dz, -36.1, 8, z0 + (i + 1) * dz, -36.1, 8, z0 + i * dz, 1, 0, 0, 0, 0, 1, 1);
+          for (let i = 0; i < n; i++) for (let r = 0; r < 4; r++) wg.quad(-36.1, ROW[r], z0 + i * dz, -36.1, ROW[r], z0 + (i + 1) * dz, -36.1, ROW[r + 1], z0 + (i + 1) * dz, -36.1, ROW[r + 1], z0 + i * dz, 1, 0, 0, 0, 0, 1, 1);
+          for (let r = 1; r < 4; r++) part(TP, UNIT(), rib, -36.05, ROW[r], (z0 + z1) / 2, 0.3, 0.24, z1 - z0);
           for (let i = 0; i <= n; i++) mull(-36.05, z0 + i * dz, Math.PI / 2);
         });
         [168.3, 207.7].forEach((z) => part(wingG, UNIT(), rib, -36.2, -1, z, 0.9, 18, 0.9));
         instanced(TP, rivet(), steel, rv);
-        const wm = addGlass(wingG, wg, 'p843_glassHall'); if (wm) { wm.userData.noCamCollide = false; wm.userData.camSolid = true; }
+        const wm = addGlass(wingG, wg, 'p843_glassHall', courtGlass()); if (wm) { wm.userData.noCamCollide = false; wm.userData.camSolid = true; }
       }
       const coff = [], cl = [];
       [[30, 204, 13, 11], [-22, 188, 13, 19], [-52, 192, 9, 9], [0, 74, 10, 17]].forEach(([cx, cz, hx, hz], i) => {
@@ -253457,6 +253466,23 @@ window.EnemyKit206 = (function () {
           (o.parent || wingG).add(lm);
         });
       }
+      // PATCH_P1131: the ground outside the sunken shrine room. Since P1094 the lens rises out of that room and its stair (so the party on the dais stays in
+      //   view), and nothing was built out there: the walls ended in the bare sky. A stone terrace now lies level with the wall tops, from the cathedral's
+      //   flank outward (over the stair it falls with the stair's own walls, 5 to -3), and the cathedral's walls that face it get their missing outer
+      //   side. It never rises over the wall tops the camera arm already clears, so it can't come between the lens and the party. One-sided, and ignored by the arm.
+      //   In a cinematic (an ultimate's camera) the arm stands down and the lens may hang low outside the room: the new stone is hidden for that shot.
+      { const lead = mkMat('p1131terrace', { tex: 'p182_cathStone', color: 0x6c6a78, metal: 0.02, env: 0.12, envHi: 0.25, ns: 0.8 }), ash = mkMat('p1131flank', { tex: 'p182_cathStone', color: 0xb8b4c4, metal: 0.03, env: 0.15, envHi: 0.3, ns: 1.0 }); // no camera cut-out: a hole here would show the sky again
+        const g = K.GB(), f = K.GB(), XA = 14.06, XB = 27.45, XC = 50.55, XD = 92, ZA = 46, ZB = 109.95, hS = (x) => 5 - 8 * (x - 13) / 15, yB = hS(XB), Y = -3, TP = 17;
+        const top = (x0, z0, x1, z1, y0, y1) => g.quad(x0, y0, z0, x1, y1, z0, x1, y1, z1, x0, y0, z1, 0, 1, 0, x0 / 6, z0 / 6, x1 / 6, z1 / 6);
+        [[ZA, 76.75], [83.25, ZB]].forEach(([a, b]) => { top(XA, a, XB, b, hS(XA), yB); f.quad(XB, Y, a, XB, Y, b, XB, yB, b, XB, yB, a, 1, 0, 0, a / 4, Y / 4, b / 4, yB / 4); });
+        top(XB, ZA, XC, 66.95, Y, Y); top(XB, 93.05, XC, ZB, Y, Y); top(XC, ZA, XD, ZB, Y, Y); top(40.05, ZB, XD, 156, Y, Y);
+        f.quad(XA, 4, ZA, XA, 4, ZB, XA, TP, ZB, XA, TP, ZA, 1, 0, 0, ZA / 4, 1, ZB / 4, TP / 4);
+        f.quad(XA, Y - 0.3, ZB, 40.05, Y - 0.3, ZB, 40.05, TP, ZB, XA, TP, ZB, 0, 0, -1, XA / 4, Y / 4, 40 / 4, TP / 4);
+        f.quad(40.05, Y - 0.3, ZB, 40.05, Y - 0.3, 140.05, 40.05, TP, 140.05, 40.05, TP, ZB, 1, 0, 0, ZB / 4, Y / 4, 35, TP / 4);
+        live.p1131 = [];
+        [[g, lead, 'p1131_terrace'], [f, ash, 'p1131_flank']].forEach(([b, m, name]) => { const me = K.addMesh(wingG, b.build(), m, { name, ud: { noCamCollide: true, p153skip: true, p1131solid: true } }); if (me) { me.castShadow = false; live.p1131.push(me); } });
+        // the room's and the stair's own flagstones: the treads above the party opened in quarter discs onto the sky (p182flag paves only these two)
+        const fl = mkMat('p182flag', {}); wingG.traverse((o) => { if (o.isMesh && o.material === fl) o.userData.p1131solid = true; }); }
       // P182's arena lamp over the apse turns to cold starlight
       wingG.traverse((o) => { if (o.isPointLight && Math.abs(o.position.x) < 0.5 && Math.abs(o.position.z) < 0.5 && o.position.y > 10) { live.lamp = o; o.color.setHex(0xb6bdcc); o.position.y = 22; } });
 
@@ -253821,6 +253847,7 @@ window.EnemyKit206 = (function () {
     const render0 = R3.render;
     R3.render = function () {
       const f = this._smoothCamFocus, here = live.wing && C.active && C.wingGroup === live.wing; FILL.on = false;
+      (live.p1131 || []).forEach((o) => { o.visible = !window._slCinematicActive; }); // PATCH_P1131
       NEAR.on.value = here && C.phase === 'boss' && !window._slCinematicActive && !window.__look && f && this.camera && this.camera.position.distanceTo(f) < 52 ? 1 : 0;   // near and far zoom both
       if (here) { FIRE.uT.value = performance.now() / 1000; try { roomLight(); const now = performance.now(); if (now - live.gateT > 2000) { live.gateT = now; nearGate(this.scene); } } catch (e) { warn(e); } }
       if (NEAR.on.value) { NEAR.cam.copy(this.camera.position); NEAR.foc.set(f.x, f.y, f.z); }
@@ -254860,6 +254887,7 @@ window.EnemyKit206 = (function () {
     const K = window.__PATCH_P155 && window.__PATCH_P155._kit, X = window.__PATCH_P180 && window.__PATCH_P180.kit, C = window.Crawl85, R3 = window.Renderer3D;
     if (!K || !K.builders || !K.builders.buildMalakorWing3D || !C || !R3) return;
     const ID = 'malakor', SEA = -7, LIP = -42, HW = 3.1, TIP = -32, LW = 2.15, LEND = -30.4, TB = -10.8, EYE = [7.8, TB + 72, -150]; // PATCH_P1044: the Tower's foot (in the gorge's lava) and its Eye, between the crown's horns
+    const P80K = window.__PATCH_P180 && window.__PATCH_P180.kit, GATE_CUT = 5.7; // PATCH_P1131: half the width of the gate's opening
     const { mkMat, instanced, rockGeo, addMesh, chainLine, mulberry, wfbm, fbm, vor, VO, mix3 } = K, sst = (t) => { const k = clamp01(t); return k * k * (3 - 2 * k); };
     const noCam = (m) => { if (m) { m.castShadow = false; if (X && X.tagNoCam) X.tagNoCam(m); } return m; };
     const live = { wing: null, eye: null, wake: 0, want: 0, at: 0 };
@@ -255245,8 +255273,9 @@ window.EnemyKit206 = (function () {
         // crown (were short spiky lamp posts with a straight chain to the pillar). In the fight the forge clamp keeps everyone below
         // z 17.8, so no one stands on the steps; on the walk in, the crawl floor height follows them (C.getFloorY, wrapped at the top).
         {
-          const stoneM = mkMat('p1057step', { tex: 'p1044_crag', color: 0x6c6762, metal: 0.04, env: 0.12, envHi: 0.28, ns: 1.3 }), postM = mkMat('p1044post', { tex: 'p1044_crag', color: 0x7e7873, metal: 0.04, env: 0.14, envHi: 0.3, ns: 1.2 });
-          const runeM = mat('p1057rune', () => new THREE.MeshBasicMaterial({ color: 0xff5a14 })), cone = geo('p1044spike', () => new THREE.ConeGeometry(0.13, 1, 5));
+          const stoneM = mkMat('p1057step', { tex: 'p1044_crag', color: 0x6c6762, metal: 0.04, env: 0.12, envHi: 0.28, ns: 1.3 }), postM = mkMat('p1131post', { tex: 'p1044_crag', color: 0x7e7873, metal: 0.04, env: 0.14, envHi: 0.3, ns: 1.2 });
+          const gateCut = (m) => (P80K && P80K.cutSlab1018 ? P80K.cutSlab1018(m, GATE_CUT) : m), ironG = gateCut(K.mkMetal('p1131gateIron', 0x3b3431, 0.42, 0.45)); gateCut(postM); /* PATCH_P1131: the gate's own copies open between the lens and the party */
+          const runeM = gateCut(mat('p1057rune', () => new THREE.MeshBasicMaterial({ color: 0xff5a14 }))), cone = geo('p1044spike', () => new THREE.ConeGeometry(0.13, 1, 5));
           const blk = geo('p1057blk', () => { const g = new THREE.BoxGeometry(1, 1, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) { p.setX(i, p.getX(i) * 0.95); p.setZ(i, p.getZ(i) * 0.95); } g.computeVertexNormals(); return g; }); /* a hewn block: its top a little smaller than its foot */
           const ST = [], PB = [], RN = [], SP = [], ents = [], sw = mulberry(1057);
           for (let k = 0; k < 4; k++) { // the steps: four rises of 0.18 u, 0.95 u treads, the fourth the threshold under the portcullis
@@ -255265,9 +255294,9 @@ window.EnemyKit206 = (function () {
             ents.push(swag(px - sd * 0.3, 4.2, pz + 0.42, cx, nb + 2.3, hz - 0.3, 0.9, isLow ? 0.34 : 0.24)); /* PATCH_P1057: a chain swags from each carved post's crown to the head post at the top of its cheek */
           });
           instanced(hold, blk, stoneM, ST);
-          ents.push(instanced(hold, blk, postM, PB), instanced(hold, cone, iron, SP), instanced(hold, blk, runeM, RN));
+          ents.push(instanced(hold, blk, postM, PB), instanced(hold, cone, ironG, SP), instanced(hold, blk, runeM, RN));
           live.posts = ents.map(noCam);
-          if (live.arch) live.arch.material = mkMat('p1044arch', { tex: 'p1044_crag', color: 0x7a736e, metal: 0.04, env: 0.14, envHi: 0.3, ns: 1.2 });
+          if (live.arch) live.arch.material = gateCut(mkMat('p1131arch', { tex: 'p1044_crag', color: 0x7a736e, metal: 0.04, env: 0.14, envHi: 0.3, ns: 1.2 })); /* PATCH_P1131 */
         }
         [0.95, 2.3, 3.98, 5.33].forEach((a) => { const r = edgeR(a) - 0.5, x = Math.sin(a) * r, z = Math.cos(a) * r; live.chains.push([a, 0]); const ch0 = hold.children.length; noCam(chainLine(hold, x, 1.2, z, Math.sin(a) * 47, 30, Math.cos(a) * 47, isLow ? 1.5 : 1.0, iron)); live.chains[live.chains.length - 1][1] = hold.children.slice(ch0); const an = addMesh(hold, ag2, cragM); an.position.set(x, 0.6, z); });
       }
@@ -255428,7 +255457,11 @@ window.EnemyKit206 = (function () {
         ['p866sea', 'p866fall', 'p866ember', 'p866eye', 'p866fiss', 'p866flame', 'p866smoke', 'p1044boil', 'p1044spray', 'p1057fall', 'p1057churn', 'p1057spray', 'p1057puff'].forEach((k) => { const m = fx.mat[k]; if (m) { m.uniforms.uT.value = now % 1000; if (m.uniforms.uH && this.renderer) m.uniforms.uH.value = this.renderer.domElement.height; } });
         if (C.gateGroup) C.gateGroup.children.forEach((pl) => { const pm = pl.material, q = pl.geometry && pl.geometry.parameters; if (!pm || !pm.transparent || !pm.emissive || !q || pl.geometry.type !== 'PlaneGeometry') return; pm.color.setHex(0x050303); pm.emissive.setHex(0x140603); pm.roughness = 1; pm.metalness = 0; pm.envMapIntensity = 0; pm.opacity = Math.min(0.72, pm.opacity * 1.7); }); /* PATCH_P1057: matte, so it can no longer mirror the lava-gold rim light into a flat amber panel between the bars */ /* read each frame from the gate as built (made per gate, after this wing): its pane, not userData.barrierMat, is the one drawn */ // PATCH_P1044: the dark of the passage behind the portcullis: through a thin pane the lit road read as a glowing paper screen // the shut gate glows like coals, not like a danger marker
         if (C.gateGroup) C.gateGroup.children.forEach((o) => { const m = o.material; if (m && !m.transparent && m.roughness < 0.8) { m.roughness = 0.8; m.metalness = Math.min(m.metalness, 0.3); } }); /* PATCH_P1057: matte iron bars and crossbar */
-        const past = C.phase === 'boss' && cam && cam.position.z > 19;
+        // PATCH_P1131: the gate stays standing. Arch, crest, posts and portcullis used to vanish whole whenever the lens passed z 19, also from the side with the
+        // gate in full view. P1018's slab cut-out opens only what stands between the lens and the party; the intro's cameras (no cut-out there) still hide it whole.
+        const past = C.phase === 'boss' && cam && cam.position.z > 19 && !!window._slCinematicActive, slab = P80K && P80K.cutSlab1018;
+        if (C.gateGroup && slab) C.gateGroup.children.forEach((o) => { if (o.material && !o.material.userData.p1018slab) slab(o.material, GATE_CUT); });
+        if (live.crest && slab && !live.crest.material.userData.p1018slab) slab(live.crest.material, GATE_CUT);
         if (C.gateGroup) for (let i = 0; i < C.gateGroup.children.length; i++) C.gateGroup.children[i].visible = !past;
         if (live.arch) live.arch.visible = !past; if (live.crest) live.crest.visible = !past; (live.posts || []).forEach((o) => { if (o) o.visible = !past; });
         if (cam) { const cr = Math.hypot(cam.position.x, cam.position.z), ca = Math.atan2(cam.position.x, cam.position.z); (live.chains || []).forEach(([a, l]) => { const hide = cr > 24 && Math.abs(Math.atan2(Math.sin(ca - a), Math.cos(ca - a))) < 0.42; l.forEach((o) => { o.visible = !hide; }); }); } // a chain never hangs across the lens
@@ -257245,7 +257278,10 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       const rockM = mkMat('p941rock', { tex: 'p941_rock', color: 0xffffff, metal: 0, env: 0.1, envHi: 0.16, ns: 0.85, vc: true });
       const rock2M = mkMat('p941rock2', { tex: 'p941_stone', color: 0xe2c6b0, metal: 0, env: 0.1, envHi: 0.16, ns: 1.3, side: THREE.DoubleSide }); // the entrance passage's walls: cut stone like the tiers
       const duneM = mkMat('p941dune', { tex: 'p941_sand', color: 0xd9bc96, metal: 0, env: 0.1, envHi: 0.16, ns: 0.5 }), ironM = K.mkMetal('p941iron', 0x3a2f28, 0.6, 0.3); const pillarM = mkMat('p941pillar', { tex: 'p941_pillar', color: 0xffffff, metal: 0, env: 0.1, envHi: 0.16, ns: 1.4, vc: true }); const stoneM = mkMat('p941stone', { tex: 'p941_stone', color: 0xffffff, metal: 0, env: 0.1, envHi: 0.16, ns: 0.2, vc: true }); /* P941 fifth pass: the stands are mostly seen along their lips, where a strong normal map combed into streaks */ cutaway(rockM, 1, 0, { key: 'r', s: 0.16, avg: 0.42, k: 0.85, cap: true, amb: 1.1 }); cutaway(stoneM, 1, 0, { key: 's', s: 0.2, avg: 0.36, k: 0.6, tri: 1 / 3.8, cap: true, amb: 1.1 }); const TST = { key: 't', test: 'true', lo: 2.6, hi: 12, n0: 12, n1: 24 }; cutaway(rock2M, 0, Object.assign({}, TST, { amb: 1.1, key: 'g', test: 'vPw.z > 20.0' })); cutaway(ironM);
-      const tunW = cutaway(mkMat('p941tunw', { tex: 'p941_stone', color: 0xe6cbb4, metal: 0, env: 0.1, envHi: 0.16, ns: 0.6, side: THREE.DoubleSide }), 0, Object.assign({}, TST, { amb: 1.1 }));
+      const tunW = cutaway(mkMat('p941tunw', { tex: 'p941_stone', color: 0xe6cbb4, metal: 0, env: 0.1, envHi: 0.16, ns: 0.6, side: THREE.DoubleSide }), 0, Object.assign({}, TST, { key: 'w', test: 'false', amb: 1.1 }));
+      // PATCH_P1131: the canyon walls keep their full height. TST cut every wall near the lens down to a stub 2.6 to 12 u over the arena's floor; it was
+      // made for the old tunnel walls beside the arena, which the eighth pass took out of this mesh. On the approach (floors at -14 to 4, walls up to 19)
+      // it only opened the rock onto the bare backdrop: the camera arm already stops at these walls, so they never stand before the party.
       const mtx = (x, y, z, rx, ry, rz, s, sy) => { o3.position.set(x, y, z); o3.rotation.set(rx, ry, rz, 'YXZ'); o3.scale.set(s, sy || s, s); o3.updateMatrix(); return o3.matrix.clone(); };
       // ---- what goes: the stock ring of seats (arenaGroup), the stock upper stands, buttresses and their spires
       if (R3.arenaGroup) R3.arenaGroup.children.forEach((ch) => {
