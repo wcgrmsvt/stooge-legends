@@ -135911,7 +135911,8 @@ composer: null,
         // Ensure cinematic hide class isn't stuck on body during normal combat
         if (document.body && document.body.classList.contains('sl-cinematic-active')) {
           const cin = window.__PATCH_P111 && window.__PATCH_P111.BossCinematic111;
-          if (!cin || !cin.active) {
+          const combo = window.Combo900 && window.Combo900.S && window.Combo900.S.scene; /* P1126: a combo cutscene owns the class while it plays */
+          if ((!cin || !cin.active) && !(combo && !combo.live)) {
             document.body.classList.remove('sl-cinematic-active', 'sl-cin-title-up');
           }
         }
@@ -260546,7 +260547,10 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
    starter pressing again fires their own ultimate; the partner pressing theirs agrees (an AI partner always does). The host then waits
    for a calm second and says "go" to everyone: both ultimates are spent, the world freezes (window._slCinematicActive, which the boss
    entrance already uses to stop the sim, input and HUD, and P860 to hold guests), every client plays the same scene, and the host lands
-   the result as it ends. Co-op messages: NetBus77 'COMBO_900'. */
+   the result as it ends. Co-op messages: NetBus77 'COMBO_900'.
+
+   PATCH_P1126: no freeze as a scene starts (01_rays.js, and the warm-up draws every prop, the title card, the flash and the graded look once
+   ahead of time); no HUD in a full cutscene (P113 leaves the class alone); two AI heroes' combo plays inside the running fight (x.live). */
 (function () {
   'use strict';
   if (window.Combo900 || !window.THREE) return;
@@ -260554,7 +260558,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
   const sm = (a, b, t) => { t = c01((t - a) / (b - a)); return t * t * (3 - 2 * t); };
   const ease = { in2: (t) => t * t, in3: (t) => t * t * t, out2: (t) => 1 - (1 - t) * (1 - t), out3: (t) => 1 - Math.pow(1 - t, 3), io: (t) => t * t * (3 - 2 * t) };
   let warned = 0; const warn = (e) => { if (warned++ < 6) console.warn('[P900]', e); };
-  const S = { pend: [], avail: {}, used: {}, cd: {}, pairCd: {}, pairUsed: {}, prefs: {}, scene: null, passT: 0, pressT: 0, pid: 0, gone: 0, clock: 0, outcome: null, soloBypass: false, hold: { active: false, done: false, t0: 0, timer: 0, mode: '' }, stats: { asks: 0, gos: 0, ends: 0, cancels: 0, askAlerts: 0 } };
+  const S = { pend: [], avail: {}, used: {}, cd: {}, pairCd: {}, pairUsed: {}, prefs: {}, scene: null, passT: 0, pressT: 0, pid: 0, gone: 0, clock: 0, outcome: null, soloBypass: false, aiUsed: false, aiWait: null, aiBossId: null, aiWipePending: false, aiSkip: {}, hold: { active: false, done: false, t0: 0, timer: 0, mode: '' }, stats: { asks: 0, gos: 0, aiGos: 0, ends: 0, cancels: 0, askAlerts: 0 } };
   const CB = window.Combo900 = { pairs: [], byId: {}, S, enabled: true, ease, sm, lerp, cl, c01 };
   // P1062: frame-rate independence for the scenes. A stream emits per second, not per frame, so it looks the same at 30, 60 or 144 fps:
   //   per(x, key, perSec, dt): how many emissions are due this frame (a running remainder per scene and key; at most 24 in one frame)
@@ -260570,7 +260574,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
   const netOn = () => !!(window.Net && Net.connected), isHost = () => !netOn() || !!Net.isHost, isGuest = () => netOn() && !Net.isHost;
   const unit = (id) => (Game.players || []).find((p) => p && p.id === id) || null;
   const me = () => Game.getLocalUnit && Game.getLocalUnit();
-  const T = { PROMPT: 5, AI: 0.7, HOLD: 20, CD: 90, SAVE: 30, HOLD_KEY_MS: 400, OUTCOME_S: 3.0 };
+  const T = { PROMPT: 5, AI: 0.7, AI_WAIT: 10, HOLD: 20, CD: 90, SAVE: 30, HOLD_KEY_MS: 400, OUTCOME_S: 3.0 };
 
   // ---------------------------------------------------------------- the pairs
   // def: { id, name, a, b (class ids; the order is the roles), color, line (menu text), effect (buff tooltip), icon (svg inner markup,
@@ -260646,7 +260650,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     }
     if (m.op === 'out') { setOutcome(m.p, m.res); return; }
     if (m.op === 'go') {
-      S.pend = []; S.avail = {}; S.outcome = null;
+      if (!m.ai) { S.pend = []; S.avail = {}; S.outcome = null; }
       S.pairCd[m.p] = now() + T.CD;
       S.pairUsed[m.p] = true;
       startScene(m);
@@ -260657,7 +260661,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
   const hostAsk = (u) => {
     /* PATCH_P1114: AI partner must NEVER start/initiate a combo with a human who has not agreed */
     if (!u || u.isAI) return;
-    const boss = bossNow(); if (!boss || S.scene) return;
+    const boss = bossNow(); if (!boss || staged()) return;
     if (S.pend.some((k) => k.b === u.id)) { hostJoin(u); return; }
     if (S.pend.some((k) => k.a === u.id)) return;
     const o = optionFor(u, boss); if (!o) { say(); return; }
@@ -260705,6 +260709,9 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     const P = window.__P840; if (P && P.S && P.S.live) return false;
     return ![a, b].some((u) => u.casting || u.stunTimer > 0 || u.untargetable || u.bladeWaltz || u.syringeDash || u.bloodPoolTimer > 0);
   };
+  /* P1126: a scene that has the stage to itself. Two AI heroes' combo (S.scene.live) plays inside the running fight: it blocks nobody's keys or
+     requests, only a second scene starting on top of it. */
+  const staged = () => !!(S.scene && !S.scene.live);
   const wantScenes = () => (Game.players || []).some((p) => p && !p.isAI && (p === me() ? CB.scenesOn() : S.prefs[p.clientId] !== false));
 
   // where the two heroes act: a line out from the boss, on their own side if the floor allows it
@@ -260723,12 +260730,134 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     const m = { op: 'go', p: p.id, a: A.id, b: B.id, boss: boss.id, yaw: +stageYaw(boss, A, B, 20).toFixed(3), full: wantScenes() ? 1 : 0 };
     send(m); if (S.pend.length) say(); startScene(m);
   };
+  // PATCH_P1125: Separate host-only path for two living AI heroes to execute their combo ultimate together.
+  // Human combos always take priority; AI combos never touch S.pend, never prompt/ask/agree for a human,
+  // fire at most once per boss (reset on next boss or wipe), always use full: 0, and never hold back urgent ults.
+  const reservedForHuman = (u) => {
+    if (!u || !u.isAI || !u.alive) return false;
+    return (Game.players || []).some((h) => {
+      if (!h || h.isAI || !h.alive) return false;
+      const p = CB.between(h.classId, u.classId);
+      return !!(p && pairOpen(p));
+    });
+  };
+  const aiUltUrgent = (u) => {
+    if (!u || !u.isAI || !u.alive) return false;
+    const avgHp = (Game.getPartyAvgHpPct && Game.getPartyAvgHpPct()) || 1;
+    const lowest = (Game.findLowestHealableAlly && Game.findLowestHealableAlly()) || null;
+    const lowPct = (lowest && lowest.maxHp > 0) ? (lowest.hp / lowest.maxHp) : 1;
+    const hasDead = (Game.players || []).some((pl) => pl && !pl.alive);
+    const selfPct = u.maxHp > 0 ? (u.hp / u.maxHp) : 1;
+    const bossUnav = (Game.enemies || []).some((e) => e && e.alive && e.casting && e.casting.uninterruptible);
+    switch (u.classId) {
+      case 'priest': return hasDead || avgHp < 0.80 || lowPct < 0.52;
+      case 'paladin': return avgHp < 0.78 || lowPct < 0.52;
+      case 'shaman': return avgHp < 0.78 || lowPct < 0.50;
+      case 'aegisweaver': return avgHp < 0.82 || lowPct < 0.58;
+      case 'druid': return avgHp < 0.78 || lowPct < 0.50;
+      case 'nurse': return lowPct < 0.60 || avgHp < 0.82 || bossUnav;
+      case 'artificer': {
+        const g = Game.getArtificerGolem ? Game.getArtificerGolem(u.id) : null;
+        return !g || !g.alive || (g.maxHp > 0 && (g.hp / g.maxHp) < 0.60);
+      }
+      case 'bastion': {
+        const curSh = (u.stdShield || 0) + (u.aegisShield || 0);
+        return selfPct < 0.72 || (curSh < u.maxHp * 0.25 && selfPct < 0.86);
+      }
+      case 'warrior': return selfPct < 0.66;
+      case 'equinox': return selfPct < 0.68 || avgHp < 0.74 || bossUnav;
+      case 'hemomancer': return selfPct < 0.65;
+      default: return u.role === 'healer' ? (hasDead || avgHp < 0.80 || lowPct < 0.55) : false;
+    }
+  };
+  const ultCd = (u) => (u && u.cds && u.cds[4] > 0) ? u.cds[4] : 0;
+  const ultSoon = (u, boss) => {
+    if (!u || !u.alive) return false;
+    if (ultReady(u, boss)) return true;
+    const cd = ultCd(u);
+    return cd > 0 && cd <= T.AI_WAIT;
+  };
+  const findAiPair = (boss, forUnit) => {
+    if (!boss || !CB.enabled || S.aiUsed || S.scene || S.pend.length) return null;
+    const ais = (Game.players || []).filter((u) => u && u.isAI && u.alive && !reservedForHuman(u) && !S.pend.some((k) => k.a === u.id || k.b === u.id));
+    if (ais.length < 2) return null;
+    for (const p of CB.pairs) {
+      if (!pairOpen(p) || (S.aiSkip[p.id] || 0) > S.clock) continue;
+      const listA = ais.filter((u) => u.classId === p.a);
+      const listB = ais.filter((u) => u.classId === p.b);
+      if (!listA.length || !listB.length) continue;
+      for (const a of listA) {
+        for (const b of listB) {
+          if (a === b) continue;
+          if (forUnit && a !== forUnit && b !== forUnit) continue;
+          if (aiUltUrgent(a) || aiUltUrgent(b)) continue;
+          const rA = ultReady(a, boss), rB = ultReady(b, boss);
+          if (rA && rB) return { p, a, b, bothReady: true };
+          if ((rA && ultSoon(b, boss)) || (rB && ultSoon(a, boss))) return { p, a, b, bothReady: false };
+        }
+      }
+    }
+    return null;
+  };
+  const resetAiBoss = () => { S.aiUsed = false; S.aiWait = null; S.aiBossId = null; S.aiSkip = {}; };
+  const goAi = (p, A, B, boss) => {
+    if (!p || !A || !B || !boss || S.scene || S.aiUsed) return;
+    [A, B].forEach((u) => { try { u.res = Math.max(0, u.res - Combat.getAbilityEffectiveCost(u, 4)); u.cds[4] = Math.max(u.cds[4] || 0, Combat.getAbilityEffectiveCd(u, 4)); } catch (e) { warn(e); } });
+    S.used[p.id] = true; S.cd[p.id] = S.clock + T.CD; S.aiUsed = true; S.aiWait = null; S.stats.gos++; S.stats.aiGos++;
+    const m = { op: 'go', p: p.id, a: A.id, b: B.id, boss: boss.id, yaw: +stageYaw(boss, A, B, 20).toFixed(3), full: 0, ai: 1 };
+    send(m); startScene(m);
+  };
+  const hostTickAi = (dt, boss) => {
+    if (!boss || !CB.enabled) { S.aiWait = null; return; }
+    // Track boss identity & wipe-and-retry resets so AI combo resets cleanly for next boss or after a wipe
+    const allDead = (Game.players || []).length > 0 && (Game.players || []).every((u) => !u || !u.alive);
+    if (allDead) { S.aiWipePending = true; S.aiWait = null; return; }
+    if (S.aiWipePending) { S.aiWipePending = false; resetAiBoss(); S.used = {}; S.fightT = 0; }
+    if (S.aiBossId !== boss.id) { resetAiBoss(); S.aiBossId = boss.id; }
+    if (S.aiUsed || S.scene || S.pend.length) { S.aiWait = null; return; }
+
+    if (S.aiWait) {
+      const w = S.aiWait, p = CB.byId[w.p], a = unit(w.a), b = unit(w.b);
+      if (!p || !a || !b || !a.alive || !b.alive || !pairOpen(p) || reservedForHuman(a) || reservedForHuman(b) || aiUltUrgent(a) || aiUltUrgent(b)) {
+        S.aiWait = null;
+        return;
+      }
+      // Single combined 10s budget across both partner-CD sync and calm-moment wait (never longer than T.AI_WAIT)
+      w.t += dt;
+      if (w.mode === 'sync') {
+        if (ultReady(a, boss) && ultReady(b, boss)) {
+          w.mode = 'calm';
+        } else if (w.t >= T.AI_WAIT || (!ultReady(a, boss) && ultCd(a) > T.AI_WAIT) || (!ultReady(b, boss) && ultCd(b) > T.AI_WAIT)) {
+          S.aiSkip[p.id] = S.clock + 12; S.aiWait = null; return;
+        } else {
+          return;
+        }
+      }
+      if (w.mode === 'calm') {
+        if ((a.cds && a.cds[4] > 0.05) || (b.cds && b.cds[4] > 0.05)) { S.aiWait = null; return; }
+        if (calm(boss, a, b) && ultReady(a, boss) && ultReady(b, boss)) { goAi(p, a, b, boss); return; }
+        if (w.t >= T.AI_WAIT) { S.aiSkip[p.id] = S.clock + 12; S.aiWait = null; }
+      }
+      return;
+    }
+
+    const cand = findAiPair(boss, null);
+    if (!cand) return;
+    if (cand.bothReady) {
+      if (calm(boss, cand.a, cand.b)) { goAi(cand.p, cand.a, cand.b, boss); return; }
+      S.aiWait = { p: cand.p.id, a: cand.a.id, b: cand.b.id, t: 0, mode: 'calm' };
+    } else {
+      S.aiWait = { p: cand.p.id, a: cand.a.id, b: cand.b.id, t: 0, mode: 'sync' };
+    }
+  };
+
   const hostTick = (dt) => {
     S.clock += dt;
     const boss = bossNow();
     if (!boss) {
-      S.gone += dt; if (S.gone > 2) { S.used = {}; S.fightT = 0; }
+      S.gone += dt; if (S.gone > 2) { S.used = {}; S.fightT = 0; resetAiBoss(); }
       if (S.pend.length) { S.pend = []; say(); }
+      S.aiWait = null;
       const cdOut = {}; let hasCd = false;
       Object.keys(S.cd).forEach((pid) => { const rem = S.cd[pid] - S.clock; if (rem > 0.2) { cdOut[pid] = Math.ceil(rem); hasCd = true; } });
       if (Object.keys(S.avail).length || (S.avT = (S.avT || 0) - dt) <= 0) {
@@ -260759,9 +260888,10 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
         if (spent) { drop(k, 'cancelled'); continue; }
         k.hold += dt;
         if (k.hold > T.HOLD) drop(k, 'timeout');
-        else if (calm(boss, a, b) && ultReady(a, boss) && ultReady(b, boss)) { go(k, boss); return; }
+        else if (!S.scene && calm(boss, a, b) && ultReady(a, boss) && ultReady(b, boss)) { go(k, boss); return; }
       }
     }
+    hostTickAi(dt, boss);
     if ((S.avT = (S.avT || 0) - dt) <= 0) {
       S.avT = 0.12; const v = {};
       Game.players.forEach((u) => { if (u && u.alive && !u.isAI) { const o = optionFor(u, boss); if (o) v[u.id] = o; } });
@@ -260776,8 +260906,21 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
   const saving = (u) => {
     if (!u || !u.isAI || probing || !isHost() || !CB.pairs.length || !Game.inRun) return false;
     if (S.pend.some((k) => k.b === u.id)) return true;
-    if ((S.fightT || 0) > T.SAVE || !bossNow()) return false;
-    return Game.players.some((h) => h && h.alive && !h.isAI && h.cds && (h.cds[4] || 0) < 5 && CB.pairs.some((p) => pairOpen(p) && CB.between(h.classId, u.classId) === p));
+    const boss = bossNow();
+    if (!boss) return false;
+    if ((S.fightT || 0) <= T.SAVE) {
+      const holdForHuman = Game.players.some((h) => h && h.alive && !h.isAI && h.cds && (h.cds[4] || 0) < 5 && CB.pairs.some((p) => pairOpen(p) && CB.between(h.classId, u.classId) === p));
+      if (holdForHuman) return true;
+    }
+    // PATCH_P1125: hold AI ultimate while syncing/waiting for an AI-to-AI combo (max 10s), unless party urgently needs it now
+    if (!S.aiUsed && !S.pend.length && !S.scene) {
+      if (S.aiWait && (S.aiWait.a === u.id || S.aiWait.b === u.id)) {
+        if (aiUltUrgent(u)) { S.aiWait = null; return false; }
+        return true;
+      }
+      if (!S.aiWait && !aiUltUrgent(u) && findAiPair(boss, u)) return true;
+    }
+    return false;
   };
 
   // ---------------------------------------------------------------- PATCH_P1114: hold-R vs tap-R consent & compact left-side combo HUD
@@ -260832,7 +260975,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
   };
 
   const canComboNow = (m) => {
-    if (!m || !m.alive || !CB.enabled || S.scene || window._slCinematicActive) return null;
+    if (!m || !m.alive || !CB.enabled || staged() || window._slCinematicActive) return null;
     const theirs = S.pend.find((k) => k.b === m.id);
     if (theirs) return { mode: theirs.ready ? 'locked' : 'join', k: theirs };
     const mine = S.pend.find((k) => k.a === m.id);
@@ -260887,7 +261030,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     if (h.timer) { clearTimeout(h.timer); h.timer = 0; }
     setRingPct(1);
     const m = me();
-    if (!m || !m.alive || !CB.enabled || S.scene || window._slCinematicActive) return;
+    if (!m || !m.alive || !CB.enabled || staged() || window._slCinematicActive) return;
     const theirs = S.pend.find((k) => k.b === m.id && !k.ready);
     if (theirs) {
       if (isHost()) hostJoin(m);
@@ -260912,7 +261055,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
 
   const fireSoloUlt = () => {
     const m = me();
-    if (!m || !m.alive || S.scene) return;
+    if (!m || !m.alive || staged()) return;
     const mine = S.pend.find((k) => k.a === m.id && !k.ready);
     if (mine) {
       if (isHost()) hostSolo(m);
@@ -260988,7 +261131,13 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
 #combo900-root .cb-title b{display:inline-block;position:relative;font-size:clamp(34px,5.6vw,104px);line-height:1;font-weight:900;letter-spacing:.1em;text-transform:uppercase;background:linear-gradient(180deg,#fffdf4 0%,#ffe9a8 38%,var(--cb) 62%,#7a4d0c 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 3px 2px rgba(0,0,0,.9)) drop-shadow(0 0 26px rgba(0,0,0,.75))}
 #combo900-root .cb-title i{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:8px;font-style:normal;color:#efe6d2;font-weight:700;font-size:clamp(13px,1.35vw,25px);letter-spacing:.22em;text-transform:uppercase;text-shadow:0 2px 8px #000,0 0 16px #000}
 #combo900-root .cb-title i svg{color:var(--cb);width:1.9em;height:1.9em;filter:drop-shadow(0 2px 4px #000)}
-#p900-pause-row button[data-on="1"]{background:#facc15;color:#1c1917}`;
+#p900-pause-row button[data-on="1"]{background:#facc15;color:#1c1917}
+#cb900-ai-notice{position:fixed;top:118px;left:50%;transform:translateX(-50%) translateY(-6px);z-index:62;pointer-events:none;display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:8px;border:1px solid color-mix(in srgb,var(--cb,#f5c451) 78%,#fff);background:linear-gradient(180deg,rgba(15,19,30,.94),rgba(9,11,18,.96));box-shadow:0 0 0 1px rgba(0,0,0,.85),0 8px 22px rgba(0,0,0,.65),0 0 18px color-mix(in srgb,var(--cb,#f5c451) 35%,transparent);opacity:0;transition:opacity .22s ease,transform .22s ease;white-space:nowrap}
+#cb900-ai-notice.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#cb900-ai-notice .cb-ai-ic{width:20px;height:20px;flex:none;border-radius:50%;background:#131620;border:1px solid var(--cb,#f5c451);color:var(--cb,#f5c451);display:grid;place-items:center}
+#cb900-ai-notice .cb-ai-ic svg{width:13px;height:13px;display:block}
+#cb900-ai-notice .cb-ai-name{color:var(--cb,#f5c451);font-family:'Cinzel',Georgia,serif;font-weight:800;font-size:13.5px;letter-spacing:.05em;text-shadow:0 1px 4px #000}
+#cb900-ai-notice .cb-ai-who{color:#e2e8f0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:11.5px;font-weight:600;opacity:.92}`;
   const ui = {};
   const POS_KEY = 'sl_combo900_pos_p1114';
   let draggedPos = null;
@@ -261030,7 +261179,41 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     ui.r.innerHTML = '<div class="cb-flash"></div><div class="cb-top"></div><div class="cb-bot"></div><div class="cb-title"><i></i><b></b></div>';
     document.body.appendChild(ui.r);
     ['flash', 'top', 'bot', 'title'].forEach((k) => { ui[k] = ui.r.querySelector('.cb-' + k); });
+    ui.aiNotice = document.createElement('div'); ui.aiNotice.id = 'cb900-ai-notice';
+    ui.aiNotice.innerHTML = '<span class="cb-ai-ic"></span><span class="cb-ai-name"></span><span class="cb-ai-who"></span>';
+    document.body.appendChild(ui.aiNotice);
     return ui;
+  };
+  let aiNoticeTimer = 0;
+  const placeAiNotice = () => {
+    if (!ui.aiNotice || !ui.aiNotice.classList.contains('on')) return;
+    let topY = 96;
+    const bossHud = document.getElementById('boss-top-hud');
+    if (bossHud && getComputedStyle(bossHud).display !== 'none') {
+      const br = bossHud.getBoundingClientRect();
+      if (br.width > 0 && br.height > 0) topY = Math.max(topY, Math.round(br.bottom + 8));
+    } else {
+      const tb = document.getElementById('win-topbar');
+      if (tb && getComputedStyle(tb).display !== 'none') {
+        const tr = tb.getBoundingClientRect();
+        if (tr.width > 0 && tr.height > 0) topY = Math.max(topY, Math.round(tr.bottom + 8));
+      }
+    }
+    const want = topY + 'px';
+    if (ui.aiNotice.style.top !== want) ui.aiNotice.style.top = want;
+  };
+  const showAiNotice = (p, A, B) => {
+    const u = dom(); if (!u.aiNotice || !p) return;
+    if (aiNoticeTimer) { clearTimeout(aiNoticeTimer); aiNoticeTimer = 0; }
+    u.aiNotice.style.setProperty('--cb', p.color || '#f5c451');
+    u.aiNotice.querySelector('.cb-ai-ic').innerHTML = CB.icon(p, 13);
+    u.aiNotice.querySelector('.cb-ai-name').textContent = p.name;
+    const nA = A ? String(A.u.name || '').replace(/ \(AI\)$/, '') : '';
+    const nB = B ? String(B.u.name || '').replace(/ \(AI\)$/, '') : '';
+    u.aiNotice.querySelector('.cb-ai-who').textContent = (nA && nB) ? ('— ' + nA + ' & ' + nB) : '';
+    u.aiNotice.classList.add('on');
+    placeAiNotice();
+    aiNoticeTimer = setTimeout(() => { if (ui.aiNotice) ui.aiNotice.classList.remove('on'); aiNoticeTimer = 0; }, 3200);
   };
 
   const ultIcon = (cid) => { try { return __PATCH_P100.getAbilityIconSvg(cid, 'R', 24) || ''; } catch (_e) { return ''; } };
@@ -261131,7 +261314,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
 
   const drawPrompt = () => {
     const u = dom(), m = me(); if (!u.p) return;
-    const info = m && Game.inRun && !S.scene ? partnerFor(m) : null;
+    const info = m && Game.inRun && !staged() ? partnerFor(m) : null;
     if (!info) {
       if (shown !== '') { shown = ''; lastPendSig = ''; u.p.className = 'draggable-win'; }
       lastAskAlertId = '';
@@ -261414,7 +261597,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       has(k) { const g = inst && inst.by && inst.by[k]; let n = false; if (g) g.traverse((o) => { if (o.isMesh && o.visible) n = true; }); return n; }, // something really held there (an empty group doesn't count)
       joint(n, out) { const j = inst && inst.J && inst.J[n]; if (j) return j.getWorldPosition(out); return out.set(m.position.x, m.position.y + 1.2, m.position.z); },
       hold(side, v, fist) { if (!inst || !inst.by) return; ['wpn' + side, 'palm' + side].concat(side === 'L' ? ['shieldL'] : []).forEach((k) => { const g = inst.by[k]; if (g) g.scale.setScalar(v || (fist && k === 'palm' + side) ? 1 : 0.0001); }); }, // fist: the closed hand without what it held
-      restore() { marks.forEach((q) => { q[0].visible = q[1]; }); if (inst) inst.h3force = null; a.hold('R', true); a.hold('L', true); m.position.set(base.x, base.y, base.z); m.rotation.set(base.rx, base.ry, base.rz, base.o); m.visible = base.v; if (base.mb != null) m.userData.moveBlend = base.mb; } };
+      restore(live) { if (live) { base.x = u.x; base.z = u.z; } marks.forEach((q) => { q[0].visible = q[1]; }); if (inst) inst.h3force = null; a.hold('R', true); a.hold('L', true); m.position.set(base.x, base.y, base.z); m.rotation.set(base.rx, base.ry, base.rz, base.o); m.visible = base.v; if (base.mb != null) m.userData.moveBlend = base.mb; } };
     m.userData.moveBlend = 0;
     return a;
   };
@@ -261543,12 +261726,14 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   const V = () => new THREE.Vector3();
   const startScene = (g) => {
     const p = CB.byId[g.p], R = Renderer3D; if (!p) return;
+    const live = !!g.ai; if (!live) cancelHold();   /* P1126: live: two AI heroes' combo, played inside the running fight */
+    if (live && (staged() || window._slCinematicActive)) { if (isHost()) land({ pair: p, A: { u: unit(g.a) }, B: { u: unit(g.b) }, boss: (Game.enemies || []).find((e) => e && e.id === g.boss) }); return; }   /* a boss entrance or a hero's own scene has the screen: only the blow */
     if (S.scene) endScene(true);
     const A = actor(unit(g.a)), B = actor(unit(g.b)), boss = (Game.enemies || []).find((e) => e && e.id === g.boss) || bossNow(), bm = boss && R.meshMap.get(boss.id);
     const full = g.full !== 0, cam = R.camera, win = full ? [0, p.dur] : [Math.max(0, p.hitAt - 0.4), p.hitAt + 0.65];
     let fr = {}; try { fr = __PATCH_P111.computeBossFraming(boss, bm, cam, R.arenaRadius || 21, null) || {}; } catch (e) { warn(e); }
     const O = new THREE.Vector3(boss ? boss.x : 0, Math.max(0, fr.floorY || 0), boss ? boss.z : 0), F = new THREE.Vector3(Math.sin(g.yaw), 0, Math.cos(g.yaw)), Sd = new THREE.Vector3(-F.z, 0, F.x);
-    const x = S.scene = { pair: p, A, B, boss, bm, full, myCam: full && CB.scenesOn(), t: win[0], t0: win[0], t1: win[1], last: performance.now(), wall: performance.now(), cues: new Set(), O, F, Sd, yaw: g.yaw, faceBoss: g.yaw + Math.PI,
+    const x = S.scene = { pair: p, A, B, boss, bm, live, full, myCam: full && CB.scenesOn(), t: win[0], t0: win[0], t1: win[1], last: performance.now(), wall: performance.now(), cues: new Set(), O, F, Sd, yaw: g.yaw, faceBoss: g.yaw + Math.PI,
       bh: cl(fr.bossHeight || 4, 2, 16), br: cl((fr.bossWidth || 4) * 0.5, 1.2, 6), fov0: cam.fov, pos: V(), look: V(), hidden: [], shakeA: 0, hold: null,
       bossBase: bm ? { x: bm.position.x, y: bm.position.y, z: bm.position.z, rx: bm.rotation.x, ry: bm.rotation.y, rz: bm.rotation.z } : null,
       /* P1043: the boss's fight markers (its red ground ring, a target ring) are the fight's, not the scene's: hidden every frame (the
@@ -261564,30 +261749,37 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       // a flash over the whole frame, or (given a world point) a hot light round that point with the frame's edges left dark
       /* P1047: photosensitivity: a full-screen flash never passes 35% (measured: each pair's one white impact frame was 29-43 ms of a
          full white screen, 2-3 frames at 60 fps). A white-hot peak is a local bloom: pass its world point (at), drawn as a radial wash. */
-      flash(a, col, at) { if (!at && a > 0.35) a = 0.35; const f = dom().flash; f.style.opacity = a.toFixed(3); if (at) { (x.flAt || (x.flAt = new THREE.Vector3())).copy(at); x.flR = a > 0; } else { x.flR = false; if (col) f.style.background = col; } },
+      flash(a, col, at) { if (live) return; if (!at && a > 0.35) a = 0.35; const f = dom().flash; f.style.opacity = a.toFixed(3); if (at) { (x.flAt || (x.flAt = new THREE.Vector3())).copy(at); x.flR = a > 0; } else { x.flR = false; if (col) f.style.background = col; } },
       // P1026: the film grade (see gradeSet); at: the world point the colour bleeds out from, r: how far it has spread (0..1)
       // P1055: the night style (see nightSet)
-      night(k) { nightSet(k || 0); },
-      style(name, k) { lookSet(name, k || 0); },   /* P1055: a named graded look ('night', 'eclipse', the four seasons) or a CB.lookMix blend; x.look is the camera's aim */
-      duck(k) { duckSet(k || 0); },   /* P1055: the music toward silence (see duckSet) */
+      night(k) { if (!live) nightSet(k || 0); },
+      style(name, k) { if (!live) lookSet(name, k || 0); },   /* P1055: a named graded look ('night', 'eclipse', the four seasons) or a CB.lookMix blend; x.look is the camera's aim */
+      duck(k) { if (!live) duckSet(k || 0); },   /* P1055: the music toward silence (see duckSet) */
       /* P1055: one more hero in the cast (opt-in; Eclipse Hymn's revived hero): shown, posed and placed like the stars, put back at the end */
       actor(u) { if (!u) return null; const ex = x.extra || (x.extra = []), f = ex.find((a) => a.u === u); if (f) return f; const a = actor(u); if (!a) return null; ex.push(a); if (x.act) x.act.add(u.id); return a; },
-      grade(k, at, r) { if (!(k > 0.001) || !at || !(r > 0)) { gradeSet(k || 0, 50, 50, 0); return; } tmpV.copy(at).project(Renderer3D.camera); gradeSet(k, (tmpV.x * 0.5 + 0.5) * 100, (0.5 - tmpV.y * 0.5) * 100, r); },
-      title(a, rise) { const e = dom().title; e.style.opacity = a.toFixed(3); document.body.classList.toggle('sl-cin-title-up', a > 0.02); /* as in the boss intros (P111): the party chat steps aside while a title card is up */ e.style.transform = 'scale(' + (1 + 0.12 * (1 - (rise == null ? a : rise))).toFixed(3) + ')'; },
+      grade(k, at, r) { if (live) return; if (!(k > 0.001) || !at || !(r > 0)) { gradeSet(k || 0, 50, 50, 0); return; } tmpV.copy(at).project(Renderer3D.camera); gradeSet(k, (tmpV.x * 0.5 + 0.5) * 100, (0.5 - tmpV.y * 0.5) * 100, r); },
+      title(a, rise) { if (live) return; const e = dom().title; e.style.opacity = a.toFixed(3); document.body.classList.toggle('sl-cin-title-up', a > 0.02); /* as in the boss intros (P111): the party chat steps aside while a title card is up */ e.style.transform = 'scale(' + (1 + 0.12 * (1 - (rise == null ? a : rise))).toFixed(3) + ')'; },
       L: (window.__PATCH_P152 && __PATCH_P152.ext && __PATCH_P152.ext.L) || null, M: null };
     try { x.M = __PATCH_P152.themeOf('c:' + (p.theme || p.b)).M; } catch (_e) {}
     try { x.TA = A ? CB.theme(A.u) : null; x.TB = B ? CB.theme(B.u) : null; } catch (e) { warn(e); }   /* P1010: each star's skin theme */
     // a giant whose body reaches far out in front (Kitava sprawls ~16 m forward) is deeper than the framing width says: feel for the body's
     // nearest face along the stage line, low to chest height, and stage everything outside it, so no camera or blow ends up inside him
     if (bm) try {
-      const rc = new THREE.Raycaster(), dir = V().copy(F).negate(), o = V(); rc.camera = cam; let front = 0;
+      const rc = CB.ray(), dir = V().copy(F).negate(), o = V(); rc.camera = cam; let front = 0;
       for (const s of [-1.5, 0, 1.5]) for (const y of [0.8, 0.3 * x.bh, 0.55 * x.bh]) {
         x.at(40, s, y, o); rc.set(o, dir); rc.far = 40;
-        const h = rc.intersectObject(bm, true).find((q) => q.object.isMesh && q.object.visible && !(q.object.material && q.object.material.transparent)); // see-through shells (a ward, an aura) are not the body
+        const h = rc.first(bm, CB.solid); // see-through shells (a ward, an aura) are not the body
         if (h) front = Math.max(front, 40 - h.distance);
       }
       if (front > x.br + 1) x.br = Math.min(front, 18);
     } catch (e) { warn(e); }
+    /* P1126: live. The fight, the camera, the keys and every other hero carry on; the two stars step to their marks, strike, and step back. The
+       boss is the fight's (its mesh is measured here and then left alone), and so are the effects in the air. */
+    if (live) {
+      x.act = null; x.hidFx = []; x.sig = null; x.poolHid = null; x.bossMarks = []; x.bossBase = null;
+      if (window.HeroMotion303 && A && B && p.scene) { try { if (p.scene.start) p.scene.start(x); } catch (e) { warn(e); } } else x.dead = true;
+      x.bm = null; showAiNotice(p, A, B); return;
+    }
     window._slCinematicActive = true; document.body.classList.add('sl-cinematic-active', 'cb900-scene');
     try { Game.aimingSlot = null; Game._queuedCast = null; R.setReticle(false); Object.keys(Game.keys || {}).forEach((k) => { Game.keys[k] = false; }); Game.mouseLeftDown = Game.mouseRightDown = false; } catch (_e) {}
     const u = dom(); u.r.classList.add('on'); u.r.style.setProperty('--cb', p.color); u.top.style.display = u.bot.style.display = x.myCam ? '' : 'none';
@@ -261639,7 +261831,8 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     const x = S.scene; if (!x) return;
     const n = performance.now(), dt = cl((n - x.last) / 1000, 0, 0.25); x.last = n;
     if (x.hidFx) for (let i = 0; i < x.hidFx.length; i++) x.hidFx[i].visible = false;
-    if (x.poolHide) x.poolHide(); hideSigils(x, false); for (let i = 0; i < x.bossMarks.length; i++) x.bossMarks[i][0].visible = false;
+    if (x.live && (window._slCinematicActive || !x.A || !x.B || !x.A.u.alive || !x.B.u.alive)) { endScene(false); return; }   /* the boss's entrance takes the screen, or a star falls: the blow lands now */
+    if (x.poolHide) x.poolHide(); if (!x.live) hideSigils(x, false); for (let i = 0; i < x.bossMarks.length; i++) x.bossMarks[i][0].visible = false;
     hideOthers(x);
     // P1026: a star's gameplay vehicle (the Machine Gunner's Panzer / Tiger form, a rider's horse) is the game's, not the scene's: the
     // renderer shows it again every frame from the unit's state, so it is hidden every frame here (the scenes bring their own)
@@ -261648,6 +261841,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     if (x.t >= x.t1 && x.hold == null) { endScene(false); return; }
     const R = Renderer3D, cam = R.camera; x.shakeA = 0; x.camSet = false;
     if (!x.dead) try { x.pair.scene.tick(x, x.t, dt); } catch (e) { warn(e); x.dead = true; }
+    if (x.live) { if (!x.landed && x.t >= x.pair.hitAt) { x.landed = true; if (isHost()) try { land(x); } catch (e) { warn(e); } } return; }   /* the blow lands as it is seen; nothing below (camera, flash, P152's clock) is this scene's */
     // a pair's clean shot (its title card): the boss mechanics' props on the floor (Dooku's resting wrecks and the like, all in the p840 group) leave the picture until the scene ends
     { const g = x.p840 || (x.p840 = R.scene && R.scene.getObjectByName('p840')); if (g) { if (x.clean && g.visible) { g.visible = false; x.p840hid = true; } else if (!x.clean && x.p840hid) { g.visible = true; x.p840hid = false; } } }
     if (S.camOv) try { x.cam.apply(null, S.camOv(x)); } catch (e) { warn(e); }
@@ -261670,7 +261864,8 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     const x = S.scene; if (!x) return; S.scene = null; S.stats.ends++;
     try { if (!x.dead && x.pair.scene.end) x.pair.scene.end(x); } catch (e) { warn(e); }
     const q = props[x.pair.id]; if (q) q.g.visible = false;
-    [x.A, x.B].concat(x.extra || []).forEach((a) => { try { if (a) a.restore(); } catch (e) { warn(e); } });
+    [x.A, x.B].concat(x.extra || []).forEach((a) => { try { if (a) a.restore(x.live); } catch (e) { warn(e); } });
+    if (x.live) { if (!cut && !x.landed && isHost()) try { land(x); } catch (e) { warn(e); } return; }
     if (x.p840hid && x.p840) { x.p840.visible = true; x.p840hid = false; }
     x.hidden.forEach((m) => { m.visible = true; }); (x.hidFx || []).forEach((c) => { c.visible = true; });
     if (x.poolHid) { x.poolHid.forEach((c) => { c.visible = true; }); x.poolHid = null; } (x.sig || []).forEach((c) => { c.layers.mask = c.userData.cb900L; delete c.userData.cb900L; }); x.sig = null; (x.sigS || []).forEach((sl) => { delete sl.cb900A; }); x.sigS = null;
@@ -261682,6 +261877,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     duckClear();   /* P1055: and the music comes back */
     window._slCinematicActive = false; document.body.classList.remove('sl-cinematic-active', 'cb900-scene', 'sl-cin-title-up');
     const u = dom(); u.r.classList.remove('on'); u.flash.style.opacity = 0; u.title.style.opacity = 0;
+    placeAiNotice();
     S.passT = 0; Game._moveDirty = true;
     if (!cut && isHost()) try { land(x); } catch (e) { warn(e); }
   };
@@ -261713,21 +261909,46 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   // ---------------------------------------------------------------- props: built once the pair is in the party, warmed off screen
   const props = {}; let warm = null;
   CB.props = (p) => props[p.id] || null;
+  /* P1126: the title card and the radial flash are the browser's own drawing, and each held the frame about a tenth of a second the first time it
+     showed (the flash right on the blow). Both are drawn once here at an opacity nobody can see; a scene that starts meanwhile sets its own. */
+  const domWarm = (p) => {
+    const u = dom(), t = u.title, nm = t.querySelector('b').textContent; if (S.scene) return;
+    u.r.classList.add('on'); u.r.style.setProperty('--cb', p.color); u.top.style.display = u.bot.style.display = 'none';
+    t.querySelector('i').innerHTML = 'A' + CB.icon(p, 40) + 'B'; t.querySelector('b').textContent = nm || p.name; t.style.opacity = u.flash.style.opacity = 0.004;
+    u.flash.style.background = 'radial-gradient(circle at 50% 50%,rgba(255,253,244,1) 0,rgba(255,238,196,.62) 8vmin,rgba(255,214,140,.18) 26vmin,rgba(255,200,120,0) 52vmin)';
+    /* and the filter a graded look (night, eclipse, a season, the old film) lays over the view, at a strength that changes nothing */
+    let fl = null; if (Renderer3D.quality !== 'low') { fl = document.createElement('div'); fl.style.cssText = 'position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,rgba(4,8,20,0) 38%,rgba(2,4,12,.004) 100%);backdrop-filter:saturate(.998) contrast(1.002) brightness(.998) hue-rotate(.2deg) grayscale(.002) sepia(.002)'; document.body.appendChild(fl); }
+    setTimeout(() => { if (fl) fl.remove(); if (S.scene && !S.scene.live) return; u.r.classList.remove('on'); t.style.opacity = u.flash.style.opacity = 0; }, 400);
+  };
+  const warmDone = () => { warm.was.forEach((q) => { q[0].visible = q[1]; }); };
   const warmTick = () => {
-    if (warm) { if (--warm.n > 0) return; warm.g.visible = false; warm.g.position.y = 0; warm = null; return; }
+    /* P1126: compiling is not enough: the driver finishes a material's program, and takes its textures and buffers, when it is first drawn, and the
+       props a scene shows only at its blow are hidden here. So the warm-up draws every hidden one once, deep under the floor, a few a frame. */
+    if (warm) { warm.on.forEach((o) => { o.visible = false; }); warm.on = warm.todo.splice(0, 4); warm.on.forEach((o) => { o.visible = true; }); if (--warm.n > 0 || warm.on.length) return; warmDone(); warm.g.visible = false; warm.g.position.y = 0; warm = null; return; }
     if (S.scene || !window.Game || !Game.inRun || !Renderer3D.scene) return;
     const cs = new Set((Game.players || []).filter(Boolean).map((u) => u.classId)), p = CB.pairs.find((q) => q.build && !props[q.id] && cs.has(q.a) && cs.has(q.b)); if (!p) return;
     const kit = window.HeroNGKit198 && HeroNGKit198.get(Renderer3D.renderer); if (!kit) return;
     const g = new THREE.Group(); g.name = 'combo900:' + p.id; props[p.id] = { g };
     try { Object.assign(props[p.id], p.build(kit, g) || {}); } catch (e) { warn(e); }
+    try { domWarm(p); } catch (e) { warn(e); }
     g.traverse((o) => { o.userData.shared = true; if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } });
-    Renderer3D.scene.add(g); g.position.y = -60; g.visible = true; warm = { g, n: 3 };
+    /* everything that draws is hidden and shown in turn, with the groups above it open; as it was comes back at the end */
+    const was = [], todo = []; g.traverse((o) => { if (o === g) return; was.push([o, o.visible]); const d = o.isMesh || o.isPoints || o.isLine || o.isSprite; o.visible = !d; if (d) todo.push(o); });
+    Renderer3D.scene.add(g); g.position.y = -60; g.visible = true; warm = { g, n: 3, was, todo, on: [] };
     /* PATCH_P1099: the props' shaders compile here, hidden children too, not in whatever frame first draws them. (The warm-up used to wait for
        every 20th frame: at 6 fps that is 3 s in, after the run's own compile pass, and each material then compiled mid-run.) */
     try { Renderer3D.renderer.compile(Renderer3D.scene, Renderer3D.camera); } catch (e) { warn(e); }
   };
+  /* P1126: what the scenes' rays need is measured ahead, a millisecond or two a frame, once a pair is in the party and its boss is up (the boss
+     first, then the arena); looked over again every few seconds, because a boss that changes shape brings new meshes. */
+  const PR = { key: '', step: 0, next: 0 };
+  const prepTick = () => {
+    const n = performance.now(); if (n < PR.next || !CB.rayPrep) return; const boss = bossNow(), R = Renderer3D, bm = boss && R.meshMap && R.meshMap.get(boss.id); if (!bm) { PR.next = n + 500; return; }
+    if (PR.key !== boss.id) { const cs = new Set((Game.players || []).filter(Boolean).map((u) => u.classId)); if (!CB.pairs.some((p) => cs.has(p.a) && cs.has(p.b))) { PR.next = n + 1000; return; } PR.key = boss.id; PR.step = 0; }
+    if (CB.rayPrep(PR.step ? R.scene : bm, S.pend.length ? 4 : 1.5)) { PR.step ^= 1; if (!PR.step) PR.next = n + 4000; }
+  };
   // a scene's props, shown (null if they were never built)
-  CB.stage = (p) => { const q = props[p.id]; if (!q) return null; if (q.g.parent !== Renderer3D.scene) Renderer3D.scene.add(q.g); if (warm && warm.g === q.g) warm = null; q.g.position.y = 0; q.g.visible = true; return q; };
+  CB.stage = (p) => { const q = props[p.id]; if (!q) return null; if (q.g.parent !== Renderer3D.scene) Renderer3D.scene.add(q.g); if (warm && warm.g === q.g) { warmDone(); warm = null; } q.g.position.y = 0; q.g.visible = true; return q; };
 
   // ---------------------------------------------------------------- hooks
   const install = () => {
@@ -261736,7 +261957,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     const tl = G.triggerLocalAbility;
     G.triggerLocalAbility = function (slot) {
       if (slot === 4 && !S.soloBypass) {
-        if (S.scene) return;
+        if (staged()) return;
         const m = me();
         if (m && S.pend.some((k) => (k.a === m.id || k.b === m.id) && k.ready)) return;
         if (m && G.aimingSlot !== 4) {
@@ -261754,8 +261975,10 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       }
       return tl.apply(this, arguments);
     };
-    const cc = Combat.canCast; Combat.canCast = function (u, slot) { if (slot === 4 && u && u.isAI && saving(u)) return { ok: false, reason: 'Saving' }; return cc.apply(this, arguments); };
-    const sa = Combat.startAbility; Combat.startAbility = function (u, slot) { if (slot === 4 && u && u.isAI && saving(u)) return { ok: false, reason: 'Saving' }; return sa.apply(this, arguments); };
+    /* P1126: the two stars of a live scene hold their swings for its second */
+    const starring = (u) => !!(S.scene && S.scene.live && !probing && u && u.isAI && ((S.scene.A && S.scene.A.u === u) || (S.scene.B && S.scene.B.u === u)));
+    const cc = Combat.canCast; Combat.canCast = function (u, slot) { if (starring(u)) return { ok: false, reason: 'Combo' }; if (slot === 4 && u && u.isAI && saving(u)) return { ok: false, reason: 'Saving' }; return cc.apply(this, arguments); };
+    const sa = Combat.startAbility; Combat.startAbility = function (u, slot) { if (starring(u)) return { ok: false, reason: 'Combo' }; if (slot === 4 && u && u.isAI && saving(u)) return { ok: false, reason: 'Saving' }; return sa.apply(this, arguments); };
     const sim = G.tickHostSimulation; G.tickHostSimulation = function (dt) { const o = sim.apply(this, arguments); try { if (!(this.isBoonFrozen && this.isBoonFrozen()) && isHost() && G.inRun) hostTick(dt); } catch (e) { warn(e); } return o; };
     const rr = R.render; R.render = function () {
       try {
@@ -261765,7 +261988,8 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
           if (p >= 1) completeHold();
         }
         if (S.scene) frame();
-        else if (warm || performance.now() - (S.wT || 0) > 300) { S.wT = performance.now(); warmTick(); }
+        else prepTick();
+        if (!S.scene && (warm || performance.now() - (S.wT || 0) > 300)) { S.wT = performance.now(); warmTick(); }
       } catch (e) { warn(e); }
       return rr.apply(this, arguments);
     };
@@ -261777,7 +262001,9 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
         lastAskAlertId = '';
         setAbAskPulse(false);
         if (S.scene) endScene(true);
-        S.pend = []; S.avail = {}; S.used = {}; S.cd = {}; S.pairCd = {}; S.pairUsed = {}; S.outcome = null; S.clock = 0; S.fightT = 0; S.prefSent = 0; shown = ''; lastPendSig = '';
+        S.pend = []; S.avail = {}; S.used = {}; S.cd = {}; S.pairCd = {}; S.pairUsed = {}; S.outcome = null; S.clock = 0; S.fightT = 0; S.prefSent = 0; S.aiWipePending = false; resetAiBoss(); shown = ''; lastPendSig = '';
+        if (aiNoticeTimer) { clearTimeout(aiNoticeTimer); aiNoticeTimer = 0; }
+        if (ui.aiNotice) ui.aiNotice.classList.remove('on');
         return o.apply(this, arguments);
       };
     });
@@ -261787,7 +262013,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     window.addEventListener('keydown', (e) => {
       if (!e || e.code !== 'KeyR' || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
       if (!G.inRun || typing() || (G.isBoonFrozen && G.isBoonFrozen()) || isPaused()) return;
-      if (S.scene || window._slCinematicActive) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+      if (staged() || window._slCinematicActive) { e.preventDefault(); e.stopImmediatePropagation(); return; }
       if (G.aimingSlot === 4 || G.countdownTimer > 0) return;
       const m = me(), c = canComboNow(m);
       if (!c) return;   /* No combo available and not answering a request: let bindInputs fire solo ult instantly on keydown */
@@ -261851,7 +262077,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
         if (NI.on && !S.scene) nightClear();   /* P1055: nor a night left without one */
         if (DK.on && !S.scene) duckClear();   /* P1055: nor a duck */
         if (GR.on && !S.scene) gradeClear();   /* P1026: a grade left without a scene (an abort, a desync) goes at once */
-        drawPrompt(); placePrompt(); addSwitch();
+        drawPrompt(); placePrompt(); placeAiNotice(); addSwitch();
       } catch (e) { warn(e); }
     }, 100);
     dom();
@@ -261860,7 +262086,192 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   if (!install()) { const try1 = () => { if (!install()) setTimeout(try1, 500); }; window.addEventListener('DOMContentLoaded', try1); }
 
   // ---------------------------------------------------------------- test hooks (the strip tool)
-  CB.test = { fire: (pid, aId, bId, full, yaw) => { const boss = bossNow() || Game.enemies.find((e) => e && e.isBoss && e.alive), a = unit(aId), b = unit(bId); startScene({ p: pid, a: aId, b: bId, boss: boss && boss.id, yaw: yaw != null ? yaw : stageYaw(boss, a, b, 20), full: full === false ? 0 : 1 }); return !!S.scene && !S.scene.dead; }, hold: (t) => { if (S.scene) S.scene.hold = t; }, cam: (fn) => { S.camOv = fn || null; }, end: () => endScene(true), land: () => S.scene && land(S.scene), saving, bossNow, ultReady, optionFor, calm, props, grade: (k, px, py, r) => { if (k > 0) gradeSet(k, px == null ? 50 : px, py == null ? 50 : py, r || 0); else gradeClear(); } };
+  CB.test = { fire: (pid, aId, bId, full, yaw) => { const boss = bossNow() || Game.enemies.find((e) => e && e.isBoss && e.alive), a = unit(aId), b = unit(bId); startScene({ p: pid, a: aId, b: bId, boss: boss && boss.id, yaw: yaw != null ? yaw : stageYaw(boss, a, b, 20), full: full === false ? 0 : 1 }); return !!S.scene && !S.scene.dead; }, hold: (t) => { if (S.scene) S.scene.hold = t; }, cam: (fn) => { S.camOv = fn || null; }, end: () => endScene(true), land: () => S.scene && land(S.scene), saving, bossNow, ultReady, optionFor, calm, props, reservedForHuman, aiUltUrgent, findAiPair, goAi, hostTickAi, resetAiBoss, grade: (k, px, py, r) => { if (k > 0) gradeSet(k, px == null ? 50 : px, py == null ? 50 : py, r || 0); else gradeClear(); } };
+})();
+/* PATCH_P1126_COMBO_RAYS: the rays the scenes feel a boss and an arena with, without the freeze.
+   three.js tests every triangle of every mesh for every ray, and on a skinned boss it poses three vertices through their bones for each of
+   them: the Four Seasons' few hundred rays at Zilean cost up to a second in one frame. CB.ray() is a THREE.Raycaster whose intersectObject gives
+   the same hits (same triangles, sides, distances, visible or not, sorted), found the short way:
+   - each geometry is cut once into runs of 16 triangles with a box round each (and one round every 16 runs). On a skinned mesh a run keeps one
+     box per bone that moves it, so its place in any pose is bounded by a few box transforms and nothing has to be posed to rule it out;
+   - only the runs a ray touches are posed, each vertex at most once per pose;
+   - the list of meshes under a root, with their world spheres, is kept for the one synchronous task that asks (a scene's start, one tick).
+   The cutting is prepared in small slices while the pair is in the party with a boss up (CB.rayPrep, from the core's warm-up), and whatever is
+   left is done on first use. Morphs, multi-material meshes and meshes with a raycast of their own go to three.js as before. */
+(function () {
+  const CB = window.Combo900; if (!CB || !window.THREE) return;
+  const LEAF = 16, GRP = 16, TRI = LEAF * 3, GEO = new WeakMap(), POSE = new WeakMap(), M4 = THREE.Matrix4, now = () => performance.now();
+  const stats = CB.rayStats = { prepMs: 0, slow: 0 };
+
+  // ---- a geometry's runs (resumable: cut(g, until) stops when the clock passes `until`)
+  const fresh = (c, geo) => { const p = geo.attributes.position, i = geo.index; return c.P === p && c.I === i && c.pv === p.version && c.iv === (i ? i.version : 0); };
+  const cut = (geo, until) => {
+    let c = GEO.get(geo);
+    if (!c || !fresh(c, geo)) {
+      const n = Math.floor((geo.index ? geo.index.count : geo.attributes.position.count) / 3) * 3, L = Math.ceil(n / TRI);
+      const sk = !!(geo.attributes.skinIndex && geo.attributes.skinWeight);
+      c = { P: geo.attributes.position, I: geo.index, pv: geo.attributes.position.version, iv: geo.index ? geo.index.version : 0, n, L, sk, at: 0, done: false, odd: false, box: new Float32Array(L * 6), first: sk ? new Uint32Array(L + 1) : null, bone: [], bb: [] }; GEO.set(geo, c);
+    }
+    if (c.done) return c;
+    const t0 = now(), P = geo.attributes.position, I = geo.index, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight, ids = [], bx = [];
+    while (c.at < c.L) {
+      const l = c.at, s = l * TRI, e = Math.min(c.n, s + TRI);
+      let x0 = 1e30, y0 = 1e30, z0 = 1e30, x1 = -1e30, y1 = -1e30, z1 = -1e30; ids.length = 0; bx.length = 0;
+      for (let j = s; j < e; j++) {
+        const v = I ? I.getX(j) : j, x = P.getX(v), y = P.getY(v), z = P.getZ(v);
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z;
+        if (c.sk) {
+          let sum = 0;
+          for (let k = 0; k < 4; k++) {
+            const w = k === 0 ? SW.getX(v) : k === 1 ? SW.getY(v) : k === 2 ? SW.getZ(v) : SW.getW(v); if (w === 0) continue; sum += w; if (w < 0) c.odd = true;
+            const b = k === 0 ? SI.getX(v) : k === 1 ? SI.getY(v) : k === 2 ? SI.getZ(v) : SI.getW(v);
+            let q = ids.indexOf(b); if (q < 0) { q = ids.length; ids.push(b); bx.push(1e30, 1e30, 1e30, -1e30, -1e30, -1e30); } q *= 6;
+            if (x < bx[q]) bx[q] = x; if (y < bx[q + 1]) bx[q + 1] = y; if (z < bx[q + 2]) bx[q + 2] = z; if (x > bx[q + 3]) bx[q + 3] = x; if (y > bx[q + 4]) bx[q + 4] = y; if (z > bx[q + 5]) bx[q + 5] = z;
+          }
+          if (Math.abs(sum - 1) > 0.004) c.odd = true;   /* weights that do not add to one move a vertex outside its bones' boxes */
+        }
+      }
+      c.box.set([x0, y0, z0, x1, y1, z1], l * 6);
+      if (c.sk) { c.first[l] = c.bone.length; for (let q = 0; q < ids.length; q++) { c.bone.push(ids[q]); const o = q * 6; c.bb.push((bx[o] + bx[o + 3]) / 2, (bx[o + 1] + bx[o + 4]) / 2, (bx[o + 2] + bx[o + 5]) / 2, (bx[o + 3] - bx[o]) / 2, (bx[o + 4] - bx[o + 1]) / 2, (bx[o + 5] - bx[o + 2]) / 2); } }
+      c.at++; if (until && (c.at & 31) === 0 && now() > until) { stats.prepMs += now() - t0; return c; }
+    }
+    if (c.sk) { c.first[c.L] = c.bone.length; c.bone = Uint16Array.from(c.bone); c.bb = Float32Array.from(c.bb); } else c.grp = groups(c.box, c.L, null);
+    c.done = true; stats.prepMs += now() - t0; return c;
+  };
+  const groups = (box, L, out) => {
+    const n = Math.ceil(L / GRP), g = out || new Float32Array(n * 6);
+    for (let i = 0; i < n; i++) { const o = i * 6; g[o] = g[o + 1] = g[o + 2] = 1e30; g[o + 3] = g[o + 4] = g[o + 5] = -1e30;
+      for (let l = i * GRP, e = Math.min(L, l + GRP); l < e; l++) { const q = l * 6; for (let k = 0; k < 3; k++) { if (box[q + k] < g[o + k]) g[o + k] = box[q + k]; if (box[q + 3 + k] > g[o + 3 + k]) g[o + 3 + k] = box[q + 3 + k]; } } }
+    return g;
+  };
+
+  // ---- a skinned mesh's runs in the pose it stands in now
+  const T1 = new M4();
+  const posed = (m, c) => {
+    const sk = m.skeleton, B = sk.bones, nb = B.length; let p = POSE.get(m);
+    if (!p || p.c !== c || p.nb !== nb) { p = { c, nb, src: new Float64Array(nb * 16 + 16).fill(NaN), mat: new Float64Array(nb * 16), box: new Float32Array(c.L * 6), grp: null, v: null, stamp: null, ep: 0 }; POSE.set(m, p); }
+    let same = true; const src = p.src, bi = m.bindMatrixInverse.elements;
+    for (let k = 0; k < 16; k++) if (src[nb * 16 + k] !== bi[k]) { src[nb * 16 + k] = bi[k]; same = false; }
+    for (let b = 0; b < nb; b++) { const e = B[b] ? B[b].matrixWorld.elements : null, o = b * 16; if (e) for (let k = 0; k < 16; k++) if (src[o + k] !== e[k]) { src[o + k] = e[k]; same = false; } }
+    if (same) return p;
+    p.ep++;
+    for (let b = 0; b < nb; b++) { if (!B[b] || !sk.boneInverses[b]) continue; T1.multiplyMatrices(m.bindMatrixInverse, B[b].matrixWorld).multiply(sk.boneInverses[b]).multiply(m.bindMatrix); p.mat.set(T1.elements, b * 16); }
+    const M = p.mat, box = p.box, bb = c.bb;
+    for (let l = 0; l < c.L; l++) {
+      let x0 = 1e30, y0 = 1e30, z0 = 1e30, x1 = -1e30, y1 = -1e30, z1 = -1e30;
+      for (let q = c.first[l], e = c.first[l + 1]; q < e; q++) {
+        const o = c.bone[q] * 16, r = q * 6, cx = bb[r], cy = bb[r + 1], cz = bb[r + 2], hx = bb[r + 3], hy = bb[r + 4], hz = bb[r + 5];
+        const x = M[o] * cx + M[o + 4] * cy + M[o + 8] * cz + M[o + 12], y = M[o + 1] * cx + M[o + 5] * cy + M[o + 9] * cz + M[o + 13], z = M[o + 2] * cx + M[o + 6] * cy + M[o + 10] * cz + M[o + 14];
+        const ex = Math.abs(M[o]) * hx + Math.abs(M[o + 4]) * hy + Math.abs(M[o + 8]) * hz, ey = Math.abs(M[o + 1]) * hx + Math.abs(M[o + 5]) * hy + Math.abs(M[o + 9]) * hz, ez = Math.abs(M[o + 2]) * hx + Math.abs(M[o + 6]) * hy + Math.abs(M[o + 10]) * hz;
+        if (x - ex < x0) x0 = x - ex; if (x + ex > x1) x1 = x + ex; if (y - ey < y0) y0 = y - ey; if (y + ey > y1) y1 = y + ey; if (z - ez < z0) z0 = z - ez; if (z + ez > z1) z1 = z + ez;
+      }
+      const s = 0.01 * ((x1 - x0) + (y1 - y0) + (z1 - z0)) + 1e-4, w = l * 6;   /* a hair of room for rounding and weights a shade off one */
+      box[w] = x0 - s; box[w + 1] = y0 - s; box[w + 2] = z0 - s; box[w + 3] = x1 + s; box[w + 4] = y1 + s; box[w + 5] = z1 + s;
+    }
+    p.grp = groups(box, c.L, p.grp); return p;
+  };
+  const vert = (geo, p, v) => {
+    if (!p.v) { const n = geo.attributes.position.count; p.v = new Float32Array(n * 3); p.stamp = new Uint32Array(n); }
+    if (p.stamp[v] === p.ep) return; p.stamp[v] = p.ep;
+    const P = geo.attributes.position, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight, M = p.mat, x = P.getX(v), y = P.getY(v), z = P.getZ(v); let X = 0, Y = 0, Z = 0;
+    for (let k = 0; k < 4; k++) { const w = k === 0 ? SW.getX(v) : k === 1 ? SW.getY(v) : k === 2 ? SW.getZ(v) : SW.getW(v); if (w === 0) continue; const o = (k === 0 ? SI.getX(v) : k === 1 ? SI.getY(v) : k === 2 ? SI.getZ(v) : SI.getW(v)) * 16;
+      X += w * (M[o] * x + M[o + 4] * y + M[o + 8] * z + M[o + 12]); Y += w * (M[o + 1] * x + M[o + 5] * y + M[o + 9] * z + M[o + 13]); Z += w * (M[o + 2] * x + M[o + 6] * y + M[o + 10] * z + M[o + 14]); }
+    p.v[v * 3] = X; p.v[v * 3 + 1] = Y; p.v[v * 3 + 2] = Z;
+  };
+
+  // ---- one ray at one mesh placed by mw: every hit within rc.far into `out`, or (one: true) only the nearest, returned
+  const inv = new M4(), lr = new THREE.Ray();
+  const boxHit = (B, o, ox, oy, oz, ix, iy, iz, far) => {
+    let t0 = (B[o] - ox) * ix, t1 = (B[o + 3] - ox) * ix, lo = t0 < t1 ? t0 : t1, hi = t0 < t1 ? t1 : t0;
+    t0 = (B[o + 1] - oy) * iy; t1 = (B[o + 4] - oy) * iy; if (t0 > t1) { const q = t0; t0 = t1; t1 = q; } if (t0 > lo) lo = t0; if (t1 < hi) hi = t1; if (lo > hi) return false;
+    t0 = (B[o + 2] - oz) * iz; t1 = (B[o + 5] - oz) * iz; if (t0 > t1) { const q = t0; t0 = t1; t1 = q; } if (t0 > lo) lo = t0; if (t1 < hi) hi = t1; return lo <= hi && hi >= 0 && lo <= far;
+  };
+  const tiny = (v) => (Math.abs(v) < 1e-12 ? (v < 0 ? -1e-12 : 1e-12) : v);
+  const shoot = (rc, m, mw, out, inst, one) => {
+    const geo = m.geometry, mat = m.material; inv.copy(mw).invert(); lr.copy(rc.ray).applyMatrix4(inv);
+    if (geo.boundingBox !== null && !lr.intersectsBox(geo.boundingBox)) return null;
+    const c = cut(geo, 0); if (c.odd && m.isSkinnedMesh) { stats.slow++; const q = []; m.raycast(rc, q); if (!one) { for (let i = 0; i < q.length; i++) out.push(q[i]); return null; } q.sort(near); return q[0] || null; }
+    const p = m.isSkinnedMesh ? posed(m, c) : null, box = p ? p.box : c.box, grp = p ? p.grp : c.grp, I = geo.index, P = geo.attributes.position, O = lr.origin, D = lr.direction, ox = O.x, oy = O.y, oz = O.z, dx = D.x, dy = D.y, dz = D.z, ix = 1 / tiny(dx), iy = 1 / tiny(dy), iz = 1 / tiny(dz);
+    const s0 = Math.max(0, geo.drawRange.start), e0 = Math.min(c.n, geo.drawRange.start + geo.drawRange.count), both = mat.side === THREE.DoubleSide, sgn = mat.side === THREE.BackSide ? -1 : 1;
+    /* metres along the world's ray -> units along the local one */
+    const w = rc.ray.direction, e = inv.elements, k = Math.hypot(e[0] * w.x + e[4] * w.y + e[8] * w.z, e[1] * w.x + e[5] * w.y + e[9] * w.z, e[2] * w.x + e[6] * w.y + e[10] * w.z) || 1;
+    let far = rc.far * k; const nr = rc.near * k, pv = p ? (p.v || (vert(geo, p, 0), p.v)) : null; let bT = -1, bJ = 0, bA = 0, bB = 0, bC = 0, nx0 = 0, ny0 = 0, nz0 = 0;
+    const emit = (t, j, A, B, C, nx, ny, nz) => { const q = { distance: t / k, point: new THREE.Vector3(ox + dx * t, oy + dy * t, oz + dz * t).applyMatrix4(mw), object: m, faceIndex: j / 3, face: { a: A, b: B, c: C, normal: new THREE.Vector3(nx, ny, nz).normalize(), materialIndex: 0 } }; if (inst != null) q.instanceId = inst; return q; };
+    for (let g = 0, G = Math.ceil(c.L / GRP); g < G; g++) {
+      if (!boxHit(grp, g * 6, ox, oy, oz, ix, iy, iz, far)) continue;
+      for (let l = g * GRP, L = Math.min(c.L, l + GRP); l < L; l++) {
+        if (!boxHit(box, l * 6, ox, oy, oz, ix, iy, iz, far)) continue;
+        for (let j = Math.max(s0, l * TRI), je = Math.min(e0, l * TRI + TRI); j < je; j += 3) {
+          const A = I ? I.getX(j) : j, B = I ? I.getX(j + 1) : j + 1, C = I ? I.getX(j + 2) : j + 2; let ax, ay, az, bx, by, bz, cx, cy, cz;
+          if (p) { vert(geo, p, A); vert(geo, p, B); vert(geo, p, C); ax = pv[A * 3]; ay = pv[A * 3 + 1]; az = pv[A * 3 + 2]; bx = pv[B * 3]; by = pv[B * 3 + 1]; bz = pv[B * 3 + 2]; cx = pv[C * 3]; cy = pv[C * 3 + 1]; cz = pv[C * 3 + 2]; }
+          else { ax = P.getX(A); ay = P.getY(A); az = P.getZ(A); bx = P.getX(B); by = P.getY(B); bz = P.getZ(B); cx = P.getX(C); cy = P.getY(C); cz = P.getZ(C); }
+          /* three's Ray.intersectTriangle, in plain numbers */
+          const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az, nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+          let dn = dx * nx + dy * ny + dz * nz, sg; if (dn === 0) continue; if (dn > 0) { if (!both && sgn > 0) continue; sg = 1; } else { if (!both && sgn < 0) continue; sg = -1; dn = -dn; }
+          const qx = ox - ax, qy = oy - ay, qz = oz - az, b1 = sg * (dx * (qy * vz - qz * vy) + dy * (qz * vx - qx * vz) + dz * (qx * vy - qy * vx)); if (b1 < 0) continue;
+          const b2 = sg * (dx * (uy * qz - uz * qy) + dy * (uz * qx - ux * qz) + dz * (ux * qy - uy * qx)); if (b2 < 0 || b1 + b2 > dn) continue;
+          const t = -sg * (qx * nx + qy * ny + qz * nz) / dn; if (t < 0 || t < nr || t > far) continue;
+          if (!one) { out.push(emit(t, j, A, B, C, nx, ny, nz)); continue; }
+          if (bT < 0 || t < bT) { far = bT = t; bJ = j; bA = A; bB = B; bC = C; nx0 = nx; ny0 = ny; nz0 = nz; }
+        }
+      }
+    }
+    return one && bT >= 0 ? emit(bT, bJ, bA, bB, bC, nx0, ny0, nz0) : null;
+  };
+
+  // ---- the meshes under a root, for one synchronous task
+  const SP = new THREE.Sphere(), IM = new M4(); let lists = new Map(), clearing = false;
+  const MR = THREE.Mesh.prototype.raycast, IR = THREE.InstancedMesh.prototype.raycast, near = (a, b) => a.distance - b.distance;
+  const listOf = (root, ok) => {
+    let e = lists.get(root);
+    if (!e) {
+      const L = []; e = { L, by: new Map() }; lists.set(root, e);
+      root.traverse((o) => {
+        if (!o.isMesh || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position || o.material === undefined) return;
+        const own = o.raycast !== MR && o.raycast !== IR, morph = o.morphTargetInfluences && o.geometry.morphAttributes.position && o.material && o.material.morphTargets;
+        L.push({ o, kind: own || morph || Array.isArray(o.material) ? 0 : o.isInstancedMesh ? 2 : 1, k: [NaN, 0, 0, 0, 0, 0], s: new THREE.Sphere(), is: null });
+      });
+      if (!clearing) { clearing = true; Promise.resolve().then(() => { lists = new Map(); clearing = false; }); }
+    }
+    if (!ok) return e.L; let F = e.by.get(ok); if (!F) { F = e.L.filter((q) => ok(q.o)); e.by.set(ok, F); } return F;
+  };
+  /* does the ray pass the sphere, and reach it before its far end */
+  const ballHit = (r, x, y, z, rad, far) => { const ax = x - r.origin.x, ay = y - r.origin.y, az = z - r.origin.z, t = ax * r.direction.x + ay * r.direction.y + az * r.direction.z, d = ax * ax + ay * ay + az * az; if (t < 0) return d <= rad * rad; return t - rad <= far && d - t * t <= rad * rad + 1e-6; };
+  const scan = (rc, L, out, one) => {
+    const ray = rc.ray, far0 = rc.far; let best = null;
+    for (let i = 0; i < L.length; i++) {
+      const q = L[i], o = q.o; if (!o.layers.test(rc.layers)) continue;
+      if (q.kind === 0) { if (!one) { o.raycast(rc, out); continue; } const h = []; o.raycast(rc, h); if (h.length) { h.sort(near); if (!best || h[0].distance < best.distance) { best = h[0]; rc.far = best.distance; } } continue; }
+      const geo = o.geometry, e = o.matrixWorld.elements, k = q.k; if (geo.boundingSphere === null) geo.computeBoundingSphere();
+      if (k[0] !== e[12] || k[1] !== e[13] || k[2] !== e[14] || k[3] !== e[0] || k[4] !== e[5] || k[5] !== e[2]) {
+        k[0] = e[12]; k[1] = e[13]; k[2] = e[14]; k[3] = e[0]; k[4] = e[5]; k[5] = e[2];
+        if (q.kind === 1) q.s.copy(geo.boundingSphere).applyMatrix4(o.matrixWorld);
+        else { q.is = new Float64Array(o.count * 4); for (let n = 0; n < o.count; n++) { o.getMatrixAt(n, IM); IM.premultiply(o.matrixWorld); SP.copy(geo.boundingSphere).applyMatrix4(IM); q.is.set([SP.center.x, SP.center.y, SP.center.z, SP.radius], n * 4); } }
+      }
+      if (q.kind === 1) { const c = q.s.center; if (!ballHit(ray, c.x, c.y, c.z, q.s.radius, o.isSkinnedMesh ? Infinity : rc.far)) continue; /* a posed body reaches out of its resting sphere: never ruled out by distance */ const h = shoot(rc, o, o.matrixWorld, out, null, one); if (h && (!best || h.distance < best.distance)) { best = h; rc.far = h.distance; } continue; }
+      const S = q.is; for (let n = 0, j = 0; j < S.length; n++, j += 4) { if (!ballHit(ray, S[j], S[j + 1], S[j + 2], S[j + 3], rc.far)) continue; o.getMatrixAt(n, IM); IM.premultiply(o.matrixWorld); const h = shoot(rc, o, IM, out, n, one); if (h && (!best || h.distance < best.distance)) { best = h; rc.far = h.distance; } }
+    }
+    rc.far = far0; return best;
+  };
+  class Ray900 extends THREE.Raycaster {
+    intersectObject(root, recursive, target) { const out = target || []; if (recursive !== true) return super.intersectObject(root, recursive, out); scan(this, listOf(root, null), out, false); return out.sort(near); }
+    /* the nearest hit under root on a mesh that ok(mesh) lets through, or null: what intersectObject(root, true).find((h) => ok(h.object)) gives,
+       without gathering the hits behind it. Keep ok the same function from call to call: it is asked once per mesh in a task. */
+    first(root, ok) { return scan(this, listOf(root, ok), null, true); }
+  }
+  /* a body or a wall, not a see-through shell (a ward, an aura) */
+  CB.solid = (o) => o.visible && !(o.material && o.material.transparent);
+  CB.seen = (o) => o.visible;
+  CB.ray = (o, d, n, f) => new Ray900(o, d, n, f);
+
+  /* prepares the geometries under a root for at most `ms`, picking up where the last call stopped; true once the root has been gone through */
+  const PREP = { root: null, L: null, i: 0 };
+  CB.rayPrep = (root, ms) => {
+    if (!root) return true; const end = now() + ms;
+    if (PREP.root !== root) { PREP.root = root; PREP.L = []; PREP.i = 0; root.traverse((o) => { if (o.isMesh && (o.raycast === MR || o.raycast === IR) && o.geometry && o.geometry.attributes && o.geometry.attributes.position && !Array.isArray(o.material)) PREP.L.push(o.geometry); }); }
+    while (PREP.i < PREP.L.length) { if (!cut(PREP.L[PREP.i], end).done) return false; PREP.i++; if (now() > end) return false; }
+    PREP.root = PREP.L = null; return true;
+  };
 })();
 
 /* PATCH_P901_HAMMER_OF_DAWN: Warrior + Paladin. The two stand together for the title; then the Warrior braces, shield face-up (or a
@@ -262237,9 +262648,9 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   const grip = (a, out) => { a.joint('hand_r', v1); a.joint('hand_l', v2); return out.copy(v1).add(v2).multiplyScalar(0.5).sub(a.m.position); };
 
   // the camera never inside the boss: from what it looks at out to where it stands, and if the body is in the way, stand in front of it
-  const rcC = new THREE.Raycaster();
+  const rcC = CB.ray();
   const keepOut = (x) => { if (!x.bm || !x.camSet) return; v1.copy(x.pos).sub(x.look); const L = v1.length(); if (L < 0.6) return; v1.multiplyScalar(1 / L); rcC.set(x.look, v1); rcC.far = L; rcC.camera = Renderer3D.camera;
-    const h = rcC.intersectObject(x.bm, true).find((q) => q.object.isMesh && q.object.visible && !(q.object.material && q.object.material.transparent)); if (h) { const n = Math.max(0.8, h.distance - 0.7); x.pos.copy(x.look).addScaledVector(v1, n); x.fov = Math.min(80, 2 * Math.atan(Math.tan(x.fov * PI / 360) * L / n) * 180 / PI); } }; // (wider, so the frame holds the same)
+    const h = rcC.first(x.bm, CB.solid); if (h) { const n = Math.max(0.8, h.distance - 0.7); x.pos.copy(x.look).addScaledVector(v1, n); x.fov = Math.min(80, 2 * Math.atan(Math.tan(x.fov * PI / 360) * L / n) * 180 / PI); } }; // (wider, so the frame holds the same)
   // the boss's skin where it stands this frame, as a sparse cloud of its posed vertices. A skinned body is posed by its bones, which the bounding sphere a
   // raycast first tests does not follow, so a ray passes clean through a giant's shoulder; the cloud is where the body really is
   const bodyPts = (root) => { const out = [], v = new THREE.Vector3(); root.updateMatrixWorld(true);
@@ -262289,11 +262700,11 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     x.D = x.br + 6.4; x.fA = x.br + 2.4;     // where the blow lands: on the boss's own body at the shoulder. Felt for along the stage line, because the framing width is wider than
     // the body (a cloak, a sword held out); a giant reaching far forward is caught the same way
     // how tall the body really stands (the framing height counts a raised blade or a halo): straight down onto its crown
-    x.bt = x.bh; if (x.bm) try { const rc = new THREE.Raycaster(); rc.camera = Renderer3D.camera; let top = 0; for (const f of [0, 0.3 * x.br]) { x.at(f, 0, x.bh + 12, v1); rc.set(v1, v4.set(0, -1, 0)); rc.far = x.bh + 14; const h = rc.intersectObject(x.bm, true).find((q) => q.object.isMesh && q.object.visible && !(q.object.material && q.object.material.transparent)); if (h) top = Math.max(top, h.point.y - x.O.y); } if (top > 0.8) x.bt = Math.min(x.bh, top); } catch (_e) {}
+    x.bt = x.bh; if (x.bm) try { const rc = CB.ray(); rc.camera = Renderer3D.camera; let top = 0; for (const f of [0, 0.3 * x.br]) { x.at(f, 0, x.bh + 12, v1); rc.set(v1, v4.set(0, -1, 0)); rc.far = x.bh + 14; const h = rc.first(x.bm, CB.solid); if (h) top = Math.max(top, h.point.y - x.O.y); } if (top > 0.8) x.bt = Math.min(x.bh, top); } catch (_e) {}
     x.yt = cl(0.84 * x.bt, 1.5, 9); let fc = 0; // the blow lands on the shoulders and head, never a guard or a blade held out at the chest
-    if (x.bm) try { const rc = new THREE.Raycaster(); rc.camera = Renderer3D.camera; v2.copy(x.F).negate();
+    if (x.bm) try { const rc = CB.ray(); rc.camera = Renderer3D.camera; v2.copy(x.F).negate();
       const hits = [], sw = cl(0.09 * x.bh, 0.18, 1.6); for (const y of [0.96, 0.9, 0.84, 0.78, 0.72].map((k) => k * x.bt)) for (const s of [-2, -1, 0, 1, 2]) { x.at(40, s * sw, y, v1); rc.set(v1, v2); rc.far = 40;
-        const h = rc.intersectObject(x.bm, true).find((q) => q.object.isMesh && q.object.visible && !(q.object.material && q.object.material.transparent)); if (h) hits.push(40 - h.distance); }
+        const h = rc.first(x.bm, CB.solid); if (h) hits.push(40 - h.distance); }
       if (hits.length >= 3) { hits.sort((a, b) => a - b); fc = hits[Math.floor(hits.length / 2)]; } } catch (_e) {}   // the median hit: the shoulders and head, not an arm or a blade held out in front
     if (!(fc > 0.15)) fc = Math.min(x.br, 0.3 * x.bh + 0.5);
     x.fc = fc;
@@ -262304,12 +262715,12 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       // middle of three rays, so a horn sweeping over it never counts)
       const hp = x.bm && x.bm.userData && x.bm.userData.headPivot;
       if (hp && hp.getWorldPosition) try { hp.getWorldPosition(v3); const hf = (v3.x - x.O.x) * x.F.x + (v3.z - x.O.z) * x.F.z, hs_ = (v3.x - x.O.x) * x.Sd.x + (v3.z - x.O.z) * x.Sd.z, hy = v3.y - x.O.y, band = 0.26 * x.bh;
-        const rc = new THREE.Raycaster(); rc.camera = Renderer3D.camera; const sw = cl(0.03 * x.bh, 0.08, 0.4), ys = [];
+        const rc = CB.ray(); rc.camera = Renderer3D.camera; const sw = cl(0.03 * x.bh, 0.08, 0.4), ys = [];
         for (const ds of [-sw, 0, sw]) { x.at(hf, hs_ + ds, hy + band, v1); rc.set(v1, v4.set(0, -1, 0)); rc.far = band + 0.3 * x.bh; const h = rc.intersectObject(x.bm, true).find((q) => q.object.isMesh && q.object.visible && !(q.object.material && q.object.material.transparent) && q.point.y - x.O.y < hy + band - 0.05); ys.push(h ? h.point.y - x.O.y : -99); }
         ys.sort((p, q) => p - q); best = { f: hf, s: hs_, y: ys[1] > hy - 0.1 * x.bh ? ys[1] : hy + 0.12 * x.bh }; } catch (_e) { best = null; }
-      if (!best && x.bm) try { const rc = new THREE.Raycaster(); rc.camera = Renderer3D.camera; const sw = cl(0.05 * x.bh, 0.12, 0.6), wl = Math.min(x.br, 5), pts = []; // across the body too: the boss faces where it faces, not always down the stage line
+      if (!best && x.bm) try { const rc = CB.ray(); rc.camera = Renderer3D.camera; const sw = cl(0.05 * x.bh, 0.12, 0.6), wl = Math.min(x.br, 5), pts = []; // across the body too: the boss faces where it faces, not always down the stage line
         for (const kf of [1.1, 0.95, 0.8, 0.65, 0.5, 0.35, 0.2, 0]) for (const ks of [0, -0.4, 0.4, -0.8, 0.8]) { const f = kf * Math.max(fc, 0.6), sc = ks * wl, ys = [];
-          for (const s of [sc - sw, sc, sc + sw]) { x.at(f, s, x.bh + 12, v1); rc.set(v1, v4.set(0, -1, 0)); rc.far = x.bh + 14; const h = rc.intersectObject(x.bm, true).find((q) => q.object.isMesh && q.object.visible && !(q.object.material && q.object.material.transparent)); ys.push(h ? h.point.y - x.O.y : 0); }
+          for (const s of [sc - sw, sc, sc + sw]) { x.at(f, s, x.bh + 12, v1); rc.set(v1, v4.set(0, -1, 0)); rc.far = x.bh + 14; const h = rc.first(x.bm, CB.solid); ys.push(h ? h.point.y - x.O.y : 0); }
           ys.sort((p, q) => p - q); if (ys[1] > 0.5) pts.push({ f, s: sc, y: ys[1] }); }
         const top = Math.max(0, ...pts.map((q) => q.y)), sc = (q) => q.y + 0.6 * q.f - 0.3 * Math.abs(q.s); best = pts.filter((q) => q.y >= 0.6 * top).sort((p, q) => sc(q) - sc(p))[0]; } catch (_e) {} // height, how far forward, and near the middle: a giant's head out in front beats the hump of its back; a man's head beats his shoulder
       if (best) { x.at(best.f, best.s, best.y, x.crown); x.crS = best.s; } else x.at(0.5 * fc, 0, x.bt, x.crown); }
@@ -262331,8 +262742,8 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     x.hcF = (x.handsC.x - x.O.x) * x.F.x + (x.handsC.z - x.O.z) * x.F.z; x.hcY = x.handsC.y - x.O.y;
     // then on down the boss's front into the floor, clear of the body (its front at any height, a giant's head out over its feet)
     // the body's front on the crown's own line, below the crown: three rays abreast at each height, the middle one, so a horn or a claw held out never counts
-    let fr = x.crF; if (x.bm) try { const rc = new THREE.Raycaster(); rc.camera = Renderer3D.camera; const sw = cl(0.05 * x.bh, 0.12, 0.6); v2.copy(x.F).negate();
-      for (const ky of [0.12, 0.3, 0.48, 0.66, 0.84]) { const fs = []; for (const ds of [-sw, 0, sw]) { x.at(40, x.crS + ds, ky * x.crY, v1); rc.set(v1, v2); rc.far = 40; const h = rc.intersectObject(x.bm, true).find((q) => q.object.isMesh && q.object.visible && !(q.object.material && q.object.material.transparent)); fs.push(h ? 40 - h.distance : -99); }
+    let fr = x.crF; if (x.bm) try { const rc = CB.ray(); rc.camera = Renderer3D.camera; const sw = cl(0.05 * x.bh, 0.12, 0.6); v2.copy(x.F).negate();
+      for (const ky of [0.12, 0.3, 0.48, 0.66, 0.84]) { const fs = []; for (const ds of [-sw, 0, sw]) { x.at(40, x.crS + ds, ky * x.crY, v1); rc.set(v1, v2); rc.far = 40; const h = rc.first(x.bm, CB.solid); fs.push(h ? 40 - h.distance : -99); }
         fs.sort((p, q) => p - q); if (fs[1] > -50) fr = Math.max(fr, fs[1]); } } catch (_e) {}
     x.pitF = Math.max(fr, x.crF) + 0.6 + 0.85 * x.hs;
     // high enough over the boss that the fall to the blow is a fall
@@ -262937,8 +263348,8 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   const inHand = (a, side, o) => { const s = a.inst && a.inst.by && a.inst.by['wpn' + side]; if (!s || !o) return; s.updateWorldMatrix(true, false); s.matrixWorld.decompose(v3, q1, s3); o.position.copy(v3); o.quaternion.copy(q1); o.scale.setScalar(Math.max(1.1, 1.8 * (a.hS || 1))); };
   // where the guns aim: the boss's torso, the median of rays over its body, so a raised arm or a weapon held out never counts
   const torso = (x) => {
-    const fc = (() => { let f = 0; if (x.bm) try { const rc = new THREE.Raycaster(), hits = [], sw = cl(0.09 * x.bh, 0.18, 1.6); rc.camera = Renderer3D.camera; v2.copy(x.F).negate();
-      for (const y of [0.74, 0.66, 0.58, 0.5, 0.42].map((k) => k * x.bh)) for (const s of [-2, -1, 0, 1, 2]) { x.at(40, s * sw, y, v1); rc.set(v1, v2); rc.far = 40; const h = rc.intersectObject(x.bm, true).find((q) => q.object.isMesh && q.object.visible && !(q.object.material && q.object.material.transparent)); if (h) hits.push(40 - h.distance); }
+    const fc = (() => { let f = 0; if (x.bm) try { const rc = CB.ray(), hits = [], sw = cl(0.09 * x.bh, 0.18, 1.6); rc.camera = Renderer3D.camera; v2.copy(x.F).negate();
+      for (const y of [0.74, 0.66, 0.58, 0.5, 0.42].map((k) => k * x.bh)) for (const s of [-2, -1, 0, 1, 2]) { x.at(40, s * sw, y, v1); rc.set(v1, v2); rc.far = 40; const h = rc.first(x.bm, CB.solid); if (h) hits.push(40 - h.distance); }
       if (hits.length >= 3) { hits.sort((p, q) => p - q); f = hits[Math.floor(hits.length / 2)]; } } catch (_e) {} return f > 0.15 ? f : Math.min(x.br, 0.3 * x.bh + 0.5); })();
     x.aim = x.at(Math.max(0, fc - 0.25), 0, 0.58 * x.bh, new THREE.Vector3()); x.fc = fc;
   };
@@ -263172,7 +263583,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     // the first with the boss well out of the frame and nothing of the titan between the lens and the work
     const camFor = (sd, el) => { const o = new THREE.Vector3().copy(rt).multiplyScalar(sd * 0.9).addScaledVector(out, -0.12).normalize(); o.y = el; return o.normalize().multiplyScalar(d).add(c); };
     const bmid = new THREE.Vector3().copy(x.O); bmid.y += 0.6 * x.bh; const ang = (p) => { const u = new THREE.Vector3().copy(c).sub(p).normalize(), w = new THREE.Vector3().copy(bmid).sub(p).normalize(); return Math.acos(cl(u.dot(w), -1, 1)); };
-    const rc = new THREE.Raycaster(), blocked = (p) => { const dv = new THREE.Vector3().copy(p).sub(cp0[0]), L = dv.length(); rc.set(cp0[0], dv.multiplyScalar(1 / L)); /* from the hero's face: nothing of the titan between it and the lens */ rc.far = L; return rc.intersectObject(x.tt.root, true).some((h) => h.object.isMesh && h.object.visible && h.distance > 0.15); };
+    const rc = CB.ray(), blocked = (p) => { const dv = new THREE.Vector3().copy(p).sub(cp0[0]), L = dv.length(); rc.set(cp0[0], dv.multiplyScalar(1 / L)); /* from the hero's face: nothing of the titan between it and the lens */ rc.far = L; return rc.intersectObject(x.tt.root, true).some((h) => h.object.isMesh && h.object.visible && h.distance > 0.15); };
     const cands = [[side, 0.18], [side, 0.62]].map(([sd, el]) => ({ sd, p: camFor(sd, el) })).map((q) => Object.assign(q, { a: ang(q.p), b: blocked(q.p) }));
     const pick = cands[0].a >= 0.8 ? cands[0] : (cands.slice(1).find((q) => !q.b && q.a >= 0.8) || cands[0]), sd2 = pick.sd; /* the working side unless the boss stands behind the work */
     const cp = pick.p;
@@ -263690,8 +264101,8 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   const hPts = (x) => { const out = []; [x.A, x.B].forEach((a) => { const p = new THREE.Vector3(); a.joint('neck', p); p.y += 0.5 * a.hH * 0.45; out.push(p, a.m.position.clone()); }); return out; };
   // the boss's torso (the median of rays over its body), where the shards are aimed
   const torso = (x) => {
-    let f = 0; if (x.bm) try { const rc = new THREE.Raycaster(), hits = [], sw = cl(0.09 * x.bh, 0.18, 1.6); rc.camera = Renderer3D.camera; v2.copy(x.F).negate();
-      for (const y of [0.74, 0.62, 0.5, 0.38].map((k) => k * x.bh)) for (const s of [-2, -1, 0, 1, 2]) { x.at(40, s * sw, y, v1); rc.set(v1, v2); rc.far = 40; const h = rc.intersectObject(x.bm, true).find((q) => q.object.isMesh && q.object.visible && !(q.object.material && q.object.material.transparent)); if (h) hits.push(40 - h.distance); }
+    let f = 0; if (x.bm) try { const rc = CB.ray(), hits = [], sw = cl(0.09 * x.bh, 0.18, 1.6); rc.camera = Renderer3D.camera; v2.copy(x.F).negate();
+      for (const y of [0.74, 0.62, 0.5, 0.38].map((k) => k * x.bh)) for (const s of [-2, -1, 0, 1, 2]) { x.at(40, s * sw, y, v1); rc.set(v1, v2); rc.far = 40; const h = rc.first(x.bm, CB.solid); if (h) hits.push(40 - h.distance); }
       if (hits.length >= 3) { hits.sort((p, q) => p - q); f = hits[Math.floor(hits.length / 2)]; } } catch (_e) {}
     x.fc = f > 0.15 ? f : Math.min(x.br, 0.3 * x.bh + 0.5); x.aim = x.at(Math.max(0, x.fc - 0.25), 0, 0.55 * x.bh, new THREE.Vector3());
   };
@@ -263868,8 +264279,8 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     const hA = A.hH;
     if (t < T.c1) {
       // 0: low behind the two, the boss ahead; the Bastion strides in and drives the shield down
-      if (!x.tCam) { const tgt = x.at(0, 0, 0.5 * Math.min(x.bh, 5), new THREE.Vector3()), wings = (Renderer3D.scene.children || []).filter((c) => c.name === 'crawl85_wing' && c.visible), rc = new THREE.Raycaster();
-        const clear = (p) => { const d = v4.copy(tgt).sub(p), L = d.length(); rc.set(p, d.multiplyScalar(1 / L)); rc.far = L - 0.6; return !wings.some((w) => rc.intersectObject(w, true).some((h) => h.object.isMesh && h.object.visible && !(h.object.material && h.object.material.transparent))); };
+      if (!x.tCam) { const tgt = x.at(0, 0, 0.5 * Math.min(x.bh, 5), new THREE.Vector3()), wings = (Renderer3D.scene.children || []).filter((c) => c.name === 'crawl85_wing' && c.visible), rc = CB.ray();
+        const clear = (p) => { const d = v4.copy(tgt).sub(p), L = d.length(); rc.set(p, d.multiplyScalar(1 / L)); rc.far = L - 0.6; return !wings.some((w) => !!rc.first(w, CB.solid)); };
         const cands = [[x.sd, 0], [-x.sd, 0], [x.sd, 1.6], [-x.sd, 1.6]].map(([sg, dy]) => ({ sg, dy, p: x.bh > 8 ? x.at(x.fC + 0.9 * x.Rf + 3, sg * (1.5 + 0.35 * x.Rf), 1.0 + 0.3 * hA + dy, new THREE.Vector3()) : x.at(x.fC + 0.35 * x.Rf, sg * (4.2 + 1.1 * x.Rf), 0.8 + 0.3 * hA + dy, new THREE.Vector3()) })); cands.forEach((c) => { const cc = Renderer3D.clampToArena(c.p.x, c.p.z, 1.5); c.p.x = cc.x; c.p.z = cc.z; });   /* inside the arena's walls */
         x.tCam = cands.find((c) => clear(c.p)) || cands[0]; }   /* the boss is never behind one of the arena's pillars */
       const cP = x.tCam.p, lk = x.bh > 8 ? x.at(x.fC * 0.45, 0, 0.42 * x.bh) : x.at(x.fC - 1.0 * x.Rf, 0, 0.4 * Math.min(x.bh, 5));
@@ -264270,7 +264681,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   const hideMarks = (P) => { const D = P && P.dec; if (!D) return; D.g.visible = false; D.t0 = 0; if (D.raf) cancelAnimationFrame(D.raf); D.raf = 0; };
   // the arena floor's height under a point (once per mark, as the scene ends): the first upward-facing solid surface straight down;
   // null if there is none near the stage's floor (a pit, a raised top, a prop)
-  const RC = new THREE.Raycaster(), DOWN = new THREE.Vector3(0, -1, 0), floorAt = (x, p) => {
+  const RC = CB.ray(), DOWN = new THREE.Vector3(0, -1, 0), floorAt = (x, p) => {
     const G = Renderer3D.arenaGroup; if (!G) return x.O.y;
     RC.set(new THREE.Vector3(p.x, x.O.y + 6, p.z), DOWN); RC.far = 12; RC.camera = Renderer3D.camera;
     const hits = RC.intersectObject(G, true);
@@ -264323,7 +264734,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     return E.getSigilTex(BLOW_SIG); } catch (_e) { return null; } };
   /* the boss's near face along the charge (stage f), at sabre height: a few rays at scene start, in towards the boss's middle against
      its own model (what is drawn: no sprites, no faint shells); the charge ends where her blade reaches it. Falls back to its radius. */
-  const RCB = new THREE.Raycaster();
+  const RCB = CB.ray();
   const bossFace = (x) => {
     const bm = x.bm, br = x.br; if (!bm) return br;
     RCB.camera = Renderer3D.camera; bm.updateMatrixWorld(true);
@@ -264822,11 +265233,11 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   // where a blow from this side lands on the boss: the first opaque face of its body along the ray to its middle, at chest height
   const strikeAt = (x, a) => {
     const o = ringP(x, a, x.rC + 4, V()); o.y = x.O.y + 0.42 * x.bh; const d = V().copy(x.O).setY(o.y).sub(o).normalize(); let h = null;
-    if (x.bm) try { const rc = new THREE.Raycaster(o, d, 0, 40); rc.camera = Renderer3D.camera; h = rc.intersectObject(x.bm, true).find((q) => q.object.isMesh && q.object.visible && !(q.object.material && q.object.material.transparent)); } catch (_e) { h = null; }
+    if (x.bm) try { const rc = CB.ray(o, d, 0, 40); rc.camera = Renderer3D.camera; h = rc.first(x.bm, CB.solid); } catch (_e) { h = null; }
     return h ? h.point.clone().addScaledVector(d, -0.25) : ringP(x, a, 0.8 * x.br, V()).setY(o.y);
   };
   // the floor the table lies on: a ray down onto the arena (a raised board, a dais), else the boss's floor
-  const RC = new THREE.Raycaster(), DOWN = new THREE.Vector3(0, -1, 0);
+  const RC = CB.ray(), DOWN = new THREE.Vector3(0, -1, 0);
   const floorAt = (x, p) => { const G = Renderer3D.arenaGroup; if (!G) return null; RC.set(new THREE.Vector3(p.x, x.O.y + 6, p.z), DOWN); RC.far = 12; RC.camera = Renderer3D.camera;
     for (const h of RC.intersectObject(G, true)) { const o = h.object; if (!o.visible || !o.isMesh || (o.material && (o.material.transparent || Array.isArray(o.material))) || !h.face) continue; if (h.face.normal.clone().transformDirection(o.matrixWorld).y < 0.7) continue; return Math.abs(h.point.y - x.O.y) < 1.2 ? h.point.y : null; }
     return null; };
@@ -264979,11 +265390,11 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
            camera takes the card's other shoulder, and if both are blocked it comes in ahead of the obstruction */
         const clear = (s2) => { const cp = camAt(s2), l0 = lookAt(s2); let m = 1, mc = 1; if (!x.bm) return { m, mc };
           for (const [hy, hx] of [[0.08, 0], [0.52, 0], [0.95, 0], [0.5, 0.3], [0.5, -0.3]]) { const l = V().copy(l0).setY(x.O.y + hy * cs).addScaledVector(tg, hx * cs), dv = V().copy(cp).sub(l), L = dv.length(); dv.multiplyScalar(1 / L); let h = null;
-            try { const rc = new THREE.Raycaster(l, dv, 0.05, L + 0.4); rc.camera = Renderer3D.camera; h = rc.intersectObject(x.bm, true).find((q) => q.object.isMesh && q.object.visible); } catch (_e) { h = null; }
+            try { const rc = CB.ray(l, dv, 0.05, L + 0.4); rc.camera = Renderer3D.camera; h = rc.first(x.bm, CB.seen); } catch (_e) { h = null; }
             if (h) { m = Math.min(m, h.distance / L); if (!hx && hy > 0.3 && hy < 0.6) mc = h.distance / L; } }
           /* P1058: and the Rogue's open-air beat out of the card (his chest), so a boss limb never covers him there */
           { const rp = V().copy(v1).addScaledVector(od, -0.2 * cs).addScaledVector(tg, s2 * (0.42 * cs + 0.55 * B.hH)); rp.y = v1.y - 0.05 * B.hH + 0.12 * cs; const dv = V().copy(cp).sub(rp), L = dv.length(); dv.multiplyScalar(1 / L); let h = null;
-            try { const rc = new THREE.Raycaster(rp, dv, 0.05, L + 0.4); rc.camera = Renderer3D.camera; h = rc.intersectObject(x.bm, true).find((q) => q.object.isMesh && q.object.visible); } catch (_e) { h = null; }
+            try { const rc = CB.ray(rp, dv, 0.05, L + 0.4); rc.camera = Renderer3D.camera; h = rc.first(x.bm, CB.seen); } catch (_e) { h = null; }
             if (h) { m = Math.min(m, h.distance / L); mc = Math.min(mc, h.distance / L); } }
           return { m, mc }; };   /* m: every ray; mc: the card's middle */
         /* P1058: a lens the arena wall would push in (a small crypt) scores lower: it ends up crowding a big Rogue */
@@ -265216,6 +265627,11 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   const outline = (a) => 1 + 0.09 * Math.sin(a * 2 + 1.3) + 0.065 * Math.sin(a * 3 + 0.4) + 0.045 * Math.sin(a * 5 + 2.1) + 0.03 * Math.sin(a * 8 + 0.7) + 0.016 * Math.sin(a * 13 + 1.9);
   // the pool's cross-section: flat across, a rounded meniscus bead standing proud just inside the edge, then down to the floor
   const prof = (r) => r < 0.8 ? 1 : r < 0.9 ? 1 + 0.13 * Math.sin(PI * (r - 0.8) / 0.1) : Math.sqrt(Math.max(0, 1 - Math.pow((r - 0.9) / 0.1, 2)));
+  /* the colossus for this Necromancer's skin, made once (P1126: with the props, ahead of the first scene, which its sculpting held up 110 ms) */
+  const raise = (P, u) => {
+    const key = u && u.skinId; if (P.key === key && P.cc) return;
+    if (P.cc) { P.col.remove(P.cc.body); try { Renderer3D.disposeObject3D(P.cc.body); } catch (_e) {} } const tp = u && skelTpl(u); P.cc = tp ? instance(tp) : null; P.key = key; if (P.cc) P.col.add(P.cc.body);
+  };
   const build = (kit, grp) => {
     const out = {}, wet = out.wet = WET();
     // the pool: a 3D body of blood on a polar grid (an irregular splash outline, a meniscus bead at the rim, ripples), its heights set every frame
@@ -265239,7 +265655,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     // drips: blood falling off the ropes and the giant's claws
     out.drip = new THREE.InstancedMesh(out.tear, out.dropMat, NDRIP); out.drip.frustumCulled = false; grp.add(out.drip);
     out.di = []; for (let i = 0; i < NDRIP; i++) out.di.push({ p: V(), v: V(), s: 0, on: false });
-    out.col = new THREE.Group(); grp.add(out.col);
+    out.col = new THREE.Group(); grp.add(out.col); raise(out, (Game.players || []).find((u) => u && u.classId === 'necromancer'));
     return out;
   };
 
@@ -265255,7 +265671,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   const fitC = (x, pts, mg) => { if (!x.camSet) return; fF.copy(x.look).sub(x.pos); const L = fF.length(); if (L < 0.1) return; fF.multiplyScalar(1 / L); fR.crossVectors(fF, UP); if (fR.lengthSq() < 1e-6) return; fR.normalize(); fU.crossVectors(fR, fF);
     let lo = 1e9, hi = -1e9; for (const p of pts) { if (!p) continue; fD.copy(p).sub(x.pos); const z = fD.dot(fF); if (z < 0.3) continue; const a = fD.dot(fU) / z; lo = Math.min(lo, a); hi = Math.max(hi, a); }
     if (hi > lo) { const yc = 0.5 * (lo + hi); x.look.addScaledVector(fU, yc * L); } fit(x, pts, mg); };
-  const RC = new THREE.Raycaster();
+  const RC = CB.ray();
   // the roof over a point (a hall's ceiling), or a high default outdoors
   const ceilAt = (x, p) => { const G = Renderer3D.arenaGroup; if (!G) return 60; RC.set(new THREE.Vector3(p.x, x.O.y + 1.5, p.z), UP); RC.far = 60; RC.camera = Renderer3D.camera;
     for (const h of RC.intersectObject(G, true)) { const o = h.object; if (o.visible && o.isMesh) return h.distance + 1.5; } return 60; };
@@ -265290,8 +265706,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     const hem = x.A, nec = x.B;
     [hem, nec].forEach((a) => { if (!a) return; a.joint('neck', v1); a.hH = cl((v1.y - a.m.position.y) * 1.13, 0.6, 3.6); });
     // the colossus in the Necromancer's skin (rebuilt only when his skin changed since the last time)
-    const key = nec && nec.u && nec.u.skinId;
-    if (P.key !== key || !P.cc) { if (P.cc) { P.col.remove(P.cc.body); try { Renderer3D.disposeObject3D(P.cc.body); } catch (_e) {} } const tp = nec && skelTpl(nec.u); P.cc = tp ? instance(tp) : null; P.key = key; if (P.cc) P.col.add(P.cc.body); }
+    raise(P, nec && nec.u);
     // its size: 1.3 boss heights, at least four heroes tall, under the roof
     const hh0 = Math.max(hem ? hem.hH : 1.9, nec ? nec.hH : 1.9), h0 = Math.max(1.3 * x.bh, 4.5 * hh0, 6.5);
     x.pf = x.br + 0.55 * h0;
@@ -265318,7 +265733,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     if (P.cc) { P.cc.body.visible = false; knit(P.cc, 0); }
     // the boss's eyes: the front of its body at eye height, felt for along the line from the pool, and just outside it (stage units)
     { const ey = 0.88 * x.bh, o = x.at(x.pf, 0, ey, V()), d = V().copy(x.F).negate(); let h = null;
-      if (x.bm) try { const rc = new THREE.Raycaster(o, d, 0, x.pf + 2); rc.camera = Renderer3D.camera; h = rc.intersectObject(x.bm, true).find((q) => q.object.isMesh && q.object.visible); } catch (_e) { h = null; }
+      if (x.bm) try { const rc = CB.ray(o, d, 0, x.pf + 2); rc.camera = Renderer3D.camera; h = rc.first(x.bm, CB.seen); } catch (_e) { h = null; }
       const ef = h ? Math.max(0.2, stage(x, h.point, V()).x + 0.7) : 0.5 * x.br; x.eye = V(ef, 0, ey); }
     x.bmVis = x.bm ? x.bm.visible : false;
     x.blowTex = blowTex(); rimSave(x); x.st = null; x.hit = 0; x.fist = null;
@@ -265892,7 +266307,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   };
 
   // ---------------------------------------------------------------- the scene
-  const RC = new THREE.Raycaster(), UP = V(0, 1, 0);
+  const RC = CB.ray(), UP = V(0, 1, 0);
   const ceilAt = (x, p) => { const G = Renderer3D.arenaGroup; if (!G) return 60; RC.set(V(p.x, x.O.y + 1.5, p.z), UP); RC.far = 60; RC.camera = Renderer3D.camera;
     for (const h of RC.intersectObject(G, true)) { const o = h.object; if (o.visible && o.isMesh) return h.distance + 1.5; } return 60; };
   const S = (x, f, s, y) => x.at(f, s, y, V());
@@ -266321,7 +266736,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   }
 
   // ---------------------------------------------------------------- the stage
-  const RC = new THREE.Raycaster(), UP = V(0, 1, 0);
+  const RC = CB.ray(), UP = V(0, 1, 0);
   // the roof over a point: the whole scene (the crawl's wing holds Rex's vault), not the units' meshes or the pair's own
   const ceilAt = (x, p) => { const sc = Renderer3D.scene; if (!sc) return 60; const U = new Set(Renderer3D.meshMap ? Renderer3D.meshMap.values() : []), own = x.P && x.P.g;
     const unit = (o) => { for (let q = o; q; q = q.parent) { if (U.has(q) || q === own || q === x.bm) return true; } return false; }, lo = Math.max(6, (x.bh || 3) + 2);
@@ -266369,7 +266784,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     if (x.bm) {
       const eyes = [x.at(x.fA + 0.35 * hH, 0.8 * hH, 0.9 * x.hP), x.at(x.fA + 0.35 * hH + 0.9 * x.hP, 0.8 * hH + 0.65 * x.hP, 0.5 * x.hP)], d = V();
       const hit = (p) => eyes.some((eye) => { d.subVectors(p, eye); const L = d.length(); RC.set(eye, d.normalize()); RC.far = L; RC.camera = Renderer3D.camera;
-        return RC.intersectObject(x.bm, true).some((h) => h.object.isMesh && h.object.visible && !(h.object.material && h.object.material.transparent)); });
+        return !!RC.first(x.bm, CB.solid); });
       const clear = (E) => !hit(E) && !hit(V().copy(E).addScaledVector(x.Sd, 1.6 * x.R)) && !hit(V().copy(E).addScaledVector(x.Sd, -1.6 * x.R)) && !hit(V().copy(E).addScaledVector(UP, 1.6 * x.R)) && !hit(V().copy(E).addScaledVector(UP, -1.6 * x.R));
       let ok = clear(x.E);
       for (const ff of [0.6, 0.9, 1.2, 1.5]) { if (ok) break; for (const dy of [0, 4, 8]) { const y = Math.min(x.yE + dy, roof - 1 - 2.2 * x.R), f = Math.min(ff * x.br, x.fA - 2.5 * hH), E = x.at(f, 0, y); if (clear(E)) { x.E = E; x.yE = y; ok = true; break; } } }
@@ -266559,7 +266974,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
         const bods = [[x.pA, x.hE], [x.pB, x.hP]].concat(tgt ? [[tgt, hH]] : []);
         const behind = (p) => bods.some(([q]) => { const dx = q.x - p.x, dz = q.z - p.z, L2 = dx * dx + dz * dz;
           return bods.some(([h, hh]) => { if (h === q) return false; const u = ((h.x - p.x) * dx + (h.z - p.z) * dz) / L2; if (u < 0.05 || u > 0.92) return false; return Math.hypot(p.x + u * dx - h.x, p.z + u * dz - h.z) < 0.75 * hh; }); });
-        const blocked = (p) => behind(p) || x.bm && tg.some((q) => { d.subVectors(q, p); const L = d.length(); RC.set(p, d.normalize()); RC.far = L; RC.camera = Renderer3D.camera; return RC.intersectObject(x.bm, true).some((h) => h.object.isMesh && h.object.visible); });
+        const blocked = (p) => behind(p) || x.bm && tg.some((q) => { d.subVectors(q, p); const L = d.length(); RC.set(p, d.normalize()); RC.far = L; RC.camera = Renderer3D.camera; return !!RC.first(x.bm, CB.seen); });
         for (const [b, sd] of [[-3.6, 1.4], [-3.6, -1.4], [-2.6, 3.2], [-2.6, -3.2], [0, 4], [0, -4], [3.6, 1.4], [3.6, -1.4], [3.6, 3.4], [3.6, -3.4]]) {
           const p = V().copy(c).addScaledVector(x.F, b * hH).addScaledVector(x.Sd, sd * hH).setY(x.O.y + 1.45 * hH);
           if (Renderer3D.clampToArena) { const q = Renderer3D.clampToArena(p.x, p.z, 1.5); p.x = q.x; p.z = q.z; }
@@ -266754,7 +267169,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   const hideAll = (P) => { (P.vines || []).forEach((m) => { m.visible = false; }); ['thorns', 'vleaves', 'blooms', 'leaves', 'ice', 'shards', 'frost', 'petals'].forEach((k) => { if (P[k]) P[k].visible = false; }); };
 
   // ---------------------------------------------------------------- the stage
-  const RC = new THREE.Raycaster(), UP = V(0, 1, 0), D3 = new THREE.Object3D();
+  const RC = CB.ray(), UP = V(0, 1, 0), D3 = new THREE.Object3D();
   const camW = (x, p, l, fov) => { x.camSet = true; x.pos.copy(p); x.look.copy(l); x.fov = fov || 45; x.roll = 0; if (Renderer3D.clampToArena) { const c = Renderer3D.clampToArena(x.pos.x, x.pos.z, 1.5); x.pos.x = c.x; x.pos.z = c.z; } };
   const fF = V(), fR = V(), fU = V(), fD = V();
   const fit = (x, pts, mg) => { if (!x.camSet) return; fF.copy(x.look).sub(x.pos); const L = fF.length(); if (L < 0.1) return; fF.multiplyScalar(1 / L); fR.crossVectors(fF, UP); if (fR.lengthSq() < 1e-6) return; fR.normalize(); fU.crossVectors(fR, fF);
@@ -266785,7 +267200,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       const th = (i / N) * TAU; let lo = 0.6 * x.br, hi = 0.6 * x.br;
       if (x.bm) for (const [y, which] of [[0.35, 0], [0.9 * hH, 0], [0.3 * x.bh, 1], [0.6 * x.bh, 1], [0.9 * x.bh, 1]]) {
         ring(x, th, far, y, v1); v3.subVectors(ring(x, th, 0, y, v2), v1); const L = v3.length(); RC.set(v1, v3.normalize()); RC.far = L; RC.camera = Renderer3D.camera;
-        try { const h = RC.intersectObject(x.bm, true).find((q) => q.object.isMesh && q.object.visible && !(q.object.material && q.object.material.transparent));
+        try { const h = RC.first(x.bm, CB.solid);
           if (h) { const r = far - h.distance; if (which === 0) lo = Math.max(lo, r); hi = Math.max(hi, r); } } catch (_e) {}
       } else { lo = hi = x.br; }
       bLo.push(Math.min(lo, 30)); bHi.push(Math.max(Math.min(hi, 30), lo));
@@ -266798,16 +267213,16 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     // the camera's circle: out past the heroes and the boss's body; pulled in where a wall or a pillar is nearer (and raised to look over)
     const need = bHi.map((r, i) => Math.max(x.rhA[i] + Math.max(2.7 * hH, 0.62 * x.bh), r + 1.8 * hH));
     const own = P.g, U = new Set(Renderer3D.meshMap ? Renderer3D.meshMap.values() : []);
-    const ours = (o) => { for (let q = o; q; q = q.parent) { if (U.has(q) || q === own || q === x.bm) return true; } return false; };
+    const ours = (o) => { for (let q = o; q; q = q.parent) { if (U.has(q) || q === own || q === x.bm) return true; } return false; }, wallOk = (o) => CB.solid(o) && !ours(o);
     // the distance from a to the first wall, rail or prop toward b (the boss and the party ignored)
     const wall = (a, b) => { v3.subVectors(b, a); const L = v3.length(); RC.set(a, v3.normalize()); RC.far = L; RC.camera = Renderer3D.camera;
-      try { for (const h of RC.intersectObject(Renderer3D.scene, true)) { const o = h.object; if (o.visible && o.isMesh && !ours(o) && !(o.material && o.material.transparent)) return h.distance; } } catch (_e) {} return L; };
+      try { const h = RC.first(Renderer3D.scene, wallOk); if (h) return h.distance; } catch (_e) {} return L; };
     const rA = [];
     for (let i = 0; i < N; i++) {
       const th = (i / N) * TAU, R0 = need[i], r1 = x.rhA[i] + 0.5; let r = R0;
       ring(x, th, R0, x.yC, v1); if (Renderer3D.clampToArena) { const c = Renderer3D.clampToArena(v1.x, v1.z, 1.5); r = Math.min(r, Math.hypot(c.x - x.O.x, c.z - x.O.z)); }
       try { ring(x, th, r1, x.yC, v2); v3.subVectors(v1, v2); const L = v3.length(); RC.set(v2, v3.normalize()); RC.far = L; RC.camera = Renderer3D.camera;
-        for (const h of RC.intersectObject(Renderer3D.scene, true)) { const o = h.object; if (o.visible && o.isMesh && !ours(o) && !(o.material && o.material.transparent)) { r = Math.min(r, r1 + h.distance - 1.0); break; } } } catch (_e) {}
+        const h = RC.first(Renderer3D.scene, wallOk); if (h) r = Math.min(r, r1 + h.distance - 1.0); } catch (_e) {}
       rA.push(Math.max(x.rhA[i] + 1.6 * hH, r));
     }
     // the tightest spot nearby wins for the walls, then smoothed
@@ -266820,9 +267235,9 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     // the camera's height round the circle: the lowest of a few that is clear of the boss's body there (its outline at that height, with a
     // margin) and sees the heroes' ring past it; a giant crowding a small arena gets a crane's orbit, looking down
     const outR = (th, y) => { if (!x.bm) return x.br; ring(x, th, far, y, v1); v3.subVectors(ring(x, th, 0, y, v2), v1); const L = v3.length(); RC.set(v1, v3.normalize()); RC.far = L; RC.camera = Renderer3D.camera;
-      try { const h = RC.intersectObject(x.bm, true).find((q) => q.object.isMesh && q.object.visible && !(q.object.material && q.object.material.transparent)); return h ? far - h.distance : 0; } catch (_e) { return 0; } };
+      try { const h = RC.first(x.bm, CB.solid); return h ? far - h.distance : 0; } catch (_e) { return 0; } };
     const sees = (p, q) => { if (!x.bm) return true; v3.subVectors(q, p); const L = v3.length(); RC.set(p, v3.normalize()); RC.far = L - 0.4; RC.camera = Renderer3D.camera;
-      try { return !RC.intersectObject(x.bm, true).some((h) => h.object.isMesh && h.object.visible && !(h.object.material && h.object.material.transparent)); } catch (_e) { return true; } };
+      try { return !!!RC.first(x.bm, CB.solid); } catch (_e) { return true; } };
     const ys = [x.yC, x.yC + 0.25 * x.bh, x.yC + 0.5 * x.bh, x.bh + 2 * hH, 1.35 * x.bh + 2 * hH], yA = [];
     for (let i = 0; i < N; i++) {
       const th = (i / N) * TAU, r = x.rC[i]; let y = ys[ys.length - 1];
@@ -266901,7 +267316,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   const kit = (x, fn) => { try { if (x.L && x.M) fn(x.L, x.M); } catch (_e) {} };
   // does the boss's body stand between p and q
   const occl = (x, p, q) => { v3.subVectors(q, p); const L = v3.length(); if (L < 0.6 || !x.bm) return false; RC.set(p, v3.normalize()); RC.far = L - 0.4; RC.camera = Renderer3D.camera;
-    try { return RC.intersectObject(x.bm, true).some((h) => h.object.isMesh && h.object.visible && !(h.object.material && h.object.material.transparent)); } catch (_e) { return false; } };
+    try { return !!RC.first(x.bm, CB.solid); } catch (_e) { return false; } };
   const SC_DARK = new THREE.Color(0x40281a), Z = V(0, 0, 1);
   const hideI = (mesh, i) => { D3.position.set(0, -999, 0); D3.quaternion.identity(); D3.scale.setScalar(0); D3.updateMatrix(); mesh.setMatrixAt(i, D3.matrix); };
 
