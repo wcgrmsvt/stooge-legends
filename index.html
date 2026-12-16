@@ -1765,7 +1765,7 @@ body.mm-in #sl-chat-wrap,body.mm-in #sl-chat-pill{display:none!important}
     /* PATCH_P891_MYTHIC_CRUNCH_AND_SHARDS (P891, then P892 one step further)
        Every keystone a player can choose (1, 3, 5, 8, 10, 12, 15) is as hard as the one two steps up was before P891:
        1 = the original 5, 3 = 8, 5 = 10, 8 = 12, 10 = 15, 12 = P891's +15, and 15 is a new step above that. P895 (the user's playtest of
-       +10 and +12): from +10 up, enemies have 5% less health and bosses about 12% less (bossHp); +10 hits harder. P1017 (the user):
+       +10 and +12): from +10 up, enemies have 5% less health and bosses about 12% less (bossHp; P1129: at +15 bosses have 15% more than that); +10 hits harder. P1017 (the user):
        +12 trash 5% less health again, bosses and the adds their fight brings in 8% less (bossHp, addHp), +15 only 4% above +12. P891 also cut Soul Shards
        to about 40% of what they paid; P892 left them alone.
        This is the one table for both. Everything that depends on the keystone reads it: health, damage, timers, the share-of-health
@@ -1814,8 +1814,8 @@ body.mm-in #sl-chat-wrap,body.mm-in #sl-chat-pill{display:none!important}
         surge: (k) => Math.max(0, Math.min(1, (K.old(k) - 9) / 6)) + Math.max(0, K.old(k) - 15) * 0.06,
         // a boss's unavoidable hits (P868: one every 10 s) come this much sooner at +10 and +12..15 (PATCH_P1115: shifted down 1 step)
         pace: (k) => ({ 10: 0.8, 11: 0.8, 12: 0.7, 13: 0.7, 14: 0.7, 15: 0.7 }[num(k == null ? cur() : k)] || 1),
-        // a boss's share of the health multiplier (PATCH_P1115: shifted down 1 step: 0.92 at +8, 0.891 at +10..15)
-        bossHp: (k) => { k = num(k == null ? cur() : k); return k >= 10 ? 0.891 : (k >= 8 ? 0.92 : (k >= 6 ? 0.96 : 1)); },
+        // a boss's share of the health multiplier (PATCH_P1115: shifted down 1 step: 0.92 at +8, 0.891 at +10..14; PATCH_P1129: 1.025 at +15, 15% more boss health there)
+        bossHp: (k) => { k = num(k == null ? cur() : k); return k >= 15 ? 1.025 : k >= 10 ? 0.891 : (k >= 8 ? 0.92 : (k >= 6 ? 0.96 : 1)); },
         // PATCH_P1115: boss-room adds trim 3.2% from +10 (shifted down 1 step from +12)
         addHp: (k) => (num(k == null ? cur() : k) >= 10 ? 0.92 / 0.95 : 1),
         timer: (k) => TABLE[num(k)][3],
@@ -40848,6 +40848,8 @@ composer: null,
             return null;
           }
         }
+        // PATCH_P1130: without its golem the Artificer stands and taunts with [1] (18 m); enemies come to it, instead of it running after each one
+        if (p.classId === 'artificer' && isFrontlineTank && !enemy.isBoss && dist <= 14 && window.AiParty1130 && AiParty1130.los(p, enemy)) return null;
                 const isMeleeClass = isFrontlineTank || cls.abilities[0].range <= 4.5;
         if (isMeleeClass) {
           const meleeStop = enemy.shape === 'kitava' ? 8.2 : (p.classId === 'hemomancer' ? 3.8 : 3.4);
@@ -40926,6 +40928,11 @@ composer: null,
         if (p.role === 'healer' || p.role === 'support') desired = 10.5;
         else if (p.classId === 'pyromancer') desired = 11.0;
 
+        // PATCH_P1130: an enemy chasing this hero is led to the tank or fought where they stand, never run from; an Artificer keeps behind its golem
+        if (window.AiParty1130) {
+          const g1130 = AiParty1130.rangedGoal(p, enemy, artGolemAlive ? artGolem : null);
+          if (g1130 !== undefined) return g1130;
+        }
         if (dist > desired + 3.0) {
           return Renderer3D.clampToArena(enemy.x + (dx / dist) * desired, enemy.z + (dz / dist) * desired, 1.8);
         }
@@ -41304,7 +41311,10 @@ composer: null,
           if (p.plumberRepairing) return;
           const toilet = Game.getPlumberToilet ? Game.getPlumberToilet(p.id) : null;
           // [R] Install Porcelain Throne immediately if not deployed!
-          if (!toilet && tryCast(4)) return;
+          // PATCH_P1130: in the wings only once the fight has settled around the Plumber, so the party doesn't leave it behind
+          if (!toilet && (!window.AiParty1130 || AiParty1130.toiletSpotOk(p)) && tryCast(4)) return;
+          // PATCH_P1130: short of Pressure for the toilet: only [1], which builds it
+          if (!toilet && window.AiParty1130 && (p.res || 0) < (cls.abilities[4].cost || 0)) { if (enemy) tryCast(0, enemy.id); return; }
           // [2] Repair Toilet if < 58% HP and within melee reach
           if (toilet && (toilet.hp / Math.max(1, toilet.maxHp)) < 0.58 && Math.hypot(toilet.x - p.x, toilet.z - p.z) <= 4.4 && tryCast(1)) return;
           // [R] Smartly toggle Absorb vs Flush based on party HP & incoming boss casts!
@@ -59731,18 +59741,21 @@ composer: null,
             if (TANK_SLOTS_MIT.has(slotIdx)) {
               unit._p49bMitWindow = Math.max(unit._p49bMitWindow || 0, slotIdx === 4 ? 6.0 : 3.5);
             }
+            // PATCH_P1130: an AI Artificer gathers enemies onto its golem while it stands; this used to give the Artificer the threat and take them off it
+            const g1130 = unit.isAI && unit.classId === 'artificer' ? Game.getArtificerGolem(unit.id) : null;
+            const at1130 = g1130 && g1130.alive ? g1130 : unit;
             // Pillar 2: Tank [4] AoE Taunt smoothly groups nearby non-boss adds inward (3.2m vacuum!)
             if (slotIdx === 3 && window.Game && Array.isArray(Game.enemies)) {
               let pulledAny = false;
               Game.enemies.forEach(en => {
                 if (!en || !en.alive || en.isBoss || en.isCocoon || en.isKitavaHeart || en.sarumanInvisible || en.tagReserve) return;
-                const dx = (unit.x || 0) - (en.x || 0);
-                const dz = (unit.z || 0) - (en.z || 0);
+                const dx = (at1130.x || 0) - (en.x || 0);
+                const dz = (at1130.z || 0) - (en.z || 0);
                 const d = Math.hypot(dx, dz);
                 if (d > 2.8 && d <= 10.8) {
                   if (window.Crawl85 && Crawl85.active && Crawl85.phase === 'crawl') {
                     if (!en.aggroed) return;
-                    if (!Crawl85.hasLineOfSight(unit.x, unit.z, en.x, en.z)) return;
+                    if (!Crawl85.hasLineOfSight(at1130.x, at1130.z, en.x, en.z)) return;
                   }
                   const pull = Math.min(3.0, d - 2.4);
                   let px = en.x + (dx / d) * pull, pz = en.z + (dz / d) * pull;
@@ -59754,14 +59767,14 @@ composer: null,
                   if (Combat.canDisplace(en) && (!window.Crawl85 || !Crawl85.active || Crawl85.phase !== 'crawl' || Math.hypot(cl.x - en.x, cl.z - en.z) <= pull + 0.6)) { // PATCH_P1100: a rooted add stays put but still takes the threat below
                     en._smoothPull = { tx: cl.x, tz: cl.z, rem: 0.28, spd: 12.5 };
                   }
-                  en.targetId = unit.id;
-                  if (en.threat) en.threat[unit.id] = (en.threat[unit.id] || 0) + 3200;
+                  en.targetId = at1130.id;
+                  if (en.threat) en.threat[at1130.id] = (en.threat[at1130.id] || 0) + 3200;
                   pulledAny = true;
                 }
               });
               if (pulledAny) {
-                VFX.spawn({ kind: 'ring', x: unit.x, z: unit.z, radius: 7.5, color: 0x38bdf8, dur: 0.35 });
-                UI.spawnFloatText(unit.x, unit.z, '🧲 PACK GROUPED!', '#7dd3fc', 12);
+                VFX.spawn({ kind: 'ring', x: at1130.x, z: at1130.z, radius: 7.5, color: 0x38bdf8, dur: 0.35 });
+                UI.spawnFloatText(at1130.x, at1130.z, '🧲 PACK GROUPED!', '#7dd3fc', 12);
               }
             }
             // Pillar 4: Tank [3] Interrupt Elite CC Mastery (+1.0s stun + AoE threat!)
@@ -59772,8 +59785,8 @@ composer: null,
               }
               Game.enemies.forEach(en => {
                 if (!en || !en.alive || en.sarumanInvisible || en.tagReserve) return;
-                if (Math.hypot((en.x || 0) - (unit.x || 0), (en.z || 0) - (unit.z || 0)) <= 6.8) {
-                  if (en.threat) en.threat[unit.id] = (en.threat[unit.id] || 0) + 2200;
+                if (Math.hypot((en.x || 0) - (at1130.x || 0), (en.z || 0) - (at1130.z || 0)) <= 6.8) {
+                  if (en.threat) en.threat[at1130.id] = (en.threat[at1130.id] || 0) + 2200;
                 }
               });
             }
@@ -61230,7 +61243,7 @@ composer: null,
           sel.parentNode.insertBefore(infoEl, sel.nextSibling);
         }
         if (!infoEl) return;
-        // PATCH_P895: each number stays on one line however narrow the box; bosses have a little less health from +10.
+        // PATCH_P895: each number stays on one line however narrow the box; bosses have a little less health from +10, a little more at +15 (P1129).
         // Always all three, so the box keeps its height
         const bh895 = KEYSTONE891.bossHp(k), n895 = (txt) => '<span class="whitespace-nowrap">' + txt + '</span>';
         infoEl.innerHTML =
@@ -113075,6 +113088,7 @@ composer: null,
                 const cands = Game.enemies.filter(e => e && e.alive && !e.isBoss && !e.aggroed && e.packId !== 'p5_side' && e.packId !== 'p5_bypass');
                 if (cands.length > 0 && Game.getPartyAvgHpPct() > 0.80 && maxHumanSpread < 16.0) {
                   cands.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
+                  if (window.AiParty1130 && AiParty1130.leadPull(p, cands[0])) return null; // PATCH_P1130: the golem goes in first, the Artificer waits behind it
                   return Crawl85.steerTowards(p.x, p.z, cands[0].x, cands[0].z);
                 }
                 return null;
@@ -116900,7 +116914,7 @@ composer: null,
           const pylons = getUnitDeployables(u, 'tesla');
           let tx = u.x, tz = u.z;
           const sel = u.targetId ? livingEnemiesList().find(e => e.id === u.targetId) : null;
-          if (pylons.length > 0 && Math.hypot(golem.x - pylons[0].x, golem.z - pylons[0].z) > 6.5) {
+          if (pylons.length > 0 && !(u.isAI && sel) /* PATCH_P1130 */ && Math.hypot(golem.x - pylons[0].x, golem.z - pylons[0].z) > 6.5) {
             tx = pylons[0].x; tz = pylons[0].z;
           } else if (sel) {
             tx = sel.x; tz = sel.z;
@@ -118372,21 +118386,35 @@ composer: null,
             const g = getUnitGolem(p);
             const py = getUnitDeployables(p, 'tesla')[0];
             if (!g && tryCast89(4)) return;
+            // PATCH_P1130: with the rebuild close, only the free [1] (it taunts and makes Steam), so the golem is back the moment it can be
+            if (!g && ((p.cds && p.cds[4]) || 0) < 4 && (p.res || 0) < 64) {
+              const hold = enemies.find(e => e.id === p._aiLooseTgtId && e.targetId !== p.id) || enemy;
+              if (hold) tryCast89(0, hold.id);
+              return;
+            }
             if (castTarget && tryCast89(2, castTarget.id)) return;
+            // PATCH_P1130: the Artificer commands the golem onto loose enemies. Magnet-Leap used to fire whenever the golem was away from the
+            // pylon, which threw it back to the old pylon and out of the fight; and [1] always being ready meant the single taunt and
+            // Aegis Fortress further down the chain were never reached while the golem stood.
+            const loose1130 = g && window.AiParty1130 ? AiParty1130.looseFor(g, p) : [];
             if (g && st.qCd <= 0.05) {
-              const gFarFromPylon = py && Math.hypot(g.x - py.x, g.z - py.z) > 7.5;
-              const looseTarget = enemies.find(e => e.targetId && e.targetId !== g.id && e.targetId !== p.id && Math.hypot(e.x - g.x, e.z - g.z) > 6.0);
-              if (gFarFromPylon || looseTarget) {
-                if (looseTarget) p.targetId = looseTarget.id;
+              const leapTo = loose1130.find(e => !e.immobile && Math.hypot(e.x - g.x, e.z - g.z) > 7.0 && Math.hypot(e.x - g.x, e.z - g.z) <= 18.0 && AiParty1130.los(g, e));
+              if (leapTo) {
+                p.targetId = leapTo.id;
                 triggerP89SpecialQ(p);
               }
             }
             if (g && enemy) {
               const gHpPct = g.hp / Math.max(1, g.maxHp || 1200);
+              if (gHpPct < 0.60 && tryCast89(4)) return;
+              const pull1130 = loose1130.find(e => Math.hypot(e.x - p.x, e.z - p.z) <= 15.5 && AiParty1130.los(p, e));
+              if (pull1130 && tryCast89(2, pull1130.id)) return;
               const gNear = enemies.filter(e => Math.hypot(e.x - g.x, e.z - g.z) <= 7.5).length;
               if ((incomingHeavy || gNear >= 3 || gHpPct < 0.72) && tryCast89(1)) return;
-              if (!py && tryCast89(3, null, { x: g.x, z: g.z })) return;
+              const pyNear = getUnitDeployables(p, 'tesla').some(d => Math.hypot(g.x - d.x, g.z - d.z) <= 8.0); // PATCH_P1130: set down beside the golem once it is in the fight, and again when the fight has moved off
+              if (!pyNear && gNear >= 1 && tryCast89(3, null, { x: g.x, z: g.z })) return;
               if (gHpPct < 0.55 && tryCast89(0, g.id)) return;
+              if (pull1130 && tryCast89(0, pull1130.id)) return;
               if (tryCast89(0, enemy.id)) return;
             }
             return origAi89(p, justMoved);
@@ -128056,7 +128084,9 @@ composer: null,
         if (!window.Game || !Game.inRun || !Array.isArray(Game.players)) return;
         const livingAllies = Game.players.filter(a => a && a.alive);
         if (!livingAllies.length) return;
-        const livingEnemies = (Game.enemies || []).filter(e => e && e.alive && !e.sarumanInvisible && !e.tagReserve);
+        // PATCH_P1130: engaged enemies only. An unpulled pack beside the toilet used to count as the fight, so he never packed it up
+        const livingEnemies = window.AiParty1130 ? AiParty1130.engaged()
+          : (Game.enemies || []).filter(e => e && e.alive && !e.sarumanInvisible && !e.tagReserve);
 
         let sumHp = 0, minHp = 1;
         for (let i = 0; i < livingAllies.length; i++) {
@@ -128080,9 +128110,15 @@ composer: null,
             const d = Math.hypot((livingEnemies[ei].x || 0) - (toilet.x || 0), (livingEnemies[ei].z || 0) - (toilet.z || 0));
             if (d < nearestEnemyDist) nearestEnemyDist = d;
           }
-          const leftBehindInCombat = livingEnemies.length > 0 && nearestEnemyDist > 13.5 && distPlumber > 9.0;
+          // PATCH_P1130: also when most of the party has moved on, even if one straggler is still beside the toilet
+          const partyNear1130 = livingAllies.filter(a => Math.hypot((a.x || 0) - (toilet.x || 0), (a.z || 0) - (toilet.z || 0)) <= 14.0).length;
+          const leftBehindInCombat = livingEnemies.length > 0 && distPlumber > 9.0 && (nearestEnemyDist > 13.5 || distPlumber > 22 || (window.Crawl85 && Crawl85.active && Crawl85.phase === 'crawl' && partyNear1130 * 2 < livingAllies.length));
           const leftBehindMoving = livingEnemies.length === 0 && distPlumber > 15.5;
-          if ((leftBehindInCombat || leftBehindMoving) && (nowMs - (p._p103LastPackMs || 0)) >= 3200) {
+          // PATCH_P1130: the fight must have been away from it for 1.2 s, and one that was only just set down stays 10 s (unless it is far behind)
+          if (p._p1130ToiletId !== toilet.id) { p._p1130ToiletId = toilet.id; p._p1130ToiletMs = nowMs; }
+          if (!(leftBehindInCombat || leftBehindMoving)) p._p1130LeftMs = 0; else if (!p._p1130LeftMs) p._p1130LeftMs = nowMs;
+          const settled1130 = p._p1130LeftMs > 0 && nowMs - p._p1130LeftMs >= 1200 && (distPlumber > 22 || nowMs - p._p1130ToiletMs >= 10000);
+          if (settled1130 && (nowMs - (p._p103LastPackMs || 0)) >= 3200) {
             if (typeof Game.uninstallPlumberToilet === 'function') {
               p._p103LastPackMs = nowMs;
               try { Game.uninstallPlumberToilet(p); } catch (_e) {}
@@ -244634,8 +244670,12 @@ window.EnemyKit206 = (function () {
           if (ab && !hazard) {
             const g = p.classId === 'artificer' && Game.getArtificerGolem ? Game.getArtificerGolem(p.id) : null, src = g && g.alive ? g : p;
             // reach: the taunt's own radius for self-centred taunts (8 m for the golem's slam); a placed field reaches as far as it can be cast
-            const reach = ab.targetType === 'ground' ? Math.max(REACH, (ab.range || 0) - 0.3) : (src !== p ? REACH : Math.max(REACH, ab.range || 0));
-            const near = looseNear(p, src.x, src.z, g && g.alive ? [p.id, g.id] : [p.id], reach);
+            const reach = ab.targetType === 'ground' ? Math.max(REACH, (ab.range || 0) - 0.3) : (src !== p ? 7.4 /* PATCH_P1130: the slam reaches 7.5 m */ : Math.max(REACH, ab.range || 0));
+            let near = looseNear(p, src.x, src.z, g && g.alive ? [g.id] /* PATCH_P1130: the golem takes the Artificer's attackers too */ : [p.id], reach);
+            if (p.classId === 'artificer') {
+              near = near.filter((e) => !(e.fixateTimer > 0 && e.fixateTargetId)); // PATCH_P1130: a fixated enemy can't be taunted
+              if (src === p && ((p.cds && p.cds[4]) || 0) < 3 && (p.res || 0) < 64) near = []; // PATCH_P1130: keep the Steam to rebuild the golem
+            }
             if (near.length) {
               let gpos = null;
               if (ab.targetType === 'ground') {
@@ -270230,33 +270270,8 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
     return null;
   };
 
-  const computeKiteGoal = (p, chaser) => {
-    const CA = window.CompanionAI, R3 = window.Renderer3D, C = window.Crawl85;
-    const dx = p.x - chaser.x, dz = p.z - chaser.z;
-    const curD = Math.hypot(dx, dz);
-    if (curD >= 10.5) return null;
-    const baseAng = curD > 0.25 ? Math.atan2(dx, dz) : ((p.slotIdx || 0) * 1.3);
-    const inCrawl = !!(C && C.active && C.phase === 'crawl' && typeof C.isPointWalkable === 'function');
-    const offsets = [0, 0.55, -0.55, 1.1, -1.1, 1.7, -1.7, 2.4, -2.4, Math.PI];
-    let best = null, bestScore = -Infinity;
-    for (let i = 0; i < offsets.length; i++) {
-      const ang = baseAng + offsets[i];
-      const tx = chaser.x + Math.sin(ang) * 12.0;
-      const tz = chaser.z + Math.cos(ang) * 12.0;
-      const cl = R3 && typeof R3.clampToArena === 'function' ? R3.clampToArena(tx, tz, 1.4) : { x: tx, z: tz };
-      if (inCrawl && !C.isPointWalkable(cl.x, cl.z, 1.1)) continue;
-      const pen = CA && typeof CA.evalHazardPenalty === 'function' ? CA.evalHazardPenalty(cl.x, cl.z, p) : 0;
-      const dChaser = Math.hypot(cl.x - chaser.x, cl.z - chaser.z);
-      const dStep = Math.hypot(cl.x - p.x, cl.z - p.z);
-      const sc = dChaser * 10 - dStep * 1.2 - pen * 5;
-      if (sc > bestScore) { bestScore = sc; best = cl; }
-    }
-    if (!best) return null;
-    if (inCrawl && typeof C.steerTowards === 'function') {
-      return C.steerTowards(p.x, p.z, best.x, best.z);
-    }
-    return best;
-  };
+  // PATCH_P1130: short moves around the tank instead of 12 m straight away from the enemy, standing still to cast in between
+  const computeKiteGoal = (p, chaser) => (window.AiParty1130 ? AiParty1130.kiteGoal(p, chaser) : null);
 
   const installHooks = () => {
     ensurePlateStyle();
@@ -271089,6 +271104,174 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
   else bind();
 })();
 /* PATCH_P1122_SMALL_FIXES_END */
+/* PATCH_P1130_AI_PARTY_BEGIN */
+/* PATCH_P1130 AI party behaviour (the user's Orthanc playtest, 16 Dec). AI companions only, host side; a human's golem and toilet
+   are untouched, and so are the golem's health and damage. The call sites carry the same tag.
+   - Plumber (P103 and the base brain): only engaged enemies count, so he packs the toilet up when the fight or the party has moved on and
+     sets it down again once the next fight has settled around him.
+   - Ranged AI (base computeMoveGoal): a melee enemy chasing one of them is led to whoever is tanking, once, or fought where they stand.
+     Enemies busy with someone else, and bosses, keep the old spacing. A fixate (P1107) is kited in short moves around the tank.
+   - AI Artificer: the golem leads the pull, then goes for enemies attacking anyone but a tank (healer first); Magnet-Leap, both taunts,
+     the Tesla Pylon (P89, P1046) and P49B's gather and threat go to it, and the Artificer stays behind it. With the golem down the older off-tank code holds the
+     enemies in melee, and Steam is kept back for the rebuild.
+   window.AiParty1130 = { engaged, holder, looseFor, los, rangedGoal, kiteGoal, toiletSpotOk, leadPull }. */
+(function applyPatchP1130() {
+  'use strict';
+  if (window.AiParty1130 || !window.Game || !window.Crawl85) return;
+  const D = (a, b) => Math.hypot((a.x || 0) - (b.x || 0), (a.z || 0) - (b.z || 0));
+  const inCrawl = () => !!(Crawl85.active && Crawl85.phase === 'crawl');
+  const los = (a, b) => !inCrawl() || Crawl85.hasLineOfSight(a.x, a.z, b.x, b.z);
+  const walkable = (x, z) => !inCrawl() || Crawl85.isPointWalkable(x, z, 1.1);
+  const fixated = (e) => !!(e.fixateTargetId && e.fixateTimer > 0);
+  // in the fight: pulled wing enemies, or the boss and its adds
+  const engaged = () => {
+    const crawl = inCrawl();
+    return (Game.enemies || []).filter((e) => e && e.alive && !e.sarumanInvisible && !e.tagReserve && !e.dormant85
+      && (crawl ? (!e.isBoss && e.aggroed) : !(e.isCrawlTrash85 && !e.aggroed)));
+  };
+  // whoever is holding enemies near p: a standing golem, or a tank without one
+  const holder = (p) => {
+    let best = null, bd = Infinity;
+    (Game.players || []).forEach((t) => {
+      if (!t || !t.alive || t.role !== 'tank') return;
+      const g = t.classId === 'artificer' ? Game.getArtificerGolem(t.id) : null;
+      const h = g && g.alive ? g : t;
+      if (h === p) return;
+      const d = D(h, p);
+      if (d < bd) { bd = d; best = h; }
+    });
+    return best;
+  };
+  // enemies the golem should take back, in order: on a healer, on anyone else, on its own Artificer; nearest first
+  const looseFor = (golem, owner) => {
+    const list = [];
+    engaged().forEach((e) => {
+      if (!e.targetId || e.targetId === golem.id || e.phaseLocked || e.isCocoon || e.isKitavaHeart || e.isP750Piece || fixated(e)) return;
+      const t = Game.findEntityById(e.targetId);
+      if (!t || !t.alive) return;
+      if (t.id !== owner.id && (t.role === 'tank' || t.isTankMinion)) return;
+      list.push({ e, s: (t.role === 'healer' ? 0 : t.id === owner.id ? 8 : 4) + D(e, golem) });
+    });
+    return list.sort((a, b) => a.s - b.s).map((q) => q.e);
+  };
+
+  // ---- movement of ranged companions. undefined: no opinion, the old spacing applies; null: stand
+  const behindGolem = (p, g, foe) => {
+    const now = performance.now(), dG = D(p, g), st = p._p1130Back;
+    if (st && now < st.until && D(p, st) > 0.8 && D(st, g) < 12) return st;
+    const near = engaged().filter((e) => D(e, g) <= 10);
+    const c = near.length ? { x: near.reduce((s, e) => s + e.x, 0) / near.length, z: near.reduce((s, e) => s + e.z, 0) / near.length } : foe;
+    const exposed = near.length > 0 && D(p, c) < 7 && D(p, c) < D(g, c) + 4;
+    if (dG >= 4.5 && dG <= 13 && !exposed && los(p, g)) { p._p1130Back = null; return null; }
+    const base = D(g, c) > 0.5 ? Math.atan2(g.x - c.x, g.z - c.z) : Math.atan2(p.x - g.x, p.z - g.z);
+    let best = null, bs = Infinity;
+    [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8].forEach((o) => {
+      const q = Renderer3D.clampToArena(g.x + Math.sin(base + o) * 8, g.z + Math.cos(base + o) * 8, 1.8);
+      if (!walkable(q.x, q.z) || !los(q, g) || CompanionAI.evalHazardPenalty(q.x, q.z, p) > 0) return;
+      const s = Math.abs(o) * 3 + D(q, p) * 0.6;
+      if (s < bs) { bs = s; best = q; }
+    });
+    if (!best) return dG > 13 || !los(p, g) ? { x: g.x, z: g.z } : null;
+    p._p1130Back = { x: best.x, z: best.z, until: now + 1500 };
+    return p._p1130Back;
+  };
+  const rangedGoal = (p, enemy, golem) => {
+    const now = performance.now();
+    const chasers = engaged().filter((e) => !e.isBoss && e.targetId === p.id && !(e.baseSpeed === 0 || e.immobile) && D(e, p) < 14);
+    if (chasers.length) {
+      // a melee enemy that can be taunted is led to the tank once: to where the tank stood when it began, for 3 s at most, and not
+      // again for 10 s. A tank that is itself on the move used to be followed around without end.
+      let b = p._p1130Bring;
+      if (!b && now >= (p._p1130BringNext || 0) && chasers.some((e) => (e.range || 0) <= 8 && !fixated(e) && D(e, p) < 7.7)) {
+        const h = golem || holder(p), d = h ? D(p, h) : 0;
+        if (d > 7 && d < 18) {
+          b = p._p1130Bring = { x: h.x + (p.x - h.x) / d * 3.4, z: h.z + (p.z - h.z) / d * 3.4, until: now + 3000 };
+          p._p1130BringNext = now + 10000;
+        }
+      }
+      if (b && now < b.until && D(p, b) > 0.8) return b;
+      p._p1130Bring = null;
+      return D(enemy, p) > 14.5 ? undefined : null;
+    }
+    p._p1130Bring = null;
+    return golem ? behindGolem(p, golem, enemy) : undefined;
+  };
+
+  // ---- fixated: step round the tank when the enemy gets close, otherwise stay and cast (null: the ordinary position)
+  const kiteGoal = (p, chaser) => {
+    const now = performance.now(), d = D(p, chaser), k = p._p1130Kite;
+    if (k && k.id === chaser.id && now < k.until && D(p, k) > 0.6 && D(k, chaser) > 3.5) return inCrawl() ? Crawl85.steerTowards(p.x, p.z, k.x, k.z) : k;
+    p._p1130Kite = null;
+    if (d >= 5.5) return null;
+    const h = holder(p), around = h && D(h, p) <= 20 ? h : p, rings = around === p ? [8] : [6, 9];
+    let best = null, bs = -Infinity;
+    rings.forEach((r) => {
+      for (let i = 0; i < 12; i++) {
+        const a = i / 12 * Math.PI * 2;
+        const q = Renderer3D.clampToArena(around.x + Math.sin(a) * r, around.z + Math.cos(a) * r, 1.4);
+        if (!walkable(q.x, q.z) || (inCrawl() && !Crawl85.isSegmentWalkable(p.x, p.z, q.x, q.z, 0.9))) continue;
+        const step = D(p, q) || 0.1;
+        if (step < 2.5 || step > 13) continue;
+        // how close the way there passes the enemy
+        const t = Math.max(0, Math.min(1, ((chaser.x - p.x) * (q.x - p.x) + (chaser.z - p.z) * (q.z - p.z)) / (step * step)));
+        const pass = Math.hypot(p.x + (q.x - p.x) * t - chaser.x, p.z + (q.z - p.z) * t - chaser.z);
+        const s = Math.min(D(q, chaser), 11) * 2 - step * 0.8 - Math.max(0, Math.min(d, 3.5) - pass) * 6 - CompanionAI.evalHazardPenalty(q.x, q.z, p) * 0.05;
+        if (s > bs) { bs = s; best = q; }
+      }
+    });
+    if (!best) return null;
+    p._p1130Kite = { id: chaser.id, x: best.x, z: best.z, until: now + 1800 };
+    return inCrawl() ? Crawl85.steerTowards(p.x, p.z, best.x, best.z) : p._p1130Kite;
+  };
+
+  // ---- Plumber: in the wings the toilet goes down once engaged enemies have reached him
+  const toiletSpotOk = (p) => {
+    if (!inCrawl()) return true;
+    return engaged().some((e) => D(e, p) <= 11 && los(e, p));
+  };
+
+  // ---- the golem leads: called where an AI tank is about to walk up to the next pack
+  const leadPull = (p, target) => {
+    if (p.classId !== 'artificer') return false;
+    const g = Game.getArtificerGolem(p.id);
+    if (!g || !g.alive || g.hp < g.maxHp * 0.6 || D(p, target) > 18 || !los(p, target)) return false;
+    p._p1130Lead = { id: target.id, t: performance.now() };
+    return true;
+  };
+  const prevPrio = Game.findPriorityEnemy;
+  Game.findPriorityEnemy = function (unit) {
+    const fb = prevPrio.apply(this, arguments);
+    if (fb && unit && unit.isAI && !unit.isMinion && inCrawl() && D(fb, unit) > 5) {
+      // a hero under attack deals with that enemy before crossing the room to one out of reach
+      const cls = CLASSES[unit.classId], melee = !!cls && cls.abilities[0].range <= 4.5;
+      const g = unit.classId === 'artificer' ? Game.getArtificerGolem(unit.id) : null;
+      if (cls && (melee || D(fb, unit) > 14.5) && (unit.role !== 'tank' || (g && g.alive))) {
+        const on = engaged().filter((e) => e.targetId === unit.id && D(e, unit) < (melee ? 9 : 14) && los(unit, e) && !(melee && ((e.range || 0) > 8 || fixated(e))));
+        if (on.length) return on.sort((a, b) => D(a, unit) - D(b, unit))[0];
+      }
+    }
+    if (!unit || unit.kind !== 'golem' || !unit.isMinion) return fb;
+    const owner = this.players.find((q) => q && q.id === unit.ownerId);
+    if (!owner || !owner.isAI || !owner.alive) return fb;
+    if (!fb) {
+      const L = owner._p1130Lead;
+      if (!L || !inCrawl() || performance.now() - L.t > 400) return fb;
+      const e = this.enemies.find((q) => q && q.id === L.id && q.alive && !q.aggroed);
+      if (!e) return fb;
+      if (D(e, unit) <= 8 && los(unit, e)) Crawl85.pullPack(e.packId, unit);
+      return e;
+    }
+    if (fb.isCocoon || fb.isKitavaHeart || fb.isP750Piece || (window.__P840 && __P840.S && __P840.S.live)) return fb; // a boss mechanic picks its own targets
+    const list = looseFor(unit, owner), now = performance.now();
+    if (!list.length) { unit._p1130T = null; return fb; }
+    const cur = unit._p1130T && now < unit._p1130T.until ? list.find((e) => e.id === unit._p1130T.id) : null;
+    if (cur) return cur;
+    unit._p1130T = { id: list[0].id, until: now + 3000 }; // long enough to reach it and land a blow; it leaves the list as soon as it turns
+    return list[0];
+  };
+  window.AiParty1130 = { engaged, holder, looseFor, los, rangedGoal, kiteGoal, toiletSpotOk, leadPull };
+})();
+/* PATCH_P1130_AI_PARTY_END */
 
 
     window.addEventListener('DOMContentLoaded', () => {
