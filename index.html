@@ -171972,7 +171972,9 @@ composer: null,
 
         // --- Ceilings over the roofed rooms (the atrium keeps its compluvium open above the impluvium)
         ceilings(N, bt.gb(mkMat('p180coffer', { tex: 'p180_coffer', metal: 0.1, env: 0.3, envHi: 0.7, ns: 1.0 }), { noRecv: true }), (P) => roomH[P.id] || 0,
-          (P) => P.id === 'fauces' || P.id === 'triclinium' || P.id === 'tablinum' || P.id === 'tricDoor' || P.id === 'crypto', 5);
+          (P) => P.id === 'fauces' || P.id === 'triclinium' || P.id === 'tablinum' || P.id === 'tricDoor', 5);
+        // PATCH_P1132: the ramp up from the courtyard ('crypto') is open to the sky. It kept a coffered vault 9u over its floor that faced
+        // down only, so nobody above ever saw it, yet the camera arm stayed under it: about 40% of the zoom on a ramp with no visible roof.
         const cg = bt.gb(mkMat('p180coffer', { tex: 'p180_coffer', metal: 0.1, env: 0.3, envHi: 0.7, ns: 1.0 }), { noRecv: true });
         const cy = -14 + 11;
         [[21.3, 46.7, 182.3, 193.6], [21.3, 46.7, 204.4, 215.7], [21.3, 29.6, 193.6, 204.4], [38.4, 46.7, 193.6, 204.4]].forEach(([x0, x1, z0, z1]) =>
@@ -172000,7 +172002,7 @@ composer: null,
         part(T, latheGeo('p180table', [[0, 0], [0.5, 0], [0.3, 0.2], [0.22, 0.85], [1.1, 0.9], [1.1, 1.05], [0, 1.05]], 24), marbleW, -47.5, -14, 178);
         part(T, latheGeo('p180lampStand', [[0, 0], [0.5, 0], [0.1, 0.2], [0.06, 3.2], [0.4, 3.3], [0.35, 3.45], [0, 3.45]], 12), bronze, -40.5, -14, 186.5);
 
-        // --- Cryptoporticus: vaulted ramp lit through slit windows
+        // --- Cryptoporticus: the walled ramp, open to the sky (P1132), slit windows along it
         const slits = [];
         for (let z = 126; z <= 154; z += 4) [-1, 1].forEach((s) => { const y = lerp(-6, -14, (z - 122) / 36); slits.push([-12 + s * 4.97, y + 6.2, z, s < 0 ? Math.PI / 2 : -Math.PI / 2, 0, 0, 1, 0.5, 2.4, 1]); });
         instanced(wingG, shareGeo('p180canvas', () => new THREE.PlaneGeometry(1, 1)), basic('p180slit', { color: 0xff9b6a }), slits);
