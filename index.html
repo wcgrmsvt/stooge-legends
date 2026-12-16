@@ -170395,6 +170395,33 @@ composer: null,
           mul(o, 0.86 + n * 0.2 - w * 0.06);
           o.h = 0.5 + frame * 0.15 + n * 0.08; o.ro = 0.7 - frame * 0.25 + w * 0.1;
         },
+        // PATCH_P1132: the upper register of Oriath's halls - aged ochre plaster, a painted aedicule in each bay: thin red and gold frames, a hung
+        // garland, a small dark roundel (muted, so the party reads against it)
+        p1132_plaster: (u, v, o) => {
+          v = 1 - v; /* painted the right way up: the garland sags */
+          const n = fbm(u, v, 5, 4, 1132), st = fbm(u, v, 18, 3, 1133), cr = Math.pow(1 - Math.abs(2 * fbm(u, v, 7, 4, 1134) - 1), 14);
+          mix3(o, [0.5, 0.39, 0.25], [0.6, 0.49, 0.34], n);
+          const inA = u > 0.17 && u < 0.83 && v > 0.1 && v < 0.86, ed = inA ? Math.min(u - 0.17, 0.83 - u, (v - 0.1) * 1.6, (0.86 - v) * 1.6) : 1;
+          if (u < 0.1 || u > 0.9) { setC(o, 0.33, 0.07, 0.055); if (Math.abs(u - (u < 0.5 ? 0.085 : 0.915)) < 0.006) setC(o, 0.6, 0.45, 0.2); }
+          if (inA) { if (ed < 0.012) setC(o, 0.42, 0.1, 0.07); else if (ed > 0.03 && ed < 0.037) setC(o, 0.62, 0.46, 0.2); else if (ed >= 0.037) toward(o, 0.42, 0.33, 0.23, 0.35); }
+          if (v < 0.055) setC(o, 0.3, 0.07, 0.055); else if (v < 0.065) setC(o, 0.6, 0.45, 0.2);
+          const gx = (u - 0.5) / 0.23;                                                       // a swag of leaves and fruit between two ribbon knots
+          if (Math.abs(gx) < 1) {
+            const sl = 1.8 * gx, th = 0.015 + 0.034 * (1 - gx * gx), dn = (v - 0.655 - 0.13 * gx * gx) * 1.6 / Math.sqrt(1 + sl * sl), q = dn / th, aq = Math.abs(q), lf = Math.abs(Math.sin(gx * 23 + aq * 1.5 * (gx < 0 ? 1 : -1)));
+            if (aq < 0.72 + 0.36 * lf) {
+              mix3(o, [0.09, 0.12, 0.05], [0.31, 0.36, 0.15], lf * (0.6 + 0.4 * st)); if (aq < 0.07) mul(o, 0.7);
+              for (let j = -3; j <= 3; j++) { const fx = (gx - j * 0.26) * 0.23, fy = dn - (j & 1 ? 0.32 : -0.3) * th, fr = Math.hypot(fx, fy) / (0.0165 - Math.abs(j) * 0.0015);
+                if (fr < 1) { if (j % 3 === 0) setC(o, 0.5, 0.11, 0.07); else if (j & 1) setC(o, 0.66, 0.44, 0.13); else setC(o, 0.27, 0.1, 0.2); mul(o, 1.12 - fr * fr * 0.5); } }
+            }
+          }
+          const kx = Math.abs(u - 0.5) - 0.23, ky = v - 0.787;                                // the knots: two loops, a centre, two waving tails
+          const tl = -ky, tw = 0.005 + tl * 0.05, t1 = kx + 0.006 - tl * 0.16 - 0.006 * Math.sin(tl * 60), t2 = kx - 0.006 - tl * 0.34 + 0.005 * Math.sin(tl * 70);
+          if (tl > 0 && tl < 0.1 && (Math.abs(t1) < tw || (tl < 0.075 && Math.abs(t2) < tw))) setC(o, 0.4, 0.09, 0.065);
+          const lp = Math.hypot((Math.abs(kx) - 0.023) / 0.021, (ky * 1.6 - 0.008) / 0.013); if (lp < 1) { if (lp > 0.45) setC(o, 0.48, 0.11, 0.075); else setC(o, 0.24, 0.05, 0.04); }
+          if (Math.hypot(kx, ky * 1.6) < 0.0105) setC(o, 0.64, 0.46, 0.2);
+          mul(o, 0.84 + st * 0.22); toward(o, 0.24, 0.17, 0.11, cr * 0.5);
+          o.h = 0.5 + st * 0.14 - cr * 0.25; o.ro = 0.84 + n * 0.08;
+        },
         // Black dado with faux-marble giallo panels
         p180_dado: (u, v, o) => {
           const pu = (u * 2) % 1, inP = pu > 0.1 && pu < 0.9 && v > 0.18 && v < 0.82;
@@ -171672,13 +171699,24 @@ composer: null,
         const rng = mulberry((L.seed | 0) + 88);
         hideStockArena(Cr, wingG, (li) => { const a = (li * 90 + 45) * D2R; return [Math.sin(a) * 16, 12, Math.cos(a) * 16]; });
         const marbleW = mkMat('p180marbleW', { tex: 'p180_marbleW', metal: 0.04, env: 0.4, envHi: 0.8, clearcoat: 0.2, ns: 0.5 }); // PATCH_P1081: a thin polish (0.7 clearcoat glared white)
-        const trav = mkMat('p180trav', { tex: 'p180_travertine', metal: 0.03, env: 0.25, envHi: 0.6, ns: 1.0 });
+        // PATCH_P1132: this wing's walls and roofs take P730's camera cut-out in P1042's over-the-hero form (an upright face opens only where
+        // the sight line runs on to the hero). Materials of their own, so no other wing changes; stone lies under the roofs behind every wall
+        // (see "under" below), so a hole never opens onto the sky.
+        const cutW = (m) => cutV730(m, { cover: true });
+        const trav = cutW(mkMat('p1132trav', { tex: 'p180_travertine', color: 0xc6b8a3, metal: 0.03, env: 0.25, envHi: 0.6, ns: 1.0 }));
+        const stoneM = cutW(mkMat('p1132stone', { tex: 'p180_travertine', color: 0xa89a86, metal: 0.03, env: 0.16, envHi: 0.32, ns: 0.6 }));
+        const trimM = cutW(mkMat('p1132trim', { tex: 'p180_marbleW', color: 0xb3a895, metal: 0.03, env: 0.18, envHi: 0.36, ns: 0.4 }));
+        const colM = cutW(mkMat('p1132col', { tex: 'p180_flute', color: 0xb8ad9c, metal: 0.03, env: 0.2, envHi: 0.4, ns: 0.9 }));
+        const shadeM = cutW(mkMat('p1132shade', { tex: 'p180_travertine', color: 0x6e5a4c, metal: 0.03, env: 0.12, envHi: 0.24, ns: 0.7 }));
+        const plaster = cutW(mkMat('p1132plaster', { tex: 'p1132_plaster', metal: 0.02, env: 0.15, envHi: 0.3, ns: 0.4 }));
+        const woodM = mkMat('p1132wood', { tex: 'p180_coffer', color: 0x8a6a4c, metal: 0.05, env: 0.15, envHi: 0.3, ns: 0.8 });
+        const underM = mkMat('p1132under', { tex: 'p180_travertine', color: 0x5e5044, metal: 0.02, env: 0.1, envHi: 0.2, ns: 0.8 });
         const travFloor = mkMat('p180travFloor', { tex: 'p180_travertine', color: 0xece4d6, metal: 0.03, env: 0.35, envHi: 0.85, clearcoat: 0.35, ns: 0.9 });
         const mosaic = mkMat('p180mosaic', { tex: 'p180_mosaic', metal: 0.03, env: 0.35, envHi: 0.8, clearcoat: 0.4, ns: 0.8 });
-        const fresco = mkMat('p180fresco', { tex: 'p180_fresco', metal: 0.02, env: 0.2, envHi: 0.45, ns: 0.5 });
-        const dado = mkMat('p180dado', { tex: 'p180_dado', metal: 0.03, env: 0.35, envHi: 0.8, clearcoat: 0.4, ns: 0.4 });
+        const fresco = cutW(mkMat('p1132fresco', { tex: 'p180_fresco', metal: 0.02, env: 0.2, envHi: 0.45, ns: 0.5 }));
+        const dado = cutW(mkMat('p1132dado', { tex: 'p180_dado', metal: 0.03, env: 0.35, envHi: 0.8, clearcoat: 0.4, ns: 0.4 }));
         const flute = mkMat('p180flute', { tex: 'p180_flute', metal: 0.04, env: 0.45, envHi: 1.0, clearcoat: 0.5, ns: 0.9 });
-        const tegula = mkMat('p180tegula', { tex: 'p180_tegula', metal: 0.02, env: 0.15, envHi: 0.35, ns: 1.1 });
+        const tegula = cutW(mkMat('p1132tegula', { tex: 'p180_tegula', metal: 0.02, env: 0.15, envHi: 0.35, ns: 1.1 }));
         const bronze = mkMetal('p180bronze', 0x6b4a2a, 0.36, 0.5);
         const gold = goldM();
         const blood = mkMat('p188blood', { tex: 'p188_blood', metal: 0.06, env: 0.6, envHi: 1.2, clearcoat: 1.0, ns: 0.9 }); // PATCH_P188: its own texture (the tinted water read as a bronze sheet)
@@ -171810,19 +171848,61 @@ composer: null,
 
         // --- Walls: dado + Pompeian fresco in the rooms, travertine ashlar in the courts, terracotta coping on top
         const chs = chains(N, { step: 1.5 });
-        const roomH = { fauces: 11, atrium: 11, tablinum: 11, triclinium: 11, tricDoor: 11, peristyle: 8, crypto: 9, sanctuary: 9, steps: 9, portico: 10 };
-        const hOf = (p) => { const P = roomOf(N, p); return (P && roomH[P.id]) || 9; };
+        // PATCH_P1132: the entrance hall (fauces, atrium, tablinum) and the shrine room (triclinium) are tall roofed halls, ceiling 24u over
+        // the floor. tricDoor stops at the springing of the arch over it.
+        const H24 = 24, SPRING = 9.8;
+        const roomH = { fauces: H24, atrium: H24, tablinum: H24, triclinium: H24, tricDoor: SPRING, peristyle: 8, crypto: 9, sanctuary: 9, steps: 9, portico: 10 };
+        const hOf = (p) => { if (p.h1132) return p.h1132; const P = roomOf(N, p); return (P && roomH[P.id]) || 9; };
         const fresChs = chs.filter((ch) => { const P = roomOf(N, ch[Math.floor(ch.length / 2)]); return P && (P.tag === 'room' || P.tag === 'door'); });
-        const stoneChs = chs.filter((ch) => fresChs.indexOf(ch) < 0);
+        // PATCH_P1132: a hall wall keeps its own room's height to its very ends (an end point read the next room's, and slanted the trims)
+        fresChs.forEach((ch) => { const P = roomOf(N, ch[Math.floor(ch.length / 2)]), h = (P && roomH[P.id]) || 9; ch.forEach((p) => { p.h1132 = h; }); });
+        // PATCH_P1132: the halls' footprints (x0, x1, z0, z1; the two gate blocks first). Their gate fronts replace the courtyard wall there
+        // (its coping and pilasters ran through them), and the villa roofs stop at their outer walls.
+        const HALLS = [[7.6, 20.9, 184.2, 197.8], [-34.9, -31.6, 171.2, 184.8], [20.8, 47.2, 181.8, 216.2], [27.8, 40.2, 216.2, 232.2], [-59.2, -34.8, 165.8, 190.2]];
+        // the painted walls end at the gate fronts (they stood 0.2u proud, a red strip beside each arch)
+        fresChs.forEach((ch) => ch.forEach((p) => { if (p.x > -32 && p.x < -31.5 && Math.abs(p.z - 178) < 7) p.x = -32; else if (p.x > 7.5 && p.x < 8 && Math.abs(p.z - 191) < 7) p.x = 8;
+          else if (p.x > -37 && p.x < -35.6 && Math.abs(p.z - 178) < 3.7) { if (Math.abs(p.z - 178) < 3.4) p.z = 178 + Math.sign(p.z - 178) * 3.4; p.x = -35.97; } })); /* and the shrine doorway's corner closes */
+        const HCOR = [[22, 187.4, -1, -1], [22, 194.6, -1, 1], [29, 215, -1, 1], [39, 215, 1, 1]];   // the halls' outer corners (x, z, which way the stone lies)
+        fresChs.forEach((ch) => [ch[0], ch[ch.length - 1]].forEach((p) => HCOR.forEach(([x, z]) => { if (Math.hypot(p.x - x, p.z - z) < 0.75) { if (Math.abs(p.nz) > Math.abs(p.nx)) p.x = x; else p.z = z; } })));
+        const inHall = (x, z, pad, n) => HALLS.some((H, i) => i < (n || 9) && x > H[0] - pad && x < H[1] + pad && z > H[2] - pad && z < H[3] + pad);
+        const stoneChs = [];
+        chs.forEach((ch) => {
+          if (fresChs.indexOf(ch) >= 0) return;
+          let cur = null;
+          const cutAt = (a, b) => { let lo = 0, hi = 1; const A = inHall(a.x, a.z, 0, 2); for (let k = 0; k < 10; k++) { const t = (lo + hi) / 2; if (inHall(lerp(a.x, b.x, t), lerp(a.z, b.z, t), 0, 2) === A) lo = t; else hi = t; } const o = {}; Object.keys(a).forEach((q) => { o[q] = typeof a[q] === 'number' ? lerp(a[q], b[q], lo) : a[q]; }); return o; };
+          ch.forEach((p, i) => {
+            const on = !inHall(p.x, p.z, 0, 2), was = i > 0 && !inHall(ch[i - 1].x, ch[i - 1].z, 0, 2);
+            if (i > 0 && on !== was) { const c = cutAt(ch[i - 1], p); if (on) { cur = [c]; stoneChs.push(cur); } else if (cur) { cur.push(c); cur = null; } }
+            if (on) { if (!cur) { cur = []; stoneChs.push(cur); } cur.push(p); }
+          });
+        });
         band(bt.gb(dado), fresChs, -1.2, 2.2, { tile: 2.6 });
         band(bt.gb(fresco), fresChs, 2.2, 9.6, { tile: 7.4, full: true });
-        band(bt.gb(marbleW), fresChs, 9.6, (p) => hOf(p), { tile: 4 });
-        ledge(bt.gb(marbleW), fresChs, 2.25, 0.14, 0.12);
+        // PATCH_P1132: above the red panels, a marble course, a second painted register and a top course; tall pilasters on the panel joints
+        const tallChs = fresChs.filter((ch) => hOf(ch[0]) > 12), doorChs = fresChs.filter((ch) => hOf(ch[0]) <= 12);
+        band(bt.gb(trimM), doorChs, 9.6, (p) => hOf(p), { tile: 4 });
+        band(bt.gb(trimM), tallChs, 9.6, 10.3, { tile: 4 });
+        band(bt.gb(plaster), tallChs, 10.3, 22.2, { tile: 7.4, full: true });
+        band(bt.gb(trimM), tallChs, 22.2, (p) => hOf(p), { tile: 4 });
+        const moul = (y0, y1, d) => tallChs.forEach((ch) => {   // a moulding with a face, a top and an underside (a ledge is open from below)
+          const g = bt.gb(trimM); let l = 0;
+          for (let i = 0; i < ch.length - 1; i++) {
+            const a = ch[i], b = ch[i + 1], sg = Math.hypot(b.x - a.x, b.z - a.z); if (sg > 4) continue;
+            const nx = (a.nx + b.nx) / 2, nz = (a.nz + b.nz) / 2, A = [a.x + a.nx * d, a.z + a.nz * d], B = [b.x + b.nx * d, b.z + b.nz * d], a0 = [a.x - a.nx * 0.05, a.z - a.nz * 0.05], b0 = [b.x - b.nx * 0.05, b.z - b.nz * 0.05];
+            g.quad(A[0], a.y + y0, A[1], B[0], b.y + y0, B[1], B[0], b.y + y1, B[1], A[0], a.y + y1, A[1], nx, 0, nz, l / 4, 0, (l + sg) / 4, (y1 - y0) / 4);
+            [[y0, -1], [y1, 1]].forEach(([y, n]) => g.quad(a0[0], a.y + y, a0[1], b0[0], b.y + y, b0[1], B[0], b.y + y, B[1], A[0], a.y + y, A[1], 0, n, 0, l / 4, 0, (l + sg) / 4, d / 4));
+            l += sg;
+          }
+        });
+        const MOULS = [[10.0, 10.2, 0.14], [10.2, 10.42, 0.28], [21.95, 22.2, 0.2], [22.2, 22.5, 0.34], [22.5, 22.75, 0.2], [22.75, 23.0, 0.48], [23.0, 23.25, 0.7]];   // the last carries the ceiling's beams
+        MOULS.forEach((m) => moul(m[0], m[1], m[2]));
+        pilasters(wingG, tallChs, 7.4, 21.95, 0.95, trimM, trimM, 7.4);
+        ledge(bt.gb(trimM), fresChs, 2.25, 0.14, 0.12);
         ledge(bt.gb(gold), fresChs, 9.6, 0.1, 0.1);
         band(bt.gb(trav), stoneChs, -1.2, (p) => hOf(p), { tile: 4 });
         ledge(bt.gb(marbleW), stoneChs, 0.5, 0.5, 0.22);
-        ledge(bt.gb(marbleW), chs, (p) => hOf(p) - 0.5, 0.5, 0.45);
-        coping(bt.gb(tegula), chs, (p) => hOf(p), 1.4, 0.6);
+        ledge(bt.gb(marbleW), stoneChs, (p) => hOf(p) - 0.5, 0.5, 0.45); ledge(bt.gb(trimM), doorChs, (p) => hOf(p) - 0.5, 0.5, 0.45);
+        coping(bt.gb(tegula), stoneChs, (p) => hOf(p), 1.4, 0.6); // P1132: the halls have roofs of their own
         pilasters(wingG, stoneChs, 7, 7.2, 0.8, marbleW, marbleW);
         // PATCH_P268: one continuous villa roofscape. P188 hung a separate lean-to slab off each 1.5u wall segment, each
         // with its own width and fall, so the roofs broke into stepped slabs with open slots between them, open corners,
@@ -171847,6 +171927,9 @@ composer: null,
             return false;
           };
           // wall segments with their head height and inward normal, bucketed on a 4u grid
+          // PATCH_P1132: round the two halls the roof keeps the courtyard wall's height and meets their outer walls (it used to climb to the
+          // rooms' own wall heads, and the steep step beside the doorway hid a party standing under it)
+          const lowH = (P) => (P.tag === 'room' || P.tag === 'door' ? 8 : 99);
           const segs = [], BK = 4, buckets = new Map();
           chs.forEach((ch) => {
             for (let i = 0; i < ch.length - 1; i++) {
@@ -171854,7 +171937,7 @@ composer: null,
               if (Math.hypot(b.x - a.x, b.z - a.z) > 4) continue;
               const Pa = roomOf(N, a);
               if (!Pa || Pa.arena) continue;
-              const S = { ax: a.x, az: a.z, bx: b.x, bz: b.z, ta: a.y + hOf(a) - 0.65, tb: b.y + hOf(b) - 0.65, nx: (a.nx + b.nx) * 0.5, nz: (a.nz + b.nz) * 0.5 };
+              const S = { ax: a.x, az: a.z, bx: b.x, bz: b.z, ta: a.y + Math.min(hOf(a), lowH(Pa)) - 0.65, tb: b.y + Math.min(hOf(b), lowH(Pa)) - 0.65, nx: (a.nx + b.nx) * 0.5, nz: (a.nz + b.nz) * 0.5 };
               const nl = Math.hypot(S.nx, S.nz) || 1; S.nx /= nl; S.nz /= nl;
               segs.push(S);
               const x0 = Math.floor(Math.min(a.x, b.x) / BK), x1 = Math.floor(Math.max(a.x, b.x) / BK), z0 = Math.floor(Math.min(a.z, b.z) / BK), z1 = Math.floor(Math.max(a.z, b.z) / BK);
@@ -171916,7 +171999,7 @@ composer: null,
             const tri = (a, b, c) => {
               // never over a walkable floor, never a sliver along a wall
               const cx = (VX[a] + VX[b] + VX[c]) / 3, cz = (VZ[a] + VZ[b] + VZ[c]) / 3;
-              if (query(N, cx, cz, true) >= 0 || balcony(cx, cz) || inHoleZ(cx, cz)) return false;
+              if (query(N, cx, cz, true) >= 0 || balcony(cx, cz) || inHoleZ(cx, cz) || inHall(cx, cz, -0.1)) return false;
               const ar = (VX[b] - VX[a]) * (VZ[c] - VZ[a]) - (VZ[b] - VZ[a]) * (VX[c] - VX[a]);
               if (Math.abs(ar) < 1e-4) return true;
               const A = vert(a), B = vert(b), C = vert(c);
@@ -171971,24 +172054,226 @@ composer: null,
         }
 
         // --- Ceilings over the roofed rooms (the atrium keeps its compluvium open above the impluvium)
-        ceilings(N, bt.gb(mkMat('p180coffer', { tex: 'p180_coffer', metal: 0.1, env: 0.3, envHi: 0.7, ns: 1.0 }), { noRecv: true }), (P) => roomH[P.id] || 0,
-          (P) => P.id === 'fauces' || P.id === 'triclinium' || P.id === 'tablinum' || P.id === 'tricDoor', 5);
+        /* P1132: built with the halls below */
         // PATCH_P1132: the ramp up from the courtyard ('crypto') is open to the sky. It kept a coffered vault 9u over its floor that faced
         // down only, so nobody above ever saw it, yet the camera arm stayed under it: about 40% of the zoom on a ramp with no visible roof.
-        const cg = bt.gb(mkMat('p180coffer', { tex: 'p180_coffer', metal: 0.1, env: 0.3, envHi: 0.7, ns: 1.0 }), { noRecv: true });
-        const cy = -14 + 11;
-        [[21.3, 46.7, 182.3, 193.6], [21.3, 46.7, 204.4, 215.7], [21.3, 29.6, 193.6, 204.4], [38.4, 46.7, 193.6, 204.4]].forEach(([x0, x1, z0, z1]) =>
-          cg.quad(x0, cy, z0, x1, cy, z0, x1, cy, z1, x0, cy, z1, 0, -1, 0, x0 / 5, z0 / 5, x1 / 5, z1 / 5));
-        // compluvium: inward-sloping tiled roof edge round the opening (seen from the atrium floor)
-        const imp = [];
-        [[34, 193.4, 9.3, 0.5], [34, 204.6, 9.3, 0.5], [29.4, 199, 0.5, 11.7], [38.6, 199, 0.5, 11.7]].forEach(([x, z, w, d]) => imp.push([x, cy - 0.3, z, 0, 0, 0, 1, w, 0.6, d]));
-        instanced(wingG, UNIT(), tegula, imp);
+        // PATCH_P1132: the two halls. Inside, one ceiling 24u over the floor (single-sided, faces down). Outside, walls that rise out of the
+        // villa roofs (single-sided, face out), gabled roofs, and a gate block with an arched doorway on the courtyard. The outer walls,
+        // gate fronts and gables hold the camera arm (camSolid), so the lens never passes into a hall from the courtyard.
+        {
+          const F = -14, TOP = F + H24;
+          const ceilM = mkMat('p180coffer', { tex: 'p180_coffer', metal: 0.1, env: 0.3, envHi: 0.7, ns: 1.0 });
+          const ext = GB(), int = GB(), roof = GB(), ceil = GB(), trim = GB(), shade = GB(), tym = GB(), beamG = GB();
+          const wX = (g, x, n, z0, z1, y0, y1) => g.quad(x, y0, z0, x, y0, z1, x, y1, z1, x, y1, z0, n, 0, 0, z0 / 4, y0 / 4, z1 / 4, y1 / 4);
+          const wZ = (g, z, n, x0, x1, y0, y1) => g.quad(x0, y0, z, x1, y0, z, x1, y1, z, x0, y1, z, 0, 0, n, x0 / 4, y0 / 4, x1 / 4, y1 / 4);
+          const bx = (g, xa, xb, ya, yb, za, zb) => {   // a solid block with world-scale UVs
+            const x0 = Math.min(xa, xb), x1 = Math.max(xa, xb), y0 = Math.min(ya, yb), y1 = Math.max(ya, yb), z0 = Math.min(za, zb), z1 = Math.max(za, zb);
+            wX(g, x0, -1, z0, z1, y0, y1); wX(g, x1, 1, z0, z1, y0, y1); wZ(g, z0, -1, x0, x1, y0, y1); wZ(g, z1, 1, x0, x1, y0, y1);
+            g.quad(x0, y1, z0, x1, y1, z0, x1, y1, z1, x0, y1, z1, 0, 1, 0, x0 / 4, z0 / 4, x1 / 4, z1 / 4);
+            g.quad(x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1, 0, -1, 0, x0 / 4, z0 / 4, x1 / 4, z1 / 4);
+          };
+          // a wall face to decorate: the plane's axis, its place and the way it faces; slabs are given as (along, height, depth out of the wall)
+          const face = (ax, at, n) => {
+            const P = (a, y, d) => (ax === 'x' ? [at + n * d, y, a] : [a, y, at + n * d]);
+            const N3 = (a, y, d) => (ax === 'x' ? [n * d, y, a] : [a, y, n * d]);
+            const q = (g, A, B, C2, D, nv, w, h) => g.quad(A[0], A[1], A[2], B[0], B[1], B[2], C2[0], C2[1], C2[2], D[0], D[1], D[2], nv[0], nv[1], nv[2], 0, 0, w / 4, h / 4);
+            const slab = (g, a0, a1, y0, y1, d0, d1) => { const A = P(a0, y0, d0), B = P(a1, y1, d1); bx(g, A[0], B[0], A[1], B[1], A[2], B[2]); };
+            // an arch moulding round (c, ys): radii r0 to r1, standing d out of the wall
+            const ring = (g, c, ys, r0, r1, d, NS) => {
+              for (let i = 0; i < NS; i++) {
+                const a = Math.PI * i / NS, b = Math.PI * (i + 1) / NS, m = (a + b) / 2, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), L1 = r1 * Math.PI / NS;
+                q(g, P(c + ca * r0, ys + sa * r0, d), P(c + cb * r0, ys + sb * r0, d), P(c + cb * r1, ys + sb * r1, d), P(c + ca * r1, ys + sa * r1, d), N3(0, 0, 1), L1, r1 - r0);
+                q(g, P(c + ca * r1, ys + sa * r1, 0), P(c + cb * r1, ys + sb * r1, 0), P(c + cb * r1, ys + sb * r1, d), P(c + ca * r1, ys + sa * r1, d), N3(Math.cos(m), Math.sin(m), 0), L1, d);
+                q(g, P(c + ca * r0, ys + sa * r0, 0), P(c + cb * r0, ys + sb * r0, 0), P(c + cb * r0, ys + sb * r0, d), P(c + ca * r0, ys + sa * r0, d), N3(-Math.cos(m), -Math.sin(m), 0), L1, d);
+              }
+            };
+            const halfDisc = (g, c, ys, r, d, NS) => { for (let i = 0; i < NS; i++) { const a = Math.PI * i / NS, b = Math.PI * (i + 1) / NS; q(g, P(c, ys, d), P(c + Math.cos(a) * r, ys + Math.sin(a) * r, d), P(c + Math.cos(b) * r, ys + Math.sin(b) * r, d), P(c + Math.cos(b) * r, ys + Math.sin(b) * r, d), N3(0, 0, 1), r, r); } };
+            const key = (g, c, y0, y1, w0, w1, d) => {   // a keystone, wider at the top
+              q(g, P(c - w0, y0, d), P(c + w0, y0, d), P(c + w1, y1, d), P(c - w1, y1, d), N3(0, 0, 1), 2 * w1, y1 - y0);
+              [-1, 1].forEach((s) => q(g, P(c + s * w0, y0, 0), P(c + s * w0, y0, d), P(c + s * w1, y1, d), P(c + s * w1, y1, 0), N3(s, 0, 0), d, y1 - y0));
+              q(g, P(c - w0, y0, 0), P(c + w0, y0, 0), P(c + w0, y0, d), P(c - w0, y0, d), N3(0, -1, 0), 2 * w0, d); q(g, P(c - w1, y1, 0), P(c + w1, y1, 0), P(c + w1, y1, d), P(c - w1, y1, d), N3(0, 1, 0), 2 * w1, d);
+            };
+            // a pilaster: base, shaft with a sunk panel edge, capital
+            const pil = (a, w, y0, y1, d) => {
+              slab(trim, a - w / 2 - 0.16, a + w / 2 + 0.16, y0, y0 + 0.5, 0, d + 0.14); slab(trim, a - w / 2 - 0.08, a + w / 2 + 0.08, y0 + 0.5, y0 + 0.72, 0, d + 0.07);
+              slab(trim, a - w / 2, a + w / 2, y0 + 0.72, y1 - 0.75, 0, d);
+              [-1, 1].forEach((s) => slab(trim, a + s * w * 0.5 - s * 0.16, a + s * w * 0.5, y0 + 1.1, y1 - 1.1, d, d + 0.06));
+              slab(trim, a - w / 2 - 0.06, a + w / 2 + 0.06, y1 - 0.75, y1 - 0.6, 0, d + 0.08); slab(trim, a - w / 2 - 0.1, a + w / 2 + 0.1, y1 - 0.5, y1 - 0.22, 0, d + 0.12); slab(trim, a - w / 2 - 0.2, a + w / 2 + 0.2, y1 - 0.22, y1, 0, d + 0.2);
+            };
+            // an entablature: two-step architrave, plain frieze, dentils, cornice
+            const entab = (a0, a1, y, d) => {
+              slab(trim, a0, a1, y, y + 0.28, 0, d); slab(trim, a0, a1, y + 0.28, y + 0.56, 0, d + 0.08); slab(ext, a0, a1, y + 0.56, y + 1.14, 0, d - 0.04);
+              const n2 = Math.max(2, Math.round((a1 - a0) / 0.62)), st = (a1 - a0) / n2;
+              for (let i = 0; i < n2; i++) slab(trim, a0 + (i + 0.22) * st, a0 + (i + 0.78) * st, y + 1.14, y + 1.4, 0, d + 0.2);
+              slab(shade, a0, a1, y + 1.14, y + 1.4, 0, d + 0.02); slab(trim, a0 - 0.1, a1 + 0.1, y + 1.4, y + 1.6, 0, d + 0.34); slab(trim, a0 - 0.2, a1 + 0.2, y + 1.6, y + 1.85, 0, d + 0.46);
+            };
+            // a blind arch: a darker sunk field in a moulded frame on a sill
+            const blind = (c, r, y0, ys) => {
+              slab(shade, c - r, c + r, y0, ys, 0, 0.03); halfDisc(shade, c, ys, r, 0.03, 10); ring(trim, c, ys, r, r + 0.26, 0.2, 10);
+              [-1, 1].forEach((s) => slab(trim, c + s * r, c + s * (r + 0.26), y0, ys, 0, 0.2)); slab(trim, c - r - 0.45, c + r + 0.45, y0 - 0.25, y0, 0, 0.34); key(trim, c, ys + r - 0.05, ys + r + 0.5, 0.14, 0.2, 0.32);
+            };
+            // the raking cornice of a pediment
+            const rake = (c, h, y, rise) => [-1, 1].forEach((s) => {
+              const e = c + s * (h + 0.75), ye = y - rise * 0.75 / h, yc = y + rise;
+              [[0, 0.3, 0.6], [0.3, 0.55, 0.42]].forEach(([u0, u1, d]) => {
+                q(trim, P(e, ye - u0, d), P(c, yc - u0, d), P(c, yc - u1, d), P(e, ye - u1, d), N3(0, 0, 1), h, u1 - u0);
+                q(trim, P(e, ye - u1, 0), P(c, yc - u1, 0), P(c, yc - u1, d), P(e, ye - u1, d), N3(-s * 0.2, -1, 0), h, d);
+              });
+            });
+            return { slab, ring, halfDisc, key, pil, entab, blind, rake };
+          };
+          // a wall across x with an arched opening (half width r) round cz; jambs out to half width hw (hw = r: none)
+          const arch = (g, x, n, cz, r, hw, y0, y1) => {
+            const ys = F + SPRING, NS = 28;
+            if (hw > r) { wX(g, x, n, cz - hw, cz - r, y0, y1); wX(g, x, n, cz + r, cz + hw, y0, y1); }
+            for (let i = 0; i < NS; i++) {
+              const a = Math.PI * (1 - i / NS), b = Math.PI * (1 - (i + 1) / NS), za = cz + Math.cos(a) * r, zb = cz + Math.cos(b) * r, ya = ys + Math.sin(a) * r, yb = ys + Math.sin(b) * r;
+              g.quad(x, ya, za, x, yb, zb, x, y1, zb, x, y1, za, n, 0, 0, za / 4, ya / 4, zb / 4, y1 / 4);
+            }
+          };
+          const soffit = (g, x0, x1, cz, r) => {   // the arch's jambs and the curve between them
+            const ys = F + SPRING, NS = 28, jx0 = Math.min(x0, x1), jx1 = Math.max(x0, x1);
+            wZ(g, cz - r, 1, jx0, jx1, F, ys); wZ(g, cz + r, -1, jx0, jx1, F, ys);
+            for (let i = 0; i < NS; i++) {
+              const a = Math.PI * i / NS, b = Math.PI * (i + 1) / NS, m = (a + b) / 2;
+              g.quad(x0, ys + Math.sin(a) * r, cz + Math.cos(a) * r, x1, ys + Math.sin(a) * r, cz + Math.cos(a) * r, x1, ys + Math.sin(b) * r, cz + Math.cos(b) * r, x0, ys + Math.sin(b) * r, cz + Math.cos(b) * r,
+                0, -Math.sin(m), -Math.cos(m), x0 / 4, a * r / 4, x1 / 4, b * r / 4);
+            }
+          };
+          // a gabled roof over x0..x1, z0..z1 with its ridge along x or z; eaves run OV past the walls, the gable ends are closed
+          const OV = 0.8;
+          const gable = (axis, x0, x1, z0, z1, y, rise) => {
+            const k = axis === 'x', c = k ? (z0 + z1) / 2 : (x0 + x1) / 2, h = k ? (z1 - z0) / 2 : (x1 - x0) / 2, l0 = (k ? x0 : z0) - OV, l1 = (k ? x1 : z1) + OV, drop = rise * OV / h;
+            [-1, 1].forEach((sd) => {
+              const e = c + sd * (h + OV), P = (l, t, yy) => (k ? [l, yy, t] : [t, yy, l]);
+              const A = P(l0, e, y - drop), B = P(l1, e, y - drop), C2 = P(l1, c, y + rise), D = P(l0, c, y + rise), nl = Math.hypot(rise, h);
+              roof.quad(A[0], A[1], A[2], B[0], B[1], B[2], C2[0], C2[1], C2[2], D[0], D[1], D[2], k ? 0 : sd * rise / nl, h / nl, k ? sd * rise / nl : 0, l0 / 3, 0, l1 / 3, nl / 3);
+              [[k ? x0 : z0, -1], [k ? x1 : z1, 1]].forEach(([l, n]) => {
+                const a = P(l, c + sd * h, y), b = P(l, c, y), t = P(l, c, y + rise);
+                ext.quad(a[0], a[1], a[2], b[0], b[1], b[2], t[0], t[1], t[2], t[0], t[1], t[2], k ? n : 0, 0, k ? 0 : n, 0, 0, h / 4, rise / 4);
+              });
+            });
+            const rx = (x0 + x1) / 2, rz = (z0 + z1) / 2, rl = l1 - l0;   // ridge tiles
+            if (k) bx(roof, rx - rl / 2, rx + rl / 2, y + rise - 0.12, y + rise + 0.2, c - 0.28, c + 0.28); else bx(roof, c - 0.28, c + 0.28, y + rise - 0.12, y + rise + 0.2, rz - rl / 2, rz + rl / 2);
+          };
+          const eaves = (x0, x1, z0, z1, y) => {   // the stone cornice under the eaves, on all four sides of a block
+            [[0.62, 0.3], [0.32, 0.75]].forEach(([d, dn]) => { const a = y - dn + (dn > 0.5 ? 0.45 : 0.3), b = y - dn;
+              bx(trim, x0 - d, x1 + d, b, a, z0 - d, z0); bx(trim, x0 - d, x1 + d, b, a, z1, z1 + d); bx(trim, x0 - d, x0, b, a, z0, z1); bx(trim, x1, x1 + d, b, a, z0, z1); });
+          };
+          const Y0 = F + 4, Y1 = TOP + 0.8;   // the outer walls start below the villa roofs
+          // entrance hall: atrium, the vestibule behind it, and the gate block on the courtyard
+          wX(ext, 47.2, 1, 181.8, 216.2, Y0, Y1); wZ(ext, 181.8, -1, 20.8, 47.2, Y0, Y1);
+          wX(ext, 20.8, -1, 181.8, 184.2, Y0, Y1); wX(ext, 20.8, -1, 197.8, 216.2, Y0, Y1);      // open where the gate block joins
+          wZ(ext, 216.2, 1, 20.8, 27.8, Y0, Y1); wZ(ext, 216.2, 1, 40.2, 47.2, Y0, Y1);          // and where the vestibule does
+          gable('z', 20.8, 47.2, 181.8, 216.2, Y1, 4.6); eaves(20.8, 47.2, 181.8, 216.2, Y1);
+          wX(ext, 27.8, -1, 216.2, 232.2, Y0, Y1); wX(ext, 40.2, 1, 216.2, 232.2, Y0, Y1); wZ(ext, 232.2, 1, 27.8, 40.2, Y0, Y1);
+          gable('z', 27.8, 40.2, 216.2, 232.2, Y1, 2.2); eaves(27.8, 40.2, 216.2, 232.2, Y1);
+          const GX0 = 8.0 - 0.1, GD = 1.7;
+          arch(ext, GX0, -1, 191, 3.6, 6.8, F - 0.2, Y1); wZ(ext, 184.2, -1, GX0, 20.8, F - 0.2, Y1); wZ(ext, 197.8, 1, GX0, 20.8, F - 0.2, Y1);
+          gable('x', GX0, 20.8, 184.2, 197.8, Y1, 2.4); eaves(GX0, 20.8, 184.2, 197.8, Y1);
+          soffit(int, GX0, GX0 + GD, 191, 3.6); arch(int, GX0 + GD, 1, 191, 3.6, 3.6, F, TOP);
+          // shrine room: the hall and its gate block, lower than the hall, with the passage under one deep vault
+          const PY = F + 19, SX = -32 + 0.1;
+          wX(ext, -59.2, -1, 165.8, 190.2, Y0, Y1); wZ(ext, 165.8, -1, -59.2, -34.8, Y0, Y1); wZ(ext, 190.2, 1, -59.2, -34.8, Y0, Y1);
+          wX(ext, -34.8, 1, 165.8, 171.2, Y0, Y1); wX(ext, -34.8, 1, 184.8, 190.2, Y0, Y1); wX(ext, -34.8, 1, 171.2, 184.8, PY, Y1);
+          gable('x', -59.2, -34.8, 165.8, 190.2, Y1, 4.4); eaves(-59.2, -34.8, 165.8, 190.2, Y1);
+          arch(ext, SX, 1, 178, 3.4, 6.8, F - 0.2, PY); wZ(ext, 171.2, -1, -34.8, SX, F - 0.2, PY); wZ(ext, 184.8, 1, -34.8, SX, F - 0.2, PY);
+          gable('x', -34.8, SX, 171.2, 184.8, PY, 2.4); eaves(-34.8, SX, 171.2, 184.8, PY);
+          soffit(int, SX, -36.05, 178, 3.4); arch(int, -36.05, -1, 178, 3.4, 3.4, F, TOP);
+          // the gate fronts: plinth, two pairs of pilasters, moulded archivolt with keystone and imposts, entablature, attic, pediment
+          const ys = F + SPRING;
+          const gate = (x, n, c, r, top, rise) => {
+            const A = face('x', x, n);
+            [-1, 1].forEach((s) => {
+              A.slab(trim, c + s * r, c + s * 6.8, F, F + 0.95, 0, 0.2); A.slab(trim, c + s * r, c + s * 6.8, F + 0.95, F + 1.15, 0, 0.3);
+              A.pil(c + s * (r + 1.2), 0.9, F + 1.15, F + 14.7, 0.2); A.pil(c + s * 6.2, 0.9, F + 1.15, F + 14.7, 0.2);
+              A.slab(trim, c + s * r, c + s * (r + 0.72), ys - 0.62, ys - 0.3, 0, 0.26); A.slab(trim, c + s * r, c + s * (r + 0.72), ys - 0.3, ys, 0, 0.36);   // imposts
+              A.blind(c + s * (r + 1.2 + 6.2) / 2, 0.42, F + 4.4, F + 7.6);
+              A.slab(shade, c + s * 5.5 - 0.42, c + s * 5.5 + 0.42, F + 9.4, F + 11.8, 0, 0.03);
+            });
+            A.ring(trim, c, ys, r, r + 0.3, 0.16, 28); A.ring(trim, c, ys, r + 0.3, r + 0.62, 0.28, 28); A.ring(trim, c, ys, r + 0.62, r + 0.74, 0.38, 28);
+            A.key(trim, c, ys + r - 0.12, F + 14.75, 0.34, 0.56, 0.55); A.key(trim, c, ys + r + 0.12, F + 14.5, 0.2, 0.36, 0.64);
+            A.entab(c - 6.8, c + 6.8, F + 14.7, 0.3);
+            if (top - F > 22) {   // the taller attic: an inscription panel between two blind arches
+              [-1, 1].forEach((s) => { A.pil(c + s * 6.2, 0.9, F + 16.6, top - 0.8, 0.2); A.pil(c + s * 3.1, 0.7, F + 16.6, top - 0.8, 0.16); A.blind(c + s * 4.65, 0.62, F + 18.0, F + 21.0); });
+              A.slab(trim, c - 2.4, c + 2.4, F + 18.0, F + 22.3, 0, 0.16); A.slab(shade, c - 2.1, c + 2.1, F + 18.3, F + 22.0, 0, 0.2);
+            }
+            A.rake(c, 6.8, top, rise); A.slab(trim, c - 6.8, c + 6.8, top - 0.12, top + 0.1, 0, 0.5);
+            A.ring(trim, c, top + 0.75, 0.55, 0.8, 0.18, 12); A.halfDisc(tym, c, top + 0.75, 0.55, 0.1, 12); A.slab(trim, c - 0.8, c + 0.8, top + 0.6, top + 0.75, 0, 0.2);
+          };
+          gate(GX0, -1, 191, 3.6, Y1, 2.4); gate(SX, 1, 178, 3.4, PY, 2.4);
+          // the rooms' side of both arches
+          [[GX0 + GD, 1, 191, 3.6], [-36.05, -1, 178, 3.4]].forEach(([x, n, c, r]) => { const A = face('x', x, n); A.ring(trim, c, ys, r - 0.02, r + 0.65, 0.16, 28); A.key(trim, c, ys + r - 0.1, ys + r + 1.0, 0.3, 0.48, 0.36); });
+          // inside corners of stone where two painted walls meet at an outer corner, the mouldings carried round them
+          HCOR.forEach(([x, z, sx, sz]) => {
+            const blk = (g, d, y0, y1, w) => bx(g, x + sx * w, x - sx * d, F + y0, F + y1, z + sz * w, z - sz * d);
+            blk(trim, 0.14, 0, TOP - F, 0.8); blk(trim, 0.26, 0, 0.55, 0.92); MOULS.forEach((m) => blk(trim, m[2] + 0.015, m[0] - 0.01, m[1] + 0.01, m[2] + 0.66));
+          });
+          // stone frames where the painted walls start: beside the east gate's jambs, and round the shrine room's side of its arch
+          [-1, 1].forEach((sd) => {
+            const A = face('z', 191 + sd * 3.6, -sd); A.slab(trim, GX0 + GD - 0.12, GX0 + GD + 0.62, F, TOP, 0, 0.14); A.slab(trim, GX0 + GD - 0.18, GX0 + GD + 0.72, F, F + 0.55, 0, 0.22);
+            const B = face('x', -36.05, -1); B.slab(trim, 178 + sd * 3.4, 178 + sd * 4.05, F, F + SPRING - 0.3, 0, 0.16); B.slab(trim, 178 + sd * 3.4, 178 + sd * 4.15, F, F + 0.55, 0, 0.24); B.slab(trim, 178 + sd * 3.4, 178 + sd * 4.2, F + SPRING - 0.3, F + SPRING, 0, 0.26);
+          });
+          // the long walls seen over the villa roofs: pilasters, a string course and blind arches; the outward faces stay plain
+          const R0 = F + 7.9;
+          const long = (ax, at, n, a0, a1, top) => {
+            const A = face(ax, at, n), L = a1 - a0, k = Math.max(1, Math.round(L / 4.6)), st = L / k;
+            for (let i = 0; i <= k; i++) A.pil(a0 + Math.min(L - 0.5, Math.max(0.5, i * st)), 0.8, R0, top - 0.75, 0.22);
+            A.slab(trim, a0, a1, R0 + 8.2, R0 + 8.5, 0, 0.3);
+            if (st > 2.6) for (let i = 0; i < k; i++) A.blind(a0 + (i + 0.5) * st, Math.min(1.1, st * 0.27), R0 + 1.4, R0 + 5.4);
+          };
+          long('x', 20.8, -1, 197.8, 216.2, Y1); long('z', 181.8, -1, 20.8, 47.2, Y1); long('z', 184.2, -1, 8.6, 20.8, Y1); long('z', 197.8, 1, 8.6, 20.8, Y1);
+          long('x', -34.8, 1, 165.8, 171.2, Y1); long('x', -34.8, 1, 184.8, 190.2, Y1); long('z', 165.8, -1, -59.2, -34.8, Y1); long('z', 190.2, 1, -59.2, -34.8, Y1);
+          // the atrium's four columns: one tall order on pedestals, its ring of beams close under the ceiling, over the far camera
+          [-1, 1].forEach((sx) => [-1, 1].forEach((sz) => {
+            const x = 34 + sx * 4.4, z = 199 + sz * 5.4;
+            bx(trim, x - 0.82, x + 0.82, F, F + 0.4, z - 0.82, z + 0.82); bx(trim, x - 0.72, x + 0.72, F + 0.4, F + 1.9, z - 0.72, z + 0.72); bx(trim, x - 0.86, x + 0.86, F + 1.9, F + 2.15, z - 0.86, z + 0.86);
+            romanColumn(T, x, F + 2.15, z, 20.25, colM, trimM, 1.05);
+          }));
+          [[28.75, 39.25, 192.95, 194.25], [28.75, 39.25, 203.75, 205.05], [28.95, 30.25, 194.25, 203.75], [37.75, 39.05, 194.25, 203.75]].forEach(([x0, x1, z0, z1]) => bx(trim, x0, x1, F + 22.4, TOP, z0, z1));
+          // a base course where the outer walls meet the villa roofs (covers the joint)
+          const BY = F + 7.35, base = (x, z, w, d) => bx(trim, x - w / 2, x + w / 2, BY - 0.6, BY + 0.55, z - d / 2, z + d / 2);
+          base(14.3, 184.2, 13.0, 2.0); base(14.3, 197.8, 13.0, 2.0); base(20.8, 183, 1.1, 3.5); base(20.8, 207, 1.1, 19.5); base(34, 181.8, 27.5, 1.1); base(47.2, 199, 1.1, 35.5);
+          base(24.3, 216.2, 8.1, 1.1); base(43.7, 216.2, 8.1, 1.1); base(27.8, 224.2, 1.1, 17.1); base(40.2, 224.2, 1.1, 17.1); base(34, 232.2, 13.5, 1.1);
+          base(-33.5, 171.2, 3.4, 2.0); base(-33.5, 184.8, 3.4, 2.0); base(-34.8, 168.5, 1.1, 6.5); base(-34.8, 187.5, 1.1, 6.5); base(-47, 165.8, 25.5, 1.1); base(-47, 190.2, 25.5, 1.1); base(-59.2, 178, 1.1, 25.5);
+          // corner stones with a small urn where two walls' copings meet (the tiles tore open there)
+          [[8, 198, 1, 1, -6], [8, 158, 1, -1, -6], [-32, 158, -1, -1, -6], [-32, 198, -1, 1, -6], [-17, 158, -1, -1, -6], [-7, 158, 1, -1, -6], [-17, 122, -1, 1, 3], [-7, 122, 1, 1, 3]].forEach(([x, z, sx, sz, y]) => {
+            const cx = x + sx * 0.95, cz = z + sz * 0.95;
+            bx(trim, cx - 1.35, cx + 1.35, y - 1.5, y + 0.9, cz - 1.35, cz + 1.35); bx(trim, cx - 1.48, cx + 1.48, y + 0.9, y + 1.14, cz - 1.48, cz + 1.48);
+            part(T, latheGeo('p180urnB', [[0, 0], [0.35, 0], [0.4, 0.1], [0.3, 0.25], [0.55, 0.6], [0.6, 0.95], [0.4, 1.2], [0.45, 1.3], [0, 1.3]], 16), trimM, cx, y + 1.14, cz);
+          });
+          // ceilings, with heavy beams between the coffers
+          [[21.3, 46.7, 182.3, 215.7, 'x'], [28.3, 39.7, 215.7, 231.7, 'x'], [GX0, 21.3, 186.7, 195.3, 'z'], [-58.7, -35.3, 166.3, 189.7, 'x']].forEach(([x0, x1, z0, z1, d]) => {
+            ceil.quad(x0, TOP, z0, x1, TOP, z0, x1, TOP, z1, x0, TOP, z1, 0, -1, 0, x0 / 5, z0 / 5, x1 / 5, z1 / 5);
+            const L = d === 'x' ? z1 - z0 : x1 - x0, k = Math.round(L / 4.8);
+            for (let i = 1; i < k; i++) { const c = (d === 'x' ? z0 : x0) + L * i / k; if (d === 'x') bx(beamG, x0, x1, TOP - 0.75, TOP, c - 0.36, c + 0.36); else bx(beamG, c - 0.36, c + 0.36, TOP - 0.75, TOP, z0, z1); }
+          });
+          addMesh(wingG, ext.build(false), stoneM, { name: 'p1132_outer', cast: true, ud: { camSolid: true } });
+          addMesh(wingG, int.build(false), stoneM, { name: 'p1132_arches', ud: { camSolid: true } });
+          addMesh(wingG, roof.build(false), tegula, { name: 'p1132_roofs' });
+          addMesh(wingG, ceil.build(false), ceilM, { name: 'p1132_ceilings', noRecv: true });
+          tagNoCam(addMesh(wingG, beamG.build(false), woodM, { name: 'p1132_beams', noRecv: true }));
+          tagNoCam(addMesh(wingG, trim.build(false), trimM, { name: 'p1132_trim' }));
+          tagNoCam(addMesh(wingG, shade.build(false), shadeM, { name: 'p1132_fields' }));
+          tagNoCam(addMesh(wingG, tym.build(false), bronze, { name: 'p1132_medallions' }));
+          // stone under the villa roofs, behind every wall: where the camera cut-out opens a roof or a wall, the hole shows stone, not the void
+          const under = GB(), UW = 5;
+          chs.forEach((ch) => { for (let i = 0; i < ch.length - 1; i++) {
+            const a = ch[i], b = ch[i + 1], l = Math.hypot(b.x - a.x, b.z - a.z); if (l > 4 || l < 1e-3) continue;
+            for (let k = 0; k < UW; k++) {
+              const o0 = k, o1 = k + 1, mx = (a.x + b.x) / 2 - (a.nx + b.nx) / 2 * (k + 0.5), mz = (a.z + b.z) / 2 - (a.nz + b.nz) / 2 * (k + 0.5);
+              if (query(N, mx, mz, true) >= 0) break;
+              under.quad(a.x - a.nx * o0, a.y - 0.06, a.z - a.nz * o0, b.x - b.nx * o0, b.y - 0.06, b.z - b.nz * o0, b.x - b.nx * o1, b.y - 0.06, b.z - b.nz * o1, a.x - a.nx * o1, a.y - 0.06, a.z - a.nz * o1, 0, 1, 0, a.x / 4, a.z / 4, b.x / 4, b.z / 4 + 0.25);
+            }
+          } });
+          tagNoCam(addMesh(wingG, under.build(false), underM, { name: 'p1132_under', floor: true }));
+        }
 
         // --- Atrium: impluvium pool, four Tuscan columns, lararium shrine, bronze strongbox
         curb(34, 199, 3.5, 4.5, -14);
         const ip = part(wingG, shareGeo('p180impW', () => new THREE.PlaneGeometry(7.0, 9.0).rotateX(-Math.PI / 2)), mkMat('p180pool', { tex: 'p6_water', color: 0xa8c4cc, metal: 0.1, rough: 0.24, env: 0.7, envHi: 1.4, clearcoat: 1.0, ns: 0.5 }), 34, -13.8, 199);
         tagNoCam(ip);
-        [-1, 1].forEach((sx) => [-1, 1].forEach((sz) => romanColumn(T, 34 + sx * 4.4, -14, 199 + sz * 5.4, 11, flute, marbleW))); // PATCH_P188: tetrastyle, on the curb corners
+        // PATCH_P188: tetrastyle, on the curb corners (P1132: the columns are built with the hall)
         part(T, UNIT(), marbleW, 45.2, -11.5, 210, 1.2, 5, 4);
         part(T, latheGeo('p180lararium', [[0, 0], [1.6, 0], [1.6, 0.3], [1.3, 0.4], [0, 2.0]], 4), tegula, 45.2, -9.0, 210, 1, 1, 1.3, 0, Math.PI / 4, 0);
         roman(T, 45.0, -9.0, 210, 0.55, -Math.PI / 2, marbleW);
