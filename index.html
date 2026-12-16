@@ -6566,7 +6566,7 @@ body.mm-in #sl-chat-wrap,body.mm-in #sl-chat-pill{display:none!important}
             cost: 30, gen: 0, cd: 8.0, gcd: true, castTime: 0,
             desc: 'Projects a prism field that damages, AoE-taunts, weakens enemy damage by 10% for 5s, and grants you a 14% Max HP Prism Shield.',
             megaName: 'Sanctum Prism Matrix',
-            megaDesc: 'Lingers for 6s, pulsing area threat and shielding Bastion (8% Max HP) and allies inside (6% Max HP).'
+            megaDesc: 'Lingers on the floor, pulsing threat and reinforcing your shield, while allies inside take less damage.'
           },
           {
             key: 'R', name: 'Diamond Carapace', icon: '💎', range: 0, targetType: 'self',
@@ -34449,7 +34449,8 @@ composer: null,
                 }
               });
               this.applyShield(unit, unit, unit.maxHp * 0.14);
-              VFX.spawn({ kind: 'zone', x: gx, z: gz, radius: 6.5, color: 0x38bdf8, dur: mega ? 6.0 : 1.2 });
+              /* PATCH_P1142: the mega field's effect is drawn by the zone (tickHostSimulation), for as long as the zone really lasts */
+              if (!mega) VFX.spawn({ kind: 'zone', x: gx, z: gz, radius: 6.5, color: 0x38bdf8, dur: 1.2 });
               if (mega) Game.addGroundZone({ x: gx, z: gz, radius: 6.5, dur: 6.0, tickCd: 1.2, ownerId: unit.id, color: 0x38bdf8, kind: 'bastion_field' });
             } else if (slotIdx === 4) {
               const dur = mega ? 12.0 : 9.0;
@@ -43662,6 +43663,27 @@ composer: null,
         this.groundZones.push(Object.assign({ remaining: z.dur, tickTimer: 0.25 }, z));
       },
 
+      /* PATCH_P1142_BASTION_FIELD: the timer patches lengthen a zone after its cast (6 s became about 9 s), so the mega [4] field draws its
+         effect on the zone's first tick, from the time the zone really has left. The 0.3 s on top is the effect's own fade, so it goes out as
+         the zone ends. A zone removed before its time tells the effect to fade at once. Both go to guests with the host's other effects. */
+      drawField1142(z, owner) {
+        const P152 = window.__PATCH_P152;
+        z.fxId = 'bf' + (this._fieldSeq1142 = (this._fieldSeq1142 || 0) + 1);
+        const evt = { kind: 'zone', x: z.x, z: z.z, radius: z.radius, color: 0x38bdf8, dur: +(z.remaining + 0.3).toFixed(2), zid: z.fxId, ownerId: z.ownerId };
+        const key = owner && P152 && P152.keyForUnit ? P152.keyForUnit(owner) : '';
+        if (key) evt.p152 = key;
+        VFX.spawn(evt);
+        (this._fields1142 = this._fields1142 || []).push(z);
+      },
+
+      endFields1142() {
+        this._fields1142 = this._fields1142.filter(z => {
+          if (this.groundZones.includes(z)) return true;
+          VFX.spawn({ kind: 'zone_end', zid: z.fxId });
+          return false;
+        });
+      },
+
       broadcastDbm(title, sub, urgent = false, dur = 3.0) {
         UI.showDbm(title, sub, urgent, dur);
         if (Net.connected && Net.isHost) Net.send('DBM_ALERT', { title, sub, urgent, dur });
@@ -44210,6 +44232,7 @@ composer: null,
           const z = this.groundZones[i];
           const _zOwn = z.ownerId ? this.findEntityById(z.ownerId) : null;
           const _zHaste = (_zOwn && _zOwn.team === 'ally') ? Combat.getUnitHaste(_zOwn) : 0;
+          if (z.kind === 'bastion_field' && !z.fxId) this.drawField1142(z, _zOwn);
           z.remaining -= dt;
           z.tickTimer -= dt * (1 + _zHaste * 0.65);
           if (z.tickTimer <= 0) {
@@ -44350,7 +44373,13 @@ composer: null,
                 Combat.dealDamage(owner, e, 60, { threatMult: 5.0 });
                 if (z.kind === 'warrior_quake') Combat.addDebuff(e, { id: 'q_dr', icon: '⚡', dmgDown: 0.10, remaining: 1.5, sourceId: z.ownerId });
               });
-              if (z.kind === 'bastion_field') alliesIn.forEach(a => Combat.applyShield(owner, a, a.maxHp * (a.id === z.ownerId ? 0.08 : 0.06)));
+              /* PATCH_P1142_BASTION_FIELD: the mega-evolved [4] field shields the Bastion alone. Allies inside take 6% less damage instead
+                 (it shielded them for about half their health a cast, which is the Aegisweaver's job). The buff has one id whoever cast the
+                 field, so two Bastions refresh it and never stack it; it outlasts the 1.2 s tick by 0.3 s. */
+              if (z.kind === 'bastion_field') alliesIn.forEach(a => {
+                if (a.id === z.ownerId) Combat.applyShield(owner, a, a.maxHp * 0.08);
+                else Combat.addBuff(a, { id: 'bastion_field_dr', icon: '🌐', dr: 0.06, remaining: 1.5, sourceId: z.ownerId });
+              });
             }
           }
           if (z.remaining <= 0) {
@@ -44361,6 +44390,7 @@ composer: null,
             this.groundZones.splice(i, 1);
           }
         }
+        if (this._fields1142 && this._fields1142.length) this.endFields1142();
 
         // 2b) Active Traveling Tsunami Waves (sweeps arena forward in caster's facing direction at 26.5m/s!)
         if (Array.isArray(this.activeWaves) && this.activeWaves.length) {
@@ -47066,6 +47096,7 @@ composer: null,
         art_oc: { name: 'Hypercore Surge', desc: 'Reduces incoming damage taken by 20%.' },
         diamond_carapace: { name: 'Diamond Carapace', desc: 'Shifts Bastion Prism Split to 90% Shield / 10% HP and reduces damage taken by 32% (Rank 4 reflects 45% and heals on absorb).' },
         bastion_guard: { name: 'Prism Guard', desc: 'Crystalline brace reducing incoming damage taken by 6%–10%.' },
+        bastion_field_dr: { name: 'Prism Field', desc: 'Standing within Bastion’s prism field — reduced incoming damage taken.' },
         bastion_weaken: { name: 'Refracted Blows', desc: 'Dazzled by Bastion’s prism — enemy deals 10%–16% less outgoing damage.' },
         pom_dr: { name: 'Choir of Mending', desc: 'Reduces incoming damage taken by 10% after a Prayer of Mending bounce.' },
         hymn_rec: { name: 'Divine Hymn', desc: 'Increases healing received by +15% (Rank 4 also heals over time).' },
@@ -59651,7 +59682,7 @@ composer: null,
         if ((tank._p49bMitWindow || 0) > 0.05) return true;
         if ((tank.bloodPoolTimer || 0) > 0.05) return true;
         if (((tank.stdShield || 0) + (tank.aegisShield || 0)) >= Math.max(120, (tank.maxHp || 1500) * 0.14)) return true;
-        if (Array.isArray(tank.buffs) && tank.buffs.some(b => b && (b.dr > 0.05 || b.id === 'shield_wall' || b.id === 'diamond_carapace' || b.id === 'eq_high_noon' || b.id === 'eq_full_moon' || b.id === 'eq_crescent_guard' || b.id === 'racial_dwarf_stone' || b.id === 'racial_human_will'))) {
+        if (Array.isArray(tank.buffs) && tank.buffs.some(b => b && ((b.dr > 0.05 && b.id !== 'bastion_field_dr' /* PATCH_P1142: another tank's field is 6% less damage, not a parry */) || b.id === 'shield_wall' || b.id === 'diamond_carapace' || b.id === 'eq_high_noon' || b.id === 'eq_full_moon' || b.id === 'eq_crescent_guard' || b.id === 'racial_dwarf_stone' || b.id === 'racial_human_will'))) {
           return true;
         }
         return false;
@@ -61371,7 +61402,7 @@ composer: null,
             ['Interrupts the target’s cast, stuns them for 2.5s, taunts them, raises a 16% Max HP Prism Shield, and weakens their damage by 10%.',
              'Extends the stun to 3.5s, cuts target damage by 16%, and restores a 38% Max HP Prism Shield on interrupt.'],
             ['Projects a prismatic field that damages, taunts enemies inside, weakens their damage by 10%, and grants a 26% Max HP Prism Shield.',
-             'Lingers for 6s, pulsing area threat and shielding Bastion and allies standing within it.'],
+             'Lingers on the floor, pulsing threat and reinforcing your shield, while allies inside take less damage.'],
             ['Shifts Prism Split to 90/10 for 9s while granting a 100% Max HP shield, 32% damage reduction, and a 15% Max HP heal.',
              'Lasts 12s, restores 28% Max HP, reflects 45% of absorbed damage, and pulses healing whenever your shield absorbs blows.']
           ]
@@ -61817,7 +61848,7 @@ composer: null,
             ['Off-GCD crystal slam that interrupts, stuns, taunts, raises a shield, and dulls enemy blows.',
              'Extends the stun, weakens enemy attacks further, and restores a large shield on interrupt.'],
             ['Projects a prism zone that damages, AoE-taunts, weakens foes, and strengthens your shield.',
-             'Lingers on the floor, pulsing threat while shielding both you and allies inside.'],
+             'Lingers on the floor, pulsing threat and reinforcing your shield, while allies inside take less damage.'],
             ['Routes nearly all incoming damage into a massive Prism Shield with strong DR and a heal.',
              'Lasts longer, restores extra health, reflects absorbed damage, and mends you when hit.']
           ]
@@ -63669,7 +63700,7 @@ composer: null,
               ['Off-GCD crystal slam that interrupts, stuns, taunts, raises a shield, and dulls enemy blows.',
                'Extends the stun, weakens enemy attacks further, and restores a hefty shield on interrupt.'],
               ['Projects a prismatic field that damages, AoE-taunts, weakens foes, and reinforces your shield.',
-               'Lingers on the floor, pulsing threat while shielding both you and allies inside.'],
+               'Lingers on the floor, pulsing threat and reinforcing your shield, while allies inside take less damage.'],
               ['Routes nearly all incoming damage into a massive Prism Shield with strong guard and a mend.',
                'Lasts longer, restores extra health, reflects absorbed damage, and heals you when struck.']
             ]
@@ -128420,6 +128451,7 @@ composer: null,
         // Bastion
         bastion_guard: ['bastion', '2'],
         bastion_weaken: ['bastion', '2'],
+        bastion_field_dr: ['bastion', '4'],
         diamond_carapace: ['bastion', 'R'],
 
         // Hemomancer
@@ -151278,11 +151310,13 @@ composer: null,
       };
       // PATCH_P1069: a hold (or emitter life) that comes from an effect's game duration (see PATCH_P1069_GAME_TIMED_HOLDS)
       let GT1069 = 0;
+      let ZID1142 = ''; /* PATCH_P1142: the zone whose effect is being built; its layers and emitters keep the id, so it can be ended early */
       const gameTimed1069 = (v) => v >= 2.5 || (GT1069 > 0 && v >= 0.5 * GT1069);
       const setTiming = (s, o, w, p, d) => {
         s.w = Math.max(0, num(o.w, w)); s.p = Math.max(0.02, num(o.p, p)); s.d = Math.max(0.05, num(o.d, d));
         s.dur = s.w + s.p + s.d; s.age = num(o.delay, 0) > 0 ? -o.delay : 0;
         s.gt = o.gt === true || gameTimed1069(s.p); // PATCH_P1069 (o.gt: a hold sized to a cast or effect timer)
+        s.zid = ZID1142;
       };
       const col = (u, hex) => { u.value.setHex(typeof hex === 'number' ? hex : 0xffffff); };
       const unitPos = (u, out) => {
@@ -151639,6 +151673,7 @@ composer: null,
         const oo = o || {};
         s.active = true; s.M = M; s.dur = Math.max(0.05, dur); s.rate = rate; s.acc = 0; s.fn = fn; s.o = oo; s.end = oo.end || null;
         s.gt = gameTimed1069(s.dur); // PATCH_P1069
+        s.zid = ZID1142;
         s.age = -Math.max(0, num(oo.delay, 0));
         s.x = num(oo.x, 0); s.z = num(oo.z, 0); s.y = num(oo.y, 0) + floorY(s.x, s.z);
         s.cx = s.x; s.cy = s.y; s.cz = s.z; s.fu = oo.fu || null; s.head = null;
@@ -152413,7 +152448,7 @@ composer: null,
       };
 
       // ======================= 14. ROUTING =======================
-      const ROUTED = { ring: 1, beam: 1, projectile: 1, zone: 1, ffxiv_140: 1, ffxiv_slash_arc: 1, ffxiv_sanctum_sigil: 1, p152: 1 };
+      const ROUTED = { ring: 1, beam: 1, projectile: 1, zone: 1, zone_end: 1, ffxiv_140: 1, ffxiv_slash_arc: 1, ffxiv_sanctum_sigil: 1, p152: 1 };
       const STAMP = { ring: 1, beam: 1, projectile: 1, zone: 1, ffxiv_slash_arc: 1, ffxiv_sanctum_sigil: 1, ally_circle: 1 };
       const CT = { slot: 0, r: 3, yaw: 0, mega: 0, style: '', width: 0, dur: 0.3, dir: 1, mode: '', tilt: 0 };
       const ctReset = () => { CT.slot = 0; CT.r = 3; CT.yaw = rnd() * TAU; CT.mega = 0; CT.style = ''; CT.width = 0; CT.dur = 0.3; CT.dir = 1; CT.mode = ''; CT.tilt = 0; return CT; };
@@ -152443,8 +152478,15 @@ composer: null,
         H.cast(T, num(evt.x, 0), num(evt.z, 0), c);
         return true;
       };
+      /* PATCH_P1142: a zone's effect goes into its own fade now (its emitters stop; what they already threw dies by itself) */
+      const endZone1142 = (zid) => {
+        if (!zid || !P.ready) return;
+        ['sig', 'beam', 'vol', 'solid', 'slash'].forEach((k) => P[k].forEach((s) => { if (s.active && s.zid === zid) { if (s.age < 0) release(s); else s.age = Math.max(s.age, s.w + s.p); } }));
+        P.em.forEach((s) => { if (s.active && s.zid === zid) { s.end = null; s.age = s.dur; } });
+      };
       const route = (evt) => {
         const kind = evt.kind;
+        if (kind === 'zone_end') { endZone1142(evt.zid); return true; }
         if (kind === 'ffxiv_140') return handle140(evt);
         if (kind === 'p152') {
           const T = themeOf(evt.k);
@@ -152469,7 +152511,7 @@ composer: null,
           H.missile(T, num(evt.x1, 0), num(evt.z1, 0), num(evt.x2, 0), num(evt.z2, 0), { style: evt.style || '', dur: num(evt.dur, 0.24), my0: Number.isFinite(evt.y1) ? evt.y1 : undefined });
           return true;
         }
-        if (kind === 'zone') { GT1069 = Math.min(30, num(evt.dur, 4)); try { H.field(T, num(evt.x, 0), num(evt.z, 0), num(evt.radius, 6), GT1069, evt); } finally { GT1069 = 0; } return true; } // PATCH_P1069
+        if (kind === 'zone') { GT1069 = Math.min(30, num(evt.dur, 4)); ZID1142 = evt.zid || ''; try { H.field(T, num(evt.x, 0), num(evt.z, 0), num(evt.radius, 6), GT1069, evt); } finally { GT1069 = 0; ZID1142 = ''; } return true; } // PATCH_P1069
         if (kind === 'ffxiv_slash_arc') {
           c.mode = evt.mode || 'crescent'; c.tilt = num(evt.tilt, 0); c.dir = rnd() < 0.5 ? -1 : 1;
           H.slash(T, num(evt.x, 0), num(evt.z, 0), num(evt.angle, 0), num(evt.radius, 3.4), c);
