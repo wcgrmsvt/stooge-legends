@@ -181312,6 +181312,19 @@ composer: null,
         // PATCH_P1053 (the user: no bright pink circle) the dim burn tone, shared with Solarius's Merciless Noon (P943 mech/15_field.js):
         // a deep crimson wash that darkens the floor (about 36%, its markings show through; no added light, so nothing blooms), ramping in
         // with the timer (faint, then firmer), faint slow hatching, and one thin crisp red edge
+        // PATCH_P1138 (the user, in the Solarius fight: the red is too dark): uDim 2 = the same marker in his bright red (see P217 below)
+        '  if (uDim > 1.5 && uMode < 0.5) {',
+        '    float ramp = 0.66 + 0.34 * smoothstep(0.0, 1.0, uProg);',
+        '    float hz = step(0.7, fract((p.x + p.y) * uR * 0.42 + uTime * 0.2));',
+        '    float aF = (0.54 + hz * 0.08) * ramp * (0.94 + 0.06 * field);',
+        '    vec3 cF = mix(vec3(0.84, 0.015, 0.025), vec3(0.94, 0.03, 0.035), field) * (1.0 - 0.22 * hz);',
+        '    float aE = (1.0 - smoothstep(0.006, 0.0115, abs(r - 0.976))) * 0.98;',
+        '    float aK = smoothstep(0.984, 0.99, r) * (1.0 - smoothstep(0.994, 1.0, r)) * 0.55;',
+        '    vec3 cD = cF * aF * (1.0 - aE) + vec3(1.0, 0.05, 0.05) * aE;',
+        '    float aD = aF + aE - aF * aE;',
+        '    gl_FragColor = vec4(cD * (1.0 - aK) * k, (aD + aK - aD * aK) * k);',
+        '    return;',
+        '  }',
         '  if (uDim > 0.5 && uMode < 0.5) {',
         '    float ramp = 0.35 + 0.65 * smoothstep(0.0, 1.0, uProg);',
         '    float hz = step(0.7, fract((p.x + p.y) * uR * 0.42 + uTime * 0.2)) * 0.035;',
@@ -181548,7 +181561,7 @@ composer: null,
         uFade: { value: 0 }, uHeat: { value: 0 }, uErode: { value: 0 }, uProg: { value: 0 }, uSpin: { value: 0 },
         uMode: { value: num(o.mode, 3) }, uSeed: { value: rnd() * 10 }, uR: { value: num(o.r, 3) }, uL: { value: num(o.l, 10) },
         uSegs: { value: 1 }, uLit: { value: 0 }, uFill: { value: num(o.fill, 1) }, uOcc: { value: num(o.occ, 0.35) },
-        uHatch: { value: num(o.hatch, 1) }, uAlpha: { value: num(o.a, 1) }, uDim: { value: o.dim ? 1 : 0 }   // PATCH_P1053
+        uHatch: { value: num(o.hatch, 1) }, uAlpha: { value: num(o.a, 1) }, uDim: { value: num(o.dim, o.dim ? 1 : 0) }   // PATCH_P1053; PATCH_P1138: 2 = bright red
       }, { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
       const volMat = (o) => mkSM('P215Volume', VOL_VS, VOL_FS, {
         uNoise: U_NOISE, uTime: U_TIME, uColor: { value: C3(o.c1) }, uCore: { value: C3(o.core != null ? o.core : 0xffffff) },
@@ -182000,10 +182013,17 @@ composer: null,
         }
       };
 
+      // PATCH_P1138: is this marker part of the Solarius fight? His own markers, and anything else on his floor while he is the engaged boss
+      // (his Sunpriests' circles). P840's key is set on the host and on guests alike, but a guest keeps it after his death, so he must also be alive
+      const solarFight = (tg) => {
+        if (tg.bossId === 'solarius' || srcBoss(tg) === 'solarius') return true;
+        const S = window.__P840 && __P840.S, b = S && S.key === 'solarius' ? findEnt(S.bossId) : null;
+        return !!(b && b.alive);
+      };
       // ---- Tankbuster: hostile splash zone + crush seal + descending boss emblem + judgment beams ----
       const buildTb = (v, tg) => {
         const lo = lore(tg.bossId), ud = v.ud, r = num(tg.radius, 11.5);
-        ud.zone = decal(v, T('tb_zone'), { c1: 0xff2a3c, c2: lo.pri, core: 0xffe6e6, mode: 0, r, occ: 0.45, fill: 0.9, hatch: 1, ro: 21, dim: true, noHz: true });   // PATCH_P1053: the dim burn tone (no P217 underlay: the wash is the tint)
+        ud.zone = decal(v, T('tb_zone'), { c1: 0xff2a3c, c2: lo.pri, core: 0xffe6e6, mode: 0, r, occ: 0.45, fill: 0.9, hatch: 1, ro: 21, dim: solarFight(tg) ? 2 : 1, noHz: true });   // PATCH_P1138: Solarius's is bright red; PATCH_P1053: the dim burn tone (no P217 underlay: the wash is the tint)
         ud.crush = decal(v, T('tb_crush'), { c1: lo.acc, c2: lo.pri, core: 0xffffff, mode: 3, r: 2.4, occ: 0.4, fill: 0.3, ro: 23 });
         // PATCH_P1053: no floating boss-sigil emblem - hung 9.5u over the tank it projected onto the boss at the gameplay camera and read as a
         // spiral of hoops at his hand (Nyxara's concentric sigil); the converging beams and the starburst node carry the wind-up
@@ -182334,14 +182354,23 @@ composer: null,
         '  vec3 cLine = mix(uCol * 1.25, uHot * 1.35, clamp(rim * 0.45 + front * 0.9, 0.0, 1.0));',
         '  vec3 col = cFill * tintA + cFill * 0.15 * hA + mix(cFill, uCol * 0.7, 0.6) * fA + cLine * (aLine - pat * armK) + patC * pat * armK * 1.1;',
         '  float a = clamp(aFill + aLine * 0.55 + key * 0.55, 0.0, 1.0);',
-        // PATCH_P1053 (BOSS_BRIEFS rule 10, a boss that opts in - Solarius): the danger area as the same dim crimson as his Noon - a deep
-        // see-through fill that darkens the floor and ramps in over the cast, a thin crisp red edge (never on a safe edge), no hot rim or glow
-        '  if (uDim > 0.5) {',
-        '    float ramp = 0.35 + 0.65 * smoothstep(0.0, 1.0, pr);',
-        '    float aF = inside * (0.36 + hatch * 0.1) * ramp * (0.88 + 0.12 * field) * armK;',
-        '    vec3 cF = mix(vec3(0.30, 0.015, 0.02), vec3(0.40, 0.03, 0.03), field);',
-        '    float aE = (1.0 - smoothstep(0.03, 0.09, abs(d + 0.05))) * 0.95 * (0.65 + 0.35 * ramp) * (1.0 - sEdge) * armK;',
-        '    col = cF * aF * (1.0 - aE) + vec3(0.86, 0.06, 0.05) * aE; a = aF + aE - aF * aE;',
+        // PATCH_P1138_SOLARIUS_BRIGHT_RED (the user, 16 Dec, in his fight: "the red indicating bad for his aoes/mechanics is too dark"): the P1053
+        // tone added about 0.1 of red to a warm grey floor, so the zone came out brown. uDim 2 (his fight only) is a saturated, see-through red
+        // with a wide, crisp pure-red edge and a thin dark keyline outside it, firm from the first moment and still rising with the timer. Red
+        // channel only, under the bloom threshold, so it can't go pink, orange or hazy. uDim 1.8 = the same with a thinner fill, for the eclipse's two floor-wide
+        // zones (a warning, not a red screen). uDim 3 = the same for his adds' circles, which
+        // keep the shared timer sweep and reticle
+        '  if (uDim > 1.5) {',
+        '    float own = 1.0 - step(2.5, uDim);',
+        '    float ramp = 0.66 + 0.34 * smoothstep(0.0, 1.0, pr);',
+        '    float aF = inside * (0.54 + hatch * 0.08) * ramp * (0.94 + 0.06 * field) * armK * (uDim < 1.9 ? 0.74 : 1.0);',
+        '    aF = mix(min(aF + filled * 0.12, 0.8), aF, own);',
+        '    vec3 cF = mix(vec3(0.84, 0.015, 0.025), vec3(0.94, 0.03, 0.035), field) * (1.0 - 0.22 * hatch);',
+        '    float aE = max((1.0 - smoothstep(0.06, 0.11, abs(d + 0.10))) * (1.0 - sEdge), (1.0 - own) * front * 0.8) * 0.98 * armK;',
+        '    float aP = (1.0 - own) * clamp(pat, 0.0, 1.0) * 0.8 * armK;',
+        '    float aK = (1.0 - inside) * bnd(d - 0.09, 0.1) * 0.55 * (1.0 - sEdge) * armK;',
+        '    col = mix(cF * aF * (1.0 - aE) + vec3(1.0, 0.05, 0.05) * aE, vec3(1.0, 0.80, 0.74), aP);',
+        '    a = aF + aE - aF * aE; a = a + aP - a * aP; a = a + aK - a * aK;',
         '  }',
         // safe ground: a green body (strongest near the safe edge, fading out deep into large safe areas), a dark
         // keyline and marching green dashes just inside the safe edge
@@ -182632,14 +182661,19 @@ composer: null,
         v.root.scale.set(s, 1, s);
         const sh = v.ud.sh; if (sh) v.root.position.set(sh.x * (1 - s), 0, sh.z * (1 - s));
       };
-      const DIM1053 = new Set(['solarius']);   // PATCH_P1053: bosses whose hostile zones take the rule-10 dim crimson (one shared tone with the tankbuster)
+      // PATCH_P1138: the bright red's level for a zone in the Solarius fight (see the shader above), 0 everywhere else. It replaces P1053's dim set
+      const toneOf = (tg) => {
+        if (!solarFight(tg)) return 0;
+        if (srcBoss(tg) !== 'solarius' && tg.sourceId !== window.__P840.S.bossId) return 3;
+        return tg.kind === 'outer_safe' || tg.kind === 'donut' ? 1.8 : 2;
+      };
       const syncHostile = (list, t, dt) => {
         beginTag('hz');
         for (let i = 0; i < list.length; i++) {
           const tg = list[i];
           if (!tg || !tg.id || !HOSTILE.has(tg.kind)) continue;
           const pair = HB[tg.kind];
-          const v = getVis('hz:' + tg.id, 'hz', (vv) => { vv.ud.kind = tg.kind; vv.ud.quiet = !!tg.quietDet; pair[0](vv, tg); if (DIM1053.has(srcBoss(tg))) vv.root.traverse((o) => { const u = o.material && o.material.uniforms; if (u && u.uDim) u.uDim.value = 1; }); });   // PATCH_P1053
+          const v = getVis('hz:' + tg.id, 'hz', (vv) => { vv.ud.kind = tg.kind; vv.ud.quiet = !!tg.quietDet; pair[0](vv, tg); const tone = toneOf(tg); if (tone) vv.root.traverse((o) => { const u = o.material && o.material.uniforms; if (u && u.uDim) u.uDim.value = tone; }); });   // PATCH_P1053, PATCH_P1138
           if (v.ud.detT) continue;
           v.ud.lastRem = num(tg.remaining, 9);
           try { pair[1](v, tg, t, dt); } catch (e) { if (!v._warned) { v._warned = true; try { console.warn('[P217] tg', tg.kind, e); } catch (_e) {} } }
@@ -245028,12 +245062,30 @@ window.EnemyKit206 = (function () {
   const ensureTex = () => { const x = X(); if (!x || !x.SIGILS) return false; Object.keys(TEX).forEach((id) => { if (!x.SIGILS[id]) x.SIGILS[id] = TEX[id]; }); return true; };
   const theme = () => { try { const T = __PATCH_P152.themeOf('b:' + KEY); return T && T.M; } catch (_e) { return null; } };
   const sfx = (id, g, x, z) => { if (window.__PATCH_P151 && __PATCH_P151.play && !(window.AudioSys && AudioSys.muted)) { try { __PATCH_P151.play(id, Number.isFinite(x) ? { gain: g, x, z, boss: true } : { gain: g }); } catch (_e) {} } }; // P1091: placed when given a spot
+  /* PATCH_P1138: the solid red under the Brand's sigil. P152's sigils only add light, so on his pale stone a red one turned coral; this is
+     one ordinary see-through mesh, made in warm() and shown there once at zero opacity, so nothing compiles mid-fight */
+  let seal = null; const SEAL_T = 1.1;
+  const makeSeal = () => {
+    if (seal || !window.Renderer3D || !Renderer3D.vfxGroup) return;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256; const c = cv.getContext('2d'); c.translate(128, 128);
+    const burst = (w) => { c.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, L = i % 2 ? 88 : 111; c.moveTo(Math.cos(a - w) * 46, Math.sin(a - w) * 46); c.lineTo(Math.cos(a) * L, Math.sin(a) * L); c.lineTo(Math.cos(a + w) * 46, Math.sin(a + w) * 46); } c.fill(); };
+    c.fillStyle = 'rgba(232,8,12,0.95)'; burst(0.15); c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; c.beginPath(); c.arc(0, 0, 47, 0, TAU); c.fill(); c.globalCompositeOperation = 'source-over';
+    c.fillStyle = 'rgba(232,8,12,0.7)'; c.beginPath(); c.arc(0, 0, 47, 0, TAU); c.fill(); c.strokeStyle = 'rgba(255,20,16,1)'; c.lineWidth = 7; c.stroke();
+    seal = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
+    seal.userData.shared = true; seal.renderOrder = 5; seal.frustumCulled = false; seal.userData.t = SEAL_T - 0.2; Renderer3D.vfxGroup.add(seal);
+  };
+  const sealAt = (x, z) => { makeSeal(); if (!seal) return; if (!seal.parent) Renderer3D.vfxGroup.add(seal); seal.position.set(x, 0.115, z); seal.userData.t = 0; seal.userData.lit = true; seal.visible = true; };
+  const sealTick = (dt) => {
+    if (!seal || !seal.visible) return;
+    const t = seal.userData.t += dt; if (t >= SEAL_T) { seal.visible = false; return; }
+    seal.scale.setScalar(4.4 * (1 + 0.3 * Math.max(0, 1 - t / 0.06))); seal.material.opacity = seal.userData.lit ? Math.min(1, t / 0.04) * Math.min(1, (SEAL_T - t) / 0.6) : 0;
+  };
   const warm = (x0, z0) => {
     const x = X(); if (!x || st.warmed || !ensureTex()) return false;
     const M = theme(); if (!M) return false;
     Object.keys(TEX).forEach((id) => { try { x.L.SG(M, { x: x0 || 0, z: z0 || 0, y: -0.5, r: 0.5, tex: x.getSigilTex(id), a: 0, w: 0, p: 0.05, d: 0.05 }); } catch (e) { warn(e); } });
     ['p943_brand', 'p943_sear', 'p943_radiance'].forEach((id) => { try { if (window.__PATCH_P151 && __PATCH_P151.play) __PATCH_P151.play(id, { gain: 0 }); } catch (_e) {} });
-    st.warmed = true; return true;
+    makeSeal(); st.warmed = true; return true;
   };
   const pos = (id, i, evt) => { const u = unitById(id), p = (evt.pts && evt.pts[i]) || [evt.x, evt.z]; return { u, x: u ? (u.renderX != null ? u.renderX : u.x) : p[0], z: u ? (u.renderZ != null ? u.renderZ : u.z) : p[1] }; };
   const draw = (evt) => {
@@ -245045,7 +245097,8 @@ window.EnemyKit206 = (function () {
       (evt.ids || []).forEach((id, i) => { const q = pos(id, i, evt);
         // (gate d r9, the lead: Brand must read) a red sunburst brand sears the floor under the tank (red = it hurts) and holds a beat, a gold beam
         // stabs down onto it from above and a big flare burns on its chest
-        L.SG(M, { x: q.x, z: q.z, y: 0.12, r: 2.2, tex: x.getSigilTex('p943_brand'), c1: 0xd8282a, c2: 0xff6a3a, core: 0xffd2b0, s0: 1.3, s1: 1, spin: 0, spin0: 0, a: 1, w: 0.04, p: 0.2, d: 0.9, ro: 6 });
+        sealAt(q.x, q.z);
+        L.SG(M, { x: q.x, z: q.z, y: 0.12, r: 2.2, tex: x.getSigilTex('p943_brand'), c1: 0xf01416, c2: 0xd80c10, core: 0xff1c14, /* PATCH_P1138: red through and through (the pale core washed it to white), over the solid seal */ s0: 1.3, s1: 1, spin: 0, spin0: 0, a: 1, w: 0.04, p: 0.2, d: 0.9, ro: 6 });
         L.BM(M, { ax: q.x, ay: 9, az: q.z, bx: q.x, by: 1.45, bz: q.z, pat: 0, amp: 0, width: 0.7, c1: P.c1, core: P.core, w: 0.03, p: 0.16, d: 0.3 });
         if (lo) return;
         L.node(M, q.x, 1.45, q.z, 1.8, { c1: P.c1, c2: P.c2, core: P.core, w: 0.03, p: 0.14, d: 0.32 });   // (gate d r8/r9: a big flare on its chest, not an upright brand disc)
@@ -245086,8 +245139,9 @@ window.EnemyKit206 = (function () {
   };
   flags(prevCreate, VFX._create);
   const prevUpd = VFX.update;
-  VFX.update = function () {
+  VFX.update = function (dt) {
     const out = prevUpd.apply(this, arguments);
+    try { sealTick(Math.min(0.1, +dt || 0.016)); } catch (e) { warn(e); } /* PATCH_P1138 */
     try { if (!st.warmed) { const S = window.__P840 && __P840.S; if (S && S.key === KEY && S.boss) warm(S.boss.x, S.boss.z); } } catch (e) { warn(e); }
     return out;
   };
@@ -247128,22 +247182,24 @@ window.EnemyKit206 = (function () {
             float foam = clamp(lace * 0.75 + surf * 0.85, 0.0, 1.0);
             c = mix(c, vec3(0.80, 0.96, 0.95), foam); a = 0.86 + foam * 0.1;
           } else if (uMode == 1) { // PATCH_P943 (gate d r3, BOSS_BRIEFS rule 10; the user: dim, not a red screen) Merciless Noon burns every hero outside the moon's shadow:
-            // the floor takes a deep, dim crimson wash (about 35%, darker than the stone, so its markings still show; no glow), with his sunlight
+            // the floor takes a see-through red wash (about 40%, so its markings still show; no glow), with his sunlight
             // only as faint pale-gold cracks; the gold shafts stay the bright thing in the frame; the shadow pool is the clear hole
             vec2 pw = p * 0.62 + (vec2(fb(p * 0.7), fb(p * 0.7 + 5.3)) - 0.5) * 0.9; vec2 v = vor(pw); float e = v.y - v.x;
             float crk = 1.0 - smoothstep(0.006, 0.022, e);
-            c = mix(vec3(0.30, 0.015, 0.02), vec3(0.40, 0.03, 0.03), fb(p * 0.3 + uT * 0.08)); c = mix(c, vec3(0.62, 0.48, 0.26), crk * 0.6);
-            a = 0.36 + crk * 0.06;
+            // PATCH_P1138 (the user, in the fight: the red is too dark): a saturated see-through red, the cracks darker in it and the haze only a hint,
+            // so neither turns it brown or orange; it adds red alone, under the bloom threshold
+            c = mix(vec3(0.82, 0.015, 0.025), vec3(0.92, 0.03, 0.035), fb(p * 0.3 + uT * 0.08)); c = mix(c, vec3(0.60, 0.16, 0.05), crk * 0.5);
+            a = 0.40 + crk * 0.06;
             float hz = smoothstep(0.35, 0.8, fb(p * 0.16 + vec2(uT * 0.06, uT * 0.035)));   // (r4b, the user: a thin sun haze over the danger floor) slow drifting gold wisps, a tint, not a glow
-            c = mix(c, vec3(0.62, 0.42, 0.14), 0.16 + hz * 0.5); a += 0.03 + hz * 0.1;   // (r5, the lead: the haze seen in a still) a faint warm cast over all of it plus dim gold wisps, still darker than the stone
-          } else if (uMode == 2) { // PATCH_P943 (gate d r3, rule 10, the same tone) Put Out the Sun burns every hero outside the last sunlight: the same dim crimson
+            c = mix(c, vec3(0.80, 0.22, 0.06), hz * 0.22); a += hz * 0.04;   // (r5, the lead: the haze seen in a still) a hint of warm wisps in it
+          } else if (uMode == 2) { // PATCH_P943 (gate d r3, rule 10, the same tone) Put Out the Sun burns every hero outside the last sunlight: the same red
             // wash, frosted by his night (thin, dim white crazing and a few cold glints - never violet); the sunlit pool is the clear hole
             vec2 v = vor(p * 0.9 + (vec2(fb(p * 1.1), fb(p * 1.1 + 2.7)) - 0.5) * 0.7); float crk = 1.0 - smoothstep(0.006, 0.026, v.y - v.x);
             vec2 sc = floor(p * 4.0); float glint = step(0.99, h2(sc)) * (0.5 + 0.5 * sin(uT * 4.0 + h2(sc + 3.1) * 30.0)) * smoothstep(0.45, 0.0, length(fract(p * 4.0) - 0.5));
-            c = mix(vec3(0.26, 0.015, 0.03), vec3(0.34, 0.03, 0.05), fb(p * 0.33 + uT * 0.05)); c = mix(c, vec3(0.72, 0.76, 0.84), crk * 0.5); c = mix(c, vec3(0.9, 0.94, 1.0), glint * 0.7);
-            a = 0.38 + crk * 0.06 + glint * 0.15;
+            c = mix(vec3(0.82, 0.015, 0.03), vec3(0.92, 0.03, 0.04), fb(p * 0.33 + uT * 0.05)); c = mix(c, vec3(0.50, 0.10, 0.14), crk * 0.5); c = mix(c, vec3(0.9, 0.94, 1.0), glint * 0.6);   // PATCH_P1138: the same bright red as Noon's
+            a = 0.40 + crk * 0.06 + glint * 0.12;
             float hz = smoothstep(0.35, 0.8, fb(p * 0.16 + vec2(-uT * 0.05, uT * 0.04)));   // (r4b) a thin silver-blue moon mist drifting over the danger floor
-            c = mix(c, vec3(0.38, 0.46, 0.66), 0.16 + hz * 0.5); a += 0.03 + hz * 0.1;   // (r5) a faint cold cast plus silver-blue wisps
+            c = mix(c, vec3(0.60, 0.10, 0.20), hz * 0.22); a += hz * 0.04;   // (r5) a hint of cold wisps in it
           } else { // Zoltraak's aim: hostile red with a hexagonal spell lattice charging through it
             vec2 hs = vec2(1.0, 1.7320508), hq = p * 0.42, ha = mod(hq, hs) - hs * 0.5, hb = mod(hq - hs * 0.5, hs) - hs * 0.5, hg = dot(ha, ha) < dot(hb, hb) ? ha : hb;
             float hd = max(abs(hg.x), dot(abs(hg), hs * 0.5)), line = smoothstep(0.455, 0.485, hd), soft = smoothstep(0.30, 0.5, hd);
@@ -247154,8 +247210,10 @@ window.EnemyKit206 = (function () {
           vec3 col = mix(c, uRim, rim);
           float al = max(a * outA, rim * 0.97) * edge * uA;
           if (uMode == 1 || uMode == 2) { // PATCH_P943 (gate d r4, rule 10: a safe shape never wears red) the pool is clear inside a fine green line; the wash ends at it
-            float grn = 1.0 - smoothstep(0.03, 0.07, abs(d + 0.04));
-            col = mix(c, vec3(0.16, 0.85, 0.34), grn); al = max(a * smoothstep(0.0, 0.06, d), grn * 0.75) * edge * uA; }
+            // PATCH_P1138: the green line is wider and full strength, so the way out stands clear of the brighter red, and the red
+            // ends at the arena's rim in one crisp line (the out-and-in eclipse's outer edge, the same width)
+            float grn = 1.0 - smoothstep(0.06, 0.10, abs(d + 0.07)), rimR = (1.0 - smoothstep(0.06, 0.11, abs(length(p) - abs(uR) + 0.45))) * step(0.3, d) * step(0.0, uR);
+            col = mix(mix(c, vec3(1.0, 0.05, 0.05), rimR), vec3(0.16, 1.0, 0.38), grn); al = max(max(a * smoothstep(0.0, 0.06, d) * edge, rimR * 0.95), grn * 0.95) * uA; }
           if (al < 0.004) discard;
           gl_FragColor = vec4(col, al);
         }` });
@@ -247694,7 +247752,7 @@ window.EnemyKit206 = (function () {
       },
       draw(pub, t, dt, mem) {
         const q = at(pub, t), night = pub.m === 'night', burn = t >= WARN, out = 1 - ease((t - WARN - LEN) / OUT), inn = ease(t / 0.6), a = inn * out;
-        drawField(pub.m, [{ x: q.x, z: q.z, r: RAD * (0.4 + 0.6 * ease(t / 0.45)) }], (burn ? 1 : 0.2 + 0.65 * ease(t / WARN)) * a);   // (gate d r3: the wash ramps in over the wind-up - faint, then firmer - no flashing)
+        drawField(pub.m, [{ x: q.x, z: q.z, r: RAD * (0.4 + 0.6 * ease(t / 0.45)) }], (burn ? 1 : 0.62 + 0.3 * ease(t / WARN)) * a);   // (gate d r3: the wash ramps in over the wind-up, no flashing) PATCH_P1138: firm red from the first second, while there is still time to move
         const d = night ? decal('sol_pool', 0, pool, 1, { ro: 5, add: true }) : decal('sol_shade', 0, shade, 1, { ro: 5 });
         d.visible = true; d.position.set(q.x, 0.14, q.z); d.scale.setScalar(RAD); d.material.opacity = a * (night ? 0.8 : 1);
         // (gate d r4, the user: no 3D sun or moon over the safe ground) the sanctuary is the other light itself, pouring down on it
@@ -248177,8 +248235,9 @@ window.EnemyKit206 = (function () {
     // gate d r3: about 10.8 units, close to twice his height, its flat turned to the gameplay camera so the top-down view never sees it edge-on
     // gate d r3 (BOSS_BRIEFS rule 10): Eclipse Pulse can't be dodged, so through its wind-up every hero it will hit wears the shared red
     // danger mark - a red disc with a crisp red ring and four inward ticks, tightening as the cast closes; the beams stay his gold and silver
-    const tgtTex = () => /* (the canvas is already centred: canvasTex translates to its middle) */ canvasTex('sol_tgt', 128, (g, h) => { g.fillStyle = 'rgba(220,24,24,0.34)'; g.beginPath(); g.arc(0, 0, h * 0.86, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = 'rgba(255,40,36,1)'; g.lineWidth = h * 0.1; g.beginPath(); g.arc(0, 0, h * 0.86, 0, Math.PI * 2); g.stroke();
+    const tgtTex = () => /* (the canvas is already centred: canvasTex translates to its middle) */ canvasTex('sol_tgt', 128, (g, h) => { g.fillStyle = 'rgba(232,8,12,0.58)'; g.beginPath(); g.arc(0, 0, h * 0.86, 0, Math.PI * 2); g.fill();   // PATCH_P1138: a fuller, purer red, a dark keyline outside the ring
+      g.strokeStyle = 'rgba(20,0,0,0.6)'; g.lineWidth = h * 0.05; g.beginPath(); g.arc(0, 0, h * 0.93, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = 'rgba(255,24,18,1)'; g.lineWidth = h * 0.1; g.beginPath(); g.arc(0, 0, h * 0.86, 0, Math.PI * 2); g.stroke();
       g.lineWidth = h * 0.08; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; g.beginPath(); g.moveTo(Math.cos(a) * h * 0.97, Math.sin(a) * h * 0.97); g.lineTo(Math.cos(a) * h * 0.62, Math.sin(a) * h * 0.62); g.stroke(); } });
     const tgtMark = (i) => prop('sol_tgt', i, () => { const o = new THREE.Mesh(geo('sol_tgtg', () => new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2)), new THREE.MeshBasicMaterial({ map: tgtTex(), transparent: true, opacity: 0, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
       o.renderOrder = 7; o.frustumCulled = false; const g = new THREE.Group(); g.add(o); return g; });
@@ -248566,7 +248625,7 @@ window.EnemyKit206 = (function () {
           w(r, c, b, k) {
             const m = M('solarius'), x = px(b), z = pz(b); if (!r.s) { r.s = 1; impactSfx('p943_pulse_in', x, z, 0.8); }
             r.q = (r.q || 0) - r.dt; if (r.q <= 0) { r.q = 0.12; play('BU', m, x, 3.0, z, 9, { spread: 'sphere', r0: 3.2 + 2 * (1 - k), spd: -7, grav: 0, drag: 0.2, size: 0.22, life: 0.45 }); play('BU', m, x, 3.0, z, 5, Object.assign({ spread: 'sphere', r0: 3.0 + 2 * (1 - k), spd: -6, grav: 0, drag: 0.2, size: 0.18, life: 0.45 }, SOLM)); }
-            alive().slice(0, 8).forEach((p, i) => { const o = tgtMark(i); o.visible = true; o.position.set(px(p), 0.16, pz(p)); o.scale.setScalar(1.25 + 0.6 * (1 - k) + 0.06 * Math.sin(now() * 9)); o.children[0].material.opacity = 0.65 + 0.35 * k; });
+            alive().slice(0, 8).forEach((p, i) => { const o = tgtMark(i); o.visible = true; o.position.set(px(p), 0.16, pz(p)); o.scale.setScalar(1.25 + 0.6 * (1 - k) + 0.06 * Math.sin(now() * 9)); o.children[0].material.opacity = 0.85 + 0.15 * k; });
             // (gate d r7: no growing upright sigil ring at his chest through the wind-up; the motes drawn in to him carry the charge)
           },
           hit(r) {
@@ -261623,7 +261682,11 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
    the result as it ends. Co-op messages: NetBus77 'COMBO_900'.
 
    PATCH_P1126: no freeze as a scene starts (01_rays.js, and the warm-up draws every prop, the title card, the flash and the graded look once
-   ahead of time); no HUD in a full cutscene (P113 leaves the class alone); two AI heroes' combo plays inside the running fight (x.live). */
+   ahead of time); no HUD in a full cutscene (P113 leaves the class alone); a short scene inside the running fight (x.live) for two AI heroes.
+   PATCH_P1137: two AI heroes' combo is the same full cutscene as a player's (the user, 16 Dec). The short scene in the running fight stays
+   for when nobody wants cutscenes, or Pegasus's realm cinematic has the screen. The player pressed nothing, so it costs them nothing: it
+   waits while any hero of a player casts, cooks, dashes, aims or holds R, keeps a held movement key and a request made meanwhile, and no hit
+   reaches a player during it or in the second after it. */
 (function () {
   'use strict';
   if (window.Combo900 || !window.THREE) return;
@@ -261631,7 +261694,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
   const sm = (a, b, t) => { t = c01((t - a) / (b - a)); return t * t * (3 - 2 * t); };
   const ease = { in2: (t) => t * t, in3: (t) => t * t * t, out2: (t) => 1 - (1 - t) * (1 - t), out3: (t) => 1 - Math.pow(1 - t, 3), io: (t) => t * t * (3 - 2 * t) };
   let warned = 0; const warn = (e) => { if (warned++ < 6) console.warn('[P900]', e); };
-  const S = { pend: [], avail: {}, used: {}, cd: {}, pairCd: {}, pairUsed: {}, prefs: {}, scene: null, passT: 0, pressT: 0, pid: 0, gone: 0, clock: 0, outcome: null, soloBypass: false, aiUsed: false, aiWait: null, aiBossId: null, aiWipePending: false, aiSkip: {}, hold: { active: false, done: false, t0: 0, timer: 0, mode: '' }, stats: { asks: 0, gos: 0, aiGos: 0, ends: 0, cancels: 0, askAlerts: 0 } };
+  const S = { pend: [], avail: {}, used: {}, cd: {}, pairCd: {}, pairUsed: {}, prefs: {}, scene: null, passT: 0, pressT: 0, pid: 0, gone: 0, clock: 0, outcome: null, soloBypass: false, aiUsed: false, aiWait: null, aiBossId: null, aiWipePending: false, aiSkip: {}, busy: {}, late: [], graceT: 0, hold: { active: false, done: false, t0: 0, timer: 0, mode: '' }, stats: { asks: 0, gos: 0, aiGos: 0, ends: 0, cancels: 0, askAlerts: 0 } };
   const CB = window.Combo900 = { pairs: [], byId: {}, S, enabled: true, ease, sm, lerp, cl, c01 };
   // P1062: frame-rate independence for the scenes. A stream emits per second, not per frame, so it looks the same at 30, 60 or 144 fps:
   //   per(x, key, perSec, dt): how many emissions are due this frame (a running remainder per scene and key; at most 24 in one frame)
@@ -261725,6 +261788,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       else if (m.op === 'decline') hostDecline(u);
       else if (m.op === 'solo') hostSolo(u);
       else if (m.op === 'pref') S.prefs[cid] = !!m.v;
+      else if (m.op === 'busy') S.busy[cid] = m.v ? now() : 0;
       return;
     }
     if (m.op === 'avail') {
@@ -261754,6 +261818,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
   const hostAsk = (u) => {
     /* PATCH_P1114: AI partner must NEVER start/initiate a combo with a human who has not agreed */
     if (!u || u.isAI) return;
+    if (aiStaged()) { if (S.late.indexOf(u.id) < 0) S.late.push(u.id); return; }   /* P1137: a guest's request that crossed an AI pair's scene on the way is taken up as it ends */
     const boss = bossNow(); if (!boss || staged()) return;
     if (S.pend.some((k) => k.b === u.id)) { hostJoin(u); return; }
     if (S.pend.some((k) => k.a === u.id)) return;
@@ -261802,10 +261867,21 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     const P = window.__P840; if (P && P.S && P.S.live) return false;
     return ![a, b].some((u) => u.casting || u.stunTimer > 0 || u.untargetable || u.bladeWaltz || u.syringeDash || u.bloodPoolTimer > 0);
   };
-  /* P1126: a scene that has the stage to itself. Two AI heroes' combo (S.scene.live) plays inside the running fight: it blocks nobody's keys or
-     requests, only a second scene starting on top of it. */
+  /* P1126: a scene that has the stage to itself. A live scene (two AI heroes' combo with nobody wanting cutscenes) plays inside the running
+     fight: it blocks nobody's keys or requests, only a second scene starting on top of it. */
   const staged = () => !!(S.scene && !S.scene.live);
+  const aiStaged = () => staged() && !!S.scene.ai;   /* P1137: two AI heroes' full cutscene */
   const wantScenes = () => (Game.players || []).some((p) => p && !p.isAI && (p === me() ? CB.scenesOn() : S.prefs[p.clientId] !== false));
+
+  /* P1137: an AI pair's combo is the full cutscene when anyone wants cutscenes, unless Pegasus's realm cinematic has the screen */
+  const aiFull = () => { const p6 = window.__PATCH_P156, rc = window.RealmCine1023; return wantScenes() && !(p6 && p6.realm && p6.realm.cineT >= 0) && !(rc && rc.active()); };
+  /* P1137: something of mine a cutscene would take from me. A guest tells the host (op 'busy'): only their own screen knows what they aim. */
+  const aiming = () => Game.aimingSlot != null && Game.aimingSlot >= 0;   /* a pause leaves -1 there */
+  const myBusy = () => { const m = me(); return !!(m && m.alive && (S.hold.active || aiming() || m.casting)); };
+  const humansFree = () => !myBusy() && !(Game.players || []).some((u) => u && !u.isAI && u.alive && (u.casting || u.plumberRepairing || (u.chefCook && !u.chefCook.done) || u.syringeDash || u.bladeWaltz || u.broomTimer > 0 || u.bloodPoolTimer > 0 || u.untargetable || now() - (S.busy[u.clientId] || -9) < 1.5));
+  /* the stage is free for an AI pair: the players have their hands free, no enemy's cast is about to finish on them, and the pair's props are
+     built and drawn (or the scene would open on a frozen frame). The short scene in the running fight needs none of it. */
+  const aiStageFree = (p) => !aiFull() || (humansFree() && !Game.enemies.some((e) => e && e.alive && e.casting && e.casting.remaining < 1.1) && !(p.build && window.HeroNGKit198 && (!props[p.id] || warm)));
 
   // where the two heroes act: a line out from the boss, on their own side if the floor allows it
   const stageYaw = (boss, a, b, need) => {
@@ -261825,7 +261901,8 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
   };
   // PATCH_P1125: Separate host-only path for two living AI heroes to execute their combo ultimate together.
   // Human combos always take priority; AI combos never touch S.pend, never prompt/ask/agree for a human,
-  // fire at most once per boss (reset on next boss or wipe), always use full: 0, and never hold back urgent ults.
+  // fire at most once per boss (reset on next boss or wipe), and never hold back urgent ults.
+  // PATCH_P1137: full is the same choice as for a player's combo (aiFull); a full one also waits for aiStageFree.
   const reservedForHuman = (u) => {
     if (!u || !u.isAI || !u.alive) return false;
     return (Game.players || []).some((h) => {
@@ -261897,7 +261974,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     if (!p || !A || !B || !boss || S.scene || S.aiUsed) return;
     [A, B].forEach((u) => { try { u.res = Math.max(0, u.res - Combat.getAbilityEffectiveCost(u, 4)); u.cds[4] = Math.max(u.cds[4] || 0, Combat.getAbilityEffectiveCd(u, 4)); } catch (e) { warn(e); } });
     S.used[p.id] = true; S.cd[p.id] = S.clock + T.CD; S.aiUsed = true; S.aiWait = null; S.stats.gos++; S.stats.aiGos++;
-    const m = { op: 'go', p: p.id, a: A.id, b: B.id, boss: boss.id, yaw: +stageYaw(boss, A, B, 20).toFixed(3), full: 0, ai: 1, mg: megas(A, B) };
+    const m = { op: 'go', p: p.id, a: A.id, b: B.id, boss: boss.id, yaw: +stageYaw(boss, A, B, 20).toFixed(3), full: aiFull() ? 1 : 0, ai: 1, mg: megas(A, B) };
     send(m); startScene(m);
   };
   const hostTickAi = (dt, boss) => {
@@ -261928,7 +262005,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       }
       if (w.mode === 'calm') {
         if ((a.cds && a.cds[4] > 0.05) || (b.cds && b.cds[4] > 0.05)) { S.aiWait = null; return; }
-        if (calm(boss, a, b) && ultReady(a, boss) && ultReady(b, boss)) { goAi(p, a, b, boss); return; }
+        if (calm(boss, a, b) && aiStageFree(p) && ultReady(a, boss) && ultReady(b, boss)) { goAi(p, a, b, boss); return; }
         if (w.t >= T.AI_WAIT) { S.aiSkip[p.id] = S.clock + 12; S.aiWait = null; }
       }
       return;
@@ -261937,7 +262014,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     const cand = findAiPair(boss, null);
     if (!cand) return;
     if (cand.bothReady) {
-      if (calm(boss, cand.a, cand.b)) { goAi(cand.p, cand.a, cand.b, boss); return; }
+      if (calm(boss, cand.a, cand.b) && aiStageFree(cand.p)) { goAi(cand.p, cand.a, cand.b, boss); return; }
       S.aiWait = { p: cand.p.id, a: cand.a.id, b: cand.b.id, t: 0, mode: 'calm' };
     } else {
       S.aiWait = { p: cand.p.id, a: cand.a.id, b: cand.b.id, t: 0, mode: 'sync' };
@@ -261948,7 +262025,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     S.clock += dt;
     const boss = bossNow();
     if (!boss) {
-      S.gone += dt; if (S.gone > 2) { S.used = {}; S.fightT = 0; resetAiBoss(); }
+      S.late = []; S.gone += dt; if (S.gone > 2) { S.used = {}; S.fightT = 0; resetAiBoss(); }
       if (S.pend.length) { S.pend = []; say(); }
       S.aiWait = null;
       const cdOut = {}; let hasCd = false;
@@ -261962,6 +262039,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       return;
     }
     S.gone = 0; S.fightT = (S.fightT || 0) + dt;
+    if (S.late.length && !S.scene) S.late.splice(0).forEach((id) => { const u = unit(id); if (u && u.alive) hostAsk(u); });
     for (const k of S.pend.slice()) {
       const a = unit(k.a), b = unit(k.b);
       if (!a || !b || !a.alive || !b.alive) { drop(k, 'declined'); continue; }
@@ -262114,6 +262192,13 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     if (h.timer) { clearTimeout(h.timer); h.timer = 0; }
     h.active = false; h.done = false; h.t0 = 0; h.mode = '';
     setRingPct(0);
+  };
+
+  const beginHold = (mode) => {
+    const h = S.hold; h.active = true; h.done = false; h.t0 = performance.now(); h.mode = mode;
+    h.timer = setTimeout(() => { if (h.active && !h.done) completeHold(); }, T.HOLD_KEY_MS);
+    setRingPct(0.02);
+    drawPrompt();
   };
 
   const completeHold = () => {
@@ -262878,14 +262963,18 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   const V = () => new THREE.Vector3();
   const startScene = (g) => {
     const p = CB.byId[g.p], R = Renderer3D; if (!p) return;
-    const live = !!g.ai; if (!live) cancelHold();   /* P1126: live: two AI heroes' combo, played inside the running fight */
-    if (live && (staged() || window._slCinematicActive)) { if (isHost()) land({ pair: p, mega: g.mg, A: { u: unit(g.a) }, B: { u: unit(g.b) }, boss: (Game.enemies || []).find((e) => e && e.id === g.boss) }); return; }   /* a boss entrance or a hero's own scene has the screen: only the blow */
+    const ai = !!g.ai, live = ai && !g.full;   /* P1126: live: two AI heroes' combo, played inside the running fight; P1137: full, it is a cutscene like any other */
+    if (ai && (staged() || window._slCinematicActive)) { if (isHost()) land({ pair: p, mega: g.mg, A: { u: unit(g.a) }, B: { u: unit(g.b) }, boss: (Game.enemies || []).find((e) => e && e.id === g.boss) }); return; }   /* a boss entrance or a hero's own scene has the screen: only the blow */
+    /* P1137: what an AI pair's cutscene puts back: the mouse buttons held to run, a spell being aimed and a hold of R. On the host it waited for
+       both of those; on a guest they may have crossed its start on the way. */
+    const keep = ai && !live ? { l: Game.mouseLeftDown, r: Game.mouseRightDown, aim: aiming() ? Game.aimingSlot : null, hold: S.hold.active && !S.hold.done } : null;
+    if (!live) cancelHold();
     if (S.scene) endScene(true);
     const A = actor(unit(g.a)), B = actor(unit(g.b)), boss = (Game.enemies || []).find((e) => e && e.id === g.boss) || bossNow(), bm = boss && R.meshMap.get(boss.id);
     const full = g.full !== 0, cam = R.camera, win = full ? [0, p.dur] : [Math.max(0, p.hitAt - 0.4), p.hitAt + 0.65];
     let fr = {}; try { fr = __PATCH_P111.computeBossFraming(boss, bm, cam, R.arenaRadius || 21, null) || {}; } catch (e) { warn(e); }
     const O = new THREE.Vector3(boss ? boss.x : 0, Math.max(0, fr.floorY || 0), boss ? boss.z : 0), F = new THREE.Vector3(Math.sin(g.yaw), 0, Math.cos(g.yaw)), Sd = new THREE.Vector3(-F.z, 0, F.x);
-    const x = S.scene = { pair: p, mega: g.mg, A, B, boss, bm, live, full, myCam: full && CB.scenesOn(), t: win[0], t0: win[0], t1: win[1], last: performance.now(), wall: performance.now(), cues: new Set(), O, F, Sd, yaw: g.yaw, faceBoss: g.yaw + Math.PI,
+    const x = S.scene = { pair: p, mega: g.mg, A, B, boss, bm, ai, live, keep, full, myCam: full && CB.scenesOn(), t: win[0], t0: win[0], t1: win[1], last: performance.now(), wall: performance.now(), cues: new Set(), O, F, Sd, yaw: g.yaw, faceBoss: g.yaw + Math.PI,
       bh: cl(fr.bossHeight || 4, 2, 16), br: cl((fr.bossWidth || 4) * 0.5, 1.2, 6), fov0: cam.fov, pos: V(), look: V(), hidden: [], shakeA: 0, hold: null,
       bossBase: bm ? { x: bm.position.x, y: bm.position.y, z: bm.position.z, rx: bm.rotation.x, ry: bm.rotation.y, rz: bm.rotation.z } : null,
       /* P1043: the boss's fight markers (its red ground ring, a target ring) are the fight's, not the scene's: hidden every frame (the
@@ -263012,6 +263101,24 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     if (x.flR) { tmpV.copy(x.flAt).project(cam); const px = ((tmpV.x * 0.5 + 0.5) * 100).toFixed(1), py = ((0.5 - tmpV.y * 0.5) * 100).toFixed(1);
       dom().flash.style.background = 'radial-gradient(circle at ' + px + '% ' + py + '%,rgba(255,253,244,1) 0,rgba(255,238,196,.62) 8vmin,rgba(255,214,140,.18) 26vmin,rgba(255,200,120,0) 52vmin)'; }
   };
+  /* P1137: the keys as they really are. The game hears no key press during a cutscene and clears the held ones as it starts, so a player would
+     have to press again what they never let go. Listened to from the moment this script runs: the cutscenes' input lock comes later. */
+  const HELD = new Set(), MOVE = /^(Key[WASD]|Arrow(Up|Down|Left|Right))$/; let buttons = 0;
+  window.addEventListener('keydown', (e) => { if (e.code && !typing()) HELD.add(e.code); }, true);
+  window.addEventListener('keyup', (e) => { HELD.delete(e.code); }, true);
+  ['mousedown', 'mouseup', 'mousemove'].forEach((n) => window.addEventListener(n, (e) => { buttons = e.buttons || 0; }, true));
+  const letGo = () => { HELD.clear(); buttons = 0; };
+  window.addEventListener('blur', letGo); document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
+  const giveBack = (x) => {
+    const k = x.keep, m = me(), t0 = x.wall / 1000;
+    if (isHost()) S.graceT = S.clock + 1;
+    S.pend.forEach((q) => { q.at = now() - Math.max(0, t0 - q.at); });   /* a guest's request doesn't run out while the scene plays */
+    if (!m || !m.alive || typing()) return;
+    HELD.forEach((c) => { if (MOVE.test(c)) Game.keys[c] = true; });
+    if (k.l && buttons & 1) Game.mouseLeftDown = true; if (k.r && buttons & 2) Game.mouseRightDown = true;
+    if (k.aim != null) { Game.aimingSlot = k.aim; const q = Game.aimWorldPos, c = window.CLASSES && CLASSES[m.classId], ab = c && c.abilities && c.abilities[k.aim]; if (q) try { Renderer3D.setReticle(true, q.x, q.z, (ab && ab.aoeRadius) || 5.5); } catch (_e) {} }
+    if (k.hold && HELD.has('KeyR')) { const c = canComboNow(m); if (c && c.mode !== 'locked') beginHold(c.mode); }
+  };
   const endScene = (cut) => {
     const x = S.scene; if (!x) return; S.scene = null; S.stats.ends++;
     try { if (!x.dead && x.pair.scene.end) x.pair.scene.end(x); } catch (e) { warn(e); }
@@ -263032,6 +263139,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     const u = dom(); u.r.classList.remove('on'); u.flash.style.opacity = 0; u.title.style.opacity = 0;
     placeAiNotice();
     S.passT = 0; Game._moveDirty = true;
+    if (x.keep && !cut) giveBack(x);
     if (!cut && isHost()) try { land(x); } catch (e) { warn(e); }
   };
 
@@ -263102,7 +263210,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   const prepTick = () => {
     const n = performance.now(); if (n < PR.next || !CB.rayPrep) return; const boss = bossNow(), R = Renderer3D, bm = boss && R.meshMap && R.meshMap.get(boss.id); if (!bm) { PR.next = n + 500; return; }
     if (PR.key !== boss.id) { const cs = new Set((Game.players || []).filter(Boolean).map((u) => u.classId)); if (!CB.pairs.some((p) => cs.has(p.a) && cs.has(p.b))) { PR.next = n + 1000; return; } PR.key = boss.id; PR.step = 0; }
-    if (CB.rayPrep(PR.step ? R.scene : bm, S.pend.length ? 4 : 1.5)) { PR.step ^= 1; if (!PR.step) PR.next = n + 4000; }
+    if (CB.rayPrep(PR.step ? R.scene : bm, S.pend.length || S.aiWait ? 4 : 1.5)) { PR.step ^= 1; if (!PR.step) PR.next = n + 4000; }
   };
   // a scene's props, shown (null if they were never built)
   CB.stage = (p) => { const q = props[p.id]; if (!q) return null; if (q.g.parent !== Renderer3D.scene) Renderer3D.scene.add(q.g); if (warm && warm.g === q.g) { warmDone(); warm = null; } q.g.position.y = 0; q.g.visible = true; return q; };
@@ -263136,6 +263244,8 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     const starring = (u) => !!(S.scene && S.scene.live && !probing && u && u.isAI && ((S.scene.A && S.scene.A.u === u) || (S.scene.B && S.scene.B.u === u)));
     const cc = Combat.canCast; Combat.canCast = function (u, slot) { if (starring(u)) return { ok: false, reason: 'Combo' }; if (slot === 4 && u && u.isAI && saving(u)) return { ok: false, reason: 'Saving' }; return cc.apply(this, arguments); };
     const sa = Combat.startAbility; Combat.startAbility = function (u, slot) { if (starring(u)) return { ok: false, reason: 'Combo' }; if (slot === 4 && u && u.isAI && saving(u)) return { ok: false, reason: 'Saving' }; return sa.apply(this, arguments); };
+    /* P1137: nothing hits a player during an AI pair's cutscene (a hit still on a timer) or in the second after it */
+    const dd = Combat.dealDamage; Combat.dealDamage = function (src, tgt) { if (tgt && tgt.team === 'ally' && !tgt.isAI && !tgt.isMinion && !(src && src.team === 'ally') && (aiStaged() || S.clock < S.graceT) && Game.players.indexOf(tgt) >= 0) return 0; return dd.apply(this, arguments); };
     const sim = G.tickHostSimulation; G.tickHostSimulation = function (dt) { const o = sim.apply(this, arguments); try { if (!(this.isBoonFrozen && this.isBoonFrozen()) && isHost() && G.inRun) hostTick(dt); } catch (e) { warn(e); } return o; };
     const rr = R.render; R.render = function () {
       try {
@@ -263158,7 +263268,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
         lastAskAlertId = '';
         setAbAskPulse(false);
         if (S.scene) endScene(true);
-        S.pend = []; S.avail = {}; S.used = {}; S.cd = {}; S.pairCd = {}; S.pairUsed = {}; S.outcome = null; S.clock = 0; S.fightT = 0; S.prefSent = 0; S.aiWipePending = false; resetAiBoss(); shown = ''; lastPendSig = '';
+        S.pend = []; S.avail = {}; S.used = {}; S.cd = {}; S.pairCd = {}; S.pairUsed = {}; S.outcome = null; S.clock = 0; S.fightT = 0; S.prefSent = 0; S.busy = {}; S.late = []; S.graceT = 0; S.aiWipePending = false; resetAiBoss(); shown = ''; lastPendSig = '';
         if (aiNoticeTimer) { clearTimeout(aiNoticeTimer); aiNoticeTimer = 0; }
         if (ui.aiNotice) ui.aiNotice.classList.remove('on');
         return o.apply(this, arguments);
@@ -263181,11 +263291,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       e.preventDefault();
       e.stopImmediatePropagation();
       if (e.repeat || S.hold.active || c.mode === 'locked') return;
-      const h = S.hold;
-      h.active = true; h.done = false; h.t0 = performance.now(); h.mode = c.mode;
-      h.timer = setTimeout(() => { if (h.active && !h.done) completeHold(); }, T.HOLD_KEY_MS);
-      setRingPct(0.02);
-      drawPrompt();
+      beginHold(c.mode);
     }, true);
     window.addEventListener('keyup', (e) => {
       if (!e || e.code !== 'KeyR') return;
@@ -263228,8 +263334,9 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       try {
         // a hidden tab draws no frames: the scene still ends on time
         const x = S.scene; if (x && x.hold == null && performance.now() - x.last > 400 && performance.now() - x.wall > (x.t1 - x.t0) * 1000 + 500) endScene(false);
-        if (isGuest()) S.pend = S.pend.filter((k) => now() - k.at < (k.ready ? T.HOLD + 2 : k.t + 1));
+        if (isGuest() && !aiStaged()) S.pend = S.pend.filter((k) => now() - k.at < (k.ready ? T.HOLD + 2 : k.t + 1));
         if (isGuest() && Game.inRun && (S.prefSent = (S.prefSent || 0) - 1) < 0) { S.prefSent = 50; send({ op: 'pref', v: CB.scenesOn() }); }
+        if (isGuest() && Game.inRun) { const b = myBusy(); if (b !== S.wasBusy || (b && --S.busyN < 0)) { S.wasBusy = b; S.busyN = 5; send({ op: 'busy', v: b ? 1 : 0 }); } }   /* P1137 */
         if (NI.on && !S.scene) nightClear();   /* P1055: nor a night left without one */
         if (DK.on && !S.scene) duckClear();   /* P1055: nor a duck */
         if (GR.on && !S.scene) gradeClear();   /* P1026: a grade left without a scene (an abort, a desync) goes at once */
