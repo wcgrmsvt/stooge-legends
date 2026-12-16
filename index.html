@@ -178997,7 +178997,7 @@ composer: null,
         return true;
       };
       if (!boot()) { const t = setInterval(() => { if (boot()) clearInterval(t); }, 500); }
-      window.__PATCH_P189 = { floorNormal, flatAxis, hook };
+      window.__PATCH_P189 = { floorNormal, flatAxis, hook, F, MINC }; // PATCH_P1133: F and MINC for the unit rings
     })();
 
     /* PATCH_P1015_DRAPED_GROUND_TELEGRAPHS
@@ -179413,6 +179413,9 @@ composer: null,
         cam.position.set(0, 2000, 0); cam.rotation.set(-Math.PI / 2, 0, 0); cam.updateMatrixWorld(true); cam.layers.set(LAYER);
         const prevRT = r.getRenderTarget(), prevBg = sc.background, prevOv = sc.overrideMaterial, prevCC = r.getClearColor(new THREE.Color()), prevCA = r.getClearAlpha(), prevAuto = r.autoClear, prevSM = r.shadowMap.autoUpdate;
         let read = false;
+        // PATCH_P1133: P287 skips a draw whose program is still linking. On a run's first wing that was this very shader, so most of the floor
+        // was missing from the map for the whole wing: the bake waits for its one small program instead
+        const off287 = window.__P287_OFF; window.__P287_OFF = true;
         try {
           sc.background = null; sc.overrideMaterial = OVR; r.shadowMap.autoUpdate = false; r.autoClear = true;
           r.setClearColor(0x000000, 0); r.setRenderTarget(rt); r.clear(true, true, false);
@@ -179421,6 +179424,7 @@ composer: null,
           read = true;
         } catch (e) { try { console.warn('[P1015] floor render failed', e); } catch (_e) {} }
         finally {
+          window.__P287_OFF = off287;
           r.setRenderTarget(prevRT); sc.background = prevBg; sc.overrideMaterial = prevOv; r.setClearColor(prevCC, prevCA); r.autoClear = prevAuto; r.shadowMap.autoUpdate = prevSM;
           tagged.forEach((o) => o.layers.disable(LAYER));
           rt.dispose();
@@ -179875,6 +179879,7 @@ composer: null,
       if (!boot()) { const t = setInterval(() => { if (boot()) clearInterval(t); }, 500); }
       window.__P1015 = {
         take,
+        needs, // PATCH_P1133
         ready: () => !!(M.ok && onCrawl() && window.Crawl85 && Crawl85.layout === M.layout),
         state: M,
         sample: (x, z) => { if (!M.ok) return null; const i = Math.floor((x - M.x0) / M.cell), j = Math.floor((z - M.z0) / M.cell); if (i < 0 || j < 0 || i >= M.w || j >= M.h) return null; const o = (j * M.w + i) * 4; return { y: M.data[o], v: M.data[o + 1] % 2, riser: M.data[o + 1] >= 2, lo: M.data[o + 2], hi: M.data[o + 3] }; },
@@ -180324,8 +180329,9 @@ composer: null,
         };
         const pass = () => {
           const C = window.Crawl85;
+          const RH = window.__PATCH_P1133 && __PATCH_P1133.hook; // PATCH_P1133: the coloured ring has its own, kept through the boss fight
           const EG = R3.entityGroup;
-          if (!(C && C.active && C.phase === 'crawl') || !EG || !EG.children) return;
+          if (!(C && C.active && (C.phase === 'crawl' || C.phase === 'boss')) || !EG || !EG.children) return; // PATCH_P1133: boss too
           const sc = EG.children;
           for (let i = 0; i < sc.length; i++) {
             const g = sc[i], u = g && g.userData;
@@ -180334,6 +180340,7 @@ composer: null,
             if (u._p201n === n && u._p201r === u.ringMesh) continue; // re-hooked when a child or the ring is swapped
             u._p201n = n; u._p201r = u.ringMesh;
             for (let k = 0; k < n; k++) hookKid(g.children[k]);
+            const rg = u.ringMesh; if (RH && rg && rg.parent === g && rg.onBeforeRender === P9.hook) rg.onBeforeRender = RH; // PATCH_P1133
           }
         };
         const prev = R3.render;
@@ -180341,6 +180348,73 @@ composer: null,
         return true;
       };
       if (!boot()) { const t = setInterval(() => { if (boot()) clearInterval(t); }, 500); }
+    })();
+
+    /* PATCH_P1133_UNIT_RINGS_WHOLE_ON_STEPS
+       The ring under a hero or enemy was still cut by the floor in three cases:
+       - P1015's floor map of a run's first wing was baked while its shader was still linking, so most treads and carpets were
+         missing from it and rings (and telegraphs) sank into them. Fixed in P1015's bake;
+       - in a boss fight nothing fitted it to the floor at all (P189 and P1015 only work while crawling), so a carpet or
+         dais lying a little proud of the walkable floor covered it (Astral Cathedral's carpets);
+       - on a stair P1015 painted it tread by tread, so tall risers (Geonosis: 0.66u) broke it into loose pieces.
+       The ring is now one unbroken hoop on the local slope, in the crawl and the boss fight. Where a tread or carpet stands
+       above that slope, the ring is drawn just far enough nearer the lens to clear it, scaled about the eye so it covers
+       exactly the same pixels. It stays behind anything taller than a step: the pull is capped. A carpet's thickness (LAP)
+       is always cleared, even where P1015's floor map doesn't know the carpet. On level floor the ring looks as before,
+       and telegraphs and ground effects still follow every tread (P1015). Drawing only. */
+    (function () {
+      if (window.__PATCH_P1133) return;
+      const NRM = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), AX = new THREE.Vector3(), QT = new THREE.Quaternion(), MT = new THREE.Matrix4(), VA = new THREE.Vector3(), EYE = new THREE.Vector3();
+      const N = 16, CA = [], SA = [], LAP = 0.1, RISE = 0.45, PULL = 1.0;
+      for (let i = 0; i < N; i++) { CA.push(Math.cos(i / N * 2 * Math.PI)); SA.push(Math.sin(i / N * 2 * Math.PI)); }
+      function hook(renderer, scene, camera, geometry) {
+        try {
+          const C = window.Crawl85, P9 = window.__PATCH_P189, P15 = window.__P1015;
+          if (!C || !C.active || (C.phase !== 'crawl' && C.phase !== 'boss') || !P9) return;
+          const M = P15 && P15.state;
+          const mw = this.matrixWorld, u = this.userData;
+          if (u._p1133done && mw.equals(u._p1133done)) return; // already placed this frame (a second pass)
+          const geo = geometry || this.geometry;
+          if (!geo.boundingSphere) geo.computeBoundingSphere();
+          const e = mw.elements, x = e[12], y = e[13], z = e[14];
+          const R = geo.boundingSphere.radius * Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[8], e[9], e[10]));
+          const f0 = P9.F(x, z);
+          if (Math.abs(y - f0) > 0.8) return; // in the air
+          P9.floorNormal(x, z, f0, NRM);
+          if (NRM.y > P9.MINC) NRM.copy(UP);
+          else {
+            QT.setFromUnitVectors(UP, NRM);
+            MT.makeRotationFromQuaternion(QT);
+            VA.set(x, f0, z).applyMatrix4(MT);
+            MT.setPosition(x - VA.x, f0 - VA.y, z - VA.z);
+            mw.premultiply(MT);
+          }
+          // how far the floor stands above the ring along its length
+          let up = LAP;
+          if (M && M.data && M.layout === C.layout && P15.needs(x, z, R + 0.3)) for (let i = 0; i < N; i++) for (let k = 0; k < 2; k++) {
+            const r = R * (k ? 0.98 : 0.82), dx = CA[i] * r, dz = SA[i] * r;
+            const a = Math.floor((x + dx - M.x0) / M.cell), b = Math.floor((z + dz - M.z0) / M.cell);
+            if (a < 0 || b < 0 || a >= M.w || b >= M.h) continue;
+            const o = (b * M.w + a) * 4;
+            if (M.data[o + 1] % 2 >= 0.5) continue; // a drop or a wall, not floor
+            const h = M.data[o + 3] - (y - (NRM.x * dx + NRM.z * dz) / NRM.y);
+            if (h > up) up = h;
+          }
+          {
+            EYE.setFromMatrixPosition(camera.matrixWorld);
+            AX.set(x, y, z).sub(EYE);
+            const D = AX.length(), s = Math.max(0.2, -AX.y / (D || 1));
+            const pull = Math.min(PULL, (Math.min(up, RISE) + 0.03) / s);
+            if (D > pull + 1) {
+              const q = 1 - pull / D;
+              MT.makeScale(q, q, q).setPosition(EYE.x * (1 - q), EYE.y * (1 - q), EYE.z * (1 - q));
+              mw.premultiply(MT);
+            }
+          }
+          (u._p1133done || (u._p1133done = new THREE.Matrix4())).copy(mw);
+        } catch (_e) {}
+      }
+      window.__PATCH_P1133 = { hook };
     })();
 
     /* PATCH_P265_COMPOSER_24BIT_DEPTH
