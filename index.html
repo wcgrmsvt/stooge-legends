@@ -995,7 +995,7 @@ body.mm-in #sl-chat-wrap,body.mm-in #sl-chat-pill{display:none!important}
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.17.4</small>
+      <small id="mm-version">v2026.12.17.5</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -152862,7 +152862,10 @@ composer: null,
         const k = keyForEnemy(boss);
         if (!k) return;
         if (k === 'b:solarius') return;   // (P943 gate d r9) his 50% turn is P943's own set piece; this shared wall ring and glass pillar read as a hoop over it
-        VFX.spawn({ kind: 'p152', role: 'phase', k, x: num(boss.x, 0), z: num(boss.z, 0), r: 14 });
+        const evt = { kind: 'p152', role: 'phase', k, x: num(boss.x, 0), z: num(boss.z, 0), r: 14 };
+        // P1160: the guest can receive both phase effects before its roulette snapshot.
+        if (k === 'b:pegasus' && window.__PATCH_P1023?.phaseOff) evt.realmShift = window.__PATCH_P1023.phaseOff();
+        VFX.spawn(evt);
       };
       const install = () => {
         wrapCreate(); wrapSpawn(); wrapUpdate(); wrapClear(); wrapRender();
@@ -156044,7 +156047,9 @@ composer: null,
       const onPhase = (boss, n) => {
         const bid = bossIdOf(boss);
         if (!BOSS[bid] || !bossM(bid)) return;
-        send({ kind: 'p154', r: 'ph', q: 0, b: boss.id, k: bid, x: r2(boss.x), z: r2(boss.z), a: r2(boss.facing || 0), d: 0, n: n | 0 });
+        const evt = { kind: 'p154', r: 'ph', q: 0, b: boss.id, k: bid, x: r2(boss.x), z: r2(boss.z), a: r2(boss.facing || 0), d: 0, n: n | 0 };
+        if (bid === 'pegasus' && window.__PATCH_P1023?.phaseOff) evt.realmShift = window.__PATCH_P1023.phaseOff();
+        send(evt);
       };
       let cardT = 0, cardN = 0;
       const onCard = (boss, cardId) => {
@@ -156114,7 +156119,7 @@ composer: null,
       };
       let IN154 = false;
       /* PATCH_P1139: true while a later patch holds this boss's own phase piece back, so the generic burst takes its place */
-      const phaseOff1139 = (B) => { try { return typeof B.phaseOff === 'function' && !!B.phaseOff(); } catch (_e) { return false; } };
+      const phaseOff1139 = (B, evt) => { try { return typeof B.phaseOff === 'function' && !!B.phaseOff(evt); } catch (_e) { return false; } };
       const install = () => {
         if (window.VFX) {
           wrap(VFX, '_create', (orig) => function (evt) {
@@ -156125,7 +156130,7 @@ composer: null,
                 let ok = false;
                 IN154 = true; try { ok = playUlt(evt); } catch (e) { warnOnce(e); ok = false; } finally { IN154 = false; }
                 if (ok) return undefined;
-              } else if (kd === 'p152' && evt.role === 'phase' && typeof evt.k === 'string' && evt.k.charAt(0) === 'b' && BOSS[evt.k.slice(2)] && !phaseOff1139(BOSS[evt.k.slice(2)])) {
+              } else if (kd === 'p152' && evt.role === 'phase' && typeof evt.k === 'string' && evt.k.charAt(0) === 'b' && BOSS[evt.k.slice(2)] && !phaseOff1139(BOSS[evt.k.slice(2)], evt)) {
                 return undefined; // P154 plays its own phase set piece for this boss
               } else if (kd === 'meteor' || kd === 'orbital_strike' || kd === 'tsunami_wave') {
                 IN154 = true; try { rideImpact(evt); } catch (e) { warnOnce(e); } finally { IN154 = false; }
@@ -255466,6 +255471,99 @@ window.EnemyKit206 = (function () {
       m.customProgramCacheKey = function () { return 'p1054near|' + (k0 ? k0.call(this) : ''); }; m.needsUpdate = true; return m;
     };
 
+    // PATCH_P1157: clear the view down the stair and into the shrine. Only cut the terrace where the
+    // ray continues down to solid P182 flagstones (inset by 0.1), never to sky. Fade foreground arches and their columns as whole pieces.
+    const shrine = { amount: { value: 0 }, door: { value: 0 }, stall: { value: 0 }, focus: new THREE.Vector3() };
+    const shrineCut = (m, kind = 'terrace') => {
+      const span = kind === 'arch' || kind === 'column' || kind === 'stall';
+      if (m.userData.p1157) return m;
+      m.userData.p1157 = true;
+      const compile = m.onBeforeCompile, key = m.customProgramCacheKey;
+      m.onBeforeCompile = function (sh, r) {
+        compile.call(this, sh, r);
+        sh.uniforms.uShrine = kind === 'stall' ? shrine.stall : !span && kind !== 'terrace' ? shrine.door : shrine.amount;
+        sh.uniforms.uDoor = shrine.door;
+        // P1159: the older P730 cut also opened the side wall onto sky just below the choir floor.
+        // Hand this patch of wall to the floor-tested cut while walking through the doorway.
+        if (kind === 'wall') sh.fragmentShader = sh.fragmentShader.replace('uP155On > 0.5 && vP730W.y',
+          'uP155On > 0.5 && !(uDoor > 0.0 && vP730W.x > 13.25 && vP730W.x < 19.0 && abs(vP730W.z - 80.0) < 8.0) && vP730W.y');
+        sh.uniforms.uShrineFocus = { value: shrine.focus };
+        const varying = span ? 'varying float vSpan;' : 'varying vec3 vTerrace;';
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + varying + ' uniform vec3 uShrineFocus;')
+          .replace('#include <project_vertex>', '#include <project_vertex>\n' + (span ? [
+            'mat4 span = modelMatrix;',
+            '#ifdef USE_INSTANCING', 'span = span * instanceMatrix;', '#endif',
+            // A column can disappear only when every arch it carries is already fading. Use the actual arch
+            // planes (the two cross-spans sit 0.4 back from their supports), and keep off-axis pillars intact.
+            kind === 'stall' ? 'vSpan = span[3].x > 7.0 && span[3].x < 8.2 && abs(span[3].z - 88.5) < 4.9 ? 1.0 : 0.0;' :
+            kind === 'column' ? [
+              'vec2 post = span[3].xz;',
+              'vec2 axis = cameraPosition.xz - uShrineFocus.xz;',
+              'float along = clamp(dot(post - uShrineFocus.xz, axis) / max(dot(axis, axis), 0.001), 0.0, 1.0);',
+              'float lateral = distance(post, uShrineFocus.xz + along * axis);',
+              'vec2 plane = post - vec2(0.0, 0.4);',
+              'vec2 eye = cameraPosition.xz - plane;',
+              'vec2 fade = smoothstep(vec2(0.0), vec2(1.5), abs(eye)) * smoothstep(vec2(-0.5), vec2(1.0), -sign(eye) * (uShrineFocus.xz - plane));',
+              'vSpan = min(post.x > 40.0 ? fade.x : 1.0, abs(post.y - 80.0) > 4.0 ? fade.y : 1.0) * (1.0 - smoothstep(2.5, 4.0, lateral));'
+            ].join('\n') : [
+            'vec2 facing = normalize(span[2].xz);',
+            'float lens = dot(cameraPosition.xz - span[3].xz, facing);',
+            'float party = dot(uShrineFocus.xz - span[3].xz, facing);',
+            'vSpan = smoothstep(0.0, 1.5, abs(lens)) * smoothstep(-0.5, 1.0, -sign(lens) * party);'].join('\n')
+          ].join('\n') : [
+            'vec4 localStone = vec4(transformed, 1.0);',
+            '#ifdef USE_INSTANCING', 'localStone = instanceMatrix * localStone;', '#endif',
+            'vTerrace = (modelMatrix * localStone).xyz;'
+          ].join('\n')));
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + varying + ' uniform float uShrine; uniform float uDoor;')
+          .replace('#include <clipping_planes_fragment>', [
+            '#include <clipping_planes_fragment>',
+            span ? 'if (uShrine > 0.0) {' : 'if (uShrine > 0.0 || uDoor > 0.0) {',
+            '  float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));',
+            span ? '  if (grain < uShrine * vSpan) discard;' : [
+              '  vec3 ray = vTerrace - cameraPosition;',
+              // P1159: the doorway buttresses, lintel and abutting flank overlap the choir and upper treads.
+              // Open only through foreground stone to solid floor. Never extend the crypt cut to the nave walls.
+              '  bool door = grain < uDoor && vTerrace.x > 13.25 && vTerrace.x < 19.0 && abs(vTerrace.z - 80.0) < 8.0 && vTerrace.y > -4.0;',
+              kind === 'terrace' ? '  bool lower = grain < uShrine;' : '  bool lower = false;',
+              '  if (ray.y < -0.001 && (lower || door)) {',
+              '    vec2 choir = cameraPosition.xz + ray.xz * ((-4.0 - cameraPosition.y) / ray.y);',
+              '    if (door && choir.x > 4.5 && choir.x < 13.99 && abs(choir.y - 82.0) < 12.0) discard;',
+              '    vec2 stone = cameraPosition.xz + ray.xz * ((-12.0 - cameraPosition.y) / ray.y);',
+              '    vec2 edge = abs(stone - vec2(39.0, 80.0));',
+              '    if (lower && edge.x < 11.4 && edge.y < 12.9) discard;',
+              // The stair drops 8 over 15. Keep both extremes of its stepped surface inside the paved strip:
+              // P182's 17 treads sit within 4/17 of the slope, including the risers.
+              '    float down = ray.y + ray.x * (8.0 / 15.0);',
+              '    if (down < -0.001) {',
+              '      float height = cameraPosition.y + 4.0 + (cameraPosition.x - 13.0) * (8.0 / 15.0);',
+              '      vec2 stepRay = ray.xz / down;',
+              '      vec2 stair = abs(cameraPosition.xz - height * stepRay - vec2(20.5, 80.0)) + 0.24 * abs(stepRay);',
+              '      if (stair.x < 7.5 && stair.y < 3.4) discard;',
+              '    }',
+              '  }'].join('\n'),
+            '}'].join('\n'));
+      };
+      m.customProgramCacheKey = function () { return 'p1157' + kind + '|' + key.call(this); };
+      m.needsUpdate = true;
+      return m;
+    };
+
+    // PATCH_P1159: isolate the raised backs and ornaments on the one choir stall run beside the door.
+    // Its low seats stay visible. The other runs share these instance batches, so select the run in the vertex shader.
+    const stallCopies = new WeakMap();
+    const stallCopy = (m) => {
+      if (stallCopies.has(m)) return stallCopies.get(m);
+      const c = m.clone();
+      c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey;
+      c.userData.shared = true;
+      ['_p118SurfaceEnhanced', '_p118Calibrated', '_p120BaseEmissiveInt'].forEach((k) => { if (m[k] != null) c[k] = m[k]; });
+      const rec = K.REG.find((r) => r.m === m);
+      if (rec) K.REG.push(Object.assign({}, rec, { m: c }));
+      stallCopies.set(m, shrineCut(c, 'stall'));
+      return c;
+    };
+
     // ---------------------------------------------------------------- the build, on top of P182's
     const live = { wing: null, lamp: null, gateT: -1e9 };
     const inOld = (x, y, z) => Math.hypot(x, z) < 41.8 && y > -2 && (z < 22.0 || (z < 25.3 && Math.abs(x) > 5.6) || (y > 15.5 && z < 31.5));   // P182's apse, ambulatory, chapels, vaults and lantern (the rood passage stays)
@@ -255559,9 +255657,30 @@ window.EnemyKit206 = (function () {
       // PATCH_P1131: the ground outside the sunken shrine room. Since P1094 the lens rises out of that room and its stair (so the party on the dais stays in
       //   view), and nothing was built out there: the walls ended in the bare sky. A stone terrace now lies level with the wall tops, from the cathedral's
       //   flank outward (over the stair it falls with the stair's own walls, 5 to -3), and the cathedral's walls that face it get their missing outer
-      //   side. It never rises over the wall tops the camera arm already clears, so it can't come between the lens and the party. One-sided, and ignored by the arm.
+      //   side. It stays level with the wall tops but can still overlap the party at oblique angles (P1157). One-sided, and ignored by the arm.
       //   In a cinematic (an ultimate's camera) the arm stands down and the lens may hang low outside the room: the new stone is hidden for that shot.
-      { const lead = mkMat('p1131terrace', { tex: 'p182_cathStone', color: 0x6c6a78, metal: 0.02, env: 0.12, envHi: 0.25, ns: 0.8 }), ash = mkMat('p1131flank', { tex: 'p182_cathStone', color: 0xb8b4c4, metal: 0.03, env: 0.15, envHi: 0.3, ns: 1.0 }); // no camera cut-out: a hole here would show the sky again
+      { const lead = mkMat('p1131terrace', { tex: 'p182_cathStone', color: 0x6c6a78, metal: 0.02, env: 0.12, envHi: 0.25, ns: 0.8 }), ash = mkMat('p1131flank', { tex: 'p182_cathStone', color: 0xb8b4c4, metal: 0.03, env: 0.15, envHi: 0.3, ns: 1.0 }); // avoid the generic cut-out over sky
+        shrineCut(lead);
+        shrineCut(ash, 'masonry');
+        const arches = [4, 5].map((len) => X.archFrameGeo('p182cryptArch' + len, len, 3.6, 0, 0.7, 0.8));
+        const stoneOpts = { tex: 'p182_cathStone', metal: 0.04, env: 0.3, envHi: 0.6, ns: 1.0 };
+        const wall = mkMat('p182cathStone', {}), masonry = shrineCut(mkMat('p1159door', stoneOpts), 'masonry');
+        const doorway = shrineCut(near(mkMat('p1159wall', stoneOpts)), 'wall');
+        const buttress = shareGeo('p6unitBox', () => new THREE.BoxGeometry(1, 1, 1));
+        const cap = shareGeo('p182pinnacle', () => new THREE.ConeGeometry(0.75, 3.2, 4).translate(0, 1.6, 0));
+        const oak = mkMat('p760oakCut', {}), knob = shareGeo('p760stallKnop', () => new THREE.OctahedronGeometry(0.09));
+        const wood = mkMat('p760oak', {});
+        const archMat = shrineCut(cutV(mkMat('p1157arch', stoneOpts)), 'arch');
+        const column = latheGeo('p182cryptCol', [[0.01, 0], [1.1, 0], [1.1, 0.3], [0.8, 0.5], [0.75, 2.7], [1.2, 3.1], [1.25, 3.6], [0.01, 3.6]], 10);
+        const postMat = shrineCut(mkMat('p1157column', stoneOpts), 'column');
+        wingG.traverse((o) => {
+          if (!o.isMesh) return;
+          if (o.material === wall && !o.isInstancedMesh) o.material = doorway;
+          if (o.material === wall && (o.geometry === buttress || o.geometry === cap)) o.material = masonry;
+          if (o.isInstancedMesh && (o.material === oak || (o.material === wood && o.geometry.type === 'ExtrudeGeometry') || o.geometry === knob)) o.material = stallCopy(o.material);
+          if (arches.includes(o.geometry)) o.material = archMat;
+          if (o.geometry === column) { o.material = postMat; o.userData.p1131solid = true; } // skip P762's partial cut
+        });
         const g = K.GB(), f = K.GB(), XA = 14.06, XB = 27.45, XC = 50.55, XD = 92, ZA = 46, ZB = 109.95, hS = (x) => 5 - 8 * (x - 13) / 15, yB = hS(XB), Y = -3, TP = 17;
         const top = (x0, z0, x1, z1, y0, y1) => g.quad(x0, y0, z0, x1, y1, z0, x1, y1, z1, x0, y0, z1, 0, 1, 0, x0 / 6, z0 / 6, x1 / 6, z1 / 6);
         [[ZA, 76.75], [83.25, ZB]].forEach(([a, b]) => { top(XA, a, XB, b, hS(XA), yB); f.quad(XB, Y, a, XB, Y, b, XB, yB, b, XB, yB, a, 1, 0, 0, a / 4, Y / 4, b / 4, yB / 4); });
@@ -255940,6 +256059,13 @@ window.EnemyKit206 = (function () {
       (live.p1131 || []).forEach((o) => { o.visible = !window._slCinematicActive; }); // PATCH_P1131
       NEAR.on.value = here && C.phase === 'boss' && !window._slCinematicActive && !window.__look && f && this.camera && this.camera.position.distanceTo(f) < 52 ? 1 : 0;   // near and far zoom both
       if (here) { FIRE.uT.value = performance.now() / 1000; try { roomLight(); const now = performance.now(); if (now - live.gateT > 2000) { live.gateT = now; nearGate(this.scene); } } catch (e) { warn(e); } }
+      const walking = here && f && !window._slCinematicActive && !window.__look && C.phase !== 'boss';
+      shrine.amount.value = walking ? sst(-4, -5.3, f.y) : 0;
+      const atDoor = walking && this.camera ? sst(7.5, 10, f.x) * sst(21, 17, f.x) * sst(9, 5, Math.abs(f.z - 81.5)) : 0;
+      // From inside the choir, leave the wall behind the party intact.
+      shrine.door.value = atDoor ? atDoor * sst(13, 14.5, Math.max(f.x, this.camera.position.x)) : 0;
+      shrine.stall.value = atDoor ? atDoor * sst(8.4, 6.6, this.camera.position.x) : 0;
+      if (shrine.amount.value) shrine.focus.set(f.x, f.y, f.z);
       if (NEAR.on.value) { NEAR.cam.copy(this.camera.position); NEAR.foc.set(f.x, f.y, f.z); }
       try { return render0.apply(this, arguments); } finally { FILL.on = false; }
     };
@@ -272464,12 +272590,14 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
     if (S.restMode && !S.on) { const m = p6 && p6.realm && p6.realm.mode; if (!(window.Game && Game.inRun) || !p6 || m === 'castle' || (p6.anim && p6.anim.wingG !== S.restWing) || !(window.Crawl85 && Crawl85.phase === 'boss')) clearRest(); } } catch (e) { warn(e); } }, 250);
   // the boss VFX layer's phase set piece (a large eye sigil behind him and a ring of cards) would sit in the close-up; on a roulette that
   // shifts the realm this shot is the set piece, so that one is skipped (2-card roulettes keep it)
+  // P1160: respect both host choices. Older events and solo previews can use local state.
+  const phaseOff = (evt) => typeof evt?.realmShift === 'boolean' ? evt.realmShift : !!(S.on || willShift());
   const hookPhase = () => { try { const B = window.__PATCH_P154 && __PATCH_P154._int && __PATCH_P154._int.BOSS && __PATCH_P154._int.BOSS.pegasus; if (!B || B._p1023) return !!B;
-    const orig = B.phase; B.phase = function (M, e) { if (S.on || willShift()) { stats.phaseSkips = (stats.phaseSkips || 0) + 1; return; } return orig.apply(this, arguments); }; B.phaseOff = () => !!(S.on || willShift()); /* PATCH_P1139: when it is skipped, one generic burst stands in */ B._p1023 = true; return true; } catch (e) { warn(e); return false; } };
+    const orig = B.phase; B.phase = function (M, e) { if (phaseOff(e)) { stats.phaseSkips = (stats.phaseSkips || 0) + 1; return; } return orig.apply(this, arguments); }; B.phaseOff = phaseOff; /* PATCH_P1139: when it is skipped, one generic burst stands in */ B._p1023 = true; return true; } catch (e) { warn(e); return false; } };
   const willShift = () => { const b = findBoss(), r = b && b.pegasusRoulette, p6 = P6(); if (!r || !p6 || !p6.realm || window._slCinematicActive) return false; const cc = +r.cardCount || 1, m = p6.realm.mode; return m === 'castle' || (cc >= 3 && m !== 'shadow'); };
   let phT = 0; const phI = setInterval(() => { if (hookPhase() || ++phT > 200) clearInterval(phI); }, 250);
   window.RealmCine1023 = { take, abort, active: () => !!S.on, ownsTitle: () => !!S.on, D };
-  window.__PATCH_P1023 = { version: 1, stats, S, SET, faceTex, HID };
+  window.__PATCH_P1023 = { version: 1, stats, S, SET, faceTex, HID, phaseOff };
 })();
 /* PATCH_P1023_REALM_CINE_END */
 /* PATCH_P1016_HYDRO_WATER - the Hydromancer's Riptide Surf (key 2) and Tsunami (key R) as living water (the user, twice: the surf
