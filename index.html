@@ -59583,6 +59583,25 @@ composer: null,
         return BOSS_TANK_LORE[bid] || DEFAULT_LORE;
       };
 
+      /* PATCH_P1139: a won parry or a sprung trap gets the success chime P1087 meant to add (its call sat behind a return and never ran).
+         It comes a beat after the shatter, waits until a boss alert or a phase or enrage siren has been out for 0.8 s (the alerts' own spacing), and is left out
+         when no clear moment comes within 1.2 s. */
+      let chimeT1139 = 0;
+      const successChime1139 = (x, z) => {
+        if (chimeT1139 || !(window.__PATCH_P1139 && window.__PATCH_P1139.on)) return;
+        const t0 = performance.now();
+        const go = () => {
+          chimeT1139 = 0;
+          try {
+            if (!window.Game || !Game.inRun || !window.AudioSys || !AudioSys.playBossCue) return;
+            const S = window.__PATCH_P151, left = S && S.alertAge ? 800 - S.alertAge() : 0;
+            if (left > 0) { if (performance.now() - t0 + left < 1200) chimeT1139 = setTimeout(go, left + 10); return; }
+            Game.broadcastBossCue('tether_ok', x, z, false); // co-op guests hear it too
+          } catch (_e) {}
+        };
+        chimeT1139 = setTimeout(go, 220); // a cue's alert speaks 150 ms after its event, so it is heard first
+      };
+
       const playLoreSfx = (lore, kind, x, z) => {
         if (!window.AudioSys) return;
         const sfx = (lore && lore.sfx) || 'metal';
@@ -59591,18 +59610,16 @@ composer: null,
           if (sfx === 'ygo' && AudioSys.playYgoSfx) AudioSys.playYgoSfx('card_lock', x, z);
           else if (sfx === 'frieren' && AudioSys.playFrierenSfx) AudioSys.playFrierenSfx('ice_shatter', x, z);
           else if (sfx === 'poke' && AudioSys.playPokeSfx) AudioSys.playPokeSfx('pop', x, z);
+          successChime1139(x, z);
           return;
         }
         if (sfx === 'saber' && AudioSys.playSwSfx) { AudioSys.playSwSfx(kind === 'tether' ? 'lightning' : 'saber', x, z); return; }
         if (sfx === 'ygo' && AudioSys.playYgoSfx) { AudioSys.playYgoSfx(kind === 'trap_spawn' ? 'card_lock' : 'toon', x, z); return; }
         if (sfx === 'frieren' && AudioSys.playFrierenSfx) { AudioSys.playFrierenSfx(kind === 'tb' ? 'zoltraak_charge' : 'hex_cast', x, z); return; }
         if (sfx === 'poke' && AudioSys.playPokeSfx) { AudioSys.playPokeSfx(kind === 'tower' ? 'throw' : 'pop', x, z); return; }
-        if (AudioSys.playBossCue) {
-          // PATCH_P1087: no shared alert here. Each warning kind (tankbuster, tower, tether, charge, trap spawn) shows its own banner right
-          // after, and the banner plays the alert for its type when it comes on screen; this used to sound the interrupt alarm for every
-          // tankbuster. A parry or a sprung trap is a win, so it gets the success chime instead of the old dodge cue.
-          if (kind === 'parry' || kind === 'trap') AudioSys.playBossCue('tether_ok', x, z, false);
-        }
+        // PATCH_P1087: no shared alert here. Each warning kind (tankbuster, tower, tether, charge, trap spawn) shows its own banner right
+        // after, and the banner plays the alert for its type when it comes on screen; this used to sound the interrupt alarm for every
+        // tankbuster. A parry or a sprung trap is a win and gets the success chime above (PATCH_P1139).
       };
 
       // Register idiomatic status tooltips for all Tank Role buffs & debuffs
@@ -149635,6 +149652,10 @@ composer: null,
       const SIG_SKIP = { dooku_tempest: 1, ash_pokeball_reinforce: 1 };
       // PATCH_P1085: patterns whose boss mechanic already winds up with its own sound (kt_push_call, kt_wave_rise, tgb_kaelthyr_wind), so the shared start cue would only muddy it
       const SIG_OWN_WIND = { kaelthyr: { kaelthyr_surge: 1, partyWave: 1, circles: 1 } };
+      /* PATCH_P1139: patterns whose boss effect starts this very sound itself, so the shared start cue leaves it out (it started twice at once).
+         The sound is still prepared ahead from the boss's pattern list through sigFor. */
+      const SIG_OWN_START = { dooku: { dooku_choke: 1 }, morvath: { cocoon: 1 } };
+      const ownStart1139 = (pat, bid) => !!(SIG_OWN_START[bid] && SIG_OWN_START[bid][pat] && window.__PATCH_P1139 && window.__PATCH_P1139.on);
       const SIG_ALIAS = { razorFan: 'sig_razor', razorCross: 'sig_razor', razorStar: 'sig_razor', donut: 'sig_donut', circles: 'sig_circles', partyWave: 'sig_partywave' };
       const sigFor = (pat, bid) => {
         if (!pat || SIG_SKIP[pat] || /^frieren_/.test(pat)) return null;
@@ -150072,6 +150093,7 @@ composer: null,
         else if (cue === 'tether_ok') k = 'bc_soak_ok';
         else if (cue) k = 'bc_' + cue;
         if (!k || !SYN.meta(k)) return false;
+        if (BOSS_WIDE[k]) P.wideAt = performance.now(); // PATCH_P1139
         if (BOSS_WIDE[k]) return play(k, { gain: 0.95, tk: 'bc:' + k, gap: 140, wide: true }); // PATCH_P1089: boss-wide moments (party stun siren, phase change) stay centred and full
         return play(k, { x, z, remote: true, boss: true, gain: 0.95, minFall: 0.6, tk: 'bc:' + k, gap: /^ygo_tick/.test(k) ? 40 : 140 });
       });
@@ -150110,7 +150132,7 @@ composer: null,
         BossAI.triggerBossPattern = function (boss, tier) {
           let pat = null;
           try { const ps = boss && boss.bossDef && boss.bossDef.patterns; if (ps && ps.length) pat = ps[(boss.patternCursor || 0) % ps.length]; } catch (_e) {}
-          const sig = sigFor(pat, bossIdOf(boss));
+          const sig = ownStart1139(pat, bossIdOf(boss)) ? null : sigFor(pat, bossIdOf(boss)); /* PATCH_P1139 */
           P._sigPending = sig; P._sigPlayed = false;
           let out;
           try { out = prevTrig.call(this, boss, tier); } finally {
@@ -150249,6 +150271,7 @@ composer: null,
         mech,
         play: (k, o) => play(k, o || {}),
         alert: (type, from, x, z) => P.alert(type, from, x, z), // PATCH_P1087: the shared boss alert for a warning type (P790 asks with from = 'banner')
+        alertAge: () => performance.now() - Math.max(P.alerts.last, P.wideAt || -1e9), // PATCH_P1139: ms since the last shared boss alert or phase / enrage siren started
         alertStats: () => ({ banner: P.alerts.banner, cue: P.alerts.cue, bannerDropped: P.alerts.bannerDropped, cueDropped: P.alerts.cueDropped, byType: Object.assign({}, P.alerts.byType), log: P.alerts.log.slice() }),
         keys: () => SYN.keys(),
         render: (k) => SYN.render(k),
@@ -152547,11 +152570,22 @@ composer: null,
          pass it on. When P154 declines or throws, the first copy still draws this patch's ultimate. Every other event is routed as before. */
       let layers1136 = 0;
       const P1136 = window.__PATCH_P1136 = { version: 1, on: true };
+      /* PATCH_P1139_EFFECT_FAULTS - small proven faults from demos/race_ng/EFFECTS_AUDIT.md.
+         1. Boss phase changes. install() also wrapped BossAI.triggerBossPhase a second time on page load, so this patch's generic burst
+            was sent twice, and the outer copy of the router above drew both before P154 could drop them. Now only the first wrapper sends
+            it, and the outer router copies pass it on (as they do a class ultimate), so P154 decides: a boss with a set piece of his own
+            shows only that. Where that piece stays out on purpose (BOSS[id].phaseOff: Aurelia always, Pegasus while his realm shifts)
+            one generic burst is drawn. Solarius has neither (P943).
+         2, 3. Dooku's choke and Morvath's cocoon: the shared start cue of P151 (SIG_OWN_START) leaves the sound to the boss's own effect.
+         4. A tank parry and a sprung trap: the success chime P1087 meant to add (playLoreSfx in the P49B tank block).
+         5. Hunter [R] with the Hanzo, Elrond and Emerald skins: an opening burst again (P161, hunter_ult_cast68). */
+      const P1139 = window.__PATCH_P1139 = { version: 1, on: true };
       const wrapCreate = () => {
         if (!window.VFX || typeof VFX._create !== 'function' || VFX._create.__p152) return;
         const orig = VFX._create, outer1136 = layers1136++ > 0;
         const w = function (evt) {
           if (outer1136 && P1136.on && !IN152 && evt && evt.kind === 'ffxiv_140' && (evt.slot | 0) === 4) return orig.apply(this, arguments); /* PATCH_P1136 */
+          if (outer1136 && P1139.on && !IN152 && evt && evt.kind === 'p152' && evt.role === 'phase') return orig.apply(this, arguments); /* PATCH_P1139 */
           if (IN152 || P.broken || !evt || typeof evt !== 'object' || !ROUTED[evt.kind]) return orig.apply(this, arguments);
           let done = false;
           IN152 = true;
@@ -152607,14 +152641,16 @@ composer: null,
         const w = function () { const out = orig.apply(this, arguments); try { after(); } catch (_e) {} return out; };
         copyFlags(orig, w); w.__p152 = true; obj[name] = w;
       };
+      const after1139 = new Set(); /* PATCH_P1139: the methods whose first wrapper already runs the follow-up */
       const wrapCtx = (obj, name, after) => {
         if (!obj || typeof obj[name] !== 'function' || obj[name].__p152) return;
-        const orig = obj[name];
+        const orig = obj[name], again1139 = after1139.has(name);
+        if (after) after1139.add(name);
         const w = function (u) {
           pushCtx(u);
           let out;
           try { out = orig.apply(this, arguments); } finally { popCtx(); }
-          if (after) { try { after(u, arguments); } catch (_e) {} }
+          if (after && !(again1139 && P1139.on)) { try { after(u, arguments); } catch (_e) {} }
           return out;
         };
         copyFlags(orig, w); w.__p152 = true; obj[name] = w;
@@ -155721,6 +155757,8 @@ composer: null,
         copyFlags(orig, w); w.__p154 = true; obj[name] = w;
       };
       let IN154 = false;
+      /* PATCH_P1139: true while a later patch holds this boss's own phase piece back, so the generic burst takes its place */
+      const phaseOff1139 = (B) => { try { return typeof B.phaseOff === 'function' && !!B.phaseOff(); } catch (_e) { return false; } };
       const install = () => {
         if (window.VFX) {
           wrap(VFX, '_create', (orig) => function (evt) {
@@ -155731,7 +155769,7 @@ composer: null,
                 let ok = false;
                 IN154 = true; try { ok = playUlt(evt); } catch (e) { warnOnce(e); ok = false; } finally { IN154 = false; }
                 if (ok) return undefined;
-              } else if (kd === 'p152' && evt.role === 'phase' && typeof evt.k === 'string' && evt.k.charAt(0) === 'b' && BOSS[evt.k.slice(2)]) {
+              } else if (kd === 'p152' && evt.role === 'phase' && typeof evt.k === 'string' && evt.k.charAt(0) === 'b' && BOSS[evt.k.slice(2)] && !phaseOff1139(BOSS[evt.k.slice(2)])) {
                 return undefined; // P154 plays its own phase set piece for this boss
               } else if (kd === 'meteor' || kd === 'orbital_strike' || kd === 'tsunami_wave') {
                 IN154 = true; try { rideImpact(evt); } catch (e) { warnOnce(e); } finally { IN154 = false; }
@@ -164076,7 +164114,33 @@ composer: null,
       const rain = (evt) => { const T = HUNT(evt); H.field(T, num(evt.x, 0), num(evt.z, 0), num(evt.radius, 5), Math.min(4, num(evt.dur, 1.4)), { arrows: true }); return true; };
       R.hunter_rain_arrows = rain; R.hunter_rain_arrows64 = rain;
       R.hunter_concussive68 = (evt) => { H.hit(HUNT(evt), num(evt.x, 0), num(evt.z, 0), 2.4, ctx({ slot: 2 })); return true; };
-      R.hunter_ult_cast68 = () => true; // P154 owns the hunter ultimate
+      /* PATCH_P1139: the opening burst of [R] for Hanzo, Elrond and Emerald, the only skins that send this event. It was silenced for P154's
+         hunter ultimate, which the Hunter's newer [R] (the eagle, drawn by its own event) never calls. Hanzo and Elrond (m12_elrond, Legolas
+         today) open with their own skin motif (twin spirit-dragon coils; three arrows with starbursts and leaves). Emerald had none, only the plain class look, so it gets
+         one here: a ring of emerald crystal breaks out of the ground under the hunter's reticle and throws leaves and arrows up. */
+      let emerald1139 = null;
+      const emeraldTheme = () => {
+        if (emerald1139) return emerald1139;
+        const B = mot('hunter');
+        if (!B) return null;
+        const M = Object.assign({}, B, { c1: 0x10b981, c2: 0x86efac, core: 0xecfdf5, cells: cells('leaf', 'arrow', 'spark4'), smoke: 0x064e3b,
+          sx: (M1, x, z, s) => {
+            for (let i = 0; i < 7; i++) {
+              const a = i / 7 * TAU + 0.2, d = 1.35 * s;
+              SO(M1, { geo: 'shard', mode: 1, x: x + Math.sin(a) * d, z: z + Math.cos(a) * d, ry: a, rx: -0.35, scale: (i % 2 ? 0.34 : 0.5) * s, sy: 2.7, c1: 0x02261a, edge: 0x34d399, gloss: 0.35, heatK: 0.5, w: 0.08, p: 0.26, d: 0.35, delay: i * 0.015 });
+            }
+            BU(M1, x, 0.6, z, 20, { cells: cells('leaf', 'arrow'), r0: 0.9 * s, spread: 'up', spd: 5.5 * s, grav: 6, rotv: 3, size: 0.42, life: 1.0, hot: 0.5, delay: 0.06 });
+            SG(M1, { x, z, r: 1.6 * s, motion: 8, spin: 2.0, w: 0.12, p: 0.16, d: 0.35 });
+          } });
+        return (emerald1139 = { M, form: 0, cells: null });
+      };
+      R.hunter_ult_cast68 = (evt) => {
+        if (!(window.__PATCH_P1139 && window.__PATCH_P1139.on)) return true;
+        const x = num(evt.x, 0), z = num(evt.z, 0), yaw = Math.atan2(num(evt.tx, x) - x, num(evt.tz, z + 1) - z);
+        const T = evt.skinId === 'hanzo' ? P152.themeOf('s:m15_hanzo') : evt.skinId === 'elrond' ? P152.themeOf('s:m12_elrond') : emeraldTheme();
+        if (T) H.cast(T, x, z, ctx({ slot: 4, r: 3, yaw }));
+        return true;
+      };
       // ---- Nurse ----
       const NUR = (evt) => themeFor(evt, 'nurse');
       R.nurse_syringe = (evt) => { H.missile(NUR(evt), num(evt.x1, 0), num(evt.z1, 0), num(evt.x2, 0), num(evt.z2, 0), { style: '', dur: 0.2 }); return true; };
@@ -250606,7 +250670,7 @@ window.EnemyKit206 = (function () {
     // the dive's own landing rings in the old violet and gold are dropped: the impact above is the landing
     const hookVfx = () => { if (!window.VFX || !VFX.spawn || VFX._p944) return !!(window.VFX && VFX._p944); VFX._p944 = true; const o = VFX.spawn; VFX.spawn = function (d) { try { if (d && d.kind === 'ring' && !d.x && !d.z && (d.color === 0xc084fc || d.color === 0xfacc15) && (D.on || A.justLanded > performance.now()) && Crawl85 && Crawl85.bossId === 'aurelia') return null; } catch (_e) {} return o.apply(this, arguments); }; return true; };
     const ivV = setInterval(() => { if (hookVfx()) clearInterval(ivV); }, 700);
-    const quiet = () => { const B = window.__PATCH_P154 && __PATCH_P154._int && __PATCH_P154._int.BOSS && __PATCH_P154._int.BOSS.aurelia; if (!B) return false; if (!B._p944) { B._p944 = true; ['wind', 'clim', 'imp', 'phase'].forEach((k) => { B[k] = () => {}; }); } return true; };
+    const quiet = () => { const B = window.__PATCH_P154 && __PATCH_P154._int && __PATCH_P154._int.BOSS && __PATCH_P154._int.BOSS.aurelia; if (!B) return false; if (!B._p944) { B._p944 = true; ['wind', 'clim', 'imp', 'phase'].forEach((k) => { B[k] = () => {}; }); B.phaseOff = () => true; /* PATCH_P1139: her phase change keeps one generic burst */ } return true; };
     const ivQ = setInterval(() => { if (quiet()) clearInterval(ivQ); }, 900);
   })();
   // ================================================================ STRIKES: every other attack of Valkorath, Morvath and Aurelia
@@ -270855,7 +270919,7 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
   // the boss VFX layer's phase set piece (a large eye sigil behind him and a ring of cards) would sit in the close-up; on a roulette that
   // shifts the realm this shot is the set piece, so that one is skipped (2-card roulettes keep it)
   const hookPhase = () => { try { const B = window.__PATCH_P154 && __PATCH_P154._int && __PATCH_P154._int.BOSS && __PATCH_P154._int.BOSS.pegasus; if (!B || B._p1023) return !!B;
-    const orig = B.phase; B.phase = function (M, e) { if (S.on || willShift()) { stats.phaseSkips = (stats.phaseSkips || 0) + 1; return; } return orig.apply(this, arguments); }; B._p1023 = true; return true; } catch (e) { warn(e); return false; } };
+    const orig = B.phase; B.phase = function (M, e) { if (S.on || willShift()) { stats.phaseSkips = (stats.phaseSkips || 0) + 1; return; } return orig.apply(this, arguments); }; B.phaseOff = () => !!(S.on || willShift()); /* PATCH_P1139: when it is skipped, one generic burst stands in */ B._p1023 = true; return true; } catch (e) { warn(e); return false; } };
   const willShift = () => { const b = findBoss(), r = b && b.pegasusRoulette, p6 = P6(); if (!r || !p6 || !p6.realm || window._slCinematicActive) return false; const cc = +r.cardCount || 1, m = p6.realm.mode; return m === 'castle' || (cc >= 3 && m !== 'shadow'); };
   let phT = 0; const phI = setInterval(() => { if (hookPhase() || ++phT > 200) clearInterval(phI); }, 250);
   window.RealmCine1023 = { take, abort, active: () => !!S.on, ownsTitle: () => !!S.on, D };
