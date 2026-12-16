@@ -261717,10 +261717,11 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
    (Combo900.def, its own file) with its scene. Here: who can start one, the prompt, the host's safe moment, the freeze, the scene's
    director (actors, camera, title, flash, sound cues), the damage and buff that land as it ends, co-op, and the cutscene switch.
 
-   Flow. A hero in a boss fight presses their ultimate while a partner's is ready: a prompt shows to both for 5 s, nothing spent. The
-   starter pressing again fires their own ultimate; the partner pressing theirs agrees (an AI partner always does). The host then waits
-   for a calm second and says "go" to everyone: both ultimates are spent, the world freezes (window._slCinematicActive, which the boss
-   entrance already uses to stop the sim, input and HUD, and P860 to hold guests), every client plays the same scene, and the host lands
+   Flow (P1114, P1140). Holding R in a boss fight with the ultimate ready asks the partner, whose own may still be recharging; nothing is
+   spent. The request has no time limit: it ends when either hero takes it back, declines, spends their ultimate, dies or leaves, or the boss
+   dies. The partner holds R to agree (an AI partner always does, and then saves its ultimate). Once both have agreed and both ultimates are
+   ready, the host waits up to 20 s for a calm moment and says "go" to everyone: both ultimates are spent, the world freezes
+   (window._slCinematicActive, which the boss entrance already uses to stop the sim, input and HUD, and P860 to hold guests), every client plays the same scene, and the host lands
    the result as it ends. Co-op messages: NetBus77 'COMBO_900'.
 
    PATCH_P1126: no freeze as a scene starts (01_rays.js, and the warm-up draws every prop, the title card, the flash and the graded look once
@@ -261728,7 +261729,9 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
    PATCH_P1137: two AI heroes' combo is the same full cutscene as a player's (the user, 16 Dec). The short scene in the running fight stays
    for when nobody wants cutscenes, or Pegasus's realm cinematic has the screen. The player pressed nothing, so it costs them nothing: it
    waits while any hero of a player casts, cooks, dashes, aims or holds R, keeps a held movement key and a request made meanwhile, and no hit
-   reaches a player during it or in the second after it. */
+   reaches a player during it or in the second after it.
+   PATCH_P1140 (the user, 16 Dec): a request that waits for a recharging partner; in the panel lit means ready, and the panel goes with its run;
+   the fight's floor markers are out of the picture for a whole cutscene. */
 (function () {
   'use strict';
   if (window.Combo900 || !window.THREE) return;
@@ -261736,7 +261739,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
   const sm = (a, b, t) => { t = c01((t - a) / (b - a)); return t * t * (3 - 2 * t); };
   const ease = { in2: (t) => t * t, in3: (t) => t * t * t, out2: (t) => 1 - (1 - t) * (1 - t), out3: (t) => 1 - Math.pow(1 - t, 3), io: (t) => t * t * (3 - 2 * t) };
   let warned = 0; const warn = (e) => { if (warned++ < 6) console.warn('[P900]', e); };
-  const S = { pend: [], avail: {}, used: {}, cd: {}, pairCd: {}, pairUsed: {}, prefs: {}, scene: null, passT: 0, pressT: 0, pid: 0, gone: 0, clock: 0, outcome: null, soloBypass: false, aiUsed: false, aiWait: null, aiBossId: null, aiWipePending: false, aiSkip: {}, busy: {}, late: [], graceT: 0, hold: { active: false, done: false, t0: 0, timer: 0, mode: '' }, stats: { asks: 0, gos: 0, aiGos: 0, ends: 0, cancels: 0, askAlerts: 0 } };
+  const S = { pend: [], avail: {}, used: {}, cd: {}, pairCd: {}, pairUsed: {}, prefs: {}, scene: null, passT: 0, pressT: 0, pid: 0, gone: 0, clock: 0, outcome: null, soloBypass: false, aiUsed: false, aiWait: null, aiBossId: null, aiWipePending: false, aiSkip: {}, busy: {}, late: [], graceT: 0, ack: {}, askSeen: {}, pulseT: 0, sayT: 0, hold: { active: false, done: false, t0: 0, timer: 0, mode: '' }, stats: { asks: 0, gos: 0, aiGos: 0, ends: 0, cancels: 0, askAlerts: 0 } };
   const CB = window.Combo900 = { pairs: [], byId: {}, S, enabled: true, ease, sm, lerp, cl, c01 };
   // P1062: frame-rate independence for the scenes. A stream emits per second, not per frame, so it looks the same at 30, 60 or 144 fps:
   //   per(x, key, perSec, dt): how many emissions are due this frame (a running remainder per scene and key; at most 24 in one frame)
@@ -261752,7 +261755,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
   const netOn = () => !!(window.Net && Net.connected), isHost = () => !netOn() || !!Net.isHost, isGuest = () => netOn() && !Net.isHost;
   const unit = (id) => (Game.players || []).find((p) => p && p.id === id) || null;
   const me = () => Game.getLocalUnit && Game.getLocalUnit();
-  const T = { PROMPT: 5, AI: 0.7, AI_WAIT: 10, HOLD: 20, CD: 90, SAVE: 30, HOLD_KEY_MS: 400, OUTCOME_S: 3.0 };
+  const T = { AI: 0.7, AI_WAIT: 10, HOLD: 20, CD: 90, SAVE: 30, HOLD_KEY_MS: 400, OUTCOME_S: 3.0 };
 
   // ---------------------------------------------------------------- the pairs
   // def: { id, name, a, b (class ids; the order is the roles), color, line (menu text), effect (buff tooltip), icon (svg inner markup,
@@ -261805,22 +261808,42 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
   };
   const pairOpen = (p) => !S.used[p.id] && (S.cd[p.id] || 0) <= S.clock;
   const d2 = (a, b) => (a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z);
-  // the pair and partner a hero could start with right now (the host's word; guests are told)
+  const ultCd = (u) => (u && u.cds && u.cds[4] > 0) ? u.cds[4] : 0;
+  /* the ultimate's second press (a Woodland Queen's recast, the gunner in the Panzer): no new spend, and never held back */
+  const secondPress = (u) => { if (!u) return false; if (u.panzerTimer > 0) return true; if (u.classId !== 'woodland_queen' || !Combat.getWoodlandRecastInfo) return false; const r = Combat.getWoodlandRecastInfo(u, 4); return !!(r && r.active); };
+  const inPend = (u) => S.pend.some((k) => k.a === u.id || k.b === u.id);
+  /* the pair and partner a hero could ask right now (the host's word; guests are told). w: the partner's ultimate isn't ready yet (P1140) */
   const optionFor = (u, boss) => {
     if (!u || !boss || !CB.enabled || !ultReady(u, boss)) return null;
+    let best = null;
     for (const p of CB.pairs) {
       if ((p.a !== u.classId && p.b !== u.classId) || !pairOpen(p)) continue;
-      const want = CB.other(p, u.classId), list = Game.players.filter((q) => q && q !== u && q.alive && q.classId === want && !S.pend.some((k) => k.a === q.id || k.b === q.id) && ultReady(q, boss));
-      if (list.length) { list.sort((x, y) => d2(x, u) - d2(y, u)); return { p: p.id, b: list[0].id }; }
+      const want = CB.other(p, u.classId);
+      Game.players.forEach((q) => {
+        if (!q || q === u || !q.alive || q.classId !== want || inPend(q)) return;
+        const c = { p, q, w: ultReady(q, boss) ? 0 : 1, cd: ultCd(q), d: d2(q, u) };
+        if (!best || c.w < best.w || (c.w === best.w && (c.cd < best.cd - 0.5 || (Math.abs(c.cd - best.cd) <= 0.5 && c.d < best.d)))) best = c;
+      });
     }
-    return null;
+    return best && (best.w ? { p: best.p.id, b: best.q.id, w: 1 } : { p: best.p.id, b: best.q.id });
   };
 
   // ---------------------------------------------------------------- network
   /* PATCH_P1114: always-visible combo HUD, hold-R vs tap-R consent, outcome sync & AI/human consent guards */
   const setOutcome = (p, res) => { S.outcome = res ? { p, res, at: now() } : null; };
   const send = (m) => { if (!netOn() || !window.NetBus77) return; try { NetBus77.send('COMBO_900', m); } catch (e) { warn(e); } };
-  const say = () => { send({ op: 'pend', l: S.pend.map((k) => ({ id: k.id, p: k.p, a: k.a, b: k.b, t: +Math.max(0, k.t).toFixed(1), r: k.ready ? 1 : 0 })) }); };
+  /* c: seconds left to find a calm moment, 0 while nothing counts down */
+  const say = () => { S.sayT = 1.2; send({ op: 'pend', l: S.pend.map((k) => ({ id: k.id, p: k.p, a: k.a, b: k.b, c: k.hold > 0 ? +Math.max(0.1, T.HOLD - k.hold).toFixed(1) : 0, r: k.ready ? 1 : 0 })) }); };
+  /* P1140: the host repeats its list every 1.2 s, so a lost message can't leave a request on one screen only. What a guest has just answered
+     or ended (S.ack), or asked (id -1), stands for 2 s against a list sent before it arrived. */
+  const ack = (k, v) => { if (k.id > 0) S.ack[k.id] = { v, at: now() }; };
+  const takeList = (l) => {
+    const t = now(), m = me(), old = S.pend, said = (id, v) => !!(S.ack[id] && S.ack[id].v === v && t - S.ack[id].at < 2);
+    const list = l.filter((k) => !said(k.id, 'end')).map((k) => ({ id: k.id, p: k.p, a: k.a, b: k.b, c: k.c || 0, ready: !!k.r || said(k.id, 'join'), at: t }));
+    if (m && !list.some((k) => k.a === m.id || k.b === m.id)) { const own = old.find((k) => k.id === -1 && t - k.at < 2); if (own) list.push(own); }
+    if (S.outcome && list.some((k) => k.p === S.outcome.p)) S.outcome = null;
+    S.pend = list;
+  };
   const onNet = (m, pkt) => {
     if (!m || !window.Game || !Game.inRun) return;
     if (isHost()) {
@@ -261842,9 +261865,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       return;
     }
     if (m.op === 'pend') {
-      const list = (m.l || []).map((k) => ({ id: k.id, p: k.p, a: k.a, b: k.b, t: k.t, ready: !!k.r, at: now() }));
-      if (list.length) S.outcome = null;
-      S.pend = list;
+      takeList(m.l || []);
       return;
     }
     if (m.op === 'out') { setOutcome(m.p, m.res); return; }
@@ -261866,30 +261887,14 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     if (S.pend.some((k) => k.a === u.id)) return;
     const o = optionFor(u, boss); if (!o) { say(); return; }
     S.outcome = null;
-    S.pend.push({ id: ++S.pid, p: o.p, a: u.id, b: o.b, t: T.PROMPT, ready: false, hold: 0, ai: T.AI, at: now() }); S.stats.asks++; say();
+    S.pend.push({ id: ++S.pid, p: o.p, a: u.id, b: o.b, ready: false, hold: 0, ai: T.AI, bAI: !!unit(o.b).isAI, at: now() }); S.stats.asks++; say();
   };
   const hostJoin = (u) => {
     const k = S.pend.find((q) => q.b === u.id && !q.ready);
     if (k) { k.ready = true; k.hold = 0; S.outcome = null; say(); }
   };
-  const hostDecline = (u) => {
-    const k = S.pend.find((q) => q.b === u.id && !q.ready);
-    if (!k) return;
-    S.pend = S.pend.filter((q) => q !== k);
-    S.stats.cancels++;
-    setOutcome(k.p, 'declined');
-    send({ op: 'out', p: k.p, res: 'declined' });
-    say();
-  };
-  const hostSolo = (u) => {
-    const k = S.pend.find((q) => q.a === u.id && !q.ready);
-    if (!k) return;
-    S.pend = S.pend.filter((q) => q !== k);
-    S.stats.cancels++;
-    setOutcome(k.p, 'cancelled');
-    send({ op: 'out', p: k.p, res: 'cancelled' });
-    say();
-  };
+  const hostDecline = (u) => { const k = S.pend.find((q) => q.b === u.id); if (k) drop(k, 'declined'); };
+  const hostSolo = (u) => { S.late = S.late.filter((id) => id !== u.id); const k = S.pend.find((q) => q.a === u.id); if (k) drop(k, 'cancelled'); };
   const drop = (k, reason) => {
     S.pend = S.pend.filter((q) => q !== k);
     S.stats.cancels++;
@@ -261982,7 +261987,8 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       default: return u.role === 'healer' ? (hasDead || avgHp < 0.80 || lowPct < 0.55) : false;
     }
   };
-  const ultCd = (u) => (u && u.cds && u.cds[4] > 0) ? u.cds[4] : 0;
+  /* P1140: a player's request that will go at the next calm moment comes before an AI pair; one that still waits for an answer or a cooldown holds nobody up */
+  const pendDue = () => S.pend.some((k) => k.due);
   const ultSoon = (u, boss) => {
     if (!u || !u.alive) return false;
     if (ultReady(u, boss)) return true;
@@ -261990,8 +261996,8 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     return cd > 0 && cd <= T.AI_WAIT;
   };
   const findAiPair = (boss, forUnit) => {
-    if (!boss || !CB.enabled || S.aiUsed || S.scene || S.pend.length) return null;
-    const ais = (Game.players || []).filter((u) => u && u.isAI && u.alive && !reservedForHuman(u) && !S.pend.some((k) => k.a === u.id || k.b === u.id));
+    if (!boss || !CB.enabled || S.aiUsed || S.scene || pendDue()) return null;
+    const ais = (Game.players || []).filter((u) => u && u.isAI && u.alive && !reservedForHuman(u) && !inPend(u));
     if (ais.length < 2) return null;
     for (const p of CB.pairs) {
       if (!pairOpen(p) || (S.aiSkip[p.id] || 0) > S.clock) continue;
@@ -262026,11 +262032,11 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     if (allDead) { S.aiWipePending = true; S.aiWait = null; return; }
     if (S.aiWipePending) { S.aiWipePending = false; resetAiBoss(); S.used = {}; S.fightT = 0; }
     if (S.aiBossId !== boss.id) { resetAiBoss(); S.aiBossId = boss.id; }
-    if (S.aiUsed || S.scene || S.pend.length) { S.aiWait = null; return; }
+    if (S.aiUsed || S.scene || pendDue()) { S.aiWait = null; return; }
 
     if (S.aiWait) {
       const w = S.aiWait, p = CB.byId[w.p], a = unit(w.a), b = unit(w.b);
-      if (!p || !a || !b || !a.alive || !b.alive || !pairOpen(p) || reservedForHuman(a) || reservedForHuman(b) || aiUltUrgent(a) || aiUltUrgent(b)) {
+      if (!p || !a || !b || !a.alive || !b.alive || !pairOpen(p) || reservedForHuman(a) || reservedForHuman(b) || inPend(a) || inPend(b) || aiUltUrgent(a) || aiUltUrgent(b)) {
         S.aiWait = null;
         return;
       }
@@ -262063,6 +262069,9 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     }
   };
 
+  /* the ultimate was spent since the last tick: its cooldown jumped up (cooldowns that run from the end of a Panzer or a recast aren't a spend) */
+  const spent = (k, w, u) => { const cd = ultCd(u), was = k['cd' + w], two = k['two' + w]; k['cd' + w] = cd; k['two' + w] = secondPress(u); return was != null && !two && cd > was + 0.5; };
+
   const hostTick = (dt) => {
     S.clock += dt;
     const boss = bossNow();
@@ -262083,27 +262092,26 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     S.gone = 0; S.fightT = (S.fightT || 0) + dt;
     if (S.late.length && !S.scene) S.late.splice(0).forEach((id) => { const u = unit(id); if (u && u.alive) hostAsk(u); });
     for (const k of S.pend.slice()) {
-      const a = unit(k.a), b = unit(k.b);
-      if (!a || !b || !a.alive || !b.alive) { drop(k, 'declined'); continue; }
-      if (!k.ready) {
-        if (!ultReady(a, boss) || !ultReady(b, boss)) {
-          const reason = (!b.alive || (b.cds && b.cds[4] > 0.1)) ? 'declined' : 'cancelled';
-          drop(k, reason);
-          continue;
-        }
-        /* PATCH_P1114: human partners ALWAYS consent for themselves; only AI partners auto-agree after human has asked */
-        if (b.isAI && (k.ai -= dt) <= 0) { k.ready = true; say(); }
-        else if ((k.t -= dt) <= 0) drop(k, 'timeout');
-      } else {
-        /* PATCH_P1114: once agreed, do NOT cancel on temporary ultReady drops (stuns / untargetable).
-           Cancel early ONLY on death/leave (checked above) or if either ult was actually spent. */
-        const spent = (a.cds && a.cds[4] > 0.05) || (b.cds && b.cds[4] > 0.05);
-        if (spent) { drop(k, 'cancelled'); continue; }
-        k.hold += dt;
-        if (k.hold > T.HOLD) drop(k, 'timeout');
-        else if (!S.scene && calm(boss, a, b) && ultReady(a, boss) && ultReady(b, boss)) { go(k, boss); return; }
-      }
+      const a = unit(k.a), b = unit(k.b), p = CB.byId[k.p];
+      if (!a || !b) { drop(k, 'cancelled'); continue; }
+      if (!a.alive || !b.alive) { drop(k, 'down'); continue; }
+      if (!p || !pairOpen(p) || a.isAI || !!b.isAI !== k.bAI) { drop(k, 'cancelled'); continue; }   /* the pair was used, or a player left and an AI took over */
+      const sa = spent(k, 'a', a), sb = spent(k, 'b', b);
+      if (sa) { drop(k, 'cancelled'); continue; }
+      if (sb && !b.isAI) { drop(k, 'declined'); continue; }
+      /* PATCH_P1114: human partners ALWAYS consent for themselves; only AI partners auto-agree after human has asked */
+      if (!k.ready && b.isAI && (k.ai -= dt) <= 0) { k.ready = true; say(); }
+      const both = ultReady(a, boss) && ultReady(b, boss);
+      k.due = both && (k.ready || b.isAI);
+      if (!k.ready) continue;
+      /* the search for a calm moment starts once both are ready. A stun or the like doesn't stop it; an AI partner that had to spend its ultimate does, and the request waits again */
+      const away = ultCd(a) > 0.05 || ultCd(b) > 0.05 || secondPress(a) || secondPress(b);
+      if (k.hold > 0 ? away : !both) { if (k.hold > 0) { k.hold = 0; say(); } continue; }
+      const t0 = k.hold; k.hold += Math.max(dt, 0.001); if (!t0) say();
+      if (k.hold > T.HOLD) drop(k, 'timeout');
+      else if (both && !S.scene && calm(boss, a, b)) { go(k, boss); return; }
     }
+    if (S.pend.length && (S.sayT -= dt) <= 0) say();
     hostTickAi(dt, boss);
     if ((S.avT = (S.avT || 0) - dt) <= 0) {
       S.avT = 0.12; const v = {};
@@ -262118,7 +262126,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
   // a solo player would never be offered a combo.
   const saving = (u) => {
     if (!u || !u.isAI || probing || !isHost() || !CB.pairs.length || !Game.inRun) return false;
-    if (S.pend.some((k) => k.b === u.id)) return true;
+    if (S.pend.some((k) => k.b === u.id)) return !secondPress(u) && !aiUltUrgent(u);   /* P1140: saved for the player who asked, unless the party needs it now */
     const boss = bossNow();
     if (!boss) return false;
     if ((S.fightT || 0) <= T.SAVE) {
@@ -262126,7 +262134,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       if (holdForHuman) return true;
     }
     // PATCH_P1125: hold AI ultimate while syncing/waiting for an AI-to-AI combo (max 10s), unless party urgently needs it now
-    if (!S.aiUsed && !S.pend.length && !S.scene) {
+    if (!S.aiUsed && !pendDue() && !S.scene) {
       if (S.aiWait && (S.aiWait.a === u.id || S.aiWait.b === u.id)) {
         if (aiUltUrgent(u)) { S.aiWait = null; return false; }
         return true;
@@ -262156,7 +262164,6 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
   const isPaused = () => !!(window.PauseSys78 && PauseSys78.isPaused && PauseSys78.isPaused());
   const RING_C = 2 * Math.PI * 10;
   const AB_RING_C = 2 * Math.PI * 24;
-  let lastAskAlertId = '';
 
   const partnerFor = (m) => {
     if (!m || !window.Game || !Array.isArray(Game.players)) return null;
@@ -262187,12 +262194,30 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     return null;
   };
 
+  /* P1140: what a press of R does to my request, as it stands. The partner who agreed can't spend their ultimate by a slip while the host looks for the calm moment. */
+  const locked = (k) => !!(k.ready && (isHost() ? k.hold > 0 : k.c > 0));
+  const castable = (m) => { const boss = bossNow(); try { const c = window.CLASSES && CLASSES[m.classId], gr = c && c.abilities && c.abilities[4] && c.abilities[4].targetType === 'ground', at = gr ? m : boss;   /* a ground ultimate opens its aim from anywhere, as in the game's own check */
+    const r = Combat.canCast(m, 4, boss && boss.id, at ? { x: at.x, z: at.z } : null); return !!(r && r.ok); } catch (e) { warn(e); return false; } };
+  const endMine = (m, k, how) => {   /* how: 'solo' (the one who asked ends it) or 'decline' */
+    if (isHost()) { if (how === 'solo') hostSolo(m); else hostDecline(m); return; }
+    ack(k, 'end'); S.pend = S.pend.filter((q) => q !== k); setOutcome(k.p, how === 'solo' ? 'cancelled' : 'declined'); send({ op: how });
+  };
+  /* a tap: my own ultimate, which ends the request if it can be cast now (else the game says why not, and the request stays). An unanswered
+     partner declines with it, ready or not. False: nothing is to be cast. */
+  const soloPress = (m) => {
+    const th = S.pend.find((k) => k.b === m.id), mi = S.pend.find((k) => k.a === m.id), can = castable(m);
+    if (th && locked(th)) return false;
+    if (th && (can || !th.ready)) { endMine(m, th, 'decline'); return !(ultCd(m) > 0.05); }   /* the game itself says why it can't be cast, but not for a cooldown: that tap was only the answer */
+    if (mi && can) endMine(m, mi, 'solo');
+    return true;
+  };
+
   const canComboNow = (m) => {
     if (!m || !m.alive || !CB.enabled || staged() || window._slCinematicActive) return null;
     const theirs = S.pend.find((k) => k.b === m.id);
-    if (theirs) return { mode: theirs.ready ? 'locked' : 'join', k: theirs };
+    if (theirs) return theirs.ready ? (locked(theirs) ? { mode: 'locked', k: theirs } : null) : { mode: 'join', k: theirs };
     const mine = S.pend.find((k) => k.a === m.id);
-    if (mine) return { mode: mine.ready ? 'locked' : 'waiting', k: mine };
+    if (mine) return { mode: 'mine', k: mine };
     const boss = bossNow();
     if (!boss) return null;
     const o = isHost() ? optionFor(m, boss) : S.avail[m.id];
@@ -262251,22 +262276,24 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     setRingPct(1);
     const m = me();
     if (!m || !m.alive || !CB.enabled || staged() || window._slCinematicActive) return;
-    const theirs = S.pend.find((k) => k.b === m.id && !k.ready);
+    const theirs = S.pend.find((k) => k.b === m.id), mine = S.pend.find((k) => k.a === m.id), mode = h.mode;
     if (theirs) {
+      if (theirs.ready) return;
       if (isHost()) hostJoin(m);
-      else { theirs.ready = true; send({ op: 'join' }); }
+      else { theirs.ready = true; ack(theirs, 'join'); send({ op: 'join' }); }
       blip(1);
       drawPrompt();
       return;
     }
-    if (S.pend.some((k) => k.a === m.id)) return;
+    if (mine) { if (mode === 'mine') { endMine(m, mine, 'solo'); blip(0); drawPrompt(); } return; }   /* P1140: holding R again takes the request back */
+    if (mode !== 'ask') return;   /* the request it was meant for is gone: it doesn't turn into a new one */
     const boss = bossNow();
     const o = boss ? (isHost() ? optionFor(m, boss) : S.avail[m.id]) : null;
     if (!o) return;
     S.outcome = null;
     if (isHost()) hostAsk(m);
     else {
-      S.pend.push({ id: -1, p: o.p, a: m.id, b: o.b, t: T.PROMPT, ready: false, at: now() });
+      S.pend.push({ id: -1, p: o.p, a: m.id, b: o.b, c: 0, ready: false, at: now() });
       send({ op: 'ask' });
     }
     if (S.pend.some((k) => k.a === m.id)) blip(0);
@@ -262276,16 +262303,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
   const fireSoloUlt = () => {
     const m = me();
     if (!m || !m.alive || staged()) return;
-    const mine = S.pend.find((k) => k.a === m.id && !k.ready);
-    if (mine) {
-      if (isHost()) hostSolo(m);
-      else { S.pend = S.pend.filter((k) => k !== mine); setOutcome(mine.p, 'cancelled'); send({ op: 'solo' }); }
-    }
-    const theirs = S.pend.find((k) => k.b === m.id && !k.ready);
-    if (theirs) {
-      if (isHost()) hostDecline(m);
-      else { S.pend = S.pend.filter((k) => k !== theirs); setOutcome(theirs.p, 'declined'); send({ op: 'decline' }); }
-    }
+    if (!soloPress(m)) return;
     if (typeof Game.triggerLocalAbility === 'function') {
       S.soloBypass = true;
       try { Game.triggerLocalAbility(4); } finally { S.soloBypass = false; }
@@ -262302,7 +262320,8 @@ html body #hud-root #win-combo900.on,html body #win-combo900.draggable-win.on{di
 #win-combo900 *{box-sizing:border-box}
 #win-combo900 .cb-fit{font-size:calc(var(--fs)*var(--fit,1)*var(--u));white-space:nowrap;overflow:hidden;min-width:0}
 #win-combo900.avail{border-color:color-mix(in srgb,var(--cb,#f5c451) 88%,#fff)}
-#win-combo900.ask{border-color:var(--cb,#f5c451);animation:p1114-ask-glow .85s ease-in-out infinite}
+#win-combo900.ask{border-color:var(--cb,#f5c451)}
+#win-combo900.pulse{animation:p1114-ask-glow .85s ease-in-out infinite}
 #win-combo900 .cb-hd{display:flex;align-items:center;gap:calc(7*var(--u));min-width:0;height:calc(28*var(--u))}
 #win-combo900 .drag-handle{flex:none;font-size:calc(14*var(--u));line-height:1;letter-spacing:-.12em;color:#cbd5e1;opacity:.5;cursor:grab}
 #win-combo900 .drag-handle:hover{opacity:1}
@@ -262320,16 +262339,18 @@ html body #hud-root #win-combo900.on,html body #win-combo900.draggable-win.on{di
 #win-combo900 .cb-ult{position:relative;width:calc(34*var(--u));height:calc(34*var(--u));flex:none;border-radius:calc(5*var(--u));overflow:hidden;border:1px solid rgba(250,204,21,.6);background:#0b0a0c}
 #win-combo900 .cb-ult .p100-wow-icon{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;border-radius:0;filter:none}
 #win-combo900 .cb-ult svg,#win-combo900 .cb-ult img{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* PATCH_P1140: lit means ready, the same on both sides, and it says Ready; a side that isn't is dim and says what it waits for. A mega-evolved ultimate is told by its star alone. */
+#win-combo900 .cb-uitem.lit{border-color:rgba(251,191,36,.75);background:linear-gradient(90deg,rgba(146,84,14,.5),rgba(40,24,8,.55))}
+#win-combo900 .cb-uitem.lit .cb-ult{border-color:#fde68a;box-shadow:0 0 calc(7*var(--u)) rgba(251,191,36,.7)}
 #win-combo900 .cb-ult.cb-wait{border-color:rgba(148,163,184,.4)}
-#win-combo900 .cb-ult.cb-wait .p100-wow-icon{opacity:.55;filter:saturate(.35)}
+#win-combo900 .cb-ult.cb-wait .p100-wow-icon{opacity:.5;filter:grayscale(1)}
+#win-combo900 .cb-uitem:not(.lit) .cb-uname{color:#a3afc0}
 #win-combo900 .cb-utxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:calc(2*var(--u))}
 #win-combo900 .cb-uname{--fs:13;color:#f1f5f9;font-weight:700;line-height:1.2;text-shadow:0 1px 2px #000}
 #win-combo900 .cb-cd{--fs:12;font-weight:700;line-height:1.2;color:#94a3b8;font-variant-numeric:tabular-nums}
 #win-combo900 .cb-cd.ok{color:#4ade80}
 #win-combo900 .cb-cd.warn{color:#fbbf24}
 #win-combo900 .cb-cd.bad{color:#f87171}
-#win-combo900 .cb-uitem.mega{border-color:rgba(251,191,36,.75);background:linear-gradient(90deg,rgba(146,84,14,.5),rgba(40,24,8,.55))}
-#win-combo900 .cb-uitem.mega .cb-ult{border-color:#fde68a;box-shadow:0 0 calc(7*var(--u)) rgba(251,191,36,.7)}
 #win-combo900 .cb-star{position:absolute;right:0;top:0;width:calc(14*var(--u));height:calc(14*var(--u));display:none;place-items:center;border-radius:0 0 0 calc(5*var(--u));background:#fbbf24;color:#3b1d02}
 #win-combo900 .cb-uitem.mega .cb-star{display:grid}
 #win-combo900 .cb-ult .cb-star svg{position:static;width:calc(11*var(--u));height:calc(11*var(--u))}
@@ -262353,12 +262374,13 @@ html body #hud-root #win-combo900.on,html body #win-combo900.draggable-win.on{di
 #win-combo900 .cb-ring-fg{fill:none;stroke:var(--cb,#facc15);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:${RING_C.toFixed(2)};stroke-dashoffset:${RING_C.toFixed(2)};opacity:0;transition:opacity .08s ease}
 #win-combo900.holding .cb-ring-fg{opacity:1}
 #win-combo900 .cb-key{width:calc(17*var(--u));height:calc(17*var(--u));display:grid;place-items:center;border:1px solid #8a7d66;border-bottom-width:2px;border-radius:calc(4*var(--u));background:linear-gradient(180deg,#322c25,#191613);color:#f6ecd6;font:800 calc(11*var(--u))/1 system-ui,sans-serif;position:relative;z-index:1}
-#win-combo900.avail .cb-key,#win-combo900.ask .cb-key,#win-combo900.holding .cb-key{border-color:var(--cb,#f5c451);color:#fff}
+#win-combo900.avail .cb-key,#win-combo900.can .cb-key,#win-combo900.ask .cb-key,#win-combo900.holding .cb-key{border-color:var(--cb,#f5c451);color:#fff}
 #win-combo900 .cb-hint{--fs:13.5;color:#d5dde8;font-weight:600;line-height:1.3;flex:1}
 #win-combo900.ask .cb-hint{color:#fff;font-weight:700}
 #win-combo900 .cb-bar{position:absolute;left:0;bottom:0;height:calc(3*var(--u));width:100%;background:var(--cb,#f5c451);transform-origin:left;border-radius:0 0 calc(8*var(--u)) calc(8*var(--u));opacity:0}
-#win-combo900.pend .cb-bar{opacity:1}
-#win-combo900.ready .cb-bar{opacity:0}
+#win-combo900.pend .cb-pips{display:none}
+#win-combo900.pend .cb-gain{color:#fff}
+#win-combo900.count .cb-bar{opacity:1}
 body.sl-cinematic-active #win-combo900,body.mm-in #win-combo900{display:none!important}
 body.cb900-scene #win-topbar{display:none!important} /* PATCH_P1118: hide top bar during combo cutscenes only; keep chat visible and boss intros unchanged */
 body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{cursor:crosshair!important}
@@ -262476,6 +262498,8 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     if ((u.res || 0) < cost) return { text: 'Low ' + ((window.CLASSES && CLASSES[u.classId] && CLASSES[u.classId].resName) || 'Res'), cls: 'warn', ok: false };
     if (u.classId === 'cartomancer' && (!u.activeCard || !u.bankedCard)) return { text: 'No Card', cls: 'warn', ok: false };
     if (u.classId === 'woodland_queen') { const r = Combat.getWoodlandRecastInfo && Combat.getWoodlandRecastInfo(u, 4); if (r && r.active) return { text: 'Recast', cls: 'warn', ok: false }; }
+    if (u.classId === 'woodland_queen' && (u.forestGrowth || 0) < 15) return { text: 'Low Growth', cls: 'warn', ok: false };
+    if (u.classId === 'necromancer' && !(u.capturedSouls && u.capturedSouls.length)) return { text: 'No Souls', cls: 'warn', ok: false };
     if (u.stunTimer > 0 || u.untargetable || u.bladeWaltz || u.bloodPoolTimer > 0 || u.panzerTimer > 0 || u.syringeDash) return { text: 'Busy', cls: 'warn', ok: false };
     return { text: 'Ready', cls: 'ok', ok: true };
   };
@@ -262586,13 +262610,17 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     tip.style.top = Math.round(Math.max(6, Math.min(vh - t.height - 6, r.top))) + 'px';
   };
 
+  /* P1140: everything the panel shows goes at once: no hero with a partner here, a new run, the lobby */
+  const hidePanel = () => {
+    shown = ''; lastPendSig = ''; tipOff(); setAbAskPulse(false);
+    if (!ui.p) return;
+    ui.p.classList.remove('on', 'pulse', 'count'); const bar = ui.p.querySelector('.cb-bar'); if (bar && bar.getAnimations) bar.getAnimations().forEach((n) => n.cancel());
+  };
   const drawPrompt = () => {
     const u = dom(), m = me(); if (!u.p) return;
     const info = m && Game.inRun && !staged() ? partnerFor(m) : null;
     if (!info) {
-      if (shown !== '') { shown = ''; lastPendSig = ''; u.p.classList.remove('on'); tipOff(); }
-      lastAskAlertId = '';
-      setAbAskPulse(false);
+      if (shown !== '' || u.p.classList.contains('on')) hidePanel(); else setAbAskPulse(false);
       return;
     }
     const { p, mate } = info;
@@ -262601,32 +262629,36 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     const boss = bossNow();
     const s1 = ultUi(m), s2 = ultUi(mate);
     const pcd = pairCdLeft(p), pUsed = pairUsedNow(p);
-    const comboReady = !!(boss && !pUsed && pcd <= 0.1 && s1.ok && s2.ok && (isHost() ? !!optionFor(m, boss) : !!S.avail[m.id]));
+    const opt = boss && !k && !pUsed && pcd <= 0.1 && s1.ok ? (isHost() ? optionFor(m, boss) : S.avail[m.id]) : null;
+    const comboReady = !!(opt && !opt.w && s2.ok);
     const mateName = (mate.name || '').replace(/ \(AI\)$/, '');
     const myName = (m.name || '').replace(/ \(AI\)$/, '');
+    const n = megas(m, mate);
     const outRes = (!k && S.outcome && S.outcome.p === p.id) ? S.outcome.res : '';
     const isAsking = !!(k && !k.ready && k.b === m.id);
 
-    setAbAskPulse(isAsking, p.color);
+    /* P1140: the alert sounds and pulses for 5 s when I'm asked, and once more when my ultimate becomes ready if I haven't answered */
     if (isAsking) {
-      const askKey = [k.id, k.p, k.a, k.b].join(':');
-      if (askKey !== lastAskAlertId) {
-        lastAskAlertId = askKey;
-        playAskAlert();
-      }
-    } else {
-      lastAskAlertId = '';
+      const seen = S.askSeen[k.id] || 0, due = s1.ok ? 2 : 1;
+      if (seen < due) { S.askSeen[k.id] = due; S.pulseT = now() + 5; playAskAlert(); }
     }
+    const pulsing = isAsking && now() < S.pulseT;
+    setAbAskPulse(pulsing, p.color);
 
-    let stateCls = '', stateTxt = 'Standby', hintTxt = '';
+    let stateCls = '', stateTxt = 'Standby', hintTxt = '', gainTxt = gainLine(p, n);
+    const left = k && k.ready ? (isGuest() ? (k.c > 0 ? Math.max(0.06, k.c - (now() - k.at)) : 0) : (k.hold > 0 ? Math.max(0.06, T.HOLD - k.hold) : 0)) : 0;
     if (k) {
-      if (k.ready) { stateCls = 'pend ready'; stateTxt = 'Agreed'; hintTxt = 'Waiting for a safe moment'; }
-      else if (k.b === m.id) { stateCls = 'pend ask'; stateTxt = 'Asking'; hintTxt = 'Hold R to join ' + mateName; }
-      else { stateCls = 'pend wait'; stateTxt = 'Waiting'; hintTxt = 'Asked ' + mateName; }
+      /* the line above the R key says what it waits for, the line beside the key what R does */
+      const mineAsk = k.a === m.id, in1 = (u, q) => { const cd = ultCd(u); return cd > 0.08 ? 'ready in ' + Math.ceil(cd) + 's' : q.text; };
+      const wait = !s2.ok ? (mineAsk ? '' : mateName + ' ') + in1(mate, s2) : !s1.ok ? (mineAsk ? 'yours ' : '') + in1(m, s1) : '';
+      stateCls = 'pend ' + (k.ready ? 'ready' : mineAsk ? 'wait' : 'ask') + (left ? ' count' : '');
+      stateTxt = k.ready ? 'Agreed' : mineAsk ? 'Asked' : 'Asking';
+      gainTxt = k.ready && !wait ? 'Waiting for a safe moment' : (mineAsk ? (k.ready ? mateName + ' agreed' : 'Asked ' + mateName) : k.ready ? 'You agreed' : mateName + ' asks') + (wait ? ' · ' + wait : '');
+      hintTxt = mineAsk ? 'Hold R: take back · Tap: solo' : k.ready ? (left ? 'Combo coming' : s1.ok ? 'Tap R: solo, ends it' : 'Goes when both are ready') : 'Hold R: join · Tap: decline';
     } else if (outRes) {
       stateCls = 'out';
-      stateTxt = outRes === 'timeout' ? 'Timed out' : outRes === 'declined' ? 'Declined' : 'Cancelled';
-      hintTxt = 'No ultimate spent';
+      stateTxt = outRes === 'timeout' ? 'Timed out' : outRes === 'declined' ? 'Declined' : outRes === 'down' ? 'Hero down' : 'Cancelled';
+      hintTxt = outRes === 'timeout' ? 'No ultimate spent' : 'Request ended';
     } else if (S.hold.active) {
       stateCls = comboReady ? 'avail' : '';
       stateTxt = 'Holding';
@@ -262641,19 +262673,23 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       stateCls = 'avail';
       stateTxt = 'Ready';
       hintTxt = 'Hold R: combo · Tap: solo';
+    } else if (opt) {
+      stateCls = 'can';   /* P1140: the partner can be asked while theirs recharges */
+      stateTxt = 'Can ask';
+      hintTxt = 'Hold R: ask · Tap: solo';
     } else {
       stateTxt = 'Not Ready';
       hintTxt = !s1.ok ? ('Your ult: ' + s1.text) : (mateName + ': ' + s2.text);
     }
 
     const holdCls = S.hold.active ? ' holding' : '';
-    const n = megas(m, mate), star = '<span class="cb-star"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 1.8l3 7 7.6.6-5.8 4.9 1.8 7.4L12 17.7l-6.6 4 1.8-7.4L1.4 9.4 9 8.8z"/></svg></span>';
-    const sig = [n, megaUlt(m) ? 1 : 0, p.id, m.id, mate.id, m.classId, mate.classId, s1.text, s2.text, stateCls, stateTxt, hintTxt, myName, mateName].join('|');
-    const pendSig = k ? [k.id, k.a, k.b, k.ready ? 1 : 0].join(':') : '';
+    const star = '<span class="cb-star"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 1.8l3 7 7.6.6-5.8 4.9 1.8 7.4L12 17.7l-6.6 4 1.8-7.4L1.4 9.4 9 8.8z"/></svg></span>';
+    const sig = [n, megaUlt(m) ? 1 : 0, p.id, m.id, mate.id, m.classId, mate.classId, s1.text, s2.text, stateCls, stateTxt, hintTxt, gainTxt, myName, mateName].join('|');
+    const pendSig = left ? [k.id, k.a, k.b].join(':') : '';
 
     if (sig !== shown) {
       shown = sig;
-      u.p.className = 'draggable-win on' + (u.p.classList.contains('p94-resized') ? ' p93-resized p94-resized' : '') + (stateCls ? ' ' + stateCls : '') + holdCls;
+      u.p.className = 'draggable-win on' + (u.p.classList.contains('p94-resized') ? ' p93-resized p94-resized' : '') + (stateCls ? ' ' + stateCls : '') + (pulsing ? ' pulse' : '') + holdCls;
       const q = (sel) => u.p.querySelector(sel);
       u.p.style.setProperty('--cb', p.color);
       q('.cb-em').innerHTML = CB.icon(p, 17);
@@ -262661,9 +262697,9 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       fitText(q('.cb-name'), p.name);
       q('.cb-u1').innerHTML = ultIcon(m.classId) + star;
       q('.cb-u2').innerHTML = ultIcon(mate.classId) + star;
-      q('.cb-r1').classList.toggle('mega', megaUlt(m)); q('.cb-r2').classList.toggle('mega', megaUlt(mate));
+      q('.cb-r1').classList.toggle('mega', megaUlt(m)); q('.cb-r2').classList.toggle('mega', megaUlt(mate)); q('.cb-r1').classList.toggle('lit', s1.ok); q('.cb-r2').classList.toggle('lit', s2.ok);
       u.p.querySelectorAll('.cb-pips i').forEach((e, i) => e.classList.toggle('on', i < n));
-      fitText(q('.cb-gain'), gainLine(p, n));
+      fitText(q('.cb-gain'), gainTxt);
       if (tipFor) tipDraw();
       q('.cb-u1').classList.toggle('cb-wait', !s1.ok);
       q('.cb-u2').classList.toggle('cb-wait', !s2.ok);
@@ -262675,7 +262711,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       fitText(q('.cb-s2'), s2.text);
       fitText(q('.cb-hint'), hintTxt);
     } else {
-      u.p.classList.toggle('holding', S.hold.active);
+      u.p.classList.toggle('holding', S.hold.active); u.p.classList.toggle('pulse', pulsing);
     }
 
     if (pendSig !== lastPendSig) {
@@ -262683,10 +262719,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       const bar = u.p.querySelector('.cb-bar');
       if (bar && bar.animate) {
         bar.getAnimations().forEach((n) => n.cancel());
-        if (k && !k.ready) {
-          const rem = Math.max(0.06, isGuest() ? Math.max(0, k.t - (now() - k.at)) : k.t);
-          bar.animate([{ transform: 'scaleX(' + c01(rem / T.PROMPT) + ')' }, { transform: 'scaleX(0)' }], { duration: rem * 1000, fill: 'forwards' });
-        }
+        if (left) bar.animate([{ transform: 'scaleX(' + c01(left / T.HOLD) + ')' }, { transform: 'scaleX(0)' }], { duration: left * 1000, fill: 'forwards' });
       }
     }
   };
@@ -263109,6 +263142,10 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   /* P1043: camera-facing sigils face the scene's camera. P152 turns them to the camera before the scene has set it for this frame, so a
      scene-spawned seal or starburst would face last frame's (or the gameplay) camera: edge-on or skewed on a cut. */
   const faceSigils = (cam) => { const pools = window.__PATCH_P152 && __PATCH_P152.pools, L = pools && pools.sig; if (!L) return; for (let i = 0; i < L.length; i++) { const sl = L[i]; if (sl.active && sl.orient === 1 && sl.mesh) sl.mesh.quaternion.copy(cam.quaternion); } };
+  const hideMarks = (x) => {
+    const R = Renderer3D, L = x.marks || (x.marks = []), q = x.markOf || (x.markOf = ['p840', 'p215_mech_root'].map((n) => R.scene && R.scene.getObjectByName(n)));
+    [R.telegraphGroup].concat(q).forEach((g) => { if (g && g.visible) { g.visible = false; if (L.indexOf(g) < 0) L.push(g); } });
+  };
   const tmpQ = new THREE.Quaternion(), tmpV = new THREE.Vector3();
   const frame = () => {
     const x = S.scene; if (!x) return;
@@ -263125,8 +263162,10 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     const R = Renderer3D, cam = R.camera; x.shakeA = 0; x.camSet = false;
     if (!x.dead) try { x.pair.scene.tick(x, x.t, dt); } catch (e) { warn(e); x.dead = true; }
     if (x.live) { if (!x.landed && x.t >= x.pair.hitAt) { x.landed = true; if (isHost()) try { land(x); } catch (e) { warn(e); } } return; }   /* the blow lands as it is seen; nothing below (camera, flash, P152's clock) is this scene's */
-    // a pair's clean shot (its title card): the boss mechanics' props on the floor (Dooku's resting wrecks and the like, all in the p840 group) leave the picture until the scene ends
-    { const g = x.p840 || (x.p840 = R.scene && R.scene.getObjectByName('p840')); if (g) { if (x.clean && g.visible) { g.visible = false; x.p840hid = true; } else if (!x.clean && x.p840hid) { g.visible = true; x.p840hid = false; } } }
+    /* P1140: the fight's own floor markers and boss props (every telegraph and tether, P215's drawn ones, and the boss mechanics' p840
+       group: target rings, resting wrecks) leave the picture for the whole of a full cutscene. Only the groups are switched, never a marker in them, so whatever the
+       fight has in them at the end is what shows again. */
+    hideMarks(x);
     if (S.camOv) try { x.cam.apply(null, S.camOv(x)); } catch (e) { warn(e); }
     if (!x.full) { const a = c01(1 - (x.t - x.t0) / 0.1) * 0.6, b = c01(1 - (x.t1 - x.t) / 0.1) * 0.45; if (a > 0 || b > 0) x.flash(Math.max(a, b), '#fff6d8'); }
     try { if (window.__PATCH_P152 && __PATCH_P152.tick) __PATCH_P152.tick(Math.min(0.05, x.hold != null ? 0.016 : dt)); } catch (e) { warn(e); }
@@ -263152,9 +263191,8 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   const letGo = () => { HELD.clear(); buttons = 0; };
   window.addEventListener('blur', letGo); document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
   const giveBack = (x) => {
-    const k = x.keep, m = me(), t0 = x.wall / 1000;
+    const k = x.keep, m = me();
     if (isHost()) S.graceT = S.clock + 1;
-    S.pend.forEach((q) => { q.at = now() - Math.max(0, t0 - q.at); });   /* a guest's request doesn't run out while the scene plays */
     if (!m || !m.alive || typing()) return;
     HELD.forEach((c) => { if (MOVE.test(c)) Game.keys[c] = true; });
     if (k.l && buttons & 1) Game.mouseLeftDown = true; if (k.r && buttons & 2) Game.mouseRightDown = true;
@@ -263168,7 +263206,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     [x.A, x.B].concat(x.extra || []).forEach((a) => { try { if (a) a.restore(x.live); } catch (e) { warn(e); } });
     x.hidden.forEach((m) => { m.visible = true; });
     if (x.live) { if (!cut && !x.landed && isHost()) try { land(x); } catch (e) { warn(e); } return; }
-    if (x.p840hid && x.p840) { x.p840.visible = true; x.p840hid = false; }
+    (x.marks || []).forEach((g) => { g.visible = true; }); x.marks = null;
     (x.hidFx || []).forEach((c) => { c.visible = true; });
     if (x.poolHid) { x.poolHid.forEach((c) => { c.visible = true; }); x.poolHid = null; } (x.sig || []).forEach((c) => { c.layers.mask = c.userData.cb900L; delete c.userData.cb900L; }); x.sig = null; (x.sigS || []).forEach((sl) => { delete sl.cb900A; }); x.sigS = null;
     (x.bossMarks || []).forEach((q) => { q[0].visible = q[1]; });
@@ -263266,19 +263304,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       if (slot === 4 && !S.soloBypass) {
         if (staged()) return;
         const m = me();
-        if (m && S.pend.some((k) => (k.a === m.id || k.b === m.id) && k.ready)) return;
-        if (m && G.aimingSlot !== 4) {
-          const mine = S.pend.find((k) => k.a === m.id && !k.ready);
-          if (mine) {
-            if (isHost()) hostSolo(m);
-            else { S.pend = S.pend.filter((k) => k !== mine); setOutcome(mine.p, 'cancelled'); send({ op: 'solo' }); }
-          }
-          const theirs = S.pend.find((k) => k.b === m.id && !k.ready);
-          if (theirs) {
-            if (isHost()) hostDecline(m);
-            else { S.pend = S.pend.filter((k) => k !== theirs); setOutcome(theirs.p, 'declined'); send({ op: 'decline' }); }
-          }
-        }
+        if (m && G.aimingSlot !== 4 && inPend(m) && !soloPress(m)) return;
       }
       return tl.apply(this, arguments);
     };
@@ -263307,10 +263333,8 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       const o = G[n];
       if (typeof o === 'function') G[n] = function () {
         cancelHold();
-        lastAskAlertId = '';
-        setAbAskPulse(false);
         if (S.scene) endScene(true);
-        S.pend = []; S.avail = {}; S.used = {}; S.cd = {}; S.pairCd = {}; S.pairUsed = {}; S.outcome = null; S.clock = 0; S.fightT = 0; S.prefSent = 0; S.busy = {}; S.late = []; S.graceT = 0; S.aiWipePending = false; resetAiBoss(); shown = ''; lastPendSig = '';
+        S.pend = []; S.avail = {}; S.used = {}; S.cd = {}; S.pairCd = {}; S.pairUsed = {}; S.outcome = null; S.clock = 0; S.fightT = 0; S.prefSent = 0; S.busy = {}; S.late = []; S.graceT = 0; S.ack = {}; S.askSeen = {}; S.pulseT = 0; S.aiWipePending = false; resetAiBoss(); hidePanel();
         if (aiNoticeTimer) { clearTimeout(aiNoticeTimer); aiNoticeTimer = 0; }
         if (ui.aiNotice) ui.aiNotice.classList.remove('on');
         return o.apply(this, arguments);
@@ -263328,11 +263352,12 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       if (!G.inRun || typing() || (G.isBoonFrozen && G.isBoonFrozen()) || isPaused()) return;
       if (staged() || window._slCinematicActive) { e.preventDefault(); e.stopImmediatePropagation(); return; }
       if (G.aimingSlot === 4 || G.countdownTimer > 0) return;
+      if (S.hold.active) { e.preventDefault(); e.stopImmediatePropagation(); return; }
       const m = me(), c = canComboNow(m);
       if (!c) return;   /* No combo available and not answering a request: let bindInputs fire solo ult instantly on keydown */
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (e.repeat || S.hold.active || c.mode === 'locked') return;
+      if (e.repeat || c.mode === 'locked') return;
       beginHold(c.mode);
     }, true);
     window.addEventListener('keyup', (e) => {
@@ -263376,7 +263401,9 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       try {
         // a hidden tab draws no frames: the scene still ends on time
         const x = S.scene; if (x && x.hold == null && performance.now() - x.last > 400 && performance.now() - x.wall > (x.t1 - x.t0) * 1000 + 500) endScene(false);
-        if (isGuest() && !aiStaged()) S.pend = S.pend.filter((k) => now() - k.at < (k.ready ? T.HOLD + 2 : k.t + 1));
+        /* P1140: the host's list comes every 1.2 s; what it no longer names for 4 s is gone (2 s for my own request it never took up). While the fight is held there is no list. */
+        if (isGuest() && S.pend.length) { const t = now(), held = staged() || isPaused() || Game.countdownTimer > 0 || !!(window.__P860 && __P860.frozen && __P860.frozen()) || !!(Game.isBoonFrozen && Game.isBoonFrozen());
+          if (held) { const d = t - (S.heldT || t); S.pend.forEach((k) => { k.at += d; }); S.heldT = t; } else { S.heldT = 0; S.pend = S.pend.filter((k) => t - k.at < (k.id < 0 ? 2 : 4)); } } else S.heldT = 0;
         if (isGuest() && Game.inRun && (S.prefSent = (S.prefSent || 0) - 1) < 0) { S.prefSent = 50; send({ op: 'pref', v: CB.scenesOn() }); }
         if (isGuest() && Game.inRun) { const b = myBusy(); if (b !== S.wasBusy || (b && --S.busyN < 0)) { S.wasBusy = b; S.busyN = 5; send({ op: 'busy', v: b ? 1 : 0 }); } }   /* P1137 */
         if (NI.on && !S.scene) nightClear();   /* P1055: nor a night left without one */
@@ -264087,7 +264114,6 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     const flare = (m, k, _u, at0, size, rise, fall, at) => { const dt0 = t - at0; at = at || fP; if (dt0 < -rise || dt0 > fall) return; const a = dt0 < 0 ? 1 + dt0 / rise : Math.pow(1 - dt0 / fall, 1.6), sc = size * (dt0 < 0 ? 0.55 + 0.45 * (1 + dt0 / rise) : 1 + 0.35 * dt0 / fall); face(m, at, sc, a, 0.05); show.push(k); };
     const u = t - T.ti; // seconds into the launch
     if (t < 0.1) white = Math.max(white, 0.6 * (1 - t / 0.1)); // the freeze itself: a blink that hides anyone sliding to their place
-    x.clean = t < T.ti + 0.05; // the title: the boss's resting wreckage and the like leave the picture
     { const a = c01((t - 0.06) / 0.14); x.title(a * c01((T.ti + 0.08 - t) / 0.16), ease.out3(a)); }
     // where the foot goes: measured off the Warrior's own model, so a gnome's shield and a minotaur's two-hander both work
     if (u > 0.03 && t < T.cut2) {
@@ -268239,7 +268265,6 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     if (t >= T.hit && t < T.hit + 0.25) { const a = 1 - (t - T.hit) / 0.25; x.flash(0.45 * a, null, hitP); x.shake(1.4 * a); }
     else if (t >= T.bead && t < T.bead + 0.12) x.flash(0.5 * (1 - (t - T.bead) / 0.12), null, x.rim);
     else x.flash(0);
-    x.clean = t < T.c2;
 
     // ---- the cameras
     const eqHead = eq ? eq.joint('head', V()) : x.at(x.fA, 0, 1.7);
