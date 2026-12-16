@@ -24773,7 +24773,7 @@ composer: null,
             mesh.userData.millenniumEye.material.emissiveIntensity = intense;
           }
           if (mesh.userData.hexShieldWall) {
-            const hasHex = (e.hexShieldTimer || 0) > 0 && !e.tagReserve;
+            const hasHex = (e.hexShieldTimer || 0) > 0 && !e.tagReserve && !(window.Combo900 && Combo900.wallAside && Combo900.wallAside()); /* P1145 */
             mesh.userData.hexShieldWall.visible = hasHex;
             if (hasHex) {
               const hs = 0.96 + Math.sin(t * 8.0) * 0.04;
@@ -32952,7 +32952,7 @@ composer: null,
           return 0;
         }
         // FRIEREN & FERN: Defensive Magic (Hexagonal Shield Wall) blocks ALL frontal damage (120° arc) — players must flank behind/beside!
-        if (target.hexShieldTimer > 0 && attacker && attacker.team === 'ally') {
+        if (target.hexShieldTimer > 0 && attacker && attacker.team === 'ally' && !(window.Combo900 && Combo900.wallAside && Combo900.wallAside())) { /* P1145: not during a combo */
           const ax = attacker.x != null ? attacker.x : 0;
           const az = attacker.z != null ? attacker.z : 0;
           const angToAtk = Math.atan2(ax - target.x, az - target.z);
@@ -34290,7 +34290,7 @@ composer: null,
               });
               if (mega) livingAllies.forEach(a => this.addBuff(a, { id: 'w_rally_dr', icon: '⚡', dr: 0.06, remaining: 5.0, sourceId: unit.id }));
               VFX.spawn({ kind: 'ring', x: unit.x, z: unit.z, radius: 7.8, color: 0x60a5fa, dur: 0.5 });
-              if (mega) Game.addGroundZone({ x: unit.x, z: unit.z, radius: 7.0, dur: 5.0, tickCd: 1.0, ownerId: unit.id, color: 0x38bdf8, kind: 'warrior_quake' });
+              if (mega) Game.addGroundZone({ x: unit.x, z: unit.z, radius: 7.0, dur: 5.0, tickCd: 1.0, ownerId: unit.id, color: 0x38bdf8, kind: 'warrior_quake', fx: { color: 0x38bdf8, quake: true } /* PATCH_P1144 */ });
             } else if (slotIdx === 4) {
               const dur = mega ? 8.0 : 6.5;
               this.addBuff(unit, { id: 'shield_wall', icon: '🏰', dr: 0.42, reflectPct: mega ? 0.30 : 0, remaining: dur, sourceId: unit.id });
@@ -34451,7 +34451,7 @@ composer: null,
               this.applyShield(unit, unit, unit.maxHp * 0.14);
               /* PATCH_P1142: the mega field's effect is drawn by the zone (tickHostSimulation), for as long as the zone really lasts */
               if (!mega) VFX.spawn({ kind: 'zone', x: gx, z: gz, radius: 6.5, color: 0x38bdf8, dur: 1.2 });
-              if (mega) Game.addGroundZone({ x: gx, z: gz, radius: 6.5, dur: 6.0, tickCd: 1.2, ownerId: unit.id, color: 0x38bdf8, kind: 'bastion_field' });
+              if (mega) Game.addGroundZone({ x: gx, z: gz, radius: 6.5, dur: 6.0, tickCd: 1.2, ownerId: unit.id, color: 0x38bdf8, kind: 'bastion_field', fx: { color: 0x38bdf8 } });
             } else if (slotIdx === 4) {
               const dur = mega ? 12.0 : 9.0;
               unit.diamondCarapaceTimer = dur;
@@ -34654,8 +34654,7 @@ composer: null,
               VFX.spawn({ kind: 'ring', x: tgt.x, z: tgt.z, radius: 2.0, color: 0xfde047, dur: 0.4 });
             } else if (slotIdx === 3) {
               const r = mega ? 8.0 : 6.0;
-              VFX.spawn({ kind: 'zone', x: gx, z: gz, radius: r, color: 0x34d399, dur: 7.0, pillars: true });
-              Game.addGroundZone({ x: gx, z: gz, radius: r, dur: 7.0, tickCd: 1.0, ownerId: unit.id, kind: 'holy_sanctuary', rankMult, mega });
+              Game.addGroundZone({ x: gx, z: gz, radius: r, dur: 7.0, tickCd: 1.0, ownerId: unit.id, kind: 'holy_sanctuary', rankMult, mega, fx: { color: 0x34d399, pillars: true } /* PATCH_P1144 */ });
             } else if (slotIdx === 4) {
               livingAllies.forEach(a => {
                 this.applyHeal(unit, a, 380 * rankMult);
@@ -34795,8 +34794,7 @@ composer: null,
               }
             } else if (slotIdx === 3) {
               const r = mega ? 8.5 : 6.5;
-              VFX.spawn({ kind: 'zone', x: gx, z: gz, radius: r, color: 0x38bdf8, dur: 8.0, rain: true });
-              Game.addGroundZone({ x: gx, z: gz, radius: r, dur: 8.0, tickCd: 1.0, ownerId: unit.id, kind: 'healing_rain', rankMult, mega });
+              Game.addGroundZone({ x: gx, z: gz, radius: r, dur: 8.0, tickCd: 1.0, ownerId: unit.id, kind: 'healing_rain', rankMult, mega, fx: { color: 0x38bdf8, rain: true } /* PATCH_P1144 */ });
             } else if (slotIdx === 4) {
               // WoW-style Spirit Link Totem: continually redistributes & gradually equalizes party HP% every 1s for 6s (+ Rank-4 BLOODLUST!)
               const dur = mega ? 8.0 : 6.0;
@@ -35279,8 +35277,7 @@ composer: null,
               // [4] Soothing Fog: Friendly 7.2m/8.5m sanctuary with glowing white clouds
               const rad = mega ? 8.5 : 7.2;
               const dur = 8.5;
-              VFX.spawn({ kind: 'zone', x: gx, z: gz, radius: rad, color: 0x22c55e, dur, fog: true });
-              Game.addGroundZone({ x: gx, z: gz, radius: rad, dur, tickCd: 0.9, ownerId: unit.id, kind: 'soothing_fog', rankMult, mega });
+              Game.addGroundZone({ x: gx, z: gz, radius: rad, dur, tickCd: 0.9, ownerId: unit.id, kind: 'soothing_fog', rankMult, mega, fx: { color: 0x22c55e, fog: true } /* PATCH_P1144 */ });
             } else if (slotIdx === 4) {
               // [R] Tsunami (Placed Ground Direction): Spawns 3.5m behind caster, surges toward clicked point & ends at exact cast range (20m)!
               const maxRange = 20.0;
@@ -35911,8 +35908,7 @@ composer: null,
               // Flame Patch: +12 Fire Energy (+16 Mega)
               addHeat(mega ? 16 : 12);
               const r = mega ? 8.0 : 6.0;
-              VFX.spawn({ kind: 'zone', x: gx, z: gz, radius: r, color: 0x38bdf8, dur: 7.0, allyDmg: true, flames: true });
-              Game.addGroundZone({ x: gx, z: gz, radius: r, dur: 7.0, tickCd: 1.0, ownerId: unit.id, kind: 'flame_patch', rankMult, mega });
+              Game.addGroundZone({ x: gx, z: gz, radius: r, dur: 7.0, tickCd: 1.0, ownerId: unit.id, kind: 'flame_patch', rankMult, mega, fx: { color: 0x38bdf8, allyDmg: true, flames: true } /* PATCH_P1144 */ });
             } else if (slotIdx === 4) {
               // Cataclysm Meteor (12s CD): EXPONENTIAL damage scaling 6^r (8.5^r Mega) with stored Fire Energy!
               const energy = unit.fireEnergy || 0;
@@ -35928,8 +35924,7 @@ composer: null,
                 }
               });
               if (mega) {
-                VFX.spawn({ kind: 'zone', x: gx, z: gz, radius: rad, color: 0x38bdf8, dur: 6.0, allyDmg: true, flames: true });
-                Game.addGroundZone({ x: gx, z: gz, radius: rad, dur: 6.0, tickCd: 1.0, ownerId: unit.id, kind: 'meteor_crater', rankMult, mega: true });
+                Game.addGroundZone({ x: gx, z: gz, radius: rad, dur: 6.0, tickCd: 1.0, ownerId: unit.id, kind: 'meteor_crater', rankMult, mega: true, fx: { color: 0x38bdf8, allyDmg: true, flames: true } /* PATCH_P1144 */ });
               }
               UI.spawnSpeechBark(unit, '☄️ CATACLYSM METEOR!');
             }
@@ -43660,16 +43655,20 @@ composer: null,
       },
 
       addGroundZone(z) {
+        const sk = z.fx && z.fx.flames && window.SkinSystem ? SkinSystem._activeCastSkin : null; /* PATCH_P1144: the cast's skin tint, for the event drawn later */
+        if (sk) Object.assign(z.fx, { _skPri: sk.pri, _skAcc: sk.acc, _skTier: sk.tier });
         this.groundZones.push(Object.assign({ remaining: z.dur, tickTimer: 0.25 }, z));
       },
 
-      /* PATCH_P1142_BASTION_FIELD: the timer patches lengthen a zone after its cast (6 s became about 9 s), so the mega [4] field draws its
-         effect on the zone's first tick, from the time the zone really has left. The 0.3 s on top is the effect's own fade, so it goes out as
-         the zone ends. A zone removed before its time tells the effect to fade at once. Both go to guests with the host's other effects. */
+      /* PATCH_P1142_BASTION_FIELD, PATCH_P1144_ZONE_EFFECTS: the timer patches lengthen a zone after its cast (6 s became about 9 s), so a zone
+         with an `fx` (the look of its effect: colour and flags) draws it on its first tick, from the time the zone really has left. The 0.3 s
+         on top is the effect's own fade, so it goes out as the zone ends. A zone removed before its time tells the effect to fade at once.
+         Both go to guests with the host's other effects. */
       drawField1142(z, owner) {
         const P152 = window.__PATCH_P152;
         z.fxId = 'bf' + (this._fieldSeq1142 = (this._fieldSeq1142 || 0) + 1);
-        const evt = { kind: 'zone', x: z.x, z: z.z, radius: z.radius, color: 0x38bdf8, dur: +(z.remaining + 0.3).toFixed(2), zid: z.fxId, ownerId: z.ownerId };
+        const evt = Object.assign({}, z.fx, { kind: 'zone', x: z.x, z: z.z, radius: z.radius, dur: +(z.remaining + 0.3).toFixed(2), zid: z.fxId, ownerId: z.ownerId });
+        if (evt.quake) evt.tick = +(z.tickCd / (1 + (owner ? Combat.getUnitHaste(owner) : 0) * 0.65)).toFixed(3); /* the ground jolts with the damage ticks */
         const key = owner && P152 && P152.keyForUnit ? P152.keyForUnit(owner) : '';
         if (key) evt.p152 = key;
         VFX.spawn(evt);
@@ -44232,7 +44231,7 @@ composer: null,
           const z = this.groundZones[i];
           const _zOwn = z.ownerId ? this.findEntityById(z.ownerId) : null;
           const _zHaste = (_zOwn && _zOwn.team === 'ally') ? Combat.getUnitHaste(_zOwn) : 0;
-          if (z.kind === 'bastion_field' && !z.fxId) this.drawField1142(z, _zOwn);
+          if (z.fx && !z.fxId) this.drawField1142(z, _zOwn);
           z.remaining -= dt;
           z.tickTimer -= dt * (1 + _zHaste * 0.65);
           if (z.tickTimer <= 0) {
@@ -44580,7 +44579,7 @@ composer: null,
                   if (Game.fireTurretMuzzleVfx64) Game.fireTurretMuzzleVfx64(d, owner, mTgt, 'mortar'); else VFX.spawn({ kind: 'projectile', x1: d.x, z1: d.z, x2: mTgt.x, z2: mTgt.z, color: 0xf97316, size: 0.36, dur: 0.22, style: 'tank_shell' });
                   VFX.spawn({ kind: 'ring', x: mTgt.x, z: mTgt.z, radius: rad, color: 0xf97316, dur: 0.60, style: 'explosion' });
                   if (d.mega) {
-                    Game.addGroundZone({ x: mTgt.x, z: mTgt.z, radius: 4.2, dur: 3.5, tickCd: 1.0, ownerId: d.ownerId, kind: 'flame_patch', rankMult: (d.rankMult || 1) * 0.62, mega: false });
+                    Game.addGroundZone({ x: mTgt.x, z: mTgt.z, radius: 4.2, dur: 3.5, tickCd: 1.0, ownerId: d.ownerId, kind: 'flame_patch', rankMult: (d.rankMult || 1) * 0.62, mega: false, fx: { color: 0xf97316, mortar: true } /* PATCH_P1144 */ });
                   }
                 }
               } else if (d.kind === 'totem') {
@@ -58752,6 +58751,7 @@ composer: null,
         /* PATCH_P50_FLAT_HEX_WALL */
         if (!attacker || !target || !target.alive || !(target.hexShieldTimer > 0.05)) return false;
         if (target.bossMaxMana > 0 && (target.bossMana || 0) <= 0) return false;
+        if (window.Combo900 && Combo900.wallAside && Combo900.wallAside()) return false; /* PATCH_P1145: the wall steps aside for a combo's scene and blow */
         const ax = Number.isFinite(attacker.x) ? attacker.x : 0;
         const az = Number.isFinite(attacker.z) ? attacker.z : 0;
         const tx = Number.isFinite(target.x) ? target.x : 0;
@@ -59009,7 +59009,7 @@ composer: null,
             if (m.userData && m.userData.hexShield) m.userData.hexShield.visible = false;
             if (m.userData && m.userData.hexShieldGroup) m.userData.hexShieldGroup.visible = false;
 
-            const showWall = !!(e.alive && !e.tagReserve && (e.hexShieldTimer || 0) > 0.05 && (!(e.bossMaxMana > 0) || (e.bossMana || 0) > 0));
+            const showWall = !!(e.alive && !e.tagReserve && (e.hexShieldTimer || 0) > 0.05 && (!(e.bossMaxMana > 0) || (e.bossMana || 0) > 0) && !(window.Combo900 && Combo900.wallAside && Combo900.wallAside())); /* P1145 */
             let wall = m.userData.p49HexWall;
             if (showWall && !wall) {
               wall = buildColossalHexWall3D(e.shape === 'fern');
@@ -151742,7 +151742,8 @@ composer: null,
         s.acc += s.rate * dt * (PERF ? 0.45 : 1);
         const n = Math.floor(s.acc);
         s.acc -= n;
-        try { s.fn(s, dt, n); } catch (_e) { release(s); }
+        ZID1142 = s.zid; /* PATCH_P1144: what a zone's emitter makes belongs to that zone too */
+        try { s.fn(s, dt, n); } catch (_e) { release(s); } finally { ZID1142 = ''; }
       };
       const G_CLOUD = (s, dt, n) => { if (n > 0) smoke(s.M, s.cx, s.cy - floorY(s.cx, s.cz), s.cz, n, s.o); };
       const G_BURST = (s, dt, n) => { if (n > 0) burst(s.M, s.cx, s.cy - floorY(s.cx, s.cz), s.cz, n, s.o); };
@@ -152531,6 +152532,14 @@ composer: null,
         if (!zid || !P.ready) return;
         ['sig', 'beam', 'vol', 'solid', 'slash'].forEach((k) => P[k].forEach((s) => { if (s.active && s.zid === zid) { if (s.age < 0) release(s); else s.age = Math.max(s.age, s.w + s.p); } }));
         P.em.forEach((s) => { if (s.active && s.zid === zid) { s.end = null; s.age = s.dur; } });
+        ZONE1144.ends.forEach((fn) => { try { fn(zid); } catch (_e) {} });
+      };
+      /* PATCH_P1144: for effect layers made outside these pools or after the cast: the id of the zone being drawn, whether that zone's effect
+         is already gone, and a list of functions to call when a zone is ended early */
+      const ZONE1144 = {
+        id: () => ZID1142,
+        over: (zid) => !!zid && !['sig', 'beam', 'vol', 'solid', 'slash', 'em'].some((k) => P[k].some((s) => s.active && s.zid === zid && (k === 'em' || s.age < s.w + s.p))),
+        ends: []
       };
       const route = (evt) => {
         const kind = evt.kind;
@@ -152802,7 +152811,7 @@ composer: null,
           D: { ink, line, circ, soft, pathStar, pathPoly, setHole, unsetHole },
           getSigilTex,
           G: { CLOUD: G_CLOUD, BURST: G_BURST, MOTES: G_MOTES, RAIN: G_RAIN },
-          H
+          H, ZONE: ZONE1144
         },
         // Debug helper: fire a themed role at a point, e.g. play('c:chemist', 'cast', x, z)
         play: (key, role, x, z, r) => {
@@ -152822,6 +152831,161 @@ composer: null,
           return true;
         }
       };
+    })();
+
+    /* PATCH_P1144_ZONE_EFFECTS
+       Spells that leave a working zone on the ground now show it for as long as it works. The zone draws its own effect (Game.drawField1142,
+       begun by P1142 for the Bastion) instead of the cast drawing one with a typed length that the timer patches never stretched: Holy
+       Sanctuary, Healing Rain, Soothing Fog, Flame Patch, the meteor's crater. Two zones had no lasting effect and get one here:
+       - the Warrior's mega [4] quake: broken ground. Dark cracks and heaved stones that hop on every damage tick, with dust, grit and a brief
+         steel-blue glint down the cracks. No ring, nothing red.
+       - the Engineer's mega mortar shell: a few low, scattered orange flames on scorched, cracked ground.
+       P152 pools only: no new lights, materials or programs. The glint is the cracks' own ribbon, narrower, so it stays inside them. */
+    (function applyPatchP1144() {
+      'use strict';
+      const P152 = window.__PATCH_P152, X = P152 && P152.ext;
+      if (!X || !X.L || !X.H || !X.ZONE || typeof THREE === 'undefined') return;
+      const L = X.L, G = X.G, C = X.C, H = X.H, TAU = Math.PI * 2, rnd = L.rnd, rr = L.rr, num = L.num;
+      const low = () => !!(window.Renderer3D && Renderer3D.quality === 'low');
+      // one crack network on a unit disc: [points, half-width at its root]; x, y here are the world's x, z
+      let NET = null;
+      const net = () => {
+        if (NET) return NET;
+        let q = 77;
+        const r = () => { q = (q * 16807) % 2147483647; return q / 2147483647; };
+        NET = [];
+        const run = (x, y, a, len, w, depth) => {
+          const pts = [[x, y]];
+          for (let d = 0; d < len;) {
+            const st = 0.05 + r() * 0.07, b = a + (r() - 0.5) * 1.3;
+            x += Math.cos(b) * st; y += Math.sin(b) * st; d += st;
+            if (x * x + y * y > 0.94) break;
+            pts.push([x, y]);
+            if (depth < 2 && r() < 0.3) run(x, y, a + (r() < 0.5 ? 1 : -1) * (0.6 + r() * 0.5), (len - d) * 0.55, w * (1 - d / len) * 0.75, depth + 1);
+          }
+          if (pts.length > 2) NET.push([pts, w]);
+        };
+        for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + (r() - 0.5) * 0.5, d = 0.06 + r() * 0.1; run(Math.cos(a) * d, Math.sin(a) * d, a, 0.62 + r() * 0.4, 0.02 + r() * 0.012, 0); }
+        return NET;
+      };
+      const ribbons = (wide) => () => {
+        const pos = [], uv = [], idx = [];
+        net().forEach((c) => {
+          const P = c[0], n = P.length, b0 = pos.length / 3;
+          P.forEach((p, i) => {
+            const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, w = c[1] * (1 - i / (n - 1)) * (i % 2 ? 1.25 : 0.8) * wide;
+            [1, -1].forEach((k) => { pos.push(p[0] - dy / l * w * k, 0, p[1] + dx / l * w * k); uv.push(p[0] * 3, p[1] * 3); });
+            if (i) { const q = b0 + i * 2; idx.push(q - 2, q - 1, q, q - 1, q + 1, q); }
+          });
+        });
+        return mesh(pos, uv, idx);
+      };
+      const mesh = (pos, uv, idx) => {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        g.setIndex(idx); g.computeVertexNormals();
+        return g;
+      };
+      // the crumbled lip: broken slabs of crust pushed up along both sides of each crack, high at the crack and down to the floor outside
+      const lips = () => {
+        const pos = [], uv = [], idx = [];
+        let q = 4242;
+        const r = () => { q = (q * 16807) % 2147483647; return q / 2147483647; };
+        net().forEach((c) => {
+          const P = c[0], n = P.length;
+          for (let i = 1; i < n; i++) [1, -1].forEach((k) => {
+            if (r() < 0.14) return;
+            const a = P[i - 1], b = P[i], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l * k, ny = dx / l * k, b0 = pos.length / 3, m = 3;
+            for (let j = 0; j <= m; j++) {
+              const t = j / m * 1.04 - 0.02, x = a[0] + dx * t, y = a[1] + dy * t, w = c[1] * (1 - (i - 1 + t) / (n - 1)) + 0.0015, o = w * rr2(r, 1.3, 2.9) + 0.003, h = (w * 0.9 + 0.002) * rr2(r, 0.5, 1.25);
+              [[w * 0.75, 0], [w * rr2(r, 0.95, 1.3), h], [o, 0]].forEach((e) => { const X0 = x + nx * e[0], Y0 = y + ny * e[0]; pos.push(X0, e[1], Y0); uv.push(X0 * 3, Y0 * 3); });
+              if (j) { const v = b0 + j * 3; for (let u = 0; u < 2; u++) { const A = v - 3 + u, B = v - 2 + u, D = v + u, E = v + 1 + u; if (k > 0) idx.push(A, D, B, B, D, E); else idx.push(A, B, D, B, E, D); } }
+            }
+          });
+        });
+        return mesh(pos, uv, idx).toNonIndexed();
+      };
+      const rr2 = (r, a, b) => a + (b - a) * r();
+      // a clump of fire: pointed tongues that lean apart, open at the foot
+      const fire = () => {
+        const pos = [], uv = [], idx = [], T = [[0, 0, 1, 0.2, 0.1, 0], [0.24, 0.1, 0.66, 0.17, 0.24, 0.12], [-0.2, 0.16, 0.74, 0.17, -0.2, 0.18], [0.02, -0.26, 0.56, 0.16, -0.06, -0.26], [-0.26, -0.12, 0.42, 0.13, -0.26, -0.06], [0.2, -0.2, 0.36, 0.12, 0.22, -0.2]];
+        T.forEach((t, ti) => {
+          const b0 = pos.length / 3, N = 9, R = 9;
+          for (let i = 0; i <= N; i++) {
+            const v = i / N, w = t[3] * Math.pow(1 - v, 0.8) * (1 + 0.32 * Math.sin(v * 8 + ti * 2.1)), bx = t[0] + t[4] * v * v + 0.07 * Math.sin(v * 7 + ti * 1.7), bz = t[1] + t[5] * v * v + 0.07 * Math.cos(v * 6 + ti);
+            for (let j = 0; j <= R; j++) { const a = j / R * TAU; pos.push(bx + Math.cos(a) * w, v * t[2], bz + Math.sin(a) * w * 0.7); uv.push(j / R + ti * 0.37, v); if (i && j) { const k = b0 + i * (R + 1) + j; idx.push(k, k - 1, k - R - 1, k - 1, k - R - 2, k - R - 1); } }
+          }
+        });
+        return mesh(pos, uv, idx);
+      };
+      X.addGeo('p1144_cracks', ribbons(1)); X.addGeo('p1144_glint', ribbons(0.4)); X.addGeo('p1144_lips', lips); X.addGeo('p1144_fire', fire);
+      let GRIT = null;
+      const grit = () => { /* speckled earth: blue = tone, green = pale grains (see P152's solid shader) */
+        if (GRIT) return GRIT;
+        const c = document.createElement('canvas'), N = 128; c.width = c.height = N;
+        const g = c.getContext('2d'), im = g.createImageData(N, N);
+        for (let i = 0; i < N * N; i++) { const a = Math.random(), x = i % N, y = (i / N) | 0, b = 0.5 + 0.28 * Math.sin(x * 0.196 + 2 * Math.sin(y * 0.147)) * Math.sin(y * 0.245); im.data[i * 4 + 1] = a > 0.93 ? 70 : 0; im.data[i * 4 + 2] = 255 * Math.min(1, Math.max(0, b + (a - 0.5) * 0.6)); im.data[i * 4 + 3] = 255; }
+        g.putImageData(im, 0, 0);
+        GRIT = new THREE.CanvasTexture(c); GRIT.wrapS = GRIT.wrapT = THREE.RepeatWrapping; GRIT.userData = { shared: true };
+        return GRIT;
+      };
+      const STONE = 0x6b563f, PIT = 0x14100c, DUST = 0x6a5742, GLINT = 0x2f5f7d;
+      const cracks = (M, x, z, r, ry, c1, lip, hold) => {
+        const o = { x, z, ry, scale: r, gloss: 0, heatK: 0, w: 0.2, p: hold, d: 0.7 };
+        return [L.SO(M, Object.assign({}, o, { geo: 'p1144_lips', y: 0.03, tex: grit(), c1: lip, edge: lip })), L.SO(M, Object.assign({}, o, { geo: 'p1144_cracks', y: 0.045, c1, edge: c1 }))].filter(Boolean);
+      };
+
+      const quake = (M, x, z, r, life, evt) => {
+        const R = r * 0.97, hold = Math.max(0.3, life - 0.45), ry = rnd() * TAU, zid = X.ZONE.id(), lo = low();
+        const ground = cracks(M, x, z, R, ry, PIT, 0x9a7a56, hold);
+        // stones heaved up along the cracks
+        const rocks = [], n = lo ? 6 : 11, N = net();
+        for (let i = 0; i < n; i++) {
+          const pts = N[(i * 5 + 1) % N.length][0], p = pts[Math.floor(pts.length * rr(0.2, 0.75))], px = p[0] * Math.cos(ry) + p[1] * Math.sin(ry), pz = p[1] * Math.cos(ry) - p[0] * Math.sin(ry);
+          const s = L.SO(M, { geo: 'chunk', x: x + px * R, z: z + pz * R, y: 0.08, rx: rr(-0.4, 0.4), rz: rr(-0.4, 0.4), scale: rr(0.28, 0.62), sy: rr(0.45, 0.8), tex: grit(), c1: STONE, edge: DUST, gloss: 0, heatK: 0, w: 0.1, p: hold, d: 0.7, delay: i * 0.015 });
+          if (s) { s.gy = s.y; rocks.push(s); }
+        }
+        L.SM(M, x, 0.1, z, lo ? 5 : 12, { r: R * 0.85, h: 0.3, size: 1.7, rise: 0.35, out: 0.5, life: 2.2, a: 0.6, tint: DUST, glow: 0, rotv: 0.3 });
+        if (!lo) L.emit(M, Math.max(0.3, life - 0.9), 2.6, G.CLOUD, { x, z, r: R * 0.85, h: 0.2, size: 1.5, rise: 0.3, out: 0.15, life: 2.4, a: 0.45, tint: DUST, glow: 0, rotv: 0.2 });
+        // every damage tick (the first 0.25 s in): the ground jolts
+        const tick = Math.max(0.3, num(evt.tick, 1)), t0 = 0.25 * tick, st = { k: -1 };
+        L.emit(M, Math.max(0.3, life - 0.3), 0, (s) => {
+          const k = Math.floor((s.age - t0) / tick), q0 = s.age - t0 - Math.max(0, k) * tick, sh = k >= 0 && q0 < 0.3 ? 0.07 * (1 - q0 / 0.3) : 0;
+          ground.forEach((q) => { if (q.active && q.zid === zid) { q.x = x + Math.sin(s.age * 83) * sh; q.z = z + Math.sin(s.age * 67 + 1) * sh; } }); /* the cracked ground itself trembles */
+          if (k <= st.k) return;
+          st.k = k;
+          L.SO(M, { geo: 'p1144_glint', x, z, y: 0.065, ry, scale: R, c1: GLINT, edge: GLINT, gloss: 0, heatK: 0, w: 0.02, p: 0.16, d: 0.4 });
+          rocks.forEach((q) => { if (q.active && q.zid === zid) { q.vy = rr(1.6, 3.0); q.grav = 16; } });
+          const m = lo ? 2 : 4;
+          for (let i = 0; i < m; i++) { const a = rnd() * TAU, d = Math.sqrt(rnd()) * R * 0.85; L.SO(M, { geo: 'chunk', x: x + Math.sin(a) * d, z: z + Math.cos(a) * d, y: 0.1, vx: rr(-0.8, 0.8), vz: rr(-0.8, 0.8), vy: rr(3.2, 5), grav: 17, wx: rr(-7, 7), wz: rr(-7, 7), scale: rr(0.1, 0.2), c1: STONE, edge: DUST, gloss: 0.05, heatK: 0, w: 0.02, p: 0.6, d: 0.4 }); }
+          L.SM(M, x, 0.1, z, lo ? 2 : 5, { r: R * 0.8, h: 0.2, size: 1.2, rise: 0.8, out: 0.4, life: 1.3, a: 0.6, tint: DUST, glow: 0, rotv: 0.4 });
+        }, { x, z });
+      };
+
+      const mortar = (M, x, z, r, life) => {
+        const R = r * 0.92, hold = Math.max(0.3, life - 0.5), lo = low(), ry = rnd() * TAU, n = lo ? 3 : 5, N = net();
+        cracks(M, x, z, R, ry, 0x120a06, 0x46301f, hold);
+        // soot hangs low over the burnt ground
+        L.emit(M, Math.max(0.3, life - 0.9), lo ? 3 : 6, G.CLOUD, { x, z, r: R * 0.45, h: 0.02, size: 1.6, rise: 0.05, out: 0.05, life: 1, a: 0.42, tint: 0x1d1410, glow: 0, rotv: 0.2 });
+        // the shell's fuel burns out of the cracks in a few low clumps (one layer each: several shells can burn at once)
+        for (let i = 0; i < n; i++) {
+          const pts = N[(i * 7 + 2) % N.length][0], p = i ? pts[Math.floor(pts.length * rr(0.2, 0.65))] : [0.05, 0.03];
+          const fx = x + (p[0] * Math.cos(ry) + p[1] * Math.sin(ry)) * R, fz = z + (p[1] * Math.cos(ry) - p[0] * Math.sin(ry)) * R, k = i ? rr(0.75, 1.05) : 1.3;
+          L.VL(M, { geo: 'p1144_fire', x: fx, z: fz, ry: rnd() * TAU, sx: 0.95 * k, sy: 1.25 * k, motion: 1, wobble: 0.16, fres: 0.5, scroll: rr(1.6, 2.4), a: 0.8, c1: 0xff3400, core: 0xff5206, w: 0.14, p: Math.max(0.2, hold - i * 0.07), d: 0.45, delay: i * 0.03 });
+          L.emit(M, Math.max(0.3, life - 0.75), lo ? 5 : 9, G.CLOUD, { x: fx, z: fz, y: 0.12, r: 0.28 * k, h: 0.1, size: 0.42 * k, rise: 1.5, out: 0.05, life: 0.5, a: 0.9, tint: 0xe0520c, glow: 0xff5a08, glowK: 0.6, rotv: 1.5 });
+          if (i < 2) L.glow(M, fx, fz, rr(1.0, 1.4) * k, { c1: 0xff6a0c, c2: 0xc2510a, a: 0.26, w: 0.14, p: hold, d: 0.5 });
+        }
+        L.emit(M, Math.max(0.3, life - 0.4), lo ? 3 : 7, G.MOTES, { x, z, r: R * 0.8, rise: 1.6, up: 0.8, cells: [C.ember], c1: 0xff8a1f, c2: 0xffb84a, size: 0.12, life: 0.9, a: 0.85, hot: 0.4 });
+        if (!lo) L.emit(M, Math.max(0.3, life - 0.9), 1.4, G.CLOUD, { x, z, y: 0.5, r: R * 0.5, h: 0.3, size: 1.0, rise: 0.8, out: 0.1, life: 1.8, a: 0.24, tint: 0x2b2622, glow: 0xff7a14, glowK: 0.12 });
+      };
+
+      const oField = H.field;
+      H.field = function (T, x, z, r, life, evt) {
+        if (evt && evt.quake) return quake(T.M, x, z, r, life, evt);
+        if (evt && evt.mortar) return mortar(T.M, x, z, r, life);
+        return oField.apply(this, arguments);
+      };
+      window.__PATCH_P1144 = { version: 1 };
     })();
 
     /* PATCH_P153_ATMOSPHERE_SKIN_VFX
@@ -167123,9 +167287,10 @@ composer: null,
           SG(M, { x, z, r: Math.min(9, R0) * 0.98, tex: tex('p173_wet'), spin: 0, a: 0.6, c1: 0x0e7490, c2: 0x67e8f9, core: 0x0891b2, w: 1.2, p: Math.max(0.2, life - 1.8), d: 0.9 });
           EM(M, Math.max(0.3, life - 0.6), 18 + cr * 4, G.MOTES, { x, z, r: cr * 0.95, y0: 0.04, h: 0, rise: 0.9, jit: 1.2, cells: cells('splash', 'droplet'), c1: 0xbae6fd, c2: 0xe0f2fe, size: 0.14, life: 0.28, a: 0.7, hot: 0.05, drag: 2 });
           if (mega) {
-            const n = Math.min(10, Math.floor(life / 0.75));
+            const n = Math.min(14, Math.floor(life / 0.75)), zid = X.ZONE.id(); /* PATCH_P1144: strikes for the whole, longer rain (was 10 at most) */
             for (let i = 0; i < n; i++) {
               later(0.5 + i * 0.75 + rnd() * 0.3, () => {
+                if (X.ZONE.over(zid)) return;
                 const a = rnd() * TAU, d = Math.sqrt(rnd()) * cr * 0.85, px = x + Math.sin(a) * d, pz = z + Math.cos(a) * d;
                 BM(M, { ax: px + rr(-1.2, 1.2), ay: ch, az: pz + rr(-1.2, 1.2), bx: px, by: 0.1, bz: pz, pat: 2, amp: 0.75, width: 0.5, c1: 0xa5b4fc, core: 0x818cf8, w: 0.02, p: 0.08, d: 0.18 });
                 ND(M, px, 0.4, pz, 1.1, { c1: 0xa5b4fc, core: 0x818cf8 });
@@ -167202,9 +167367,9 @@ composer: null,
           const a = i * 2.39996 + rnd() * 0.5, d = R * 0.9 * Math.sqrt((i + 0.5) / n), tall = (i % 4) === 0;
           VL(M, { geo: 'flame', x: x + Math.sin(a) * d, z: z + Math.cos(a) * d, sx: tall ? rr(0.6, 0.85) : rr(0.28, 0.5), sy: tall ? rr(2.2, 3.1) : rr(0.8, 1.6), motion: 1, wobble: 0.45, fres: 1.4, scroll: rr(1.5, 2.3), a: rr(0.62, 0.85), core, w: 0.22 + rnd() * 0.2, p: Math.max(0.2, hold - i * 0.04), d: 0.5, delay: i * 0.035 });
         }
-        const t0 = performance.now();
+        const t0 = performance.now(), zid = X.ZONE.id();
         const flare = () => {
-          if ((performance.now() - t0) * 0.001 > life - 0.9) return;
+          if ((performance.now() - t0) * 0.001 > life - 0.9 || X.ZONE.over(zid)) return; /* PATCH_P1144 */
           const a = rnd() * TAU, d = Math.sqrt(rnd()) * R * 0.85, px = x + Math.sin(a) * d, pz = z + Math.cos(a) * d;
           VL(M, { geo: 'flame', x: px, z: pz, sx: rr(0.55, 0.8), sy: rr(2.4, 3.6), motion: 1, wobble: 0.5, fres: 1.3, scroll: 2.4, a: 0.85, core, w: 0.08, p: 0.22, d: 0.45 });
           BU(M, px, 0.4, pz, 7, { cells: cells('ember', 'spark4'), spread: 'up', spd: 4.5, sw: 1.5, grav: -0.6, drag: 1.2, life: 0.9, size: 0.15, hot: 0.6 });
@@ -181406,7 +181571,7 @@ composer: null,
         '  if (uDim > 1.5 && uMode < 0.5) {',
         '    float ramp = 0.66 + 0.34 * smoothstep(0.0, 1.0, uProg);',
         '    float hz = step(0.7, fract((p.x + p.y) * uR * 0.42 + uTime * 0.2));',
-        '    float aF = (0.54 + hz * 0.08) * ramp * (0.94 + 0.06 * field);',
+        '    float aF = (0.54 + hz * 0.08) * ramp * (0.94 + 0.06 * field) + (uDim - 2.0) * (1.7 - 0.7 * smoothstep(0.0, 1.0, uProg));',   // PATCH_P1143: above 2 = that much more fill, most of it early, for pale floors
         '    vec3 cF = mix(vec3(0.84, 0.015, 0.025), vec3(0.94, 0.03, 0.035), field) * (1.0 - 0.22 * hz);',
         '    float aE = (1.0 - smoothstep(0.006, 0.0115, abs(r - 0.976))) * 0.98;',
         '    float aK = smoothstep(0.984, 0.99, r) * (1.0 - smoothstep(0.994, 1.0, r)) * 0.55;',
@@ -182111,9 +182276,13 @@ composer: null,
         return !!(b && b.alive);
       };
       // ---- Tankbuster: hostile splash zone + crush seal + descending boss emblem + judgment beams ----
+      // PATCH_P1143_TANKBUSTER_BRIGHT_RED (the user, 16 Dec: "Brighten the tank buster circles"): every boss's circle is the see-through red P1138 gave
+      // Solarius, not P1053's dim tone. Over a pale floor the same wash turns pink, so these four get a firmer fill, in the same red.
+      // It draws under every other marker and effect (13, not 21): the firmer red would paint over a danger circle or a safe spot inside it
+      const TB_PALE = { dooku: 0.14, kitava: 0.14, chess_king: 0.14, ash: 0.14 };
       const buildTb = (v, tg) => {
         const lo = lore(tg.bossId), ud = v.ud, r = num(tg.radius, 11.5);
-        ud.zone = decal(v, T('tb_zone'), { c1: 0xff2a3c, c2: lo.pri, core: 0xffe6e6, mode: 0, r, occ: 0.45, fill: 0.9, hatch: 1, ro: 21, dim: solarFight(tg) ? 2 : 1, noHz: true });   // PATCH_P1138: Solarius's is bright red; PATCH_P1053: the dim burn tone (no P217 underlay: the wash is the tint)
+        ud.zone = decal(v, T('tb_zone'), { c1: 0xff2a3c, c2: lo.pri, core: 0xffe6e6, mode: 0, r, occ: 0.45, fill: 0.9, hatch: 1, ro: solarFight(tg) ? 21 : 13, dim: solarFight(tg) ? 2 : 2 + num(TB_PALE[tg.bossId], 0), noHz: true });   // PATCH_P1143: every boss's is P1138's bright red; PATCH_P1053: no P217 underlay (the wash is the tint)
         ud.crush = decal(v, T('tb_crush'), { c1: lo.acc, c2: lo.pri, core: 0xffffff, mode: 3, r: 2.4, occ: 0.4, fill: 0.3, ro: 23 });
         // PATCH_P1053: no floating boss-sigil emblem - hung 9.5u over the tank it projected onto the boss at the gameplay camera and read as a
         // spiral of hoops at his hand (Nyxara's concentric sigil); the converging beams and the starburst node carry the wind-up
@@ -245508,7 +245677,7 @@ window.EnemyKit206 = (function () {
     if (!ensure()) return null;
     let s = null, bt = -1;
     for (let i = 0; i < N; i++) { const q = POOL[i]; if (!q.on) { s = q; break; } const k = q.t / q.dur; if (k > bt) { bt = k; s = q; } }
-    s.on = true; s.o = o; s.t = -num(o.delay, 0); s.w = num(o.w, 0.1); s.p = num(o.p, 0.15); s.d = num(o.d, 0.3); s.dur = s.w + s.p + s.d;
+    s.on = true; s.o = o; s.zid = X.ZONE.id(); s.t = -num(o.delay, 0); s.w = num(o.w, 0.1); s.p = num(o.p, 0.15); s.d = num(o.d, 0.3); s.dur = s.w + s.p + s.d;
     s.m.geometry = GEO[geo]; s.m.visible = false; s.m.rotation.set(num(o.pitch, 0), num(o.yaw, 0), num(o.roll, 0)); s.m.renderOrder = num(o.ro, 9);
     const u = s.u;
     u.uMode.value = geo === 'arc' ? 1 : 0; u.uSeed.value = rnd() * 9; u.uSway.value = num(o.sway, 0.05); u.uTrail.value = num(o.trail, 1.4);
@@ -245516,6 +245685,7 @@ window.EnemyKit206 = (function () {
     u.uThin.value = o.thin ? 1 : 0; u.uSkip.value = o.thin && o.fu && window.Game && Array.isArray(Game.players) ? Game.players.indexOf(o.fu) : -1;
     return s;
   };
+  X.ZONE.ends.push((zid) => { for (let i = 0; i < POOL.length; i++) { const s = POOL[i]; if (s.on && s.zid === zid) s.t = Math.max(s.t, s.w + s.p); } }); /* PATCH_P1144: a zone removed early */
   const upd = (s, dt) => {
     s.t += dt;
     const t = s.t, o = s.o, u = s.u, m = s.m;
@@ -245642,7 +245812,7 @@ window.EnemyKit206 = (function () {
     SG(M0, { x, z, y: 0.07, r: R * 0.97, tex: T_FLOOR(), spin0: 0, spin: 0.02, s0: 0.8, s1: 1, c2: GOLD, core: PALE, a: 0.3, w: 0.5, p: Math.max(2.5, hold), d: 0.7, ro: 5, gt: true });
     FL('edge', { x, z, s: R, sy: 0.5, gt: 0.35, g0: 0.6, w: 0.35, p: hold, d: 0.55, a: 0.75, calm: 0.15, sway: 0.004, lick: 0.9, ro: 6 });
     if (mega) for (let i = 0; i < (lo ? 4 : 8); i++) { // Cathedral of Dawn: candle flames stand on the rim
-      const a = (i + 0.5) / (lo ? 4 : 8) * TAU; FL('lance', { x: x + Math.sin(a) * R, z: z + Math.cos(a) * R, y: 0.05, pitch: PI / 2, s: 2.0, gt: 0.3, g0: 0.3, w: 0.3, p: hold, d: 0.5, delay: 0.12 + i * 0.03, a: 0.9, calm: 0.3, sway: 0.06 });
+      const a = (i + 0.5) / (lo ? 4 : 8) * TAU; FL('lance', { x: x + Math.sin(a) * R, z: z + Math.cos(a) * R, y: 0.05, pitch: PI / 2, s: 2.0, gt: 0.3, g0: 0.3, w: 0.3, p: Math.max(0.2, hold - 0.12 - i * 0.03), d: 0.5, delay: 0.12 + i * 0.03, a: 0.9, calm: 0.3, sway: 0.06 });
     }
     EM(M0, life, 3 + R * 0.6, X.G.MOTES, { x, z, r: R * 0.85, rise: 0.8, cells: SPARKS, size: 0.15, life: 1.5, c1: PALE, c2: GOLD, a: 0.7, hot: 0.1 });
   };
@@ -248819,9 +248989,10 @@ window.EnemyKit206 = (function () {
         st.on = on;
         // the hexagonal wall replaces the old pane and red bar; the green arc behind her stays
         const wOld = ms && ms.userData.p49HexWall; if (wOld && !wOld.userData.p840) { wOld.userData.p840 = 1; wOld.children.forEach((c, k, a) => { if (k < a.length - 1) c.visible = false; }); }
-        const wOn = (e.hexShieldTimer || 0) > 0.05 && !e.tagReserve && (!(e.bossMaxMana > 0) || (e.bossMana || 0) > 0), hw = hexWall(si), ws = walls[e.id] = walls[e.id] || { g: 0, a: 0, on: false };
-        ws.g = wOn ? Math.min(1.3, ws.g + dt * 2.2) : ws.a > 0.02 ? ws.g : 0; ws.a += ((wOn ? 1 : 0) - ws.a) * Math.min(1, dt * (wOn ? 14 : 7)); hw.visible = ws.a > 0.03;
-        if (hw.visible) { const u = U(hw), wf = Number.isFinite(e.hexShieldFacing) ? e.hexShieldFacing : (e.facing || 0); if (wOn) { ws.x = px(e); ws.z = pz(e); ws.f = wf; } hw.position.set(ws.x, 0, ws.z); hw.rotation.y = ws.f; u.uT.value = now() % 1000; u.uG.value = ws.g; u.uA.value = ws.a; u.uC.value.setHex(fern ? 0x8a4dff : 0x2f7bff); }
+        const wOn = (e.hexShieldTimer || 0) > 0.05 && !e.tagReserve && (!(e.bossMaxMana > 0) || (e.bossMana || 0) > 0), hw = hexWall(si), ws = walls[e.id] = walls[e.id] || { g: 0, a: 0, on: false, k: 1 };
+        const aside = !!(window.Combo900 && Combo900.wallAside && Combo900.wallAside()); ws.k += ((aside ? 0 : 1) - ws.k) * Math.min(1, dt * 16);   /* P1145: it steps aside for a combo: a quick fade out and back, never the shatter below */
+        ws.g = wOn ? Math.min(1.3, ws.g + dt * 2.2) : ws.a > 0.02 ? ws.g : 0; ws.a += ((wOn ? 1 : 0) - ws.a) * Math.min(1, dt * (wOn ? 14 : 7)); hw.visible = ws.a * ws.k > 0.03;
+        if (hw.visible) { const u = U(hw), wf = Number.isFinite(e.hexShieldFacing) ? e.hexShieldFacing : (e.facing || 0); if (wOn) { ws.x = px(e); ws.z = pz(e); ws.f = wf; } hw.position.set(ws.x, 0, ws.z); hw.rotation.y = ws.f; u.uT.value = now() % 1000; u.uG.value = ws.g; u.uA.value = ws.a * ws.k; u.uC.value.setHex(fern ? 0x8a4dff : 0x2f7bff); }
         if (ws.on && !wOn) { impactSfx('fr_mana_break', ws.x, ws.z, 0.6); const fx0 = Math.sin(ws.f), fz0 = Math.cos(ws.f); for (let i = 0; i < 10; i++) { const o = (i - 4.5) * 0.75; play('SO', m, { geo: 'shard', x: ws.x + fx0 * 2.65 + fz0 * o, y: 0.8 + (i % 4) * 1.1, z: ws.z + fz0 * 2.65 - fx0 * o, vx: fx0 * 3, vy: 2, vz: fz0 * 3, grav: 11, scale: 0.3, sy: 1.2, w: 0.02, p: 0.35, d: 0.3, wx: 6, wz: 5 }); } }
         ws.on = wOn;
         // her bolt gathers at the staff while she casts it; the flight itself is an event from the host
@@ -261780,7 +261951,8 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
    waits while any hero of a player casts, cooks, dashes, aims or holds R, keeps a held movement key and a request made meanwhile, and no hit
    reaches a player during it or in the second after it.
    PATCH_P1140 (the user, 16 Dec): a request that waits for a recharging partner; in the panel lit means ready, and the panel goes with its run;
-   the fight's floor markers are out of the picture for a whole cutscene. */
+   the fight's floor markers are out of the picture for a whole cutscene.
+   PATCH_P1145 (the user, 16 Dec): Frieren's and Fern's hex wall steps aside for a combo (CB.wallAside), so its blow lands from any side. */
 (function () {
   'use strict';
   if (window.Combo900 || !window.THREE) return;
@@ -263202,6 +263374,9 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     if (x.hidFx) for (let i = 0; i < x.hidFx.length; i++) x.hidFx[i].visible = false;
     if (x.live && (window._slCinematicActive || !x.A || !x.B || !x.A.u.alive || !x.B.u.alive)) { endScene(false); return; }   /* the boss's entrance takes the screen, or a star falls: the blow lands now */
     if (x.poolHide) x.poolHide(); if (!x.live) hideSigils(x, false); for (let i = 0; i < x.bossMarks.length; i++) x.bossMarks[i][0].visible = false;
+    /* P1145: the drawn wall goes with the fight's marker groups, but its older pane and green floor arc hang on the mage, whom nothing redraws in a
+       cutscene: hidden here, and the renderer shows them again from her timer on the first frame after it */
+    if (!x.live) for (const e of Game.enemies || []) { const m = e && (e.hexShieldTimer || 0) > 0 && Renderer3D.meshMap.get(e.id), ud = m && m.userData; if (ud) { if (ud.hexShieldWall) ud.hexShieldWall.visible = false; if (ud.p49HexWall) ud.p49HexWall.visible = false; } }
     hideOthers(x);
     // P1026: a star's gameplay vehicle (the Machine Gunner's Panzer / Tiger form, a rider's horse) is the game's, not the scene's: the
     // renderer shows it again every frame from the unit's state, so it is hidden every frame here (the scenes bring their own)
@@ -263275,7 +263450,13 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   // ---------------------------------------------------------------- what it does (host), as the scene ends
   // The boss loses an exact share of its health: a small first hit from each hero measures what their buffs and the boss's resistances
   // do to a number, and the rest is scaled by it. Both heroes are credited with half.
-  const land = (x) => {
+  /* P1145: true while a hex wall neither blocks nor shows: a whole cutscene, the moment round the blow of a short scene in the running
+     fight, and the blow itself (it lands just after a cutscene is over). Only asked, never set on the boss: her timer and facing are
+     untouched, and a scene cut short leaves nothing behind. Guests run the same scene, so their picture agrees. */
+  let landing = false;
+  CB.wallAside = () => { const x = S.scene; return landing || !!(x && (!x.live || Math.abs(x.t - x.pair.hitAt) < 0.3)); };
+  const land = (x) => { landing = true; try { landNow(x); } finally { landing = false; } };
+  const landNow = (x) => {
     const p = x.pair, A = x.A && x.A.u, B = x.B && x.B.u, n = x.mega != null ? x.mega : megas(A, B), d = landOf(p, n), boss = x.boss && x.boss.alive ? x.boss : bossNow();
     if (boss && d.dmg) [A, B].forEach((u) => {
       if (!u || !boss.alive) return;
