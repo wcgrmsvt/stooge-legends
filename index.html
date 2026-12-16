@@ -872,7 +872,7 @@ body.mm-in #sl-chat-wrap,body.mm-in #sl-chat-pill{display:none!important}
 #mm .mm-sk:hover{filter:brightness(.8)}#mm .mm-sk.mm-c{filter:none;cursor:default}#mm .mm-sk.mm-c{filter:drop-shadow(0 0 26px #d9964f38)}
 #mm .mm-sk .mm-nm2{position:absolute;left:-120px;right:-120px;top:611px;text-align:center;font:700 23px/1.2 var(--mm-font-title);color:var(--mm-bright);text-shadow:0 2px 4px #000;opacity:0;transition:opacity .3s}#mm .mm-sk.mm-c .mm-nm2{opacity:1}
 #mm .mm-sk .mm-nm2 small{display:block;font:600 16px/1.3 var(--mm-font-body);color:var(--mm-gold);margin-top:2px;height:21px}
-#mm .mm-lk{position:absolute;right:10px;top:10px;width:38px;height:38px;padding:8px;background:#0b0908e6;border:1px solid var(--mm-edge2)}#mm .mm-lk svg{width:20px;height:20px;display:block}#mm .mm-sk.mm-c .mm-lk{display:none}
+#mm .mm-lk{position:absolute;right:10px;top:10px;width:38px;height:38px;padding:8px;background:#0b0908e6;border:1px solid var(--mm-edge2);z-index:5}#mm .mm-lk svg{width:20px;height:20px;display:block}#mm .mm-sk.mm-c .mm-lk{display:none}
 #mm #mm-tiers{position:absolute;left:310px;width:1280px;top:803px;display:flex;justify-content:center;gap:14px}#mm #mm-dots{display:flex;gap:8px}#mm #mm-dots .mm-btn,#mm .mm-arr{height:46px;padding:0 18px}#mm .mm-arr{width:62px;padding:0!important;font:400 34px/38px Georgia,serif!important}
 #mm #mm-races{position:absolute;left:310px;width:1280px;top:858px;display:grid;gap:8px;grid-template-columns:repeat(12,1fr)}
 #mm .mm-rc{height:92px!important;padding:0!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:15px;position:relative}#mm .mm-rc>i{display:block;width:40px;height:40px}#mm .mm-rc svg{width:100%;height:100%;display:block;filter:saturate(.72) brightness(.92)}#mm .mm-rc.mm-lkd>i,#mm .mm-rc.mm-lkd>span{opacity:.5}#mm .mm-rc>u{position:absolute;right:6px;top:6px;width:16px;height:16px}
@@ -249359,7 +249359,7 @@ window.EnemyKit206 = (function () {
       const ad = b && b.aureliaDive, m = meshOf(b), h = (b && b.flyHeight) || 0;
       if (ad && !D.on) { D.on = true; D.t = 0; D.hit = false; D.out = D.back = false; D.orr = !!(Renderer3D.scene && Renderer3D.scene.getObjectByName('p1054_crossing')); MBK.sfx('p944_dive_rise', 0.9); }
       const tg = (Game.telegraphs || []).find((t) => t && t.isAureliaDive);
-      if (D.on && ad && !tg && D.t > 0.3 && !D.hit) { D.hit = true; impact(); }
+      if (!isClient() && D.on && ad && !tg && D.t > 0.3 && !D.hit) { D.hit = true; impact(); } /* PATCH_P1120: guests receive impact via P1120_AUR_DIVE (tg.isAureliaDive is host-only) */
       if (D.on && ad && D.hit) { A.pose = null; if (m) { m.position.y = 0; m.rotation.x = 0; m.visible = true; } ward(m); return; }   // landed with the damage: she stays down until the base game ends the dive
       if (D.on && ad) {
         D.t += dt; ward(m); A.kindle = 0.45; const left = tg ? Math.max(0, tg.remaining) : Math.max(0, ad.timer), falling = left < 0.45 && D.t > 0.6, vis = falling ? h * left / 0.45 : h, cr = crackMesh();
@@ -249527,8 +249527,50 @@ window.EnemyKit206 = (function () {
       out.sort((a, b) => b.length() - a.length()); const pick = []; for (const p of out) { if (pick.length >= 3) break; if (pick.every((q) => q.distanceTo(p) > 0.12)) pick.push(p); }
       return (w._tips = pick);
     };
-    let ph = 0;
+    // PATCH_P1120: compact NetBus77 sync of Aurelia's Sky Dive state ({ on: 1, tot } / { hit: 1 } / { on: 0 }) so guests hide her hand flame and hold "Party stunned!" until landing
+    let ph = 0, sentDive = false, sentHit = false, guestDive = null, busBound = false;
+    A.reset = () => { guestDive = null; sentDive = false; sentHit = false; D.on = false; D.hit = false; A.stunDue = null; };
+    const bindDiveBus = () => {
+      if (busBound || !window.NetBus77 || typeof NetBus77.on !== 'function') return;
+      busBound = true;
+      NetBus77.on('P1120_AUR_DIVE', (d) => {
+        if (!isClient() || !d) return;
+        if (d.hit) { if (D.on && !D.hit) { D.hit = true; impact(); } return; }
+        guestDive = d.on ? { phase: 'ascend', timer: d.tot || 4.85, total: d.tot || 4.85, x: 0, z: 0 } : null;
+      });
+    };
     A.always = (dt, b) => {
+      bindDiveBus();
+      if (!b || !b.alive || !Game.inRun) {
+        if (guestDive || D.on || A.stunDue) { guestDive = null; D.on = false; D.hit = false; A.stunDue = null; }
+      }
+      if (isClient()) {
+        if (guestDive) guestDive.timer = Math.max(0, guestDive.timer - (dt || 0));
+        if (b) b.aureliaDive = guestDive;
+      } else {
+        const diving = !!(b && b.alive && b.aureliaDive);
+        if (diving !== sentDive) {
+          sentDive = diving;
+          if (!diving) sentHit = false;
+          if (isHostNet() && window.NetBus77) {
+            let pkt;
+            if (diving) {
+              const tg = (Game.telegraphs || []).find((t) => t && t.isAureliaDive);
+              const tot = +(tg && tg.remaining > 0 ? tg.remaining : ((b.aureliaDive && b.aureliaDive.total) || 4.85)).toFixed(2);
+              pkt = { on: 1, tot };
+            } else {
+              pkt = { on: 0 };
+            }
+            try { NetBus77.send('P1120_AUR_DIVE', pkt); } catch (e) { warn(e); }
+          }
+        }
+        if (diving && D.hit && !sentHit) {
+          sentHit = true;
+          if (isHostNet() && window.NetBus77) {
+            try { NetBus77.send('P1120_AUR_DIVE', { hit: 1 }); } catch (e) { warn(e); }
+          }
+        }
+      }
       const m = meshOf(b), I = inst(b); ph += dt;
       const on = !!(m && I && b.alive && m.visible), wsp = wisp();
       // the wing pose the moves ask for, blended in (the wings' own breathing is the rest of the time)
@@ -249853,7 +249895,7 @@ window.EnemyKit206 = (function () {
     // ---------------------------------------------------------------- the driver
     const recs = new Map(); let bossId = null, seen = null, last = 0;
     const freeRec = (r) => { r.o.forEach(give); r.o.length = 0; };
-    const clear = () => { recs.forEach(freeRec); recs.clear(); acts.forEach((a) => a.objs.forEach(give)); acts.length = 0; Object.keys(pool).forEach((k) => pool[k].forEach(give)); bossId = null; seen = null; };
+    const clear = () => { recs.forEach(freeRec); recs.clear(); acts.forEach((a) => a.objs.forEach(give)); acts.length = 0; Object.keys(pool).forEach((k) => pool[k].forEach(give)); bossId = null; seen = null; if (MBK.aur && MBK.aur.reset) MBK.aur.reset(); };
     const touch = (id, kind, dt, init) => { let r = recs.get(id); if (!r) { r = Object.assign({ id, kind, o: [], age: 0, rem: 9, dur: 4 }, init); recs.set(id, r); } r.mark = true; r.age += dt; return r; };
     const frame = () => {
       const now = performance.now(), dt = paused() ? 0 : Math.min(0.1, (now - (last || now)) / 1000); last = now;
@@ -249913,21 +249955,37 @@ window.EnemyKit206 = (function () {
       };
     });
     const hookDbm = () => {
-      const U = window.UI, W = window.__P790; if (!U || !W || !U.__p790Show) return false; if (U._p840Dbm) return true; U._p840Dbm = true;
-      const o = U.showDbm; let due = 0, args = null;
+      const U = window.UI, W = window.__P790, G = window.Game; if (!U || !W || !U.__p790Show || !G || typeof G.broadcastDbm !== 'function') return false; if (U._p840Dbm) return true; U._p840Dbm = true;
+      const oShow = U.showDbm, oBroad = G.broadcastDbm.bind(G); let due = 0, args = null;
       const other = () => W.rows.some((r) => r.item && !r.item.leaving && r.item.type !== 'info' && !RC.test(r.item.text || ''));
+      // PATCH_P1120: Host (and solo) decides whether/when "Raid cooldowns!" shows BEFORE broadcastDbm sends DBM_ALERT to guests,
+      // so guests show it at the exact same moment (or nobody sees it if dropped). Solo is unchanged.
+      G.broadcastDbm = function (title, sub, urgent) {
+        const b = mine();
+        if (b && !isClient()) {
+          if (RC.test(String(title || ''))) {
+            if (other() || marks(b, 1)) { args = Array.prototype.slice.call(arguments); due = performance.now() + 4000; return; }
+          } else {
+            if (urgent !== 'info') args = null;
+            W.dismiss('Raid cooldowns!');
+          }
+        }
+        return oBroad.apply(G, arguments);
+      };
       const nu = function (title) {
-        const b = mine(); if (!b) return o.apply(this, arguments);
+        const b = mine(); if (!b) return oShow.apply(this, arguments);
         // Aurelia's dive: "Party stunned!" waits for her impact (MBK.aur plays it there), and "Heal the party!" replaces it: one banner at a time
-        if (keyOf(b) === 'aurelia' && MBK.aur && MBK.aur.landed) { const t = String(title || ''); if (/^\s*party stunned/i.test(t) && b.aureliaDive && !MBK.aur.landed()) { MBK.aur.stunDue = Array.prototype.slice.call(arguments); return; } if (/^\s*heal the party/i.test(t)) W.dismiss('Party stunned!'); }
-        if (RC.test(String(title || ''))) { if (other() || marks(b, 1)) { args = arguments; due = performance.now() + 4000; return; } } else { W.dismiss('Raid cooldowns!'); }
-        return o.apply(this, arguments);
+        if (keyOf(b) === 'aurelia' && MBK.aur && MBK.aur.landed) { const t = String(title || ''); if (/^\s*party stunned/i.test(t) && b.aureliaDive && !MBK.aur.landed()) { MBK.aur.stunDue = Array.prototype.slice.call(arguments); return; } if (/^\s*heal the party/i.test(t)) { MBK.aur.stunDue = null; W.dismiss('Party stunned!'); } }
+        // PATCH_P1120: Guests never locally defer/drop "Raid cooldowns!" (Host already decided when to broadcast it); non-RC still clears any stale RC banner.
+        if (!RC.test(String(title || ''))) { W.dismiss('Raid cooldowns!'); }
+        else if (!isClient() && (other() || marks(b, 1))) { args = Array.prototype.slice.call(arguments); due = performance.now() + 4000; return; }
+        return oShow.apply(this, arguments);
       };
       U.showDbm = nu; U.__p790Show = nu;
       setInterval(() => {
         const on = mine(); if (on && !(Game.telegraphs || []).some((t) => t && /^tank/.test(t.kind))) W.rows.forEach((r) => { const it = r.item; if (it && !it.leaving && /^\s*tank/i.test(it.text || '') && it.endAt - performance.now() < it.total * 1000 - 800) W.dismiss(it.key); }); // its mark is gone
         if (on && !(on.casting && on.casting.remaining > 0)) { const nm = 'interrupt ' + String(on.name || '').toLowerCase(); W.rows.forEach((r) => { const it = r.item; if (it && !it.leaving && String(it.text || '').toLowerCase().startsWith(nm) && it.endAt - performance.now() < it.total * 1000 - 800) W.dismiss(it.key); }); }
-        if (!args) return; const b = mine(); if (!b || performance.now() > due) { args = null; return; } if (!other() && !marks(b, 1) && !paused()) { const a = args; args = null; o.apply(U, a); } }, 250);
+        if (!args || isClient()) return; const b = mine(); if (!b || performance.now() > due) { args = null; return; } if (!other() && !marks(b, 1) && !paused()) { const a = args; args = null; oBroad.apply(G, a); } }, 250);
       return true;
     };
     const ivD = setInterval(() => { if (hookDbm()) clearInterval(ivD); }, 500);
@@ -255715,9 +255773,19 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     const FN = 'float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h2(i), h2(i+vec2(1.0,0.0)), f.x), mix(h2(i+vec2(0.0,1.0)), h2(i+vec2(1.0,1.0)), f.x), f.y); } float fb(vec2 p){ return vn(p)*0.55 + vn(p*2.07+5.3)*0.3 + vn(p*4.3+1.7)*0.15; }';
     // the fires far below light the stone from underneath: strongest down at the valley, a warm wash still on the tower's crown,
     // flickering slowly; scaled by the stone's own colour so the facets and cracks still read (k: how much)
-    const underGlow = (m, key, k) => {
+    const underGlow = (m, key, k, wallCut) => {
       if (!m || m.userData.p990ug) return m; m.userData.p990ug = true;
-      m.onBeforeCompile = (sh) => {
+      const prevOBC = m.onBeforeCompile; // PATCH_P1124: preserve P155 cutout if present on the base material
+      m.onBeforeCompile = (sh, r) => {
+        if (typeof prevOBC === 'function') prevOBC.call(m, sh, r);
+        if (wallCut) {
+          // PATCH_P1124 (Orthanc only): allow the P155 camera-to-party capsule to open the upper tower wall (y > -12)
+          // where it stands between the camera and the party below the summit; stays 100% solid from y=0 summit and lower climb.
+          sh.fragmentShader = sh.fragmentShader
+            .replace('if (uP155On > 0.5 && vP155W.y > uP155Foc.y + 0.7 && abs(vP155Ny) > 0.5) {', 'if (uP155On > 0.5 && vP155W.y > uP155Foc.y + 0.7 && (abs(vP155Ny) > 0.5 || vP155W.y > -12.0)) {')
+            .replace('float rr = mix(1.6, 6.2, tt);', 'float rr = mix(3.4, 9.6, tt);')
+            .replace('if (dd < rr - 0.55 && (p1042Low ? p1042Hide : vP155W.y > uP155Cam.y + sg.y * tt - 0.35)) discard;', 'if (dd < rr - 0.55 && ((abs(vP155Ny) <= 0.5 || vP155W.y > uP155Foc.y + 2.0) ? true : (p1042Low ? p1042Hide : vP155W.y > uP155Cam.y + sg.y * tt - 0.35))) discard;');
+        }
         sh.uniforms.uT = UG.uT;
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <project_vertex>', '#include <project_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; uniform float uT;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float up = smoothstep(2.0, -60.0, vWp.y) * 0.25, deep = smoothstep(-50.0, -114.0, vWp.y); deep *= deep * 0.9; float pool = 0.25 + 0.75 * pow(0.5 + 0.5 * sin(atan(vWp.z, vWp.x) * 5.0 + 1.3 + sin(vWp.y * 0.05) * 0.6), 2.0); float fl = 0.82 + 0.18 * sin(uT * 2.1 + vWp.x * 0.06) * sin(uT * 2.9 + vWp.z * 0.05); totalEmissiveRadiance += (diffuseColor.rgb * 1.5 + vec3(0.0006)) * pool * vec3(1.0, 0.36, 0.08) * (up + deep) * fl * ' + k.toFixed(3) + '; }');
@@ -255773,9 +255841,22 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
 
     const build = (Cr, wingG, L, isLow) => {
-      const grey = underGlow(K.mkMat('p990stone', { tex: 'p990_stone', color: 0x4c5262, metal: 0.03, env: 0.12, envHi: 0.28, ns: 1.0, flat: true }), 'p990ugS', 1.0); // the tower and piers: black, a cool cast against the orange sun
+      const grey = underGlow(K.mkMat('p990stone', { tex: 'p990_stone', color: 0x4c5262, metal: 0.03, env: 0.12, envHi: 0.28, ns: 1.0, flat: true, cut: true }), 'p990ugSw', 1.0, true); // PATCH_P1124: Orthanc upper tower wall opens in camera-to-party capsule
       const iron = K.mkMetal('p990iron', 0x34363c, 0.42, 0.38); // the Palantir's taloned stand
-      const lipM = mat('p990lip', () => new THREE.MeshStandardMaterial({ color: lin(0x16171a), roughness: 0.9, metalness: 0 }));
+      const orthCut = (m, key) => { // PATCH_P1124 (Orthanc only): open summit slab & upper tower wall (y > -12) inside camera-to-party capsule; 100% solid from summit (y=0) and lower climb
+        if (!K.addCutout || !m || m._p1124OrthCut) return m;
+        m._p1124OrthCut = true; K.addCutout(m);
+        const prevOBC = m.onBeforeCompile;
+        m.onBeforeCompile = (sh, r) => {
+          if (typeof prevOBC === 'function') prevOBC.call(m, sh, r);
+          sh.fragmentShader = sh.fragmentShader
+            .replace('if (uP155On > 0.5 && vP155W.y > uP155Foc.y + 0.7 && abs(vP155Ny) > 0.5) {', 'if (uP155On > 0.5 && vP155W.y > uP155Foc.y + 0.7 && (abs(vP155Ny) > 0.5 || vP155W.y > -12.0)) {')
+            .replace('float rr = mix(1.6, 6.2, tt);', 'float rr = mix(3.4, 9.6, tt);')
+            .replace('if (dd < rr - 0.55 && (p1042Low ? p1042Hide : vP155W.y > uP155Cam.y + sg.y * tt - 0.35)) discard;', 'if (dd < rr - 0.55 && ((abs(vP155Ny) <= 0.5 || vP155W.y > uP155Foc.y + 2.0) ? true : (p1042Low ? p1042Hide : vP155W.y > uP155Cam.y + sg.y * tt - 0.35))) discard;');
+        };
+        m.customProgramCacheKey = () => key; m.needsUpdate = true; return m;
+      };
+      const lipM = mat('p990lip', () => orthCut(new THREE.MeshStandardMaterial({ color: lin(0x16171a), roughness: 0.9, metalness: 0 }), 'p155cut2_orthlip')); // PATCH_P1124: Orthanc summit slab rim/underside opens for packs below the summit
       const hornM = K.mkMat('p990obsid', { tex: 'p990_obsidian', color: 0x6c7588, metal: 0.06, env: 0.16, envHi: 0.32, ns: 0.9, flat: true }); // a cool cast: the wing's sun is orange // obsidian: its sheen is in the texture's low roughness and grey flow bands
       const mats = {
         ground: mat('p990ground', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0, flatShading: true })),
@@ -255806,11 +255887,12 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
         const hand = ch.isGroup && far < 5 && b.max.y < 0.5, corner = ch.isGroup && far > 10 && far < 24 && b.min.y > -3 && ch.children.length >= 3;
         const shaft = (t === 'CylinderGeometry' && q.radiusTop > 23 && q.radiusTop < 24 && b.max.y < 0) || (t === 'BoxGeometry' && b.max.y < -20 && b.max.y > -23 && far < 28);
         const below = b.max.y < -18 || far > 60 || ch.isPoints;
+        if (shaft && t === 'CylinderGeometry' && ch.material) orthCut(ch.material, 'p155cut2_orthwall'); // PATCH_P1124 (Orthanc only): open upper tower shaft wall (y > -12) inside P155 capsule during climb
         if (lines || parapet || hand || corner || shaft || below) { gone.add(ch); ch.traverse((o) => gone.add(o)); if (lines || parapet || hand) ch.visible = false; else live.hideA.push(ch); }
       });
       if (Array.isArray(R3.arenaCameraColliders)) R3.arenaCameraColliders = R3.arenaCameraColliders.filter((o) => !gone.has(o));
       const slab = R3.arenaGroup && R3.arenaGroup.children.find((ch) => ch.geometry && ch.geometry.type === 'CylinderGeometry' && Math.abs((ch.geometry.parameters || {}).radiusTop - OCT) < 0.01);
-      if (slab && Array.isArray(slab.material)) { const st = slateTex(); slab.material = [lipM, mat('p990floor', () => new THREE.MeshStandardMaterial({ map: st, bumpMap: st, bumpScale: 0.45, color: 0xffffff, roughness: 0.93, metalness: 0, envMapIntensity: 0.25 })), lipM]; }
+      if (slab && Array.isArray(slab.material)) { const st = slateTex(); slab.material = [lipM, mat('p990floor', () => orthCut(new THREE.MeshStandardMaterial({ map: st, bumpMap: st, bumpScale: 0.45, color: 0xffffff, roughness: 0.93, metalness: 0, envMapIntensity: 0.25 }), 'p155cut2_orthfloor')), lipM]; } // PATCH_P1124: P155 cut-out on Orthanc summit floor only (solid from y=0 on top)
       // ---- what goes from the wing while the boss is up: everything but the gate, its arch, the landing before it, the lights (the crest over the arch goes too)
       live.hide = []; live.split = []; live.horns = []; live.keep = new Set([hold, vista]); live.cr = Cr;
       wingG.children.slice().forEach((o) => {
