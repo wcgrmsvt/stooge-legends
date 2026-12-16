@@ -245031,6 +245031,579 @@ window.EnemyKit206 = (function () {
   window.__P943R = { warm, draw, st };
 })();
 /* PATCH_P943_ROTATION_FX_END */
+/* PATCH_P1135_HOLY_FIRE
+   Archangel Michael (priest m15_angel) casts holy fire of his own: white-hot core, gold body, thin ember tips. The spells are
+   built from his own things (flaming greatsword, great wings, sunburst shield, sun halo) instead of the stock Priest's pillars
+   and choir bells. One shared, pooled flame layer (a single program, warmed when an arena or wing is built) draws feathered
+   wings, sword fire, blade arcs and tongues of flame; linework, sparks and the falling sword come from P152's pools.
+   One shape per spell, each from his own gear:
+   - Smite on an enemy: the sword swings, a blade arc flies out and breaks over the target in a crossed cut (mega: three arcs).
+     Smite on an ally: a lance of fire that bursts into light where it lands.
+   - Greater Heal: wings of fire unfurl behind the ally and fold round them, under his sun halo (mega: a seraph's six wings).
+   - Prayer of Mending: burning feathers, one per charge, sink into the ally; a bounce sends one feather on to the next.
+   - Holy Sanctuary: a low sunburst on the floor inside a thin edge of flame (mega: candle flames on the rim).
+   - Divine Hymn: wings open on his back, a greatsword hangs over the field and comes down, the sunburst flares white and is
+     gone; every ally in reach gets a halo, a revived one rises in a plume (mega: six wings).
+   - Space (the race's ability): his sunburst shield flares in front of him; Priests have no Q and no separate basic attack.
+   Wings thin out where they cross another hero on screen, so nobody is hidden behind them.
+   Visuals only. It rides the events every peer already gets (P152 / P154 routing); other Priest skins pass straight through. */
+(function applyPatchP1135() {
+  'use strict';
+  if (window.__PATCH_P1135) return;
+  const P152 = window.__PATCH_P152, X = P152 && P152.ext, M0 = X && X.MOT && X.MOT.s_m15_angel;
+  if (typeof THREE === 'undefined' || !M0 || !X.L || !X.H) return;
+  const L = X.L, H = X.H, C = X.C, TAU = Math.PI * 2, PI = Math.PI;
+  const SG = L.SG, SO = L.SO, BU = L.BU, EM = L.emit, ND = L.node, GL = L.glow, LI = L.light, rr = L.rr, rnd = L.rnd;
+  const num = (v, d) => (typeof v === 'number' && Number.isFinite(v)) ? v : d;
+  const cl = (v) => (v < 0 ? 0 : v > 1 ? 1 : v), eOut = (t) => 1 - (1 - t) * (1 - t) * (1 - t);
+  const eBack = (t) => { const u = t - 1; return 1 + 2.3 * u * u * u + 1.3 * u * u; };
+  const low = () => !!(window.Renderer3D && Renderer3D.quality === 'low');
+  // Linear values: the output pass encodes to sRGB, so these show as gold ffcf66, ember ff8c2c and pale gold ffdc88
+  const GOLD = 0xff8a1a, EMBER = 0xff4306, PALE = 0xffa640, WHITE = 0xffffff;
+  const TINT = { ember: new THREE.Color(EMBER), gold: new THREE.Color(GOLD), pale: new THREE.Color(PALE) };
+  const cell = (n) => (C[n] != null ? C[n] : C.spark4);
+  const SPARKS = [cell('ember')], FEATH = [cell('feather'), cell('spark4')];
+  const floorY = (x, z) => {
+    try { if (window.Crawl85 && Crawl85.active && Crawl85.phase === 'crawl' && typeof Crawl85.getFloorY === 'function') { const y = Crawl85.getFloorY(x, z); return Number.isFinite(y) ? y : 0; } } catch (_e) {}
+    return 0;
+  };
+
+  // ======================= 1. FLAME GEOMETRY =======================
+  // Ribbons with three columns (u across, v root to tip). aFold is the closed pose, aFx = [phase, flutter].
+  const mkRib = () => {
+    const pos = [], fold = [], uv = [], fx = [], idx = [];
+    return {
+      rib(n, at, foldAt, ph, fl) { // at(v, u) -> [x, y, z], u in -1..1
+        const b = pos.length / 3;
+        for (let i = 0; i <= n; i++) for (let k = 0; k < 3; k++) {
+          const v = i / n, p = at(v, k - 1), q = foldAt ? foldAt(v, k - 1) : p;
+          pos.push(p[0], p[1], p[2]); fold.push(q[0], q[1], q[2]); uv.push(k / 2, v); fx.push(ph, fl);
+        }
+        for (let i = 0; i < n; i++) for (let k = 0; k < 2; k++) { const a = b + i * 3 + k; idx.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); }
+      },
+      geo() {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('aFold', new THREE.Float32BufferAttribute(fold, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        g.setAttribute('aFx', new THREE.Float32BufferAttribute(fx, 2));
+        g.setIndex(idx); g.userData.shared = true;
+        return g;
+      }
+    };
+  };
+  // One wing, root at the origin, reaching +x and up, swept back (-z). wrapR > 0: the closed pose is the open wing and the
+  // open pose bends it round a circle of that radius in front of the root, so the wing folds round whoever stands there.
+  const wingGeo = (wrapR) => {
+    const R = mkRib();
+    const arm = (t) => (t < 0.5 ? [0.1 + t * 1.5, t * 1.5, -0.1 - t * 0.3] : [0.85 + (t - 0.5) * 1.5, 0.75 - (t - 0.5) * 0.3, -0.25 - (t - 0.5) * 0.35]);
+    const feather = (t, deg, len, w, dz, ph, fl) => {
+      const o = arm(t), a = deg * PI / 180;
+      const flat = (v, u) => {
+        const a2 = a - 0.34 * v * v, s = len * v, hw = w * 0.5 * Math.min(1, 0.35 + v * 3) * Math.sqrt(Math.max(0.03, 1 - Math.pow(v, 3)));
+        return [o[0] + Math.cos(a2) * s - Math.sin(a2) * hw * u, o[1] + Math.sin(a2) * s + Math.cos(a2) * hw * u, o[2] + dz - 0.2 * s * v + 0.03 * u];
+      };
+      if (wrapR) {
+        const bend = (v, u) => { const p = flat(v, u), th = p[0] / wrapR * 0.82, r = wrapR * (1 + dz); return [Math.sin(th) * r, p[1] * 0.8 + 0.1, -Math.cos(th) * r]; };
+        R.rib(7, bend, (v, u) => { const p = flat(v, u); return [p[0] * 0.58, p[1] * 0.72, p[2] * 0.6 - wrapR * 0.7]; }, ph, fl);
+      } else {
+        const shut = (v, u) => [o[0] * 0.3 + w * 0.3 * u, o[1] * 0.45 - len * 0.5 * v, -0.15 + dz];
+        R.rib(7, flat, shut, ph, fl);
+      }
+    };
+    for (let i = 0; i < 10; i++) { const k = i / 9; feather(0.98 - k * 0.42, 82 - k * 92, 1.62 - 0.3 * k - (i === 0 ? 0.22 : 0), 0.3, 0, i * 0.37, 1); }          // primaries
+    for (let i = 0; i < 8; i++) { const k = i / 7; feather(0.55 - k * 0.5, -16 - k * 62, 1.22 - 0.3 * k, 0.29, 0.03, 4 + i * 0.41, 0.8); }                     // secondaries
+    for (let i = 0; i < 11; i++) { const k = i / 10; feather(0.97 - k * 0.9, 74 - k * 138, 0.72 - 0.1 * k, 0.24, 0.07, 8 + i * 0.53, 0.5); }                   // greater coverts
+    for (let i = 0; i < 9; i++) { const k = i / 8; feather(0.95 - k * 0.88, 66 - k * 120, 0.38, 0.2, 0.11, 13 + i * 0.47, 0.3); }                              // lesser coverts
+    return R.geo();
+  };
+  const GEO = {};
+  const buildGeo = () => {
+    GEO.wing = wingGeo(0); GEO.wrap = wingGeo(0.98);
+    { // fire round the greatsword: tongues from the point (v 0, hottest) streaming up past the hilt
+      const R = mkRib();
+      for (let i = 0; i < 8; i++) {
+        const a = i / 8 * TAU, c = Math.cos(a), s = Math.sin(a), y0 = 0.1 + (i % 4) * 0.2, len = 0.75 + (i % 3) * 0.2;
+        R.rib(9, (v, u) => { const r = 0.09 + 0.07 * Math.sin(v * 2.6), w = 0.06 * (0.6 + v); return [c * r - s * w * u, y0 + v * len, s * r + c * w * u]; }, null, i * 0.61, 0.6);
+      }
+      GEO.sword = R.geo();
+    }
+    { // a ring of flame tongues on the unit circle, leaning outward, two ranks
+      const R = mkRib(), n = 46;
+      for (let i = 0; i < n; i++) {
+        const a = (i + (i % 2) * 0.3) / n * TAU, sx = Math.sin(a), cz = Math.cos(a), h = (i % 2 ? 0.62 : 1) * (0.8 + 0.2 * Math.sin(i * 2.4)), w = TAU / n * 0.95;
+        R.rib(6, (v, u) => { const r = 0.94 + 0.1 * v * v + (i % 2) * 0.03, hw = w * (1 - 0.75 * v); return [sx * r + cz * hw * u, h * v, cz * r - sx * hw * u]; }, null, i * 0.29, 0.5);
+      }
+      GEO.ring = R.geo();
+    }
+    { // a thin edge of small flames on the unit circle (Holy Sanctuary's border)
+      const R = mkRib(), n = 110;
+      for (let i = 0; i < n; i++) {
+        const a = (i + 0.35 * Math.sin(i * 5.1)) / n * TAU, sx = Math.sin(a), cz = Math.cos(a), h = 0.65 + 0.35 * Math.sin(i * 2.4) * Math.sin(i * 0.9), w = TAU / n * 0.85;
+        R.rib(3, (v, u) => { const hw = w * (1 - 0.8 * v); return [sx + cz * hw * u, h * v, cz - sx * hw * u]; }, null, i * 0.29, 0.35);
+      }
+      GEO.edge = R.geo();
+    }
+    { // a lance of fire along +z: the point (v 0) at the origin, the flame streaming behind it
+      const R = mkRib();
+      for (let i = 0; i < 4; i++) { const a = i / 4 * PI, c = Math.cos(a), q = Math.sin(a); R.rib(9, (v, u) => { const w = (0.012 + 0.08 * Math.sin(Math.min(1, v * 1.5) * PI * 0.62)) * (1 - 0.85 * v * v * v); return [c * w * u, q * w * u, -v]; }, null, i * 0.7, 0.3); }
+      GEO.lance = R.geo();
+    }
+    { // one great feather, quill at the origin, 1 long, cupped
+      const R = mkRib(), one = (dx, len, w, ph) => R.rib(9, (v, u) => { const hw = w * Math.min(1, 0.2 + v * 2.6) * Math.sqrt(Math.max(0.02, 1 - Math.pow(v, 4))); return [dx * v + 0.12 * v * v + hw * u, len * v, 0.05 * u * u - 0.1 * v * v]; }, null, ph, 0.5);
+      one(0, 1, 0.125, 0.2); one(-0.13, 0.3, 0.05, 1.4); one(0.14, 0.36, 0.05, 2.2);
+      GEO.feather = R.geo();
+    }
+    { // a plume: tongues winding upward round the axis, 1 tall
+      const R = mkRib();
+      for (let i = 0; i < 11; i++) { const a0 = i / 11 * TAU, h = 0.7 + 0.3 * ((i * 7) % 11) / 10; R.rib(10, (v, u) => { const a = a0 + v * 1.5 + u * 0.3 * (1 - 0.6 * v), q = 0.5 * (1 - 0.72 * v); return [Math.sin(a) * q, h * v, Math.cos(a) * q]; }, null, i * 0.43, 0.4); }
+      GEO.plume = R.geo();
+    }
+    { // his kite shield as a shell of fire, bowed toward +z, 1 tall
+      const R = mkRib(), half = (y) => (y > 0.62 ? 0.36 * Math.sqrt(Math.max(0, 1 - Math.pow((y - 0.62) / 0.4, 4))) : 0.36 * Math.sin(Math.min(1, y / 0.62) * PI / 2));
+      for (let i = 0; i < 9; i++) { const c = (i - 4) / 4; R.rib(8, (v, u) => { const x = (c + u * 0.2) * half(v), k = x / 0.36; return [x, v, 0.16 * (1 - k * k) - 0.08 * (v - 0.5) * (v - 0.5)]; }, null, i * 0.51, 0.15); }
+      GEO.shield = R.geo();
+    }
+    { // a blade arc, radius 1, opening to +z: u runs along the cut, v from the cutting edge (0) back into torn tongues (1)
+      const g = new THREE.BufferGeometry(), N = 40, K = 4, pos = [], uv = [], fx = [], idx = [], span = 2.5;
+      for (let i = 0; i <= N; i++) for (let k = 0; k <= K; k++) {
+        const u = i / N, v = k / K, a = (u - 0.5) * span, tp = Math.pow(Math.sin(PI * Math.min(0.999, Math.max(0.001, u))), 0.7), r = 1 - v * 0.52 * tp;
+        pos.push(Math.sin(a) * r, 0.06 * Math.sin(u * 9) * v, Math.cos(a) * r); uv.push(u, v); fx.push(0.3, 0.12);
+      }
+      for (let i = 0; i < N; i++) for (let k = 0; k < K; k++) { const a = i * (K + 1) + k, b = a + K + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aFold', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aFx', new THREE.Float32BufferAttribute(fx, 2));
+      g.setIndex(idx); g.userData.shared = true; GEO.arc = g;
+    }
+  };
+  // The greatsword itself (a P152 solid): flame-bladed, winged guard, wound grip, sun pommel. Point at the origin, hilt up, blade 1 long.
+  X.addGeo('p1135_sword', () => {
+    const pos = [], uv = [];
+    const tri = (a, b, c) => { [a, b, c].forEach((p) => { pos.push(p[0], p[1], p[2]); const hilt = p[1] > 1.0 || Math.abs(p[0]) > 0.13; uv.push(hilt ? 0.02 + 0.2 * Math.min(1, Math.abs(p[0]) / 0.5) : p[0] * 2 + 0.5, hilt ? p[1] - 0.9 : p[1]); }); };
+    const loft = (n, at) => { // at(t) -> [cx, cy, half width, half thickness, tangent angle]: a diamond section
+      const ring = (t) => { const s = at(t), c = Math.cos(s[4] || 0), d = Math.sin(s[4] || 0); return [[s[0] + s[2] * c, s[1] + s[2] * d, 0], [s[0], s[1], s[3]], [s[0] - s[2] * c, s[1] - s[2] * d, 0], [s[0], s[1], -s[3]]]; };
+      for (let i = 0; i < n; i++) { const a = ring(i / n), b = ring((i + 1) / n); for (let k = 0; k < 4; k++) { const q = (k + 1) % 4; tri(a[k], b[k], a[q]); tri(a[q], b[k], b[q]); } }
+    };
+    loft(26, (t) => { const w = Math.min(1, t * 5) * (0.09 + 0.012 * t); return [0.012 * Math.sin(t * 21) * Math.min(1, t * 4), t, w * (1 + 0.1 * Math.sin(t * 21 + 1.2)) + 0.001, 0.02 * Math.min(1, t * 6) + 0.0005, 0]; });
+    [-1, 1].forEach((sd) => [[0.46, 0.15, 0.048], [0.38, 0.05, 0.042], [0.27, -0.04, 0.036]].forEach((f) => loft(7, (t) => [sd * (0.03 + f[0] * t), 1.02 + f[1] * t * t + (f[1] > 0.05 ? 0.02 : 0), f[2] * Math.sqrt(Math.max(0.02, 1 - t * t)), 0.02 * (1 - 0.7 * t), PI / 2])));
+    loft(3, (t) => [0, 0.97 + 0.11 * t, 0.06 - 0.02 * Math.abs(t - 0.5), 0.034, 0]);
+    loft(16, (t) => [0, 1.07 + 0.22 * t, 0.021 + 0.004 * Math.cos(t * 50), 0.021 + 0.004 * Math.cos(t * 50), 0]);
+    for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; loft(2, (t) => [Math.cos(a) * (0.02 + 0.04 * t), 1.325 + Math.sin(a) * (0.02 + 0.04 * t), 0.014 * (1 - t) + 0.001, 0.016 * (1 - t) + 0.001, a + PI / 2]); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.computeVertexNormals();
+    return g;
+  });
+
+  // Its painted surface (red = white heat, green = bright edge, blue = gold body): a white-hot core down the fuller, flame
+  // licking out from it, ground edges; the strip at the left is the gilded hilt, brighter towards the guard's tips
+  let SW_TEX = null;
+  const swordTex = () => {
+    if (SW_TEX) return SW_TEX;
+    const cv = document.createElement('canvas'); cv.width = 128; cv.height = 512; const c = cv.getContext('2d'), Y = (v) => 512 * (1 - v);
+    const W = (v) => 128 * 0.2 * Math.min(1, v * 5);
+    c.fillStyle = 'rgb(0,20,120)'; c.fillRect(0, 0, 128, 512);
+    for (let i = 0; i < 64; i++) { const v = i / 64, w = W(v) + 2, g = c.createLinearGradient(64 - w, 0, 64 + w, 0); const k = 1 - 0.45 * v;
+      g.addColorStop(0, 'rgb(120,255,160)'); g.addColorStop(0.12, 'rgb(0,60,150)'); g.addColorStop(0.36, 'rgb(0,90,210)'); g.addColorStop(0.5, 'rgb(' + Math.round(255 * k) + ',255,255)'); g.addColorStop(0.64, 'rgb(0,90,210)'); g.addColorStop(0.88, 'rgb(0,60,150)'); g.addColorStop(1, 'rgb(120,255,160)');
+      c.fillStyle = g; c.fillRect(36, Y(v) - 8, 92, 8.5); }
+    c.fillStyle = 'rgba(90,230,255,0.5)'; // tongues of heat from the fuller towards the edges, climbing to the hilt
+    for (let i = 0; i < 22; i++) { const v = 0.06 + i * 0.041, sd = i % 2 ? 1 : -1, y = Y(v), w = W(v) * 0.78; c.beginPath(); c.moveTo(64, y); c.quadraticCurveTo(64 + sd * w * 0.9, y - 4, 64 + sd * w, y - 34); c.quadraticCurveTo(64 + sd * w * 0.35, y - 18, 64, y - 22); c.fill(); }
+    const h = c.createLinearGradient(0, 0, 32, 0); h.addColorStop(0, 'rgb(0,30,150)'); h.addColorStop(0.5, 'rgb(0,70,190)'); h.addColorStop(1, 'rgb(90,255,230)'); c.fillStyle = h; c.fillRect(0, 0, 34, 512);
+    c.fillStyle = 'rgba(0,10,50,0.55)'; for (let y = 4; y < 512; y += 16) c.fillRect(0, y, 14, 5);   // wound grip
+    SW_TEX = new THREE.CanvasTexture(cv); SW_TEX.userData = { shared: true }; return SW_TEX;
+  };
+
+  // ======================= 2. FLAME MATERIAL =======================
+  const VS = [
+    'attribute vec3 aFold; attribute vec2 aFx;',
+    'uniform float uOpen, uTime, uSway, uSeed;',
+    'varying vec2 vUv; varying float vPh; varying vec3 vV;',
+    'void main() {',
+    '  vUv = uv; vPh = aFx.x;',
+    '  vec3 p = mix(aFold, position, uOpen);',
+    '  float a = uTime * 8.0 + aFx.x * 17.0 + uSeed, t = uv.y;',
+    '  p += vec3(sin(a + t * 5.0), cos(a * 0.8 + t * 4.0), sin(a * 1.3 - t * 6.0)) * uSway * t * t * aFx.y;',
+    '  vec4 mv = modelViewMatrix * vec4(p, 1.0);',
+    '  vV = mv.xyz;',
+    '  gl_Position = projectionMatrix * mv;',
+    '}'
+  ].join('\n');
+  const FS = [
+    'uniform sampler2D uNoise;',
+    'uniform vec3 uEmber, uGold, uPale, uCore;',
+    'uniform vec4 uUnit[5];',
+    'uniform float uFade, uHeat, uErode, uTime, uSeed, uMode, uProg, uTrail, uLick, uQuill, uThin, uSkip;',
+    'varying vec2 vUv; varying float vPh; varying vec3 vV;',
+    'void main() {',
+    '  float u = vUv.x, v = vUv.y, d = uProg - u;',
+    '  if (uMode > 0.5 && d < 0.0) discard;',
+    '  float e = mix(1.0 - abs(u - 0.5) * 2.0, sin(3.14159 * u), uMode);',
+    '  float n = texture2D(uNoise, vec2(u * mix(0.5, 2.6, uMode) + vPh * 0.37 + uSeed, v * 0.9 - uTime * 0.9)).r;',
+    '  float n2 = texture2D(uNoise, vec2(u * mix(1.2, 6.0, uMode) - vPh * 0.61 - uSeed, v * 2.2 - uTime * 1.6)).r;',
+    '  float s = n * 0.62 + n2 * 0.38 - 0.5;',
+    '  float q = min(1.0, e * 1.7) * (1.08 - pow(v, 1.5)) + s * uLick * (0.3 + v);',
+    '  float barb = max(uQuill - 1.0, 0.0), side = abs(u - 0.5);',   // a single feather shows its barbs: slanted splits from the quill to the edge
+    '  q -= barb * 0.75 * smoothstep(0.1, 0.5, side) * smoothstep(0.35, 0.95, sin((v * 1.0 - side * 0.42) * 46.0));',   // fuel: full at the root, torn at the edges
+    '  q *= mix(1.0, exp(-max(d, 0.0) * uTrail), uMode);',
+    '  q -= uErode * (1.15 + 0.5 * s);',
+    '  float a = smoothstep(0.06, 0.26, q);',
+    '  vec3 col = mix(uEmber, uGold, smoothstep(0.1, 0.27, q));',
+    '  col = mix(col, uPale, smoothstep(0.3, 0.75, q));',
+    '  float hot = smoothstep(0.84 - 0.12 * uHeat, 1.12 - 0.1 * uHeat, q);',
+    '  col = mix(col, uCore * (0.95 + 0.4 * uHeat), hot);',
+    '  float quill = exp(-(u - 0.5) * (u - 0.5) * (700.0 - 350.0 * barb)) * (1.0 - v) * uQuill;',
+    '  col += uCore * quill * 0.6;',
+    '  a = clamp(a * uFade * (0.55 + 0.45 * smoothstep(0.1, 0.7, q)), 0.0, 1.0);',
+    '  if (uThin > 0.5) for (int i = 0; i < 5; i++) {',   // fade where this pixel would lie over another hero
+    '    vec4 h = uUnit[i];',
+    '    if (h.w > 0.5 && abs(float(i) - uSkip) > 0.5) {',
+    '      vec2 o = (vV.xy * (h.z / vV.z) - h.xy) / vec2(1.0, 1.55);',
+    '      a *= mix(0.02, 1.0, smoothstep(0.7, 1.15, length(o)));',
+    '    }',
+    '  }',
+    '  if (a < 0.004) discard;',
+    '  gl_FragColor = vec4(col * a, a * 0.72);',   // holds back the floor behind it, so the gold stays gold on pale stone
+    '}'
+  ].join('\n');
+
+  // ======================= 3. POOL =======================
+  const N = 34, POOL = [], UNITS = { value: [0, 1, 2, 3, 4].map(() => new THREE.Vector4()) }, TV = new THREE.Vector3();
+  let root = null, warmN = 0;
+  const ensure = () => {
+    const P = P152.pools;
+    if (!P || !P.ready || !P.root) return false;
+    if (!root) {
+      const src = P.sig[0].mat.uniforms;
+      buildGeo();
+      root = new THREE.Group(); root.name = 'p1135_holy_fire'; root.userData.shared = true;
+      for (let i = 0; i < N; i++) {
+        const f = (v) => ({ value: v });
+        const mat = new THREE.ShaderMaterial({
+          name: 'P1135Flame', vertexShader: VS, fragmentShader: FS,
+          uniforms: { uNoise: src.uNoise, uTime: src.uTime, uEmber: f(TINT.ember), uGold: f(TINT.gold), uPale: f(TINT.pale), uCore: f(new THREE.Color(WHITE)), uUnit: UNITS, uThin: f(0), uSkip: f(-1),
+            uOpen: f(1), uSway: f(0.05), uSeed: f(0), uFade: f(0), uHeat: f(0), uErode: f(0), uMode: f(0), uProg: f(2), uTrail: f(1.4), uLick: f(0.8), uQuill: f(0) },
+          transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide,
+          blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor
+        });
+        mat.toneMapped = false; mat.userData.shared = true;
+        const m = new THREE.Mesh(GEO.wing, mat);
+        m.visible = false; m.frustumCulled = false; m.renderOrder = 9; m.rotation.order = 'YXZ'; m.userData.shared = true;
+        root.add(m); POOL.push({ on: false, m, u: mat.uniforms, t: 0, dur: 1 });
+      }
+    }
+    if (root.parent !== P.root) P.root.add(root);
+    return true;
+  };
+  // Timings here are real seconds: w wind-up, p white-hot hold, d dissolve.
+  const FL = (geo, o) => {
+    if (!ensure()) return null;
+    let s = null, bt = -1;
+    for (let i = 0; i < N; i++) { const q = POOL[i]; if (!q.on) { s = q; break; } const k = q.t / q.dur; if (k > bt) { bt = k; s = q; } }
+    s.on = true; s.o = o; s.t = -num(o.delay, 0); s.w = num(o.w, 0.1); s.p = num(o.p, 0.15); s.d = num(o.d, 0.3); s.dur = s.w + s.p + s.d;
+    s.m.geometry = GEO[geo]; s.m.visible = false; s.m.rotation.set(num(o.pitch, 0), num(o.yaw, 0), num(o.roll, 0)); s.m.renderOrder = num(o.ro, 9);
+    const u = s.u;
+    u.uMode.value = geo === 'arc' ? 1 : 0; u.uSeed.value = rnd() * 9; u.uSway.value = num(o.sway, 0.05); u.uTrail.value = num(o.trail, 1.4);
+    u.uLick.value = num(o.lick, 0.8); u.uQuill.value = num(o.quill, 0); u.uProg.value = 2; u.uFade.value = 0;
+    u.uThin.value = o.thin ? 1 : 0; u.uSkip.value = o.thin && o.fu && window.Game && Array.isArray(Game.players) ? Game.players.indexOf(o.fu) : -1;
+    return s;
+  };
+  const upd = (s, dt) => {
+    s.t += dt;
+    const t = s.t, o = s.o, u = s.u, m = s.m;
+    if (t < 0) { m.visible = false; return; }
+    if (t >= s.dur) { s.on = false; s.o = null; m.visible = false; return; }
+    let fade = 1, heat = o.calm != null ? o.calm : 1, er = 0;
+    if (t < s.w) { const f = t / s.w; fade = eOut(f); heat = 0.15 + 0.5 * f; }
+    else if (t >= s.w + s.p) { const f = (t - s.w - s.p) / s.d; fade = 1 - f * f * f; heat = Math.max(num(o.calm, 0), 1 - f * 2.5); er = Math.pow(f, 0.9) * 1.05; }
+    u.uFade.value = fade * num(o.a, 1); u.uHeat.value = heat * num(o.heat, 1); u.uErode.value = er;
+    u.uOpen.value = o.ot ? eBack(cl((t - num(o.od, 0)) / o.ot)) : 1;
+    if (u.uMode.value) u.uProg.value = o.sweep ? eOut(cl(t / o.sweep)) * 1.02 : 2;
+    let x = o.x, y = num(o.y, 0), z = o.z;
+    if (o.fu) { x = num(o.fu.renderX, o.fu.x); z = num(o.fu.renderZ, o.fu.z); }
+    if (o.mt) { const k = cl(t / o.mt); x += (o.bx - x) * k; z += (o.bz - z) * k; }
+    if (o.drop) { const k = cl((t - o.dd) / o.dt); y += o.drop * (1 - k * k); }
+    if (o.by != null) y += (o.by - y) * cl(t / o.mt);
+    y += floorY(x, z) + num(o.rise, 0) * t;
+    if (o.off) { x += Math.sin(m.rotation.y) * o.off; z += Math.cos(m.rotation.y) * o.off; }
+    const g = o.gt ? num(o.g0, 0.1) + (1 - num(o.g0, 0.1)) * eOut(cl(t / o.gt)) : 1, sc = num(o.s, 1);
+    m.position.set(x, y, z);
+    m.scale.set(sc * g * (o.flip ? -1 : 1), num(o.sy, sc * g), sc * g);
+    m.visible = true;
+  };
+  // where the heroes are in view space, for the wings' see-through windows
+  // Low graphics skips the output pass that lifts the colours, so the same three shades are set paler there (shared by every material)
+  let tintLow = null;
+  const setTint = () => { const l = low(); if (l === tintLow) return; tintLow = l; TINT.ember.set(l ? 0xff7a22 : EMBER); TINT.gold.set(l ? 0xffbe52 : GOLD); TINT.pale.set(l ? 0xffd98c : PALE); };
+  const trackUnits = () => {
+    setTint();
+    const R = window.Renderer3D, A = window.Game && Game.players, cam = R && R.camera;
+    for (let i = 0; i < 5; i++) {
+      const p = Array.isArray(A) ? A[i] : null, v = UNITS.value[i];
+      if (!p || !cam || p.alive === false) { v.w = 0; continue; }
+      const x = num(p.renderX, num(p.x, 0)), z = num(p.renderZ, num(p.z, 0));
+      TV.set(x, floorY(x, z) + 1.05, z).applyMatrix4(cam.matrixWorldInverse); v.set(TV.x, TV.y, TV.z, 1);
+    }
+  };
+  const clear = () => { for (let i = 0; i < POOL.length; i++) { POOL[i].on = false; POOL[i].o = null; POOL[i].m.visible = false; } };
+
+  // ======================= 4. LINEWORK =======================
+  // His sunburst: the disc from the shield, straight and flaming rays in turn (heraldic sun in splendour)
+  const sun = (K, r0, r1, n, lw) => {
+    const c = K.ctx, S0 = 256;
+    for (let i = 0; i < n; i++) {
+      const a = i / n * TAU - PI / 2, wavy = i % 2, R1 = wavy ? r1 * 0.9 : r1, hw = PI / n * 0.72;
+      K[wavy ? 'g' : 'r'](); c.lineWidth = lw * (wavy ? 1 : 0.8); c.beginPath();
+      for (let sd = -1; sd <= 1; sd += 2) for (let q = 0; q <= 14; q++) {
+        const t = sd < 0 ? q / 14 : 1 - q / 14, r = r0 + (R1 - r0) * t, w = sd * hw * (1 - t) * (r0 / r) + (wavy ? Math.sin(t * 8.5) * 0.045 * (0.3 + t) : 0);
+        const px = S0 + Math.cos(a + w) * r, py = S0 + Math.sin(a + w) * r;
+        if (sd < 0 && q === 0) c.moveTo(px, py); else c.lineTo(px, py);
+      }
+      c.stroke();
+    }
+  };
+  X.SIGILS.p1135_sun = (K) => { K.b().glow(236, 0.42); K.g().ring(84, 5).ring(62, 2); K.r().ring(74, 2.5); sun(K, 92, 244, 24, 4); K.g().dots(73, 24, 3, 0); };
+  X.SIGILS.p1135_halo = (K) => { K.r().ring(120, 5); K.g().ring(106, 2.5); sun(K, 130, 240, 20, 4.5); };
+  X.SIGILS.p1135_floor = (K) => { K.b().glow(250, 0.22); K.g().ring(58, 3).ring(46, 1.5); K.r().ring(52, 1.5); sun(K, 64, 236, 32, 2.6); }; // Holy Sanctuary: long slim rays, no bright disc
+  X.SIGIL_HI.p1135_sun = X.SIGIL_HI.p1135_floor = true;
+  const T_FLOOR = () => X.getSigilTex('p1135_floor'), T_SUN = () => X.getSigilTex('p1135_sun'), T_HALO = () => X.getSigilTex('p1135_halo');
+  M0.sig = 'p1135_sun'; M0.c1 = GOLD; M0.c2 = PALE; M0.core = WHITE; M0.cells = SPARKS; M0.trail = SPARKS; M0.smoke = PALE;
+
+  // ======================= 5. SPELLS =======================
+  const near = (list, x, z, r) => {
+    let b = null, bd = r * r;
+    if (Array.isArray(list)) for (let i = 0; i < list.length; i++) { const u = list[i]; if (!u || u.alive === false) continue; const dx = num(u.x, 1e9) - x, dz = num(u.z, 1e9) - z, d = dx * dx + dz * dz; if (d < bd) { bd = d; b = u; } }
+    return b;
+  };
+  const dist2 = (u, x, z) => (u ? Math.pow(num(u.x, 1e9) - x, 2) + Math.pow(num(u.z, 1e9) - z, 2) : 1e18);
+  const allyAt = (x, z) => { const G = window.Game || {}, a = near(G.players, x, z, 1.4) || near(G.minions, x, z, 1.2); return a && a.team !== 'enemy' ? a : null; };
+  const foeAt = (x, z) => near((window.Game || {}).enemies, x, z, 1.6);
+  const onFoe = (x, z) => { const e = foeAt(x, z); return !!e && dist2(e, x, z) <= dist2(allyAt(x, z), x, z); };
+  const sparks = (x, y, z, n, o) => BU(M0, x, y, z, n, Object.assign({ cells: SPARKS, spread: 'sphere', spd: 5, grav: -2.2, drag: 1.6, life: 0.8, size: 0.2, c1: GOLD, c2: EMBER, hot: 0.9 }, o || {}));
+
+  // Smite on a foe: sword swing at Michael, the arc flies, a crossed cut breaks over the target into sparks
+  const smite = (ax, az, bx, bz, mega) => {
+    const yaw = Math.atan2(bx - ax, bz - az), dist = Math.hypot(bx - ax, bz - az), fly = Math.min(0.2, 0.07 + dist * 0.009), hit = 0.05 + fly, e = foeAt(bx, bz), sz = e && e.isBoss ? 1.1 : 0.2;
+    FL('arc', { x: ax, z: az, y: 1.35, yaw, roll: -0.5, s: 2.2, sweep: 0.1, w: 0.03, p: 0.06, d: 0.13, trail: 1.1 });
+    const fan = mega && !low() ? 3 : 1; // Solar Penance: three blades, fanned out and closing on the target
+    for (let i = 0; i < fan; i++) {
+      const k = i - (fan - 1) / 2, px = Math.cos(yaw) * k * 1.7, pz = -Math.sin(yaw) * k * 1.7;
+      FL('arc', { x: ax + px, z: az + pz, bx: bx - Math.sin(yaw) * 0.6, bz: bz - Math.cos(yaw) * 0.6, mt: fly, y: 1.5, yaw: yaw - k * 0.25, roll: fan > 1 ? k * 1.1 : 0.62, s: fan > 1 ? 1.5 : 1.8, trail: 0.05, w: 0.03, p: fly, d: 0.08, delay: 0.05 + Math.abs(k) * 0.03, sway: 0.1 });
+    }
+    const cutO = { x: bx, z: bz, y: 1.6, yaw, sweep: 0.06, w: 0.02, p: 0.12, d: 0.16, trail: 0.25, lick: 1.1, ro: 12 };
+    FL('arc', Object.assign({}, cutO, { off: -2.6 - sz, roll: 0.95, s: 2.6, delay: hit }));
+    FL('arc', Object.assign({}, cutO, { off: -2.4 - sz, roll: PI - 0.95, s: 2.4, delay: hit + 0.03 }));
+    const nx = bx - Math.sin(yaw) * (sz + 0.3), nz = bz - Math.cos(yaw) * (sz + 0.3);
+    ND(M0, nx, 1.6, nz, 1.15, { w: 0.02, p: 0.14, d: 0.2, delay: hit * 2 + 0.06 });
+    EM(M0, 0.07, 460, X.G.BURST, { x: nx, z: nz, y: 1.6, cells: SPARKS, spread: 'sphere', spd: 9, grav: 6, drag: 1.5, life: 0.95, size: 0.34, str: 0.05, c1: PALE, c2: GOLD, hot: 1, delay: hit * 2 + 0.1 });
+    if (!low()) EM(M0, 0.25, 70, X.G.MOTES, { x: nx, z: nz, y0: 0.8, h: 1.4, r: 0.9, rise: 2.8, up: 2, jit: 3, hot: 0.5, cells: SPARKS, size: 0.26, life: 0.9, c1: GOLD, c2: EMBER, delay: hit * 2 + 0.1 });
+  };
+  // Smite on an ally: a lance of fire goes to them and bursts into light, sparks rising
+  const lanceIn = (x, z, delay) => {
+    const u = allyAt(x, z);
+    ND(M0, x, 1.3, z, 1.2, { fu: u, y: 0, fy: 1.3, w: 0.03, p: 0.14, d: 0.24, delay: delay * 2 });
+    GL(M0, x, z, 1.5, { c1: GOLD, a: 0.5, w: 0.05, p: 0.2, d: 0.5, delay: delay * 2 });
+    EM(M0, 0.5, 30, X.G.MOTES, { x, z, fu: u, r: 0.55, rise: 2.6, up: 1, cells: SPARKS, size: 0.18, life: 0.9, c1: PALE, c2: GOLD, delay: delay * 2 });
+  };
+  const lance = (ax, az, bx, bz) => {
+    const yaw = Math.atan2(bx - ax, bz - az), fly = Math.min(0.22, 0.09 + Math.hypot(bx - ax, bz - az) * 0.009);
+    FL('lance', { x: ax, z: az, bx, bz, mt: fly, y: 1.75, by: 1.2, yaw, s: 2.5, w: 0.04, p: fly, d: 0.16, sway: 0.03 });
+    lanceIn(bx, bz, fly);
+  };
+  // the mended second ally (mega): the lance comes down from above
+  const lanceDown = (x, z) => { FL('lance', { x, z, y: 1.2, drop: 4.5, dd: 0, dt: 0.16, pitch: PI / 2, s: 2.4, w: 0.04, p: 0.14, d: 0.16 }); lanceIn(x, z, 0.16); };
+  // Prayer of Mending: one burning feather per charge fans out over the ally and sinks into them
+  const camYaw = (x, z) => { const c = window.Renderer3D && Renderer3D.camera; return c ? Math.atan2(c.position.x - x, c.position.z - z) : 0; };
+  const feathers = (x, z, n) => {
+    const u = allyAt(x, z), yaw = camYaw(x, z), k = n > 3 ? 0.42 : 0.6;
+    for (let i = 0; i < n; i++) {
+      const j = i - (n - 1) / 2;
+      FL('feather', { x, z, fu: u, y: 0.95, drop: 0.95, dd: 0.24, dt: 0.36, yaw, roll: -j * k, s: 2.0 - Math.abs(j) * 0.14, gt: 0.16, g0: 0.3, w: 0.1, p: 0.4, d: 0.34, delay: i * 0.045, quill: 2, lick: 0.22, sway: 0.06 });
+    }
+    GL(M0, x, z, 1.5, { c1: GOLD, a: 0.45, w: 0.2, p: 0.5, d: 0.6 });
+    EM(M0, 0.6, 16, X.G.MOTES, { x, z, fu: u, r: 0.6, rise: 1.4, cells: SPARKS, size: 0.16, life: 1, c1: PALE, c2: GOLD, delay: 1 });
+  };
+  const featherOn = (ax, az, bx, bz) => { // a bounce: one feather flies on, tip first
+    const yaw = Math.atan2(bx - ax, bz - az), fly = Math.min(0.42, 0.18 + Math.hypot(bx - ax, bz - az) * 0.016);
+    FL('feather', { x: ax, z: az, bx, bz, mt: fly, y: 1.5, by: 1.3, yaw, pitch: PI / 2, s: 1.9, w: 0.05, p: fly, d: 0.3, quill: 2, lick: 0.25, sway: 0.08 });
+    lanceIn(bx, bz, fly);
+  };
+  // Holy Sanctuary: calm for its whole life - a faint floor sunburst inside a thin edge of flame at the true radius
+  const sanctuary = (x, z, R, life, mega) => {
+    const hold = Math.max(0.3, life - 1), lo = low();
+    SG(M0, { x, z, y: 0.07, r: R * 0.97, tex: T_FLOOR(), spin0: 0, spin: 0.02, s0: 0.8, s1: 1, c2: GOLD, core: PALE, a: 0.3, w: 0.5, p: Math.max(2.5, hold), d: 0.7, ro: 5, gt: true });
+    FL('edge', { x, z, s: R, sy: 0.5, gt: 0.35, g0: 0.6, w: 0.35, p: hold, d: 0.55, a: 0.75, calm: 0.15, sway: 0.004, lick: 0.9, ro: 6 });
+    if (mega) for (let i = 0; i < (lo ? 4 : 8); i++) { // Cathedral of Dawn: candle flames stand on the rim
+      const a = (i + 0.5) / (lo ? 4 : 8) * TAU; FL('lance', { x: x + Math.sin(a) * R, z: z + Math.cos(a) * R, y: 0.05, pitch: PI / 2, s: 2.0, gt: 0.3, g0: 0.3, w: 0.3, p: hold, d: 0.5, delay: 0.12 + i * 0.03, a: 0.9, calm: 0.3, sway: 0.06 });
+    }
+    EM(M0, life, 3 + R * 0.6, X.G.MOTES, { x, z, r: R * 0.85, rise: 0.8, cells: SPARKS, size: 0.15, life: 1.5, c1: PALE, c2: GOLD, a: 0.7, hot: 0.1 });
+  };
+  // a fallen ally rises: a plume of fire, then his halo over them
+  const revive = (x, z) => {
+    FL('plume', { x, z, s: 1.9, sy: 4.2, gt: 0.22, g0: 0.3, w: 0.08, p: 0.3, d: 0.5, sway: 0.16, delay: 0.5 });
+    SG(M0, { x, z, r: 2.2, tex: T_SUN(), spin: 0.2, s0: 0.4, s1: 1, a: 1, w: 0.06, p: 0.5, d: 0.7, delay: 1 });
+    EM(M0, 0.8, 50, X.G.MOTES, { x, z, r: 0.8, rise: 3.4, up: 1, cells: SPARKS, size: 0.2, life: 1.1, c1: PALE, c2: GOLD, delay: 1 });
+  };
+  // Space: his sunburst shield flares up before him
+  const shield = (x, z, yaw) => {
+    const u = allyAt(x, z), o = { x, z, fu: u, yaw, off: 0.95, y: 0.15, s: 2.5, gt: 0.14, g0: 0.55, w: 0.05, p: 0.22, d: 0.3, lick: 0.45, sway: 0.03, a: 0.9 };
+    FL('shield', o);
+    const px = x + Math.sin(yaw) * 1.4, pz = z + Math.cos(yaw) * 1.4;
+    SG(M0, { x: px, z: pz, y: 1.65, orient: 2, yaw, r: 1.0, tex: T_SUN(), spin0: 0, spin: 0.15, s0: 0.5, s1: 1, a: 1, w: 0.12, p: 0.4, d: 0.5, delay: 0.1 });
+    GL(M0, x, z, 1.8, { c1: GOLD, a: 0.5, w: 0.1, p: 0.3, d: 0.5 });
+  };
+  // Wings of fire fold round an ally; k scales the moment (1 = Greater Heal)
+  const embrace = (x, z, mega) => {
+    const k = 1, u = allyAt(x, z), yaw = u ? num(u.facing, 0) : 0, o = { thin: 1, x, z, fu: u, y: 1.12, yaw, s: 1.1 * k, ot: 0.3, od: 0.1, w: 0.14, p: 0.34, d: 0.42, sway: 0.05, quill: 1, lick: 0.62, rise: 0.12 };
+    FL('wrap', o); FL('wrap', Object.assign({}, o, { flip: 1 }));
+    if (mega && !low()) [0.42, -0.42].forEach((q, i) => { // Seraphic Restoration: a seraph's six wings, one pair crossing high, one low
+      const e = Object.assign({}, o, { pitch: q, s: 0.98, y: 1.12 + q * 0.5, delay: 0.07 + i * 0.05, a: 0.85 });
+      FL('wrap', e); FL('wrap', Object.assign({}, e, { flip: 1 }));
+    });
+    FL('ring', { x, z, fu: u, y: 0, s: 1.3 * k, sy: 0.4, gt: 0.2, g0: 0.4, w: 0.06, p: 0.3, d: 0.34, a: 0.6, delay: 0.14 });
+    SG(M0, { x, z, fu: u, fy: 1.85, y: 0, orient: 1, r: 0.95 * k, tex: T_HALO(), spin: 0.5, s0: 0.3, s1: 1, a: 1, w: 0.2, p: 0.5, d: 0.6, delay: 0.3 });
+    GL(M0, x, z, 2.0 * k, { c1: GOLD, a: 0.6, w: 0.3, p: 0.5, d: 0.7 });
+    EM(M0, 1.1, 26, X.G.MOTES, { x, z, fu: u, r: 0.9, rise: 1.9, up: 0.8, cells: FEATH, size: 0.24, life: 1.1, c1: PALE, c2: GOLD, delay: 0.3 });
+  };
+  const halo = (u, delay) => {
+    SG(M0, { x: u.x, z: u.z, fu: u, fy: 1.85, y: 0, orient: 1, r: 0.8, tex: T_HALO(), spin: 0.4, s0: 0.3, s1: 1, a: 1, w: 0.12, p: 0.5, d: 0.6, delay: delay * 2 });
+    FL('ring', { x: u.x, z: u.z, fu: u, s: 1.05, sy: 0.95, gt: 0.16, g0: 0.4, w: 0.05, p: 0.18, d: 0.36, delay });
+  };
+  // Divine Hymn: wings open, the sword comes down, the light peaks, gone
+  const hymn = (x, z, a, mega) => {
+    const s = 1, me = allyAt(x, z), HIT = 0.5, f = [Math.sin(a), Math.cos(a)], sx = x + f[0] * 2.1, sz = z + f[1] * 2.1, K = 1.45 * s;
+    const w = { x, z, fu: me, y: 1.45, yaw: a, off: -0.35, s: K, ot: 0.3, w: 0.16, p: 0.44, d: 0.5, sway: 0.07, quill: 1, lick: 0.6, thin: 1 };
+    FL('wing', w); FL('wing', Object.assign({}, w, { flip: 1 }));
+    if (mega && !low()) [0.62, -0.5].forEach((q, i) => { // Apotheosis Chorus: a seraph's six wings
+      const e = Object.assign({}, w, { s: K * (i ? 0.72 : 0.84), delay: 0.06 + i * 0.05, off: -0.5, a: 0.75 });
+      FL('wing', Object.assign({}, e, { roll: q })); FL('wing', Object.assign({}, e, { roll: -q, flip: 1 }));
+    });
+    // the sword hangs over the field (P152 layers run at twice real time), then falls
+    const SW = { geo: 'p1135_sword', x: sx, z: sz, ry: a, scale: 3.0 * s, tex: swordTex(), c1: 0xff8a1a, edge: 0xffc868, gloss: 0.6, heatK: 0.12 };
+    SO(M0, Object.assign({}, SW, { y: 2.3, w: 0.5, p: 0.28, d: 0.05 }));
+    SO(M0, Object.assign({}, SW, { y: 2.3, vy: -6, grav: 52, stick: true, w: 0.001, p: 0.62, d: 0.6, delay: 0.77 }));
+    FL('sword', { x: sx, z: sz, y: 0, drop: 2.3, dd: 0.385, dt: HIT - 0.385, yaw: a, s: 3.1 * s, a: 0.5, gt: 0.22, g0: 0.5, w: 0.2, p: 0.42, d: 0.36, sway: 0.1, lick: 0.9 });
+    // the instant it lands
+    SG(M0, { x: sx, z: sz, r: 5.4 * s, tex: T_SUN(), spin0: 0, spin: 0.12, s0: 0.35, s1: 1, a: 1, w: 0.05, p: 0.3, d: 0.55, delay: HIT * 2 });
+    ND(M0, sx, 1.0, sz, 2.7 * s, { w: 0.04, p: 0.18, d: 0.3, delay: HIT * 2 });
+    GL(M0, sx, sz, 5.0 * s, { c1: GOLD, a: 0.5, w: 0.05, p: 0.26, d: 0.7, delay: HIT * 2 });
+    FL('ring', { x: sx, z: sz, s: 3.4 * s, sy: 2.1, gt: 0.24, g0: 0.2, w: 0.03, p: 0.1, d: 0.32, delay: HIT + 0.03, sway: 0.04 });
+    EM(M0, 0.14, 300, X.G.MOTES, { x: sx, z: sz, r: 1.6, rise: 5, up: 1.5, jit: 5, cells: SPARKS, hot: 0.3, size: 0.22, life: 1.0, str: 0.03, c1: GOLD, c2: EMBER, delay: HIT * 2 });
+    EM(M0, 1.2, 46, X.G.MOTES, { x, z, y0: 1, h: 3, r: 4.2 * s, rise: 1.6, up: 1.2, cells: SPARKS, hot: 0.1, size: 0.17, life: 1.2, c1: GOLD, c2: EMBER, delay: 1.0 });
+    JOB.t = HIT; JOB.x = sx; JOB.z = sz; JOB.s = s;
+    const A = window.Game && Game.players; let n = 0;
+    if (Array.isArray(A)) A.forEach((u) => { if (u && u.alive && u !== me && n < 5 && Math.hypot(u.x - x, u.z - z) < 30) { halo(u, HIT + 0.06 + n * 0.03); n++; } });
+  };
+  const JOB = { t: -1, x: 0, z: 0, s: 1 };
+
+  // ======================= 6. ROUTING (this skin only) =======================
+  let MEGA0 = -1e9, EVC = 0;
+  const mine = (T) => !!(T && T.M === M0);
+  const oCast = H.cast, oHit = H.hit, oLink = H.link, oSanc = H.sanctum;
+  H.cast = function (T, x, z, ctx) {
+    if (!mine(T)) return oCast.apply(this, arguments);
+    ctx = ctx || {};
+    const slot = (ctx && ctx.slot) | 0;
+    if (slot === 0) { MEGA0 = ctx && ctx.mega ? performance.now() : -1e9; return; }                              // the link event carries Smite (it knows both ends)
+    if (slot === 1) return embrace(x, z, !!(ctx && ctx.mega));
+    if (slot === 2) return feathers(x, z, ctx.mega ? 5 : 3);
+    if (slot === 3) return;                              // the zone event draws Holy Sanctuary at its true size
+    if (slot === 4) return hymn(x, z, num(ctx.yaw, 0), !!ctx.mega);   // P152 often routes the ultimate before P154 sees it
+    return oCast.apply(this, arguments);
+  };
+  H.hit = function (T, x, z, r) {
+    if (!mine(T)) return oHit.apply(this, arguments);
+    if (allyAt(x, z) && !onFoe(x, z)) {
+      if (Math.abs(r - 1.7) < 0.05) return lanceDown(x, z);   // Solar Penance's second ally
+      if (r < 3.5) return;                                    // the heal, feathers, lance or plume is already there
+    }
+    return oHit.apply(this, arguments);
+  };
+  H.link = function (T, ax, az, bx, bz, ctx) {
+    if (!mine(T)) return oLink.apply(this, arguments);
+    const w = num(ctx && ctx.width, 0);
+    if (w > 0.2 && w < 0.24) return revive(bx, bz);
+    if (onFoe(bx, bz)) return smite(ax, az, bx, bz, performance.now() - MEGA0 < 60);
+    if (allyAt(bx, bz)) return EVC === 0xfde047 ? featherOn(ax, az, bx, bz) : lance(ax, az, bx, bz);
+    return oLink.apply(this, arguments);
+  };
+  H.sanctum = function (T, x, z, r, life) {
+    if (!mine(T)) return oSanc.apply(this, arguments);   // the hymn's reach: one thin gold ring that fades with the flash
+    L.hitring(M0, x, z, r, 0.5, { c1: GOLD, c2: GOLD, a: 0.55, w: 0.1, p: 0.3, d: 0.8, delay: 0.95 });
+  };
+  const oField = M0.fieldFx;
+  M0.fieldFx = function (M, x, z, fx, life, evt) {
+    if (evt && evt.pillars) return sanctuary(x, z, num(evt.radius, fx), life, num(evt.radius, 6) > 7);
+    if (oField) return oField.apply(this, arguments);
+  };
+  M0.sx = (M, x, z, s) => { SG(M0, { x, z, r: 1.5 * s, tex: T_SUN(), spin: 0.3, a: 0.8, w: 0.06, p: 0.16, d: 0.4 }); sparks(x, 0.6, z, 12); };
+  const U = window.__PATCH_P154 && __PATCH_P154._int && __PATCH_P154._int.ULT;
+  if (U && typeof U.priest === 'function') {
+    const oU = U.priest;
+    U.priest = function (M, x, z, a, s) {
+      if (M !== M0) return oU.apply(this, arguments);
+      hymn(x, z, num(a, 0), num(s, 1) > 1.05);
+    };
+  }
+
+  // ======================= 7. TICK, WARM-UP =======================
+  // Taken once, on the first frame: outermost on VFX._create, to read a link's colour (a Mending bounce) and the race's Space event
+  let seized = false;
+  const seize = () => {
+    if (seized || !window.VFX || typeof VFX._create !== 'function') return;
+    seized = true;
+    const orig = VFX._create;
+    const w = function (evt) {
+      if (evt && evt.kind === 'beam') EVC = evt.color;
+      if (evt && evt.kind === 'racial_fx') {
+        try {
+          const u = allyAt(num(evt.x, 1e9), num(evt.z, 1e9));
+          if (u && u.classId === 'priest' && P152.keyForUnit(u) === 's:m15_angel') {
+            shield(evt.x, evt.z, num(evt.angle, num(u.facing, 0)));
+            if (evt.raceId !== 'aura' && evt.raceId !== 'minotaur') return undefined;   // those two show a hit area: keep it
+          }
+        } catch (e) { if (bad++ < 2) console.warn('[P1135]', e); }
+      }
+      return orig.apply(this, arguments);
+    };
+    Object.keys(orig).forEach((k) => { w[k] = orig[k]; });
+    VFX._create = w;
+  };
+  let bad = 0;
+  const wrap = (obj, name, after) => {
+    if (!obj || typeof obj[name] !== 'function') return;
+    const orig = obj[name];
+    const w = function () { const out = orig.apply(this, arguments); try { after.apply(this, arguments); } catch (e) { if (bad++ < 2) console.warn('[P1135]', e); } return out; };
+    Object.keys(orig).forEach((k) => { w[k] = orig[k]; });
+    obj[name] = w;
+  };
+  wrap(window.VFX, 'update', (dt) => {
+    const d = Math.min(0.1, Math.max(0, num(dt, 0.016)));
+    if (warmN > 0 && root) { // draw every shape once at zero opacity behind the loading veil, so the first cast uploads and links nothing
+      warmN--;
+      const ks = Object.keys(GEO);
+      ks.forEach((k, i) => { const s = POOL[N - 1 - i]; if (s.on) return; s.m.geometry = GEO[k]; s.u.uFade.value = 0; s.m.position.set(0, -50, 0); s.m.visible = warmN > 0; });
+    }
+    let live = 0;
+    for (let i = 0; i < POOL.length; i++) if (POOL[i].on) { live++; upd(POOL[i], d); }
+    if (live) trackUnits();
+    seize();
+    if (JOB.t > 0) { JOB.t -= d; if (JOB.t <= 0) LI(M0, JOB.x, JOB.z, 1.5, 0.4, 16 * JOB.s); }
+  });
+  wrap(window.VFX, 'clearAll', () => { clear(); JOB.t = -1; });
+  const onLoad = () => {
+    const first = !root;
+    clear();
+    if (!ensure()) return;
+    if (first) { try { P152.warm(); } catch (_e) {} }
+    const R = window.Renderer3D;
+    try { if (R && R.renderer && R.renderer.initTexture) [T_SUN(), T_HALO(), T_FLOOR(), swordTex()].forEach((t) => R.renderer.initTexture(t)); } catch (_e) {}
+    warmN = 3;
+  };
+  wrap(window.Renderer3D, 'buildArena', onLoad);
+  wrap(window.Crawl85, 'buildWing3D', onLoad);
+  window.__PATCH_P1135 = { version: 1, FL, pool: POOL, smite, lance, embrace, feathers, featherOn, sanctuary, shield, revive, hymn };
+})();
+/* PATCH_P1135_HOLY_FIRE_END */
 /* PATCH_P1046_AI_TANK_ADD_RETENTION
    AI tanks grabbed adds fast but didn't keep them (P1041, Saruman +12, four comps, all wiped): adds spent 71-92% of their lives
    off the tank, much of it standing within 8 m of it, because the tank AI worked one sticky add at a time with its single-target
