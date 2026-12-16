@@ -114964,7 +114964,7 @@ composer: null,
       };
 
       // PATCH_P943: Solarius's rotation draws his own effects (one synced VFX event; the P943 block draws and sounds it)
-      const p943Rot87 = (e, step, ts) => { try { VFX.spawn({ kind: 'p943_rot', sub: step.fxSub, x: +e.x.toFixed(2), z: +e.z.toFixed(2), f: +(e.facing || 0).toFixed(2), ids: ts.map((p) => p.id), pts: ts.map((p) => [+p.x.toFixed(1), +p.z.toFixed(1)]) }); } catch (_e) {} };
+      const p943Rot87 = (e, step, ts) => { try { VFX.spawn({ kind: 'p943_rot', sub: step.fxSub, soft: step.fxSoft ? 1 : 0, /* PATCH_P1141 */ x: +e.x.toFixed(2), z: +e.z.toFixed(2), f: +(e.facing || 0).toFixed(2), ids: ts.map((p) => p.id), pts: ts.map((p) => [+p.x.toFixed(1), +p.z.toFixed(1)]) }); } catch (_e) {} };
       const emitFx87 = (source, target, profile, colorHex) => {
         if (!window.VFX || typeof VFX.spawn !== 'function' || !target) return;
         const low = isLowGfx87();
@@ -115017,7 +115017,7 @@ composer: null,
         const effPct = Math.min(capPct, basePct * (1 + (nextStacks - 1) * 0.30));
         const tickDmg = Math.max(1, Math.round(tMax * effPct));
         const existingCount = (target.debuffs || []).length;
-        const staggerAcc = existing
+        const staggerAcc = cfg.first ? cfg.first /* PATCH_P1141: a fixed first tick */ : existing
           ? Math.max(0.45, existing.tickAcc || 0.90)
           : (0.75 + ((existingCount * 0.29) % 0.65));
 
@@ -115310,6 +115310,7 @@ composer: null,
         BossAI.finishEnemyCast = function(enemy, cast, tier) {
           const out = origFinishCast87(enemy, cast, tier);
           if (!enemy || !enemy.alive || !cast || cast.isDecoyCast || cast.effect === 'frieren_land_decoy' || (window.Net && Net.connected && !Net.isHost)) return out;
+          if (cast.effect === 'partyWave') enemy._p1141PulseAt = p1019.clock; // PATCH_P1141: when his Eclipse Pulse landed
           if (!window.Game || !Array.isArray(Game.players)) return out;
           const alivePlayers = Game.players.filter(p => p && p.alive && !p.isMinion && !p.untargetable);
           if (!alivePlayers.length) return out;
@@ -115415,6 +115416,15 @@ composer: null,
       const P868_EVERY = 10, P868_DOT = 0.75, P868_EXEMPT = { saruman: 1, morvath: 1, kitava: 1 };
       const p868 = { off: !P868_EVERY, key: null, t: 0, i: 0, n: 0 };
       const p868On = (b) => { const S = window.__P840 && window.__P840.S; return !!(P868_EVERY && S && S.key && b && (S.boss === b || (S.boss && S.boss.partnerId === b.id)) && !P868_EXEMPT[S.key]); };
+      const p868Held = (S, b) => { // is one of these hits kept waiting just now? (PATCH_P1141 asks too)
+        if (S.live || S.cd < 1.5 || p1019Grace() || b.casting || b.pendingSeq || b.phaseLocked || b.tagReserve || b.tagTransition || b.sarumanInvisible || b.aureliaDive || b.mechTimer < 0.4) return true;
+        const A = window.Crawl85P2;
+        if ((Game.tethers || []).length || (A && (A.tether || (A.singularities && A.singularities.length)))) return true;
+        if ((Game.telegraphs || []).some((t) => t && !/^(boss_expose_trap|lava_puddle|water_pool|fire_tornado)$/.test(t.kind) && (t.p840 || t._p49bCustom || t.sourceId === b.id || (b.partnerId && t.sourceId === b.partnerId)))) return true;
+        const F = Game._p90FightT, ph = (Game.keystone || 1) >= 3 && F >= 8 ? (F - 8) % 26 : 20; // PATCH_P1115: was 5
+        if (ph < 9 || ph > ((Game.keystone || 1) >= 5 && (window.__P840.MECHS[S.key] || {}).pressureEvery ? 20 : 25)) return true; // PATCH_P1115: was 8 (P880: leave time to heal before a surge)
+        return S.key === P1141.key && p1019.clock - (b._p1141PulseAt == null ? -99 : b._p1141PulseAt) < P1141.pulseGap; // PATCH_P1141: well clear of his Eclipse Pulse
+      };
       const p868Tick = (dt, alivePlayers) => {
         const S = window.__P840 && window.__P840.S, b = S && S.boss;
         if (!S || !S.key || !b || !b.alive) { p868.key = null; return; }
@@ -115422,16 +115432,12 @@ composer: null,
         p868.key = S.bossId;
         if (!p868On(b) || (p868.t -= dt) > 0) return;
         if (b._p1049Hold && performance.now() - b._p1049Hold < 500) { p868.t = Math.max(p868.t, 0.5); return; } // PATCH_P1049: held while his army is up
-        if (S.live || S.cd < 1.5 || p1019Grace() || b.casting || b.pendingSeq || b.phaseLocked || b.tagReserve || b.tagTransition || b.sarumanInvisible || b.aureliaDive || b.mechTimer < 0.4) return;
-        const A = window.Crawl85P2;
-        if ((Game.tethers || []).length || (A && (A.tether || (A.singularities && A.singularities.length)))) return;
-        if ((Game.telegraphs || []).some((t) => t && !/^(boss_expose_trap|lava_puddle|water_pool|fire_tornado)$/.test(t.kind) && (t.p840 || t._p49bCustom || t.sourceId === b.id || (b.partnerId && t.sourceId === b.partnerId)))) return;
-        const F = Game._p90FightT, ph = (Game.keystone || 1) >= 3 && F >= 8 ? (F - 8) % 26 : 20; // PATCH_P1115: was 5
-        if (ph < 9 || ph > ((Game.keystone || 1) >= 5 && (window.__P840.MECHS[S.key] || {}).pressureEvery ? 20 : 25)) return; // PATCH_P1115: was 8 (P880: leave time to heal before a surge)
+        if (p868Held(S, b)) return;
+        if (S.key === P1141.key && p1141Clear() > 0) return; // PATCH_P1141: his steady ticks stop, and it lands a second after the last one
         const prof = resolveBossProfile87(b), all = prof && prof.steps, pty = all && all.find((q) => q.profile === 'party');
         const st = all && (pty && p868.i % 3 < 2 ? pty : all[Math.floor(p868.i / 3) % all.length]); // two on the whole party, then one of his others
         if (!st) return;
-        p868.i++; p868.n++; const ev880 = ((window.__P840.MECHS[S.key] || {}).pressureEvery || P868_EVERY) * KEYSTONE891.pace(); /* PATCH_P892: sooner at +12 and +15 */ p868.t = Math.max(Math.min(8, ev880), p868.t + ev880); b._p52TankGap = Math.max(b._p52TankGap || 0, 2);
+        p868.i++; p868.n++; const ev880 = ((window.__P840.MECHS[S.key] || {}).pressureEvery || P868_EVERY) * KEYSTONE891.pace(); /* PATCH_P892: sooner at +12 and +15 */ p868.t = Math.max(Math.min(8, ev880), p868.t + ev880); b._p52TankGap = Math.max(b._p52TankGap || 0, 2); p868.at = p1019.clock;
         executeUnavoidableStep87(b, st.dot ? Object.assign({}, st, { dot: Object.assign({}, st.dot, { m1Dot: st.dot.m1Dot * P868_DOT, m15Dot: st.dot.m15Dot * P868_DOT }) }) : st, alivePlayers);
       };
       window.__P868 = p868;
@@ -115485,6 +115491,47 @@ composer: null,
       };
       window.__P1019 = p1019;
 
+      /* PATCH_P1141_SOLARIUS_PRESSURE: at +15 Solarius hardly needed a healer (the user's playtest): his damage comes in two bursts a
+         minute with long quiet stretches between. Now his eclipse smoulders on the whole party through those stretches: short spells
+         of three light ticks (his Eclipse Heat, under its own debuff id, with a softer flash and chime of his Eclipse Radiance).
+         P1141.m1 / m15 are the share of a hero's health each hero should lose a second, averaged over the fight, scaled by keystone
+         like his other hits. It is saved up while the ticks may not land and paid out in the quiet, never more than cap1 / cap15 a tick.
+         They keep clear of the Eclipse Pulse, a P868 hit, the party-pressure surge and Noon or Night, and stop while he turns at half
+         health, while he is away, and in a cinematic or a combo scene. His P868 hits also keep 3 s from the Pulse (they used to land in
+         the same instant at the start). No hit of his is bigger than before. */
+      const P1141 = { key: 'solarius', m1: 0.0024, m15: 0.0060, cap1: 0.018, cap15: 0.045, pulseGap: 3, clear: 1.5, dur: 4.8, at: [0.9, 2.5, 4.1], debId: 'eclipse_smoulder' };
+      const p1141 = { id: null, owed: 0, left: 0, tick: 0, last: -99, phase: 0, holdTo: 0, n: 0 };
+      const p1141End = () => { // stop early: the ticks that had not landed are owed again
+        p1141.owed += p1141.tick * P1141.at.filter((t) => t > P1141.dur - p1141.left).length; p1141.left = 0;
+        Game.players.forEach((p) => { if (p && p.debuffs && p.debuffs.some((d) => d && d.id === P1141.debId)) p.debuffs = p.debuffs.filter((d) => !d || d.id !== P1141.debId); });
+      };
+      const p1141Clear = () => { if (p1141.left > 0) p1141End(); return p1141.last + 1 - p1019.clock; }; // stops them; how long until a second has passed since the last
+      const p1141Away = (b) => !!(window._slCinematicActive || (window.Combo900 && Combo900.S && Combo900.S.scene) || p1019.clock < p1141.holdTo || b.phaseLocked || b.tagReserve || b.tagTransition || b.untargetable || b.dormant85 || (b._p1049Hold && performance.now() - b._p1049Hold < 500));
+      const p1141Busy = (S, b, room) => { // room: seconds of quiet a new spell needs ahead of it
+        if (S.live || S.cd < 2 || p1019Grace()) return true; // Noon or Night
+        const c = b.casting, ago = (t) => p1019.clock - (t == null ? -99 : t);
+        if ((c && c.effect === 'partyWave' && c.remaining < P1141.clear) || ago(b._p1141PulseAt) < 2) return true; // the Eclipse Pulse
+        const ecl = b.pendingSeq || (Game.telegraphs || []).some((t) => t && t.sourceId === b.id && (t.kind === 'outer_safe' || t.kind === 'donut'));
+        if (ago(p868.at) < 4 || (p868.t < P1141.clear + room && !ecl && !(c && c.effect === 'partyWave'))) return true; // a P868 hit and its own ticks, or one due (while his Pulse or his eclipse holds it back, the ticks may run)
+        const F = Game._p90FightT, ph = F >= 8 ? (F - 8) % 26 : F - 8 + 26;
+        return (Game.keystone || 1) >= 3 && F != null && (ph < 9 || ph > 25 - room); // the surge
+      };
+      const p1141Tick = (dt, alivePlayers) => {
+        const S = window.__P840 && window.__P840.S, b = S && S.boss;
+        if (!S || S.key !== P1141.key || !b || !b.alive) { if (p1141.left > 0) p1141End(); p1141.id = null; return; }
+        if (p1141.id !== b.id) Object.assign(p1141, { id: b.id, owed: lerp(P1141.cap1, P1141.cap15, getKsFrac87()) * 3, left: 0, last: -99, phase: b.phaseIdx || 0, holdTo: p1019.clock + 0.5 }); // the first spell comes before his opening Pulse
+        if ((b.phaseIdx || 0) !== p1141.phase) { p1141.phase = b.phaseIdx || 0; p1141.holdTo = p1019.clock + 4; } // his turn to night
+        const away = p1141Away(b), kf = getKsFrac87(), rate = lerp(P1141.m1, P1141.m15, kf), cap = lerp(P1141.cap1, P1141.cap15, kf);
+        if (!away) p1141.owed = Math.min(rate * 40, p1141.owed + rate * dt);
+        if (away || p1141Busy(S, b, p1141.left > 0 ? 0 : 1.5)) { if (p1141.left > 0) p1141End(); return; }
+        if (p1141.left > 0) { const was = P1141.dur - p1141.left; p1141.left -= dt; if (P1141.at.some((t) => t > was && t <= was + dt)) p1141.last = p1019.clock; return; }
+        if (p1141.owed < cap * 1.5 || S.cd < 3) return; // not worth a spell yet, or no room for one before the next signature
+        p1141.tick = Math.min(cap, p1141.owed / 3); p1141.owed -= p1141.tick * 3; p1141.left = P1141.dur; p1141.n++;
+        executeUnavoidableStep87(b, { profile: 'party', m1Pct: 0, m15Pct: 0, label: '', fx: 'p943', fxSub: 'radiance', fxSoft: true,
+          dot: { debId: P1141.debId, icon: '🌗', dotName: 'Eclipse Heat', m1Dot: p1141.tick, m15Dot: p1141.tick, dur: P1141.dur, interval: 1.6, first: P1141.at[0] } }, alivePlayers);
+      };
+      window.__P1141 = p1141;
+
       // (C) Boss rotation patterns (12.5-13.5s relaxed cooldown per boss)
       if (window.BossAI && typeof BossAI.triggerBossPattern === 'function' && !BossAI._p87BossRotWrap) {
         BossAI._p87BossRotWrap = true;
@@ -115536,6 +115583,7 @@ composer: null,
           { const S840 = window.__P840 && window.__P840.S; p1019.clock += safeDt; if (S840 && S840.live) p1019.liveAt = p1019.clock; } // PATCH_P1019: the grace clock
           p868Tick(safeDt, alivePlayers);
           p1019Tick(safeDt, alivePlayers); // PATCH_P1019
+          p1141Tick(safeDt, alivePlayers); // PATCH_P1141
           const ar = BossAI._p868Army;
           if (ar) {
             if (!ar.boss.alive || !Game.enemies.includes(ar.boss)) BossAI._p868Army = null;
@@ -245156,19 +245204,20 @@ window.EnemyKit206 = (function () {
         if (!lo) L.BU(M, q.x, 1.0, q.z, 7, { spd: 3.6, grav: 2, size: 0.2, life: 0.5, cells: [C.ember, C.flame], c1: P.c1, c2: P.c2 });
       });
     } else if (evt.sub === 'radiance') {
-      sfx('p943_radiance', 0.75);
+      const sf = evt.soft ? 0.5 : 1; // PATCH_P1141: his steady ticks flash and sound half as strong as the hit
+      sfx('p943_radiance', 0.75 * sf);
       const b = bossNear(bx, bz);
       // (gate d r8, the clean review + the lead: no upright sigil at his chest, no floor sigil, no shock ring - they read as hoops and wedge
       // strokes) a gold-and-silver starburst at his chest carries the flash, stars burst off him, and each hero takes a small glint
-      L.node(M, bx, 2.9, bz, 3.0, { c1: P.c1, c2: MOON.c2, core: P.core, w: 0.04, p: 0.15, d: 0.4 });
-      if (!lo) L.BU(M, bx, 2.9, bz, 18, Object.assign({ spread: 'sphere', spd: 5, grav: 1, size: 0.2, life: 0.6, cells: [C.star, C.feather] }, MOON));
+      L.node(M, bx, 2.9, bz, 3.0 * sf, { c1: P.c1, c2: MOON.c2, core: P.core, w: 0.04, p: 0.15, d: 0.4 });
+      if (!lo) L.BU(M, bx, 2.9, bz, 18 * sf, Object.assign({ spread: 'sphere', spd: 5, grav: 1, size: 0.2, life: 0.6, cells: [C.star, C.feather] }, MOON));
       // (gate d r9, the lead: the reference's bold chest-to-hero beams) a razor white-hot core in a tight glow from his eclipse to every hero, gold to
       // those on his sun side and silver to his moon side, bursting on them
       const f = b ? (b.facing || 0) : +evt.f || 0, lx = Math.cos(f), lz = -Math.sin(f);
       (evt.ids || []).forEach((id, i) => { const q = pos(id, i, evt), C = (q.x - bx) * lx + (q.z - bz) * lz >= 0 ? { c1: P.c1, c2: P.c2 } : { c1: MOON.c1 || 0x9fb2d6, c2: MOON.c2 };
-        L.BM(M, { ax: bx, ay: 2.9, az: bz, bx: q.x, by: 1.1, bz: q.z, pat: 0, amp: 0, width: 0.9, c1: C.c1, core: P.core, w: 0.03, p: 0.2, d: 0.32 });
-        L.BM(M, { ax: bx, ay: 2.9, az: bz, bx: q.x, by: 1.1, bz: q.z, pat: 0, amp: 0, width: 0.18, c1: 0xffffff, core: 0xffffff, w: 0.02, p: 0.16, d: 0.22 });
-        L.node(M, q.x, 1.1, q.z, 1.3, { c1: C.c1, c2: C.c2, core: P.core, w: 0.03, p: 0.12, d: 0.26 }); });
+        L.BM(M, { ax: bx, ay: 2.9, az: bz, bx: q.x, by: 1.1, bz: q.z, pat: 0, amp: 0, width: 0.9 * sf, c1: C.c1, core: P.core, w: 0.03, p: 0.2, d: 0.32 });
+        L.BM(M, { ax: bx, ay: 2.9, az: bz, bx: q.x, by: 1.1, bz: q.z, pat: 0, amp: 0, width: 0.18 * sf, c1: 0xffffff, core: 0xffffff, w: 0.02, p: 0.16, d: 0.22 });
+        L.node(M, q.x, 1.1, q.z, 1.3 * sf, { c1: C.c1, c2: C.c2, core: P.core, w: 0.03, p: 0.12, d: 0.26 }); });
     }
   };
   const flags = (from, to) => { try { Object.keys(from).forEach((q) => { if (!(q in to)) to[q] = from[q]; }); } catch (_e) {} return to; };
