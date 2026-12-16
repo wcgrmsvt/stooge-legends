@@ -33234,6 +33234,10 @@ composer: null,
             );
           }
         }
+        // P1152: count only periodic damage that made it past shields. A running
+        // total also covers several ticks coalesced into a single guest update.
+        if (target.team === 'ally' && (opts.isDot || opts.isDotTick) && finalHpDmg > 0)
+          target.dotHpLost = (target.dotHpLost || 0) + Math.min(target.hp, finalHpDmg);
         target.hp = Math.max(0, target.hp - finalHpDmg);
         // Synchronize shared HP & Non-Regenerating Mana between Frieren and Fern!
         if (target.isFrierenDuo && target.partnerId) {
@@ -44170,7 +44174,7 @@ composer: null,
                     const _tickPeriod = (d.tickInterval > 0) ? d.tickInterval : 1.0;
                     d.tickAcc = Math.max(0.25, d.tickAcc + _tickPeriod);
                     if (d.isUnavoidable87 && u.team === 'ally') u._p87LastDotTickAt = _nowDot87;
-                    const _dotOpts = u.team === 'ally' ? { noCrit: true } : {};
+                    const _dotOpts = u.team === 'ally' ? { noCrit: true, isDotTick: true } : {};
                     if (d.isUnavoidable87) {
                       _dotOpts.isUnavoidable87 = true;
                       if (d.maxHpPctCap > 0) _dotOpts.maxHpPctCap = d.maxHpPctCap;
@@ -45427,6 +45431,7 @@ composer: null,
             gcd: +u.gcd.toFixed(2), cds: u.cds.map(c => +c.toFixed(1)),
             ex: packPlayerEx(u)
           };
+          if (u.dotHpLost) obj.dhl = u.dotHpLost;
           if (u.stdShield > 0) obj.ss = Math.round(u.stdShield);
           if (u.aegisShield > 0) obj.as = Math.round(u.aegisShield);
           if (u.stunTimer > 0) obj.st = +u.stunTimer.toFixed(2);
@@ -45625,6 +45630,7 @@ composer: null,
           const spCds = Array.isArray(sp.cds) ? sp.cds : (u.cds || [0, 0, 0, 0, 0]);
           if (sp.n && u.name !== sp.n) u.name = sp.n;
           u.alive = !!sp.a; u.hp = Number.isFinite(sp.hp) ? sp.hp : u.hp; u.maxHp = Math.max(1, sp.mhp || u.maxHp || 1);
+          u.dotHpLost = sp.dhl || 0;
           u.stdShield = sp.ss || 0; u.aegisShield = sp.as || 0; u.res = Number.isFinite(sp.r) ? sp.r : (u.res || 0);
           u.stunTimer = sp.st || 0;
           u.nanoTimer = sp.nb || 0;
@@ -49570,7 +49576,15 @@ composer: null,
         AudioSys.playRacialSfx = function(raceId, opts = null) {
           if (!window.Tone || !Tone.context || Tone.context.state !== 'running' || AudioSys.muted) return;
           const o = opts || {};
-          // Route through Studio AudioSys ability primitives for zero-crash monotonic playback & volume sync!
+          // PATCH_P1147: retain the remote levels of the old class routes (now fallbacks).
+          try {
+            const remote = !!o.remote, key = 'racial_' + raceId;
+            const full = raceId === 'hyuran' || raceId === 'elezen' || raceId === 'ironbeard';
+            if (window.__PATCH_P151 && __PATCH_P151.play(key, {
+              x: o.x, z: o.z, remote, gain: remote && !full ? 0.8 : 1,
+              tk: (remote ? 'r:' : 'l:') + key, gap: remote ? 110 : 75
+            })) return;
+          } catch (_e) {}
           if (raceId === 'hyuran') {
             AudioSys.playAbilitySfx('paladin', 4, null, o);
           } else if (raceId === 'elezen') {
@@ -148637,6 +148651,48 @@ composer: null,
         R[key] = { lvl, tonal: !!tonal, make: () => { let b = sub(len); fn(b); if (fadeDry) { const F = Math.min(b.length, Math.floor(0.06 * SR)); for (let k = 0; k < F; k++) b[b.length - 1 - k] *= k / F; } if (room) b = verb(b, ROOM[room]); return finish(b); } };
       };
 
+      /* PATCH_P1147_RACIAL_FOLEY: one cached voice per Space cast, independent of class and skin. */
+      // Indomitable Will: a shackle snaps open and a short, rising horn answers.
+      def('racial_hyuran', 0.61, 0.88, 'small', b => {
+        metal(b, 0, 575, 0.32, 0.14, P_PLATE); chain(b, 0.016, 3, 0.12);
+        thud(b, 0.04, 185, 85, 0.055, 0.64);
+        brass(b, 0.055, ['D3'], 0.15, 0.38, 3);
+        brass(b, 0.19, ['A3', 'D4'], 0.43, 0.28, 3);
+      }, true);
+      // Arcane Insight: a breath drawn inward, then glass resolving into a resonating bowl.
+      def('racial_elezen', 0.51, 1.05, 'small', b => {
+        revSwell(b, 0, 0.115, 0.45, 1300);
+        ['E4', 'B4', 'F#5'].forEach((n, i) => glass(b, 0.085 + i * 0.065, hz(n), 0.24 - i * 0.05, 0.28));
+        bowl(b, 0.21, 'E5', 0.18, 0.14);
+      }, true);
+      // Dragon's Breath: a throat opening into a hot jet, then spitting embers.
+      def('racial_aura', 0.65, 0.94, 'small', b => {
+        growl(b, 0, 0.48, 93, 0.68, ['u', 'a']);
+        whoosh(b, 0.045, 0.48, 240, 1750, 1.2, 0.9, 'pink');
+        fire(b, 0.115, 0.65, 0.63);
+        crackle(b, { t: 0.28, d: 0.52, rate: 43, amp: 0.24, f: 2450, len: 0.009, tau: 0.18 });
+      });
+      // Stoneform: slabs grind upward and lock together, ending in a solid latch.
+      def('racial_ironbeard', 0.64, 0.81, 'tight', b => {
+        noise(b, { t: 0, d: 0.32, color: 'pink', f: [310, 1050], flick: 0.7, amp: 0.82, shape: 'bell' });
+        [0, 0.125, 0.21, 0.27].forEach((t, i) => stone(b, t, 270 + 72 * i, 0.34, 1.1));
+        stone(b, 0.32, 138, 0.76, 1.45); thud(b, 0.325, 155, 75, 0.06, 0.58);
+      });
+      // Feline Dash: two soft paw strikes, a claw scrape and a fast pass through air.
+      def('racial_catfolk', 0.57, 0.47, 'tight', b => {
+        [0, 0.062].forEach(t => { thud(b, t, 265, 125, 0.021, 0.42); slap(b, t, 920, 0.52, 0.012); });
+        rustle(b, 0.054, 0.09, 0.19);
+        whoosh(b, 0.06, 0.18, 670, 3450, 0.89, 1.6, 'white');
+        whoosh(b, 0.14, 0.24, 2900, 360, 0.67, 1.3, 'pink');
+      });
+      // War Stomp: split hoof, a single ground shock and a spreading trail of debris.
+      def('racial_minotaur', 0.7, 1.1, 'room', b => {
+        wood(b, 0, 330, 0.58, 0.74); wood(b, 0.023, 214, 0.75, 0.95);
+        slap(b, 0.038, 530, 0.78, 0.036); thud(b, 0.041, 154, 46, 0.155, 1);
+        rumble(b, 0.061, 0.84, 0.8);
+        crackle(b, { t: 0.088, d: 0.6, rate: 78, amp: 0.41, f: 860, len: 0.016, tau: 0.23 });
+      });
+
       // ---- WARRIOR (sword & board, heavy plate) ----
       def('w_shield_slam', 0.62, 0.45, 'small', b => { thud(b, 0, 150, 60, 0.05, 0.9); metal(b, 0.002, 310, 0.35, 0.3, P_PLATE); slap(b, 0, 950, 0.6, 0.025); swish(b, 0, 0.12); });
       def('w_mortal_cleave', 0.7, 0.7, 'small', b => { whoosh(b, 0, 0.3, 350, 2000, 0.8, 1.2); metal(b, 0.2, 1250, 0.35, 0.55); thud(b, 0.2, 120, 55, 0.06, 0.7); slap(b, 0.2, 700, 0.5, 0.03); });
@@ -149987,6 +150043,7 @@ composer: null,
         const sm = skinMap(classId, unit) || {};
         for (let s = 0; s < 5; s++) { const k = sm[s] || row[s]; if (k) out.push(k); if (row[s] && NIGHT[row[s]]) out.push(NIGHT[row[s]]); }
         if (classId === 'bard') out.push('bd_finale_epic', 'bd_finale_overture', 'bd_finale_tempo', 'bd_finale_requiem'); // PATCH_P175
+        if (unit && SYN.meta('racial_' + unit.raceId)) out.push('racial_' + unit.raceId);
         return out;
       };
 
@@ -149995,7 +150052,7 @@ composer: null,
       const warmedUnits = new Map();
       const warmUnit = (classId, unit) => {
         if (!classId || !P.ok || !getCtx()) return;
-        const sig = classId + '|' + ((unit && unit.skinId) || '');
+        const sig = classId + '|' + ((unit && unit.skinId) || '') + '|' + ((unit && unit.raceId) || '');
         const id = (unit && unit.id) || classId;
         if (warmedUnits.get(id) === sig) return;
         warmedUnits.set(id, sig);
@@ -246935,7 +246992,7 @@ window.EnemyKit206 = (function () {
             marks.push({ x: p.x, z: p.z }); tg('circle', { x: p.x, z: p.z, radius: SPOT_R, duration: SPOT, dmg: 0 });
           });
           s.mem.tgs.forEach((t) => { t.aiMute = true; }); /* P1146: no bomb can blow before the pull-back, so companions may cross them to leave their spot */
-          emit('lock', s.pub.a); publish(); sayRaw('Leave your spot! (' + SPOT.toFixed(1) + 's)', 'move');
+          publish(); emit('lock', s.pub.a); sayRaw('Leave your spot! (' + SPOT.toFixed(1) + 's)', 'move');
         } else if (s.pub.st === 'lock' && S.t >= PICK + BACK) {
           s.pub.st = 'back'; emit('back', s.pub.a); publish(); s.mem.tgs.forEach((t) => { t.aiMute = false; }); sayRaw('Dodge bombs 2 and 3!', 'move', STEP * (N - 1));
         }
@@ -246973,7 +247030,7 @@ window.EnemyKit206 = (function () {
       },
       on: {
         pick() { swing(); sfx('sig_chronos_sweep'); },
-        lock(a) { swing(); sfx('bc_tether_link'); ghosts.raise(a); const m = M('chronos_ix'); Object.values(a).forEach((q) => { play('node', m, q.x, 0.3, q.z, 1.3); play('BU', m, q.x, 0.4, q.z, 10, { spd: 3, grav: 3 }); }); },
+        lock(a) { swing(); sfx('bc_tether_link'); const m = M('chronos_ix'); Object.values(a).forEach((q) => { play('node', m, q.x, 0.3, q.z, 1.3); play('BU', m, q.x, 0.4, q.z, 10, { spd: 3, grav: 3 }); }); },
         back(a) {
           swing(); sfx('bc_tether_snap'); ghosts.fade(); const m = M('chronos_ix');
           Object.keys(a).forEach((id) => {
@@ -246987,6 +247044,10 @@ window.EnemyKit206 = (function () {
       idle(dt, boss) { ZIL.tick(dt, boss); },
       leave() { ZIL.leave(); },
       draw(pub, t, dt, mem) {
+        /* PATCH_P1148: create echoes from the authoritative lock state, not its separate event.
+           An event arriving while a guest still sees pick used to start an irreversible fade.
+           State-first, event-first and missing-event delivery now all raise once per Rewind. */
+        if (pub.st === 'lock' && !mem.ghostsRaised) { ghosts.raise(pub.a || {}); mem.ghostsRaised = ghosts.list.length > 0; }
         const ids = pub.st === 'pick' ? alive().map((p) => [p.id, px(p), pz(p)]) : Object.keys(pub.a || {}).map((id) => [id, pub.a[id].x, pub.a[id].z]);
         const k = pub.st === 'back' ? Math.max(0, 1 - (t - PICK - BACK) / 0.35) : Math.min(1, t / 0.3);
         const me = Game.getLocalUnit && Game.getLocalUnit(), mine = me && me.id;
@@ -272621,7 +272682,7 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
    - Driven strictly once per rendered frame via a lightweight Renderer3D.render wrapper (never touches mainLoop).
    - Triggers ONLY when Game.getLocalUnit() actually loses hp (prevHp - curHp > 0 on the same unit.id and room); ignores
      shield-absorbed hits, heals, unit swaps, wing/chamber resets, and damage to other party members (host/AI) on co-op guests.
-   - Scales hit flash strength by % maxHp lost; accumulates small repeated DoT ticks smoothly without strobing/flickering.
+   - P1152: subtract periodic loss before scaling direct hit feedback, including on guests.
    - Slowly and softly pulses screen edges while alive at <= 30% HP; clears to opacity 0 when dead, outside a run, or in lobby. */
 (function applyPatchP1112DamageFlash() {
   'use strict';
@@ -272639,6 +272700,7 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
     lastMaxHp: null,
     lastTickMs: 0,
     hitAlpha: 0,
+    lastDotLoss: 0,
     dotHeat: 0,
     dotAlpha: 0,
     lowAlpha: 0,
@@ -272712,6 +272774,9 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
       return;
     }
     const me = typeof G.getLocalUnit === 'function' ? G.getLocalUnit() : null;
+    const dotTotal = (me && me.dotHpLost) || 0;
+    const periodicLoss = Math.max(0, dotTotal - S.lastDotLoss);
+    S.lastDotLoss = dotTotal;
     if (!me || !me.alive || !(me.hp > 0)) {
       if (S.appliedStr !== '0' || S.hitAlpha > 0 || S.dotAlpha > 0 || S.lowAlpha > 0) {
         S.hitAlpha = 0; S.dotHeat = 0; S.dotAlpha = 0; S.lowAlpha = 0; S.pulsePhase = 0;
@@ -272756,7 +272821,7 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
       S.lastHp = me.hp;
     }
 
-    const lost = S.lastHp - me.hp;
+    const lost = S.lastHp - me.hp - periodicLoss;
     S.lastHp = me.hp;
     S.lastMaxHp = maxHp;
 
@@ -272766,7 +272831,7 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
         const spike = clamp(0.24 + pct * 2.1, 0, 0.95);
         if (spike > S.hitAlpha) S.hitAlpha = spike;
       } else {
-        /* Small ticks (e.g. DoT ticks) feed a smoothed accumulator so they never strobe */
+        /* Small direct hits retain the softer response. */
         S.dotHeat = Math.min(0.40, S.dotHeat + Math.max(0.05, pct * 4.5));
       }
     }
