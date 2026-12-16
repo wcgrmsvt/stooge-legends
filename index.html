@@ -995,7 +995,7 @@ body.mm-in #sl-chat-wrap,body.mm-in #sl-chat-pill{display:none!important}
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.17.5</small>
+      <small id="mm-version">v2026.12.17.6</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -39068,7 +39068,10 @@ composer: null,
             name: `🔒 ${wName}`,
             total: 4.2, remaining: 4.2, major: false, uninterruptible: true, effect: 'partyWave', targetId: null
           };
-          Game.broadcastDbm('Raid cooldowns! (4.2s)', 'Uninterruptible raid damage — Healers & Supports prepare Shields and DR!', 'defensive', 4.0);
+          // PATCH_P1161: send one countdown from the host. The curse accelerates the cast without changing its total.
+          const waveTime = def.id === 'kaelthyr' && window.Crawl85?.active && window.Crawl85P2?.cursedWing
+            ? Crawl85P2.maelstromSeconds(boss) : boss.casting.total;
+          Game.broadcastDbm(`Raid cooldowns! (${waveTime.toFixed(1)}s)`, 'Uninterruptible raid damage — Healers & Supports prepare Shields and DR!', 'defensive', 4.0);
         } else if (pat === 'safespot') {
           this.spawnSafeSpotMechanic(boss, tier, 'Find the safe spot! (5.2s)', 'Run into the glowing GREEN sanctuary circle before the arena erupts!');
         } else if (pat === 'cocoon') {
@@ -113376,6 +113379,25 @@ composer: null,
         shrine: null,        // { type, title, biomeTitle, x, z, used, standProg, relicId, isFrierenMimic }
         activeRelic: null,   // RELICS_P2 entry for current wing
         cursedWing: false,
+        // Project the cast at warning time. BossAI uses only the strongest active slow, then the next as each expires.
+        // The altar adds 15% progress per second until the last 0.05 s (P1101).
+        maelstromSeconds(boss) {
+          let left = boss.casting.remaining, elapsed = 0;
+          const slows = (boss.debuffs || []).filter(d => d.castSlow > 0 && d.remaining > 0)
+            .sort((a, b) => b.castSlow - a.castSlow);
+          for (const d of slows) {
+            if (d.remaining <= elapsed) continue;
+            const rate = Math.max(0.45, 1 - d.castSlow);
+            const span = d.remaining - elapsed;
+            const boosted = Math.min(span, Math.max(0, left - 0.05) / (rate + 0.15));
+            left -= boosted * (rate + 0.15);
+            if (left <= (span - boosted) * rate) return elapsed + boosted + left / rate;
+            left -= (span - boosted) * rate;
+            elapsed = d.remaining;
+          }
+          const tail = Math.min(left, 0.05);
+          return elapsed + (left - tail) / 1.15 + tail;
+        },
         extraShardBonus: 0,
         parBonusEarned: false,
         // 3D FX & DOM
@@ -185388,6 +185410,243 @@ window.HeroNGKit198 = (function () {
   }
   const BUCKETS = new Map();
   const add = (part, mat, g, m) => { if (m) g.applyMatrix4(m); if (LODK < 0.3) { if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere.radius < 0.014) return g; } const k = part + '|' + mat; if (!BUCKETS.has(k)) BUCKETS.set(k, []); BUCKETS.get(k).push(g); return g; };
+  /* PATCH_P1162 Shared hands. Cache only the base hand surface in kit-local
+     coordinates. Mirroring, race fitting, weights and AO mutate each copy.
+     Accessory geometry is generated independently in aeg_E.js. */
+  const handSkinCache = new Map();
+  function handSkin(digits, options, pose) {
+    const { hole, fist, fingerless } = options;
+    const key = JSON.stringify([LODK, pose, hole, fist, fingerless]);
+    const copy = pieces => pieces.map(g => {
+      const result = g.clone();
+      // The heel enters the cuff just above the wrist joint. Mix in the
+      // forearm weight used by the neighbouring sleeve only in this overlap.
+      result.userData = { wfn: (x, y, z, w) => {
+        const hand = w[5] ? 5 : 8;
+        if (y > .889 && w[hand]) {
+          const mix = sm(.889, .913, y) * sm(.89, .95, y);
+          w[hand - 1] = mix;
+          w[hand] = 1 - mix;
+        }
+        return w;
+      } };
+      return result;
+    });
+    const cached = handSkinCache.get(key);
+    if (cached) return copy(cached);
+    // Shared palm, thumb web and digits in hand-local millimetres. The skeleton and
+    // accessories remain authored in metres. Sample only the box around each stroke.
+    const compact = fingerless && LODK < .6;
+    const h = compact ? (LODK > .3 ? 8.2 : 8.7) : LODK > .6 ? 4.27 : LODK > .3 ? 5.78 : 6.18;
+    const X = Math.ceil(177/h), Y = Math.ceil(191/h), Z = Math.ceil(193/h), xy = X*Y, n = Z*xy;
+    const d = new Float32Array(n).fill(32), owner = new Int8Array(n);
+    const smooth = (a,b,w) => { const t = Math.max(0,w-Math.abs(a-b)); return Math.min(a,b)-t*t/(4*w); };
+    const box = (a,b,p,fn) => {
+      const lo = (j,o) => Math.max(0, Math.floor((Math.min(a[j],b[j])+o-p)/h));
+      const hi = (j,o,N) => Math.min(N-1, Math.ceil((Math.max(a[j],b[j])+o+p)/h));
+      const x0=lo(0,113), y0=lo(1,143), z0=lo(2,83), x1=hi(0,113,X), y1=hi(1,143,Y), z1=hi(2,83,Z);
+      for(let k=z0;k<=z1;k++)for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++)fn(i+j*X+k*xy,i*h-113,j*h-143,k*h-83);
+    };
+    const stroke = (a,b,r,s,w,id=0) => {
+      const u=b[0]-a[0],v=b[1]-a[1],t=b[2]-a[2], il=1/(u*u+v*v+t*t||1);
+      box(a,b,Math.max(r,s)+h*2+w,(i,x,y,z)=>{
+        x-=a[0];y-=a[1];z-=a[2];const f=Math.max(0,Math.min(1,(x*u+y*v+z*t)*il));
+        x-=u*f;y-=v*f;z-=t*f;
+        const m=Math.sqrt(x*x+y*y+z*z)-r-(s-r)*f, old=d[i];
+        d[i]=smooth(old,m,id&&owner[i]&&id!==owner[i] ? .4 : w);
+        if(m<old)owner[i]=id;
+      });
+    };
+    box([0,-90,0],[0,7,0],54,(i,x,y,z)=>{
+      const t = Math.max(0, Math.min(1, -y / 80));
+      const heel = Math.max(0, Math.min(1, (y + 22) / 30));
+      // Taper inside the wrist, instead of leaving a raised, shaded end cap.
+      const a = 20.4 + 1.6 * Math.sin(t * 3.7) - 3.6 * t * t - 1.55 * heel * heel;
+      const b = 25.8 + 14.3 * Math.sin(t * 1.51) - 7 * heel * heel;
+      // Slight arch across the metacarpals. The little finger sits lower.
+      const xx=(x+2.4*t*z*z/1600)/a,zz=z/b;
+      const side=(Math.pow(Math.pow(Math.abs(xx),2.55)+Math.pow(Math.abs(zz),2.55),1/2.55)-1)*a;
+      d[i]=-smooth(-side,-Math.max(y-7,-y-87+5*zz*zz),9);
+    });
+    stroke([-7,-19,12],[-12,-44,17],13,14,9);
+    stroke([-8,-31,-15],[-8,-66,-23],12,11,8);
+    digits.forEach((p,j)=>{
+      const [a,b]=p, thumb=j===4, r=thumb?11.7:9.32-.42*j;
+      const mid=(a,b,f)=>a.map((x,i)=>x+(b[i]-x)*f);
+      if(thumb){
+        stroke([-8,-27,17],b,14,11.4,9,5);
+        stroke(mid(a,b,.76),[-5,-69,29],9,7,8);
+      }else{
+        stroke([15,-19,a[2]*.45],[15.3,a[1]+3,a[2]],4.4,4.75,3.9);
+        stroke([9,-59,a[2]*.86],[7,a[1]+3.4,a[2]],9.2,r+.95,6);
+      }
+      if(!thumb)stroke(a,mid(a,b,.115),r+.62,r-2.1,5.3,j+1);
+    });
+    if(fist){stroke([-27,-73,25],[-27,-73,-23],12,12,7);stroke([-20,-36,27],[-43,-68,20],12,9.5,6);}
+    if(hole){
+      const [x,y]=hole.c.map(t=>t*1000),r=hole.r*1000;
+      box([x,y,-80],[x,y,80],r+12,(i,u,v)=>{d[i]=-smooth(-d[i],Math.hypot(u-x,v-y)-r,1.4);});
+    }
+    // One vertex at the mean of the cell's edge crossings. Connect the four
+    // neighbouring cells across each sign-changing grid edge.
+    const offsets=[0,1,X,X+1,xy,xy+1,xy+X,xy+X+1], steps=[1,X,xy], cells=new Int32Array(n);
+    const pos=[],norm=[],indices=[];
+    for(let k=1;k<Z-1;k++)for(let j=1;j<Y-1;j++)for(let i=1;i<X-1;i++){
+      const ix=i+X*j+xy*k,a=d[ix],sign=a<0;
+      let m=1;while(m<8 && (d[ix+offsets[m]]<0)===sign)m++;if(m===8)continue;
+      let x=0,y=0,z=0,w=0,gx=0,gy=0,gz=0;
+      for(let e=0;e<8;e++){
+        const b=d[ix+offsets[e]];gx+=(e&1)?b:-b;gy+=(e&2)?b:-b;gz+=(e&4)?b:-b;
+        for(let q=0;q<3;q++){
+          if(e&(1<<q))continue;const c=d[ix+offsets[e]+steps[q]];
+          if((c<0)===(b<0))continue;
+          const t=b/(b-c);x+=q===0?t:e&1;y+=q===1?t:(e>>1)&1;z+=q===2?t:(e>>2)&1;w++;
+        }
+      }
+      x=((i+x/w)*h-113)*.001;y=((j+y/w)*h-143)*.001;z=((k+z/w)*h-83)*.001;
+      const v=cells[ix]=pos.length/3,L=Math.sqrt(gx*gx+gy*gy+gz*gz)||1;
+      pos.push(x,y,z);norm.push(gx/L,gy/L,gz/L);
+      for(let q=0;q<3;q++){
+        if((d[ix+steps[q]]<0)===sign)continue;
+        const s=steps[(q+1)%3],t=steps[(q+2)%3],u=cells[ix-s],b=cells[ix-s-t],c=cells[ix-t];
+        if(sign)indices.push(v,u,b,v,b,c);else indices.push(v,c,b,v,b,u);
+      }
+    }
+    // The swept surfaces enter the palm below its surface. Along the join,
+    // ease the gradient into the direction of the nearest proximal phalanx.
+    // Keep the folds between neighbours instead of smearing one into another.
+    const joins = digits.map(([a, b], i) => {
+      const start = V3(...a), line = V3(...b).sub(start);
+      return { start: i === 4 ? start.lerp(V3(...b), .89) : start,
+        line: line.normalize(), radius: i === 4 ? 11.6 : 9.7 - i * .44 };
+    });
+    const v = V3(), n0 = V3(), delta = V3(), target = V3();
+    for (let i = 0; i < pos.length; i += 3) {
+      v.fromArray(pos, i).multiplyScalar(1000);
+      n0.fromArray(norm, i);
+      let best = 0;
+      for (const joint of joins) {
+        delta.copy(v).sub(joint.start);
+        const axial = delta.dot(joint.line);
+        if (axial < -8 || axial > 19) continue;
+        delta.addScaledVector(joint.line, -axial);
+        const dist = delta.length();
+        const w = Math.min(1, (axial + 8) / 12) * Math.max(0, 1 - Math.abs(dist - joint.radius) / 7);
+        if (w > best && n0.dot(delta) > -1) {
+          best = w;
+          target.copy(delta).normalize();
+        }
+      }
+      if (best > 0) n0.lerp(target, Math.min(.94, best * 1.32)).normalize().toArray(norm, i);
+    }
+    // Each finger is a smooth sweep through the same three phalanges as the
+    // nail, plate and ring transforms. Rounding the joint over a short arc
+    // avoids the miter at a flexed fingertip. The four digits stay separate
+    // even where the gap is much narrower than a surface-net cell.
+    const bare = [], sections = compact ? (LODK < .3 ? 5 : 6) : LODK > .6 ? 12 : LODK > .3 ? 9 : 8;
+    const addDigit = (digit, fi) => {
+      const thumb = fi === 4, start = thumb ? .6 : -.13;
+      const base = thumb ? 11.65 : 9.68 - fi * .44;
+      const p = digit.map(a => V3(...a));
+      const dir = i => p[i + 1].clone().sub(p[i]).normalize();
+      const lines = [dir(0), dir(1), dir(2)];
+      // Far fingers keep the same ring budget but spend more samples on
+      // the inner and outer arcs instead of the straight phalanges.
+      const far = LODK < .3 && !compact;
+      const profile = far ? [[start, .94], [.16, 1.08], [.52, .97], [.74, .95], [1, 1.01],
+        [1.25, .936], [1.65, .88], [1.9, .894], [2.13, .89], [2.6, .823], [2.98, .697], [3.21, .16]]
+        : [[start, .94], [.14, 1.08], [.42, 1], [.69, .925], [.84, .962], [1, 1.01],
+        [1.18, .96], [1.38, .9], [1.61, .874], [1.83, .884], [2, .904], [2.22, .874],
+        [2.46, .836], [2.74, .80], [2.94, .721], [3.09, .565], [3.19, .32], [3.23, .035]];
+      let prev = -1;
+      profile.forEach(([u, scale], l) => {
+        if (l && u <= start) return;
+        if (compact && (l === 1 || l === 9 || l === 16 || (LODK < .3 && l === 3))) return;
+        if (!far && LODK < .6 && [4, 6, 8, 11, 13, 15].includes(l)) return;
+        const j = Math.max(0, Math.min(2, Math.floor(u))), t = u - j;
+        const center = p[j].clone().lerp(p[j + 1], t);
+        let tangent = lines[j].clone();
+        const bend = Math.round(u), range = .34;
+        if (bend >= 1 && bend <= 2 && Math.abs(u - bend) < range) {
+          const f = .5 + .5 * (u - bend) / range;
+          const a = p[bend].clone().lerp(p[bend - 1], range);
+          const b = p[bend].clone().lerp(p[bend + 1], range);
+          a.lerp(p[bend], f);
+          b.lerp(p[bend], 1 - f);
+          tangent = b.clone().sub(a).normalize();
+          center.copy(a).lerp(b, f);
+        }
+        const side = thumb ? V3(...digit.side) : V3(0, 0, 1);
+        const x = side.cross(tangent).normalize(), z = tangent.clone().cross(x);
+        const first = pos.length / 3;
+        const faces = fingerless && u > (thumb ? 1.38 : 1) ? bare : indices;
+        for (let f = 0; f < sections; f++) {
+          const a = f * 2 * Math.PI / sections, cos = Math.cos(a), sin = Math.sin(a);
+          const radius = base * scale;
+          // Broader dorsal pad where the digit grows out of the palm.
+          const pad = !thumb ? Math.max(0, 1 - Math.abs(u - .06) * 2.4) : 0;
+          // Flatten the nail bed under the original nail or claw attachment.
+          const bed = .185 * Math.max(0, Math.min(1, (u - 2.55) / .29));
+          const pt = center.clone().addScaledVector(x, cos * radius * (cos < 0 ? 1.008 : .945 + pad * .26 - bed))
+            .addScaledVector(z, sin * radius * .986);
+          if (hole) {
+            const dx = pt.x - hole.c[0] * 1000, dy = pt.y - hole.c[1] * 1000, r = Math.hypot(dx, dy);
+            if (r < hole.r * 1000 && r > .001) {
+              pt.x += dx * (hole.r * 1000 / r - 1);
+              pt.y += dy * (hole.r * 1000 / r - 1);
+            }
+          }
+          pos.push(pt.x * .001, pt.y * .001, pt.z * .001);
+          const nn = x.clone().multiplyScalar(cos).addScaledVector(z, sin)
+            .addScaledVector(tangent, Math.max(0, (u - 2.81) * 4.3)).normalize();
+          norm.push(nn.x, nn.y, nn.z);
+          if (prev >= 0) {
+            const next = (f + 1) % sections;
+            faces.push(prev + f, prev + next, first + next, prev + f, first + next, first + f);
+          }
+        }
+        prev = first;
+      });
+      const tips = fingerless ? bare : indices;
+      for (let i = 2; i < sections; i++) tips.push(prev, prev + i - 1, prev + i);
+    };
+    digits.forEach(addDigit);
+    // Partition the fingerless glove at authored joint positions. Each material
+    // owns its own buffers and only the vertices referenced by its triangles.
+    const geometry = faces => {
+      const p = [], n = [], tex = [], map = new Map();
+      // Choose one chart per face, with shared vertices on each chart.
+      // No triangle stretches across a projection boundary.
+      let axis = 0;
+      const ii = faces.map((i, index) => {
+        if (index % 3 === 0) {
+          const strength = a => Math.abs(norm[i*3+a] + norm[faces[index+1]*3+a] + norm[faces[index+2]*3+a]);
+          const x = strength(0), y = strength(1), z = strength(2);
+          axis = x >= y && x >= z ? 0 : y >= z ? 1 : 2;
+        }
+        const key = i * 3 + axis;
+        if (!map.has(key)) {
+          map.set(key, map.size);
+          p.push(pos[i*3], pos[i*3+1], pos[i*3+2]);
+          n.push(norm[i*3], norm[i*3+1], norm[i*3+2]);
+          tex.push(.5 + pos[i*3 + (axis === 0 ? 2 : 0)] * 5, .9 + pos[i*3 + (axis === 1 ? 2 : 1)] * 4);
+        }
+        return map.get(key);
+      });
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(tex, 2));
+      g.setIndex(ii);
+      return g;
+    };
+    const result = [geometry(indices)];
+    if (fingerless) result.push(geometry(bare));
+    if (handSkinCache.size >= 128) handSkinCache.delete(handSkinCache.keys().next().value);
+    handSkinCache.set(key, result);
+    return copy(result);
+  }
+
   // ============================================================ P203 CREATURE KIT (class minions, pets, summons)
   /* buildCreature(kind, opt) -> { root, piv, height }. Sculpted on the same helpers and gear materials as the race kit:
      lofted bodies (hloft = along +z, rings { z, y, w, up, dn }), tapered limbs on parallel-transport frames, fur tufts.
@@ -195334,34 +195593,24 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
   // grip fist: curls that leave a round hole through the fist, measured on the middle finger's chain against the palm face
   // (centre GRIP_C in hand space, axis +z, radius GRIP_R) - handles are seated there, so nothing floats beside the hand
   const GRIP_CURL = [1.125, 1.305, 0.99], GRIP_C = [-0.034, -0.0786, 0], GRIP_R = 0.016, HAND_K = 1.28;
-  /* P543 sculpted hands: a palm with the thenar and hypothenar pads and an arched back, the metacarpal knuckles standing proud,
-     extensor tendons fanning from the wrist to each knuckle, finger bones slightly flattened (wider than thick) with a bulge at
-     every joint, and per-race nails or claws (RACE.nails, out.nails: bare hands only, gloves ignore them). The finger chains are
-     the old ones, so the grip fist (GRIP_C / GRIP_R) still closes round the same hole; every addition sits on the back or the
-     heel of the hand, never inside the grip. */
-  const segCap = (a, b, r0, r1, sg) => { const d = V3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = d.length();
-    return capsule(L, r0, r1, sg).applyMatrix4(new THREE.Matrix4().compose(V3(a[0], a[1], a[2]), new THREE.Quaternion().setFromUnitVectors(V3(0, -1, 0), d.normalize()), V3(1, 1, 1))); };
-  function handGeos(curl, thumbCurl, spread, casc, rings) {   // P940 rings: [{ f: 0 index .. 3 little, at: 0..1 along the base segment, w: band width k }] -> out.rings   // P970 casc: how much more each finger curls than the one before (a relaxed hand cascades, the little finger curled most); default the old slight taper
-    const out = [], nails = [], plates = [], ringG = [], NL = RACE.nails || {}, NK = NL.kind || 'nail', CL = NL.len || 1;   // P944 NL.plates: out.plates, a plate over the back of every finger and thumb segment (armoured gauntlets)
-    out.push(loft([{ y: 0.005, rx: 0.02, rzf: 0.026, rzb: 0.026 }, { y: -0.02, rx: 0.0205, rzf: 0.032, rzb: 0.032 }, { y: -0.035, rx: 0.021, rzf: 0.036, rzb: 0.036 }, { y: -0.06, rx: 0.0195, rzf: 0.04, rzb: 0.04 },
-      { y: -0.078, rx: 0.018, rzf: 0.041, rzb: 0.041 }, { y: -0.091, rx: 0.015, rzf: 0.038, rzb: 0.038 }], { seg: 24, p: 2.6, capEnd: true }));
-    out.push(sphere(0.0165, 12, 10).applyMatrix4(M4(-0.009, -0.03, 0.021, 0, 0, 0.25, 0.72, 1.35, 0.95)));    // thenar pad (thumb ball)
-    out.push(sphere(0.012, 12, 10).applyMatrix4(M4(-0.009, -0.052, -0.025, 0, 0, 0, 0.7, 1.7, 0.85)));       // hypothenar (heel of the hand)
+  // Keep the original finger chains for nail, ring and plate transforms.
+  // handSkin uses their joint centres in millimetres for the continuous surface.
+  function handGeos(curl, thumbCurl, spread, casc, rings, options = {}) {
+    const nails = [], plates = [], ringG = [], NL = RACE.nails || {}, NK = NL.kind || 'nail', CL = NL.len || 1;
+    const digits = Array.from({length: 5}, () => []);
+    const joint = (m, f, y = 0) => digits[f].push(V3(0, y, 0).applyMatrix4(m).multiplyScalar(1000).toArray());
     const F = [{ z: 0.027, y: -0.084, L: [0.042, 0.026, 0.022], s: 0.08 }, { z: 0.009, y: -0.089, L: [0.046, 0.029, 0.023], s: 0.02 }, { z: -0.009, y: -0.087, L: [0.043, 0.027, 0.022], s: -0.05 }, { z: -0.026, y: -0.081, L: [0.034, 0.021, 0.019], s: -0.12 }];
     const FLAT = M4(0, 0, 0, 0, 0, 0, 0.88, 1, 1.05);
     F.forEach((f, fi) => {
-      out.push(segCap([0.0142, -0.012, f.z * 0.45], [0.0168, f.y + 0.008, f.z * 0.95], 0.0024, 0.0021, 8));   // extensor tendon
       let m = M4(0.002, f.y, f.z, (spread || 1) * f.s, 0, 0);
       for (let k = 0; k < 3; k++) {
         m = mul(m, M4(0, 0, 0, 0, 0, -curl[k] * (1 + fi * (casc != null ? casc : -0.04))));
         const r0 = 0.0102 - k * 0.0011 - fi * 0.0004, r1 = r0 - 0.0009;
-        out.push(capsule(f.L[k], r0, r1, 10).applyMatrix4(mul(m, FLAT)));
-        if (k === 0) out.push(sphere(r0 * 1.1, 10, 8).applyMatrix4(mul(m, M4(0.005, 0.001, 0, 0, 0, 0, 0.95, 0.9, 1.0))));   // knuckle
+        joint(m, fi); if (k === 2) joint(m, fi, -f.L[k]);
         if (k === 0 && rings) rings.forEach((rg) => { if (rg.f !== fi) return; const at = rg.at != null ? rg.at : 0.55, rr = lerp(r0, r1, at) * 1.1, w = rr * 0.3 * (rg.w || 1);
           // a band round the finger: a rounded outer face, a flat inside, set on the segment and flattened with it
           const g = lathe([[rr - w * 0.15, -w], [rr + w * 0.55, -w * 0.75], [rr + w * 0.8, 0], [rr + w * 0.55, w * 0.75], [rr - w * 0.15, w]], 16);
           ringG.push(g.applyMatrix4(mul(m, mul(FLAT, M4(0, -f.L[0] * at, 0))))); });
-        else out.push(sphere(r0 * 0.98, 10, 8).applyMatrix4(mul(m, M4(0.0018, -0.001, 0, 0, 0, 0, 0.92, 0.75, 1.0))));         // joint (a soft swell on the back)
         if (NL.plates) plates.push(sphere(1, 10, 6).applyMatrix4(mul(m, M4(r0 * 0.7, -f.L[k] * 0.5, 0, 0, 0, 0, r0 * 0.6, f.L[k] * 0.58, r0 * 1.4))));
         if (k === 2) nails.push(nailGeo(mul(m, M4(0, -f.L[k], 0)), r1, NK, CL));
         m = mul(m, M4(0, -f.L[k], 0));
@@ -195371,13 +195620,14 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     [0.036, 0.03, 0.026].forEach((L, k) => {
       m = mul(m, M4(0, 0, 0, -thumbCurl[k] * 0.4, 0, -thumbCurl[k]));
       const r0 = 0.0128 - k * 0.0012;
-      out.push(capsule(L, r0, r0 - 0.0012, 10).applyMatrix4(mul(m, FLAT)));
-      if (k > 0) out.push(sphere(r0 * 0.98, 10, 8).applyMatrix4(mul(m, M4(0.0018, -0.001, 0, 0, 0, 0, 0.92, 0.75, 1.0))));
+      if (!k) digits[4].side = V3(0, 0, 1).transformDirection(m).toArray();
+      joint(m, 4); if (k === 2) joint(m, 4, -L);
       if (NL.plates) plates.push(sphere(1, 10, 6).applyMatrix4(mul(m, M4(r0 * 0.7, -L * 0.5, 0, 0, 0, 0, r0 * 0.6, L * 0.56, r0 * 1.3))));
       if (k === 2) nails.push(nailGeo(mul(m, M4(0, -L, 0)), r0 - 0.0012, NK, CL * 1.1));
       m = mul(m, M4(0, -L, 0));
     });
     if (NL.plates) plates.push(sphere(1, 12, 8).applyMatrix4(M4(0.02, -0.05, 0, 0, 0, 0, 0.007, 0.038, 0.036)));   // a plate over the back of the hand
+    const out = handSkin(digits, options, [curl, thumbCurl, spread, casc]);
     out.nails = nails; out.plates = plates; out.rings = ringG;
     return out;
   }
@@ -195410,9 +195660,16 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     if (SLOT('bracers', 'aeg_vambraces')) add(E, 'crystal', flatLathe([[0.001, -0.01], [0.009, -0.002], [0.009, 0.002], [0.001, 0.01]], 6), M4(sd * 0.064, -0.16, 0, 0, 0, sd * -Math.PI / 2));
     if (SLOT('gloves', 'aeg_gloves')) add(E, 'glove', loft([{ y: -0.245, rx: 0.028, rzf: 0.032, rzb: 0.032 }, { y: -0.29, rx: 0.024, rzf: 0.029, rzb: 0.029 }], { seg: 18 }));
     const open = sd > 0; // right palm open (the loom floats above it), left relaxed
+    if (!SLOT('gloves', 'aeg_gloves')) return;
     const hg = open ? handGeos([0.22, 0.28, 0.2], [0.05, 0.12, 0.08], 1.2) : handGeos([0.42, 0.55, 0.38], [0.15, 0.25, 0.2], 0.9);
     const hm = open ? M4(0, -0.002, 0, 0, Math.PI / 2, 0) : M4(0, -0.002, 0, 0, 0.25, 0);
-    if (SLOT('gloves', 'aeg_gloves')) hg.forEach((g) => { if (sd < 0) mirrorX(g); add(H, 'glove', g, mul(hm, M4(0, 0, 0, 0, 0, 0, 0.95 * HAND_K, 0.95 * HAND_K, 0.95 * HAND_K))); });
+    hg.forEach((g) => {
+      // Fine leather grain rather than palm-sized creases.
+      const uv = g.attributes.uv.array;
+      for (let i = 0; i < uv.length; i++) uv[i] *= 3.4;
+      if (sd < 0) mirrorX(g);
+      add(H, 'glove', g, mul(hm, M4(0, 0, 0, 0, 0, 0, 0.95 * HAND_K, 0.95 * HAND_K, 0.95 * HAND_K)));
+    });
   });
   // ---------------------------------------------------------------- LEGS: leather breeches, knee-high boots with silver hex knee guards (knees bend)
   yield 60;
@@ -195451,17 +195708,25 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     // through the fist (GRIP_C, axis +z = the thumb side, radius about GRIP_R) is recorded in OUTFIT.sock; the build turns it
     // into a socket on the hand joint and the runtime seats every held handle in it (ng_game.js)
     // P203: heroic hands - every hand (bare or gloved) is HAND_K larger about the wrist (about 12% of body height); the grip sockets follow
+    // The skeletal gauntlet has its own chain but shares this grip centre.
+    const gripCenter = sd => (sd > 0 && OUTFIT.gripC) || GRIP_C;
     const HANDPOSE = (sd) => { const RG = (sd > 0 ? OUTFIT.ringsR : OUTFIT.ringsL) || null;   // P940 rings on that hand's fingers
-      if ((sd < 0 && OUTFIT.gripL) || (sd > 0 && OUTFIT.grip)) return { hg: handGeos((sd > 0 && OUTFIT.gripCurl) || GRIP_CURL, (sd > 0 && OUTFIT.gripThumb) || (sd < 0 && OUTFIT.gripThumbL) || [0.5, 0.55, 0.42], (sd > 0 && OUTFIT.gripSpread) || 0.8, undefined, RG), hm: M4(0, -0.002, 0, -0.3, 0, 0), grip: true };   // P941 gripCurl / gripSpread: a tighter, more compact fist round a thin hilt (the sword hand's grip hole stays where it is)
+      if ((sd < 0 && OUTFIT.gripL) || (sd > 0 && OUTFIT.grip)) {
+        const curl = (sd > 0 && OUTFIT.gripCurl) || GRIP_CURL;
+        const thumb = (sd > 0 ? OUTFIT.gripThumb : OUTFIT.gripThumbL) || [1.35, .54, .73, -1.45, .36, -.8];
+        const spread = (sd > 0 && OUTFIT.gripSpread) || 0.8;
+        const hole = { c: gripCenter(sd), r: GRIP_R };
+        return { hg: handGeos(curl, thumb, spread, undefined, RG, { hole }), hm: M4(0, -0.002, 0, -0.3, 0, 0), grip: true };
+      }
       if (sd > 0) return { hg: handGeos([0.22, 0.28, 0.2], [0.05, 0.12, 0.08], 1.2, undefined, RG), hm: M4(0, -0.002, 0, 0, Math.PI / 2, 0) };
-      if (sd < 0 && OUTFIT.fistL) return { hg: ((g) => { if (OUTFIT.fistFill) { g.push(capsule(0.048, 0.012, 0.012, 12).applyMatrix4(M4(-0.027, -0.073, 0.025, Math.PI / 2, 0, 0))); const A = new THREE.Vector3(-0.02, -0.036, 0.027), B = new THREE.Vector3(-0.043, -0.068, 0.02), D = B.clone().sub(A), L = D.length(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), D.normalize()); g.push(capsule(L, 0.012, 0.0095, 12).applyMatrix4(new THREE.Matrix4().compose(A, q, new THREE.Vector3(1, 1, 1)))); } return g; })(handGeos(OUTFIT.fistL, OUTFIT.fistThumb || [0.8, 0.75, 0.5], OUTFIT.fistSpread != null ? OUTFIT.fistSpread : 0.3)), hm: M4(0, -0.002, 0, 0, OUTFIT.fistTwist != null ? OUTFIT.fistTwist : 0.25, 0) };   // P942 fistL: the empty hand clenched (P942e fistFill: the hollow inside the curled fingers filled, and the web between the thumb and the fingers (the thenar mass), so no daylight shows through the fist)
+      if (sd < 0 && OUTFIT.fistL) return { hg: handGeos(OUTFIT.fistL, OUTFIT.fistThumb || [0.8, 0.75, 0.5], OUTFIT.fistSpread != null ? OUTFIT.fistSpread : 0.3, undefined, null, { fist: OUTFIT.fistFill }), hm: M4(0, -0.002, 0, 0, OUTFIT.fistTwist != null ? OUTFIT.fistTwist : 0.25, 0) };   // P942 fistL: the empty hand clenched (P942e fistFill: the hollow inside the curled fingers filled, and the web between the thumb and the fingers (the thenar mass), so no daylight shows through the fist)
       if (sd < 0 && OUTFIT.openL) { const L = OUTFIT.openL; return { hg: handGeos(L.curl, L.thumb, L.spread, L.casc, RG), hm: M4(0, -0.002, 0, L.rx || 0, L.ry != null ? L.ry : Math.PI / 2, L.rz || 0) }; }   // P948 openL: the empty hand open and commanding, fingers spread (Nyxara's chaos hand)
-      return { hg: handGeos([0.72, 0.98, 0.62], OUTFIT.thumb || [0.9, 0.8, 0.5, -0.95, -1.1], 0.45, 0.12, RG), hm: M4(0, -0.002, 0, 0, 0.25, 0) };   // P970 a relaxed hand: fingers loosely curled and close together, cascading to the little finger (it fanned out nearly straight)
+      return { hg: handGeos([0.72, 0.98, 0.62], OUTFIT.thumb || [.52, .24, .32, -.625, .42, -.92], 0.45, 0.12, RG), hm: M4(0, -0.002, 0, 0, 0.25, 0) };   // P970 a relaxed hand: fingers loosely curled and close together, cascading to the little finger (it fanned out nearly straight)
     };
     // sockets for the runtime: the hole through a fist (grip), or the middle of an open palm and its normal (items rest there)
     const gripSock = (sd, HP, s) => {
       const m = mul(HP.hm, M4(0, 0, 0, 0, 0, 0, s, s, s));
-      if (HP.grip) (OUTFIT.sock = OUTFIT.sock || {})[sd] = { m, c: (sd > 0 && OUTFIT.gripC) || GRIP_C, r: GRIP_R };   // P1080 OUTFIT.gripC: a fist whose hole sits off the default (opt-in)
+      if (HP.grip) (OUTFIT.sock = OUTFIT.sock || {})[sd] = { m, c: gripCenter(sd), r: GRIP_R };   // P1080 OUTFIT.gripC: a fist whose hole sits off the default (opt-in)
       else (OUTFIT.palm = OUTFIT.palm || {})[sd] = { m, c: [-0.024, -0.052, 0.004], n: [-1, 0, 0] };
     };
     const shrink = (R, k, dz) => R.map((r) => Object.assign({}, r, { rx: r.rx * k, rzf: r.rzf * k + (dz || 0), rzb: r.rzb * k + (dz || 0) }));
@@ -201792,9 +202057,12 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     GEARB.ash_gloves = (p, pal) => {
       const tl = gmat('hide', pal.teal || 0x1f7a78), gr = gmat('worsted', pal.band || 0x9ccf8a, { sheen: 0.4 });
       LR((sd, AR, E, H) => {
-        const R = sd > 0, hg = R ? handGeos([0.62, 0.66, 0.5], [0.7, 0.15, 0.2, -0.1], 1.5) : handGeos([1.45, 1.5, 1.0], [0.75, -0.75, -0.1, 1.3], 0.5), hm = M4(0, -0.002, 0), s = 1.14;
-        const glove = (i) => i < 3 || (i < 31 && (i - 3) % 7 < 3) || i === 31;   // the palm, the knuckles and the first joint of each finger and thumb
-        hg.forEach((g, i) => { if (LODK < 1 && (i === 1 || i === 2 || (i < 31 && i > 2 && [0, 2, 4, 6].includes((i - 3) % 7)) || i === 33 || i === 35)) return; if (sd < 0) mirrorX(g); const gl = glove(i), k = i === 0 ? 1.07 : gl && i < 31 && (i - 3) % 7 === 1 ? 1 : 1; add(H, gl ? tl : 'skin', g, mul(hm, M4(0, 0, 0, 0, 0, 0, s * k, s, s * k))); });
+        const R = sd > 0, hg = R ? handGeos([0.62, 0.66, 0.5], [0.7, 0.15, 0.2, -0.1], 1.5, undefined, null, { fingerless: true }) : handGeos([1.45, 1.5, 1.0], [0.75, -0.75, -0.1, 1.3], 0.5, undefined, null, { fingerless: true }), hm = M4(0, -0.002, 0), s = 1.14;
+        // The glove and exposed fingers meet on the same row of the sweep.
+        hg.forEach((g, i) => {
+          if (sd < 0) mirrorX(g);
+          add(H, i ? 'skin' : tl, g, mul(hm, M4(0, 0, 0, 0, 0, 0, s, s, s)));
+        });
         gripSock(sd, { hm }, s);
         add(E, gr, loft([{ y: -0.19, rx: 0.036, rzf: 0.037, rzb: 0.037 }, { y: -0.197, rx: 0.05, rzf: 0.052, rzb: 0.052 }, { y: -0.212, rx: 0.056, rzf: 0.058, rzb: 0.058 }, { y: -0.238, rx: 0.056, rzf: 0.058, rzb: 0.058 }, { y: -0.252, rx: 0.049, rzf: 0.051, rzb: 0.051 }, { y: -0.258, rx: 0.034, rzf: 0.036, rzb: 0.036 }], { seg: 24, sub: LODK < 1 ? 0 : 1 }));
         add(H, tl, loft([{ y: 0.03, rx: 0.03, rzf: 0.034, rzb: 0.034 }, { y: 0.0, rx: 0.029, rzf: 0.035, rzb: 0.035 }, { y: -0.03, rx: 0.026, rzf: 0.038, rzb: 0.038 }], { seg: 20 }));
@@ -204901,7 +205169,9 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
       if (sh0 != null) patchSheen(m, sh0);
       if (mk === 'silver') { m.metalness = 0.85; m.roughness = 0.34; m.envMapIntensity = 1.2; }
       if (mk === 'piping') { m.metalness = 0.8; m.roughness = 0.38; }
-      if (mk === 'boot' || mk === 'glove' || mk === 'sash') { m.roughness = 0.62; }
+      if (mk === 'boot' || mk === 'sash') { m.roughness = 0.62; }
+      // Aegis leather (gloves, the short inner cuff and covered breeches).
+      if (mk === 'glove') { m.roughness = .91; m.normalScale.multiplyScalar(.22); }
     }
     m.vertexColors = true; m.skinning = true;
     return (SKM[mk] = m);
