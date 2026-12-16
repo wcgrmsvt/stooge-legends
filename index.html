@@ -120559,7 +120559,8 @@ composer: null,
         'win-equinox-cycle': { minW: 220, maxW: 560, minH: 68,  maxH: 280, baseW: 300, baseH: 92,  mode: 'flex' },
         'win-nurse-stacks':  { minW: 200, maxW: 500, minH: 64,  maxH: 260, baseW: 260, baseH: 86,  mode: 'flex' },
         'sl-chat-wrap':      { minW: 240, maxW: 680, minH: 135, maxH: 540, baseW: 368, baseH: 220, mode: 'chat' },
-        'crawl85-hud':       { minW: 360, maxW: 900, minH: 78,  maxH: 260, baseW: 560, baseH: 102, mode: 'tracker' }
+        'crawl85-hud':       { minW: 360, maxW: 900, minH: 78,  maxH: 260, baseW: 560, baseH: 102, mode: 'tracker' },
+        'win-combo900':      { minW: 250, maxW: 546, minH: 119, maxH: 259, baseW: 312, baseH: 148, mode: 'aspect' }  /* P1127: the combo panel (P900) */
       };
 
       const GRIP_SVG_94 =
@@ -121008,6 +121009,14 @@ composer: null,
           el.style.setProperty('--p94-ab-btn', btnSz + 'px');
           el.style.setProperty('--p94-ab-gap', gapSz + 'px');
           el.style.setProperty('--p94-ab-scale', scale.toFixed(3));
+        } else if (spec.mode === 'aspect') {
+          // P1127: keeps its shape; the content scales with the drag along the window's diagonal
+          const k = (w * spec.baseW + h * spec.baseH) / (spec.baseW * spec.baseW + spec.baseH * spec.baseH);
+          const scale = Math.max(spec.minW / spec.baseW, Math.min(spec.maxW / spec.baseW, (window.innerWidth - 8) / spec.baseW, k || 1));
+          clamped.w = Math.round(spec.baseW * scale); clamped.h = Math.round(spec.baseH * scale);
+          el.style.width = clamped.w + 'px';
+          el.style.height = clamped.h + 'px';
+          el.style.setProperty('--p93-win-scale', scale.toFixed(3));
         } else if (spec.mode === 'chat' || spec.mode === 'tracker') {
           el.style.width = clamped.w + 'px';
           el.style.height = clamped.h + 'px';
@@ -260581,9 +260590,29 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
   //        24x24), dur, hitAt, land: { dmg, heal, dur, buff }, build(kit, group) -> props, scene: { start(x), tick(x, t, dt), end(x) } }
   CB.def = (p) => {
     CB.pairs.push(p); CB.byId[p.id] = p; p.buffId = 'combo900_' + p.id;
-    try { if (window.UI && UI.STATUS_META) UI.STATUS_META[p.buffId] = { name: p.name, desc: p.effect }; } catch (e) { warn(e); }
+    /* P1128: one status per strength, so a guest's tooltip needs no more than the buff's own id; the numbers of the buff itself are printed under it by the status window */
+    try { if (window.UI && UI.STATUS_META) [0, 1, 2].forEach((n) => { const d = landOf(p, n), got = [d.heal ? 'healed for ' + pc(d.heal) : '', d.shield ? 'shielded for ' + pc(d.shield) : ''].filter(Boolean).join(' and ');
+      UI.STATUS_META[buffOf(p, n)] = { name: p.name, desc: p.effect + (got ? ' The party was ' + got + ' of its health.' : '') + (n ? ' Strengthened by ' + (n > 1 ? 'two mega-evolved ultimates.' : 'a mega-evolved ultimate.') : '') }; }); } catch (e) { warn(e); }
     return p;
   };
+  /* P1128: what a combo does, by how many of its two heroes have their ultimate mega-evolved (rank 4; the Cartomancer's cards have ranks of
+     their own, his R an ordinary one). Boss hit and length are the same for every pair, the rest is the pair's land.lv[0..2]. */
+  const HIT = [0.08, 0.09, 0.1], LAST = [10, 12, 14];
+  const megaUlt = (u) => !!(u && u.abilityRanks && u.abilityRanks[4] >= 4);
+  const megas = (a, b) => (megaUlt(a) ? 1 : 0) + (megaUlt(b) ? 1 : 0);
+  const landOf = (p, n) => Object.assign({ dmg: HIT[n], dur: LAST[n] }, (p.land && p.land.lv && p.land.lv[n]) || {});
+  const buffOf = (p, n) => p.buffId + (n ? '_' + n : '');
+  const pc = (v) => +(v * 100).toFixed(1) + '%';
+  CB.megas = megas; CB.landOf = landOf;
+  // [name in the panel, name in its tooltip, value]
+  const GAINS = [['Boss', 'Boss health lost', (d) => pc(d.dmg)], ['Heal', 'Party heal', (d) => d.heal && pc(d.heal)], ['Shield', 'Party shield', (d) => d.shield && pc(d.shield)], ['Revive', 'Allies revived', (d) => d.revive && String(d.revive)],
+    ['Damage', 'Damage', (d) => d.buff.dmg && '+' + pc(d.buff.dmg)], ['Guard', 'Damage taken', (d) => d.buff.dr && '-' + pc(d.buff.dr)], ['Haste', 'Haste', (d) => d.buff.haste && '+' + pc(d.buff.haste)], ['', 'Move speed', (d) => d.buff.speed && '+' + pc(d.buff.speed)],
+    ['Crit', 'Critical chance', (d) => d.buff.crit && '+' + pc(d.buff.crit)], ['Leech', 'Leech', (d) => d.buff.leech && '+' + pc(d.buff.leech)], ['', 'Healing received', (d) => d.buff.healRec && '+' + pc(d.buff.healRec)], ['Regen', 'Healing per second', (d) => d.buff.hot && pc(d.buff.hot)], ['', 'Lasts', (d) => d.dur + ' s']];
+  const gainLine = (p, n) => { const d = landOf(p, n); return GAINS.map((g) => { const v = g[0] && g[2](d); return v ? g[0] + ' ' + v.replace(/^[+-]/, '') : ''; }).filter(Boolean).slice(0, 4).join(' · '); };
+  const gainTable = (p, n) => { const ds = [0, 1, 2].map((q) => landOf(p, q));
+    return '<div class="cb-tip" style="--cb:' + p.color + '"><div class="cb-tip-t">' + CB.icon(p, 18) + '<b>' + p.name + '</b></div><div class="cb-tip-s">' + p.short + '</div><table><tr><th></th>' +
+      ['Normal', 'One mega', 'Both mega'].map((t, q) => '<th' + (q === n ? ' class="on"' : '') + '>' + t + '</th>').join('') + '</tr>' +
+      GAINS.map((g) => { const v = ds.map((d) => g[2](d) || ''); return v.some(Boolean) ? '<tr><td>' + g[1] + '</td>' + v.map((t, q) => '<td' + (q === n ? ' class="on"' : '') + '>' + (t || '–') + '</td>').join('') + '</tr>' : ''; }).join('') + '</table></div>'; };
   CB.between = (c1, c2) => CB.pairs.find((p) => (p.a === c1 && p.b === c2) || (p.a === c2 && p.b === c1)) || null;
   CB.pairsOf = (cid) => CB.pairs.filter((p) => p.a === cid || p.b === cid);
   CB.other = (p, cid) => (p.a === cid ? p.b : p.a);
@@ -260727,7 +260756,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     const A = u1.classId === p.a ? u1 : u2, B = A === u1 ? u2 : u1;
     [A, B].forEach((u) => { try { u.res = Math.max(0, u.res - Combat.getAbilityEffectiveCost(u, 4)); u.cds[4] = Math.max(u.cds[4] || 0, Combat.getAbilityEffectiveCd(u, 4)); } catch (e) { warn(e); } });
     S.used[p.id] = true; S.cd[p.id] = S.clock + T.CD; S.pend = S.pend.filter((q) => q !== k); S.avail = {}; S.stats.gos++;
-    const m = { op: 'go', p: p.id, a: A.id, b: B.id, boss: boss.id, yaw: +stageYaw(boss, A, B, 20).toFixed(3), full: wantScenes() ? 1 : 0 };
+    const m = { op: 'go', p: p.id, a: A.id, b: B.id, boss: boss.id, yaw: +stageYaw(boss, A, B, 20).toFixed(3), full: wantScenes() ? 1 : 0, mg: megas(A, B) };
     send(m); if (S.pend.length) say(); startScene(m);
   };
   // PATCH_P1125: Separate host-only path for two living AI heroes to execute their combo ultimate together.
@@ -260804,7 +260833,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     if (!p || !A || !B || !boss || S.scene || S.aiUsed) return;
     [A, B].forEach((u) => { try { u.res = Math.max(0, u.res - Combat.getAbilityEffectiveCost(u, 4)); u.cds[4] = Math.max(u.cds[4] || 0, Combat.getAbilityEffectiveCd(u, 4)); } catch (e) { warn(e); } });
     S.used[p.id] = true; S.cd[p.id] = S.clock + T.CD; S.aiUsed = true; S.aiWait = null; S.stats.gos++; S.stats.aiGos++;
-    const m = { op: 'go', p: p.id, a: A.id, b: B.id, boss: boss.id, yaw: +stageYaw(boss, A, B, 20).toFixed(3), full: 0, ai: 1 };
+    const m = { op: 'go', p: p.id, a: A.id, b: B.id, boss: boss.id, yaw: +stageYaw(boss, A, B, 20).toFixed(3), full: 0, ai: 1, mg: megas(A, B) };
     send(m); startScene(m);
   };
   const hostTickAi = (dt, boss) => {
@@ -261076,43 +261105,67 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
 @keyframes p1114-ask-glow{0%,100%{box-shadow:0 0 0 1px rgba(0,0,0,.9),0 0 12px color-mix(in srgb,var(--cb,#f5c451) 70%,transparent),0 0 24px color-mix(in srgb,var(--cb,#f5c451) 38%,transparent)}50%{box-shadow:0 0 0 1.5px var(--cb,#f5c451),0 0 20px var(--cb,#f5c451),0 0 34px color-mix(in srgb,var(--cb,#f5c451) 60%,transparent)}}
 @keyframes p1114-ab-pulse{0%,100%{box-shadow:0 0 0 2px var(--cb,#facc15),0 0 12px var(--cb,#facc15);border-color:var(--cb,#facc15)}50%{box-shadow:0 0 0 3px #fff,0 0 22px var(--cb,#facc15),0 0 34px color-mix(in srgb,var(--cb,#facc15) 75%,transparent);border-color:#fff}}
 #ab-btn-4.p1114-cb-ask{animation:p1114-ab-pulse .75s ease-in-out infinite!important;z-index:6}
-html body #hud-root #win-combo900,html body #win-combo900.draggable-win{position:fixed;top:320px;bottom:auto!important;left:10px;width:250px;height:auto!important;max-width:calc(100vw - 16px);z-index:27;pointer-events:auto;display:none;flex-direction:column;gap:3px;padding:4px 7px 5px;border:1px solid color-mix(in srgb,var(--cb,#f5c451) 62%,#3b2f1c);border-radius:6px;background:linear-gradient(180deg,rgba(15,19,30,.93),rgba(9,11,18,.95));box-shadow:0 0 0 1px rgba(0,0,0,.85),0 6px 16px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,240,205,.1);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-sizing:border-box;user-select:none}
+/* PATCH_P1127: every length is a multiple of --u, the P94 window scale (the shared grip sets --p93-win-scale), so the whole panel grows and shrinks as one */
+html body #hud-root #win-combo900,html body #win-combo900.draggable-win{--u:calc(1px*var(--p93-win-scale,1));position:fixed;top:320px;bottom:auto!important;left:10px;width:calc(312*var(--u))!important;height:auto!important;max-width:calc(100vw - 8px);z-index:27;pointer-events:auto;display:none;flex-direction:column;gap:calc(6*var(--u));padding:calc(7*var(--u)) calc(9*var(--u)) calc(8*var(--u));border:1px solid color-mix(in srgb,var(--cb,#f5c451) 55%,#3b2f1c);border-radius:calc(8*var(--u));background:radial-gradient(120% 90% at 0 0,color-mix(in srgb,var(--cb,#f5c451) 15%,transparent),transparent 60%),linear-gradient(180deg,rgba(17,21,33,.95),rgba(8,10,17,.97));box-shadow:0 0 0 1px rgba(0,0,0,.9),0 8px 20px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,240,205,.14);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-sizing:border-box;user-select:none}
 html body #hud-root #win-combo900.on,html body #win-combo900.draggable-win.on{display:flex}
+#win-combo900 *{box-sizing:border-box}
+#win-combo900 .cb-fit{font-size:calc(var(--fs)*var(--fit,1)*var(--u));white-space:nowrap;overflow:hidden;min-width:0}
 #win-combo900.avail{border-color:color-mix(in srgb,var(--cb,#f5c451) 88%,#fff)}
 #win-combo900.ask{border-color:var(--cb,#f5c451);animation:p1114-ask-glow .85s ease-in-out infinite}
-#win-combo900 .cb-hd{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;height:17px}
-#win-combo900 .cb-hd-l{display:flex;align-items:center;gap:4px;min-width:0}
-#win-combo900 .cb-hd-l .drag-handle{font-size:11px;line-height:1;opacity:.65;cursor:grab}
-#win-combo900 .cb-em{width:15px;height:15px;flex:none;border-radius:50%;background:#131620;border:1px solid var(--cb,#f5c451);color:var(--cb,#f5c451);display:grid;place-items:center}
-#win-combo900 .cb-em svg{width:10px;height:10px;display:block}
-#win-combo900 .cb-name{color:var(--cb,#f5c451);font-family:'Cinzel',Georgia,serif;font-weight:800;font-size:11px;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px #000}
-#win-combo900 .cb-state{flex:none;font-size:9px;font-weight:800;letter-spacing:.04em;padding:1px 5px;border-radius:3px;background:rgba(30,41,59,.9);border:1px solid rgba(148,163,184,.35);color:#cbd5e1;text-transform:uppercase;line-height:1.2}
-#win-combo900.avail .cb-state{background:rgba(20,83,45,.55);border-color:rgba(74,222,128,.6);color:#bbf7d0}
-#win-combo900.wait .cb-state{background:rgba(120,53,15,.65);border-color:rgba(251,191,36,.7);color:#fde68a}
-#win-combo900.ask .cb-state{background:rgba(154,52,18,.88);border-color:var(--cb,#f5c451);color:#fff}
-#win-combo900.ready .cb-state{background:rgba(21,128,61,.75);border-color:#4ade80;color:#fff}
-#win-combo900.out .cb-state{background:rgba(127,29,29,.7);border-color:#f87171;color:#fecaca}
-#win-combo900 .cb-ults{display:grid;grid-template-columns:1fr 1fr;gap:4px}
-#win-combo900 .cb-uitem{display:flex;align-items:center;gap:4px;height:20px;padding:1px 4px;border-radius:4px;background:rgba(8,10,16,.68);border:1px solid rgba(71,85,105,.38);min-width:0;box-sizing:border-box}
-#win-combo900 .cb-ult{width:16px;height:16px;flex:none;border-radius:3px;overflow:hidden;border:1px solid rgba(250,204,21,.45);background:#0b0a0c}
-#win-combo900 .cb-ult svg,#win-combo900 .cb-ult img{width:100%;height:100%;display:block}
-#win-combo900 .cb-ult.cb-wait{opacity:.45;filter:saturate(.35)}
-#win-combo900 .cb-uname{flex:1;min-width:0;color:#e2e8f0;font-size:10px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#win-combo900 .cb-cd{flex:none;font-size:10px;font-weight:800;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#94a3b8}
+#win-combo900 .cb-hd{display:flex;align-items:center;gap:calc(7*var(--u));min-width:0;height:calc(28*var(--u))}
+#win-combo900 .drag-handle{flex:none;font-size:calc(14*var(--u));line-height:1;letter-spacing:-.12em;color:#cbd5e1;opacity:.5;cursor:grab}
+#win-combo900 .drag-handle:hover{opacity:1}
+#win-combo900 .cb-em{width:calc(26*var(--u));height:calc(26*var(--u));flex:none;border-radius:50%;background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--cb,#f5c451) 32%,#131620),#0c0e15 75%);border:calc(1.5*var(--u)) solid var(--cb,#f5c451);color:var(--cb,#f5c451);display:grid;place-items:center;box-shadow:0 0 calc(7*var(--u)) color-mix(in srgb,var(--cb,#f5c451) 40%,transparent)}
+#win-combo900 .cb-em svg{width:calc(17*var(--u));height:calc(17*var(--u));display:block}
+#win-combo900 .cb-name{--fs:16;flex:1;color:color-mix(in srgb,var(--cb,#f5c451) 82%,#fff);font-family:'Cinzel',Georgia,serif;font-weight:800;line-height:1.25;letter-spacing:.02em;text-shadow:0 1px 3px #000}
+#win-combo900 .cb-state{flex:none;font-size:calc(11*var(--u));font-weight:800;letter-spacing:.04em;padding:calc(3*var(--u)) calc(7*var(--u));border-radius:calc(4*var(--u));background:rgba(30,41,59,.9);border:1px solid rgba(148,163,184,.4);color:#dbe4f0;text-transform:uppercase;line-height:1.1;white-space:nowrap}
+#win-combo900.avail .cb-state{background:rgba(20,83,45,.7);border-color:rgba(74,222,128,.7);color:#d1fae5}
+#win-combo900.wait .cb-state{background:rgba(120,53,15,.75);border-color:rgba(251,191,36,.75);color:#fde68a}
+#win-combo900.ask .cb-state{background:rgba(154,52,18,.92);border-color:var(--cb,#f5c451);color:#fff}
+#win-combo900.ready .cb-state{background:rgba(21,128,61,.85);border-color:#4ade80;color:#fff}
+#win-combo900.out .cb-state{background:rgba(127,29,29,.8);border-color:#f87171;color:#fecaca}
+#win-combo900 .cb-ults{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:calc(6*var(--u))}
+#win-combo900 .cb-uitem{display:flex;align-items:center;gap:calc(7*var(--u));height:calc(42*var(--u));padding:calc(4*var(--u));border-radius:calc(6*var(--u));background:rgba(5,7,12,.62);border:1px solid rgba(100,116,139,.34);min-width:0}
+#win-combo900 .cb-ult{position:relative;width:calc(34*var(--u));height:calc(34*var(--u));flex:none;border-radius:calc(5*var(--u));overflow:hidden;border:1px solid rgba(250,204,21,.6);background:#0b0a0c}
+#win-combo900 .cb-ult .p100-wow-icon{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;border-radius:0;filter:none}
+#win-combo900 .cb-ult svg,#win-combo900 .cb-ult img{position:absolute;inset:0;width:100%;height:100%;display:block}
+#win-combo900 .cb-ult.cb-wait{border-color:rgba(148,163,184,.4)}
+#win-combo900 .cb-ult.cb-wait .p100-wow-icon{opacity:.55;filter:saturate(.35)}
+#win-combo900 .cb-utxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:calc(2*var(--u))}
+#win-combo900 .cb-uname{--fs:13;color:#f1f5f9;font-weight:700;line-height:1.2;text-shadow:0 1px 2px #000}
+#win-combo900 .cb-cd{--fs:12;font-weight:700;line-height:1.2;color:#94a3b8;font-variant-numeric:tabular-nums}
 #win-combo900 .cb-cd.ok{color:#4ade80}
 #win-combo900 .cb-cd.warn{color:#fbbf24}
 #win-combo900 .cb-cd.bad{color:#f87171}
-#win-combo900 .cb-foot{display:flex;align-items:center;gap:6px;min-width:0;height:18px}
-#win-combo900 .cb-keywrap{position:relative;width:18px;height:18px;flex:none;display:grid;place-items:center}
-#win-combo900 .cb-ring{position:absolute;inset:-2px;width:22px;height:22px;transform:rotate(-90deg);pointer-events:none}
-#win-combo900 .cb-ring-bg{fill:none;stroke:rgba(148,163,184,.2);stroke-width:2.5}
+#win-combo900 .cb-uitem.mega{border-color:rgba(251,191,36,.75);background:linear-gradient(90deg,rgba(146,84,14,.5),rgba(40,24,8,.55))}
+#win-combo900 .cb-uitem.mega .cb-ult{border-color:#fde68a;box-shadow:0 0 calc(7*var(--u)) rgba(251,191,36,.7)}
+#win-combo900 .cb-star{position:absolute;right:0;top:0;width:calc(14*var(--u));height:calc(14*var(--u));display:none;place-items:center;border-radius:0 0 0 calc(5*var(--u));background:#fbbf24;color:#3b1d02}
+#win-combo900 .cb-uitem.mega .cb-star{display:grid}
+#win-combo900 .cb-ult .cb-star svg{position:static;width:calc(11*var(--u));height:calc(11*var(--u))}
+#win-combo900 .cb-pow{display:flex;align-items:center;gap:calc(8*var(--u));height:calc(17*var(--u));padding:0 calc(3*var(--u));min-width:0}
+#win-combo900 .cb-pips{flex:none;display:flex;gap:calc(5*var(--u))}
+#win-combo900 .cb-pips i{width:calc(8*var(--u));height:calc(8*var(--u));transform:rotate(45deg);border:1px solid rgba(148,163,184,.65);background:rgba(15,23,42,.8)}
+#win-combo900 .cb-pips i.on{background:var(--cb,#f5c451);border-color:#fff3cf;box-shadow:0 0 calc(5*var(--u)) var(--cb,#f5c451)}
+#win-combo900 .cb-gain{--fs:12;flex:1;font-weight:700;line-height:1.3;color:color-mix(in srgb,var(--cb,#f5c451) 45%,#f8fafc)}
+#game-tooltip .cb-tip{min-width:300px}
+#game-tooltip .cb-tip-t{display:flex;align-items:center;gap:7px;color:var(--cb);font:800 15px 'Cinzel',Georgia,serif}
+#game-tooltip .cb-tip-s{margin:4px 0 6px;font-size:12px;color:#cbd5e1}
+#game-tooltip .cb-tip table{width:100%;border-collapse:collapse;font-size:12px}
+#game-tooltip .cb-tip th{padding:3px 7px;font-size:11px;font-weight:700;color:#94a3b8;text-align:center;white-space:nowrap}
+#game-tooltip .cb-tip td{padding:3px 7px;color:#94a3b8;text-align:center;border-top:1px solid rgba(71,85,105,.45);white-space:nowrap}
+#game-tooltip .cb-tip td:first-child{text-align:left;padding-left:0;color:#e2e8f0}
+#game-tooltip .cb-tip .on{color:#fff;font-weight:800;background:color-mix(in srgb,var(--cb) 30%,transparent)}
+#win-combo900 .cb-foot{display:flex;align-items:center;gap:calc(8*var(--u));min-width:0;height:calc(26*var(--u));padding:0 calc(12*var(--u)) 0 calc(2*var(--u))}
+#win-combo900 .cb-keywrap{position:relative;width:calc(26*var(--u));height:calc(26*var(--u));flex:none;display:grid;place-items:center}
+#win-combo900 .cb-ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}
+#win-combo900 .cb-ring-bg{fill:none;stroke:rgba(148,163,184,.25);stroke-width:2}
 #win-combo900 .cb-ring-fg{fill:none;stroke:var(--cb,#facc15);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:${RING_C.toFixed(2)};stroke-dashoffset:${RING_C.toFixed(2)};opacity:0;transition:opacity .08s ease}
 #win-combo900.holding .cb-ring-fg{opacity:1}
-#win-combo900 .cb-key{width:16px;height:16px;display:grid;place-items:center;border:1px solid #6d6353;border-bottom-width:2px;border-radius:3px;background:#1c1917;color:#f6ecd6;font:800 10px/1 'Cinzel',Georgia,serif;position:relative;z-index:1}
+#win-combo900 .cb-key{width:calc(17*var(--u));height:calc(17*var(--u));display:grid;place-items:center;border:1px solid #8a7d66;border-bottom-width:2px;border-radius:calc(4*var(--u));background:linear-gradient(180deg,#322c25,#191613);color:#f6ecd6;font:800 calc(11*var(--u))/1 system-ui,sans-serif;position:relative;z-index:1}
 #win-combo900.avail .cb-key,#win-combo900.ask .cb-key,#win-combo900.holding .cb-key{border-color:var(--cb,#f5c451);color:#fff}
-#win-combo900 .cb-hint{color:#cbd5e1;font-size:10.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+#win-combo900 .cb-hint{--fs:13.5;color:#d5dde8;font-weight:600;line-height:1.3;flex:1}
 #win-combo900.ask .cb-hint{color:#fff;font-weight:700}
-#win-combo900 .cb-bar{position:absolute;left:0;bottom:0;height:2.5px;width:100%;background:var(--cb,#f5c451);transform-origin:left;border-radius:0 0 6px 6px;opacity:0}
+#win-combo900 .cb-bar{position:absolute;left:0;bottom:0;height:calc(3*var(--u));width:100%;background:var(--cb,#f5c451);transform-origin:left;border-radius:0 0 calc(8*var(--u)) calc(8*var(--u));opacity:0}
 #win-combo900.pend .cb-bar{opacity:1}
 #win-combo900.ready .cb-bar{opacity:0}
 body.sl-cinematic-active #win-combo900,body.mm-in #win-combo900{display:none!important}
@@ -261161,19 +261214,25 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     ui.p.className = 'draggable-win';
     ui.p.innerHTML =
       '<div class="cb-hd">' +
-        '<div class="cb-hd-l"><span class="drag-handle" data-drag-target="win-combo900" title="Drag Combo Panel">⋮⋮</span><span class="cb-em"></span><span class="cb-name"></span></div>' +
+        '<span class="drag-handle" data-drag-target="win-combo900" title="Drag to move">⋮⋮</span><span class="cb-em"></span><span class="cb-name cb-fit"></span>' +
         '<span class="cb-state"></span>' +
       '</div>' +
       '<div class="cb-ults">' +
-        '<div class="cb-uitem cb-r1"><span class="cb-ult cb-u1"></span><span class="cb-uname cb-p1"></span><span class="cb-cd cb-s1"></span></div>' +
-        '<div class="cb-uitem cb-r2"><span class="cb-ult cb-u2"></span><span class="cb-uname cb-p2"></span><span class="cb-cd cb-s2"></span></div>' +
+        '<div class="cb-uitem cb-r1"><span class="cb-ult cb-u1"></span><div class="cb-utxt"><span class="cb-uname cb-fit cb-p1"></span><span class="cb-cd cb-fit cb-s1"></span></div></div>' +
+        '<div class="cb-uitem cb-r2"><span class="cb-ult cb-u2"></span><div class="cb-utxt"><span class="cb-uname cb-fit cb-p2"></span><span class="cb-cd cb-fit cb-s2"></span></div></div>' +
       '</div>' +
+      '<div class="cb-pow"><span class="cb-pips"><i></i><i></i></span><span class="cb-gain cb-fit"></span></div>' +
       '<div class="cb-foot">' +
         '<div class="cb-keywrap"><svg class="cb-ring" viewBox="0 0 24 24"><circle class="cb-ring-bg" cx="12" cy="12" r="10"/><circle class="cb-ring-fg" cx="12" cy="12" r="10"/></svg><span class="cb-key">R</span></div>' +
-        '<span class="cb-hint"></span>' +
+        '<span class="cb-hint cb-fit"></span>' +
       '</div>' +
       '<div class="cb-bar"></div>';
     (hud || document.body).appendChild(ui.p);
+    /* PATCH_P1127: the shared P94 grip and saved layout (size and place) take the panel on as one of their windows */
+    try { if (window.__PATCH_P94) __PATCH_P94.ensureAllWindows(); } catch (e) { warn(e); }
+    /* P1128: what the combo gives at each strength, on hover (not over the grips, which have their own) */
+    ui.p.addEventListener('mousemove', (e) => { const on = !draggingCombo && !(e.target.closest && e.target.closest('.drag-handle,.p93-resize-handle')); if (!on) return tipOff(); tipDraw(); });
+    ui.p.addEventListener('mouseleave', () => tipOff());
     ui.ringFg = ui.p.querySelector('.cb-ring-fg');
     ui.r = document.createElement('div'); ui.r.id = 'combo900-root';
     ui.r.innerHTML = '<div class="cb-flash"></div><div class="cb-top"></div><div class="cb-bot"></div><div class="cb-title"><i></i><b></b></div>';
@@ -261246,6 +261305,17 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     }
   };
 
+  /* PATCH_P1127: the place saved with the HUD layout (P94, which also follows the player's profile); one dragged before that, until it is moved again */
+  const savedPos = () => {
+    try { const e = __PATCH_P94.getActiveLayout().wins['win-combo900']; if (e && Number.isFinite(e.x) && Number.isFinite(e.y)) return { left: e.x, top: e.y }; } catch (_e) {}
+    return draggedPos;
+  };
+  // a line too long for its place is drawn smaller, never cut off
+  const fitText = (el, txt) => {
+    if (txt !== undefined) el.textContent = txt;
+    el.style.removeProperty('--fit');
+    if (el.scrollWidth > el.clientWidth && el.clientWidth > 0) el.style.setProperty('--fit', Math.max(0.5, el.clientWidth / el.scrollWidth * 0.97).toFixed(3));
+  };
   let draggingCombo = false;
   let shown = '';
   let lastPendSig = '';
@@ -261254,9 +261324,10 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     const vw = window.innerWidth || 1280, vh = window.innerHeight || 720;
     const w = u.p.offsetWidth || 250, h = u.p.offsetHeight || 72;
     let lx, ty;
-    if (draggedPos) {
-      lx = Math.max(6, Math.min(vw - w - 6, draggedPos.left));
-      ty = Math.max(6, Math.min(vh - h - 6, draggedPos.top));
+    const at = savedPos();
+    if (at) {
+      lx = Math.max(4, Math.min(vw - w - 4, at.left));
+      ty = Math.max(4, Math.min(vh - h - 4, at.top));
     } else {
       /* PATCH_P1114: default placement on the left, directly above #win-party (tracks 2-5 members + Artificer golem).
          On compact viewports (e.g. 1280x720 with 5 members) where #win-party reaches close to #win-topbar, dock cleanly
@@ -261312,11 +261383,23 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     if (u.p.style.top !== wantT) u.p.style.top = wantT;
   };
 
+  let tipFor = '';
+  const tipOff = () => { if (!tipFor) return; tipFor = ''; if (UI._tooltipKind === 'combo900') UI.hideTooltip(); };
+  const tipDraw = () => {
+    const m = me(), q = m && partnerFor(m), tip = document.getElementById('game-tooltip'); if (!q || !tip) return tipOff();
+    const n = megas(m, q.mate), key = q.p.id + n; if (tipFor === key && UI._tooltipKind === 'combo900') return;
+    tipFor = key; UI._tooltipKind = 'combo900'; tip.style.left = tip.style.top = '6px'; tip.innerHTML = gainTable(q.p, n); tip.style.display = 'block';
+    /* beside the panel, never over it: right where there is room, else left */
+    const r = ui.p.getBoundingClientRect(), t = tip.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
+    tip.style.left = Math.round(r.right + 8 + t.width <= vw - 6 ? r.right + 8 : Math.max(6, r.left - 8 - t.width)) + 'px';
+    tip.style.top = Math.round(Math.max(6, Math.min(vh - t.height - 6, r.top))) + 'px';
+  };
+
   const drawPrompt = () => {
     const u = dom(), m = me(); if (!u.p) return;
     const info = m && Game.inRun && !staged() ? partnerFor(m) : null;
     if (!info) {
-      if (shown !== '') { shown = ''; lastPendSig = ''; u.p.className = 'draggable-win'; }
+      if (shown !== '') { shown = ''; lastPendSig = ''; u.p.classList.remove('on'); tipOff(); }
       lastAskAlertId = '';
       setAbAskPulse(false);
       return;
@@ -261346,55 +261429,60 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
 
     let stateCls = '', stateTxt = 'Standby', hintTxt = '';
     if (k) {
-      if (k.ready) { stateCls = 'pend ready'; stateTxt = 'Agreed'; hintTxt = 'Combo launching...'; }
-      else if (k.b === m.id) { stateCls = 'pend ask'; stateTxt = 'Asking'; hintTxt = mateName + ' asked — Hold R'; }
-      else { stateCls = 'pend wait'; stateTxt = 'Waiting'; hintTxt = 'Waiting for ' + mateName + '...'; }
+      if (k.ready) { stateCls = 'pend ready'; stateTxt = 'Agreed'; hintTxt = 'Waiting for a safe moment'; }
+      else if (k.b === m.id) { stateCls = 'pend ask'; stateTxt = 'Asking'; hintTxt = 'Hold R to join ' + mateName; }
+      else { stateCls = 'pend wait'; stateTxt = 'Waiting'; hintTxt = 'Asked ' + mateName; }
     } else if (outRes) {
       stateCls = 'out';
       stateTxt = outRes === 'timeout' ? 'Timed out' : outRes === 'declined' ? 'Declined' : 'Cancelled';
-      hintTxt = stateTxt + ' · no ult spent';
+      hintTxt = 'No ultimate spent';
     } else if (S.hold.active) {
       stateCls = comboReady ? 'avail' : '';
       stateTxt = 'Holding';
-      hintTxt = 'Holding R...';
+      hintTxt = 'Keep holding R';
     } else if (!boss) {
       stateTxt = 'At Boss';
-      hintTxt = (s1.ok && s2.ok) ? 'Hold R at Boss' : 'Charge ults for Boss';
+      hintTxt = (s1.ok && s2.ok) ? 'Ready for the boss' : 'Ultimates recharging';
     } else if (pUsed || pcd > 0.1) {
       stateTxt = pcd > 0.1 ? (Math.ceil(pcd) + 's CD') : 'Used';
       hintTxt = pcd > 0.1 ? ('Ready in ' + Math.ceil(pcd) + 's') : 'Used this fight';
     } else if (comboReady) {
       stateCls = 'avail';
       stateTxt = 'Ready';
-      hintTxt = 'Hold R · Combo  |  Tap · Solo';
+      hintTxt = 'Hold R: combo · Tap: solo';
     } else {
       stateTxt = 'Not Ready';
       hintTxt = !s1.ok ? ('Your ult: ' + s1.text) : (mateName + ': ' + s2.text);
     }
 
     const holdCls = S.hold.active ? ' holding' : '';
-    const sig = [p.id, m.id, mate.id, m.classId, mate.classId, s1.text, s2.text, stateCls, stateTxt, hintTxt, myName, mateName].join('|');
+    const n = megas(m, mate), star = '<span class="cb-star"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 1.8l3 7 7.6.6-5.8 4.9 1.8 7.4L12 17.7l-6.6 4 1.8-7.4L1.4 9.4 9 8.8z"/></svg></span>';
+    const sig = [n, megaUlt(m) ? 1 : 0, p.id, m.id, mate.id, m.classId, mate.classId, s1.text, s2.text, stateCls, stateTxt, hintTxt, myName, mateName].join('|');
     const pendSig = k ? [k.id, k.a, k.b, k.ready ? 1 : 0].join(':') : '';
 
     if (sig !== shown) {
       shown = sig;
-      u.p.className = 'draggable-win on' + (stateCls ? ' ' + stateCls : '') + holdCls;
+      u.p.className = 'draggable-win on' + (u.p.classList.contains('p94-resized') ? ' p93-resized p94-resized' : '') + (stateCls ? ' ' + stateCls : '') + holdCls;
       const q = (sel) => u.p.querySelector(sel);
       u.p.style.setProperty('--cb', p.color);
-      q('.cb-em').innerHTML = CB.icon(p, 10);
-      q('.cb-name').textContent = p.name;
+      q('.cb-em').innerHTML = CB.icon(p, 17);
       q('.cb-state').textContent = stateTxt;
-      q('.cb-u1').innerHTML = ultIcon(m.classId);
-      q('.cb-u2').innerHTML = ultIcon(mate.classId);
+      fitText(q('.cb-name'), p.name);
+      q('.cb-u1').innerHTML = ultIcon(m.classId) + star;
+      q('.cb-u2').innerHTML = ultIcon(mate.classId) + star;
+      q('.cb-r1').classList.toggle('mega', megaUlt(m)); q('.cb-r2').classList.toggle('mega', megaUlt(mate));
+      u.p.querySelectorAll('.cb-pips i').forEach((e, i) => e.classList.toggle('on', i < n));
+      fitText(q('.cb-gain'), gainLine(p, n));
+      if (tipFor) tipDraw();
       q('.cb-u1').classList.toggle('cb-wait', !s1.ok);
       q('.cb-u2').classList.toggle('cb-wait', !s2.ok);
-      q('.cb-p1').textContent = myName;
-      q('.cb-s1').textContent = s1.text;
-      q('.cb-s1').className = 'cb-cd cb-s1 ' + s1.cls;
-      q('.cb-p2').textContent = mateName;
-      q('.cb-s2').textContent = s2.text;
-      q('.cb-s2').className = 'cb-cd cb-s2 ' + s2.cls;
-      q('.cb-hint').textContent = hintTxt;
+      fitText(q('.cb-p1'), myName);
+      fitText(q('.cb-p2'), mateName);
+      q('.cb-s1').className = 'cb-cd cb-fit cb-s1 ' + s1.cls;
+      q('.cb-s2').className = 'cb-cd cb-fit cb-s2 ' + s2.cls;
+      fitText(q('.cb-s1'), s1.text);
+      fitText(q('.cb-s2'), s2.text);
+      fitText(q('.cb-hint'), hintTxt);
     } else {
       u.p.classList.toggle('holding', S.hold.active);
     }
@@ -261727,13 +261815,13 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   const startScene = (g) => {
     const p = CB.byId[g.p], R = Renderer3D; if (!p) return;
     const live = !!g.ai; if (!live) cancelHold();   /* P1126: live: two AI heroes' combo, played inside the running fight */
-    if (live && (staged() || window._slCinematicActive)) { if (isHost()) land({ pair: p, A: { u: unit(g.a) }, B: { u: unit(g.b) }, boss: (Game.enemies || []).find((e) => e && e.id === g.boss) }); return; }   /* a boss entrance or a hero's own scene has the screen: only the blow */
+    if (live && (staged() || window._slCinematicActive)) { if (isHost()) land({ pair: p, mega: g.mg, A: { u: unit(g.a) }, B: { u: unit(g.b) }, boss: (Game.enemies || []).find((e) => e && e.id === g.boss) }); return; }   /* a boss entrance or a hero's own scene has the screen: only the blow */
     if (S.scene) endScene(true);
     const A = actor(unit(g.a)), B = actor(unit(g.b)), boss = (Game.enemies || []).find((e) => e && e.id === g.boss) || bossNow(), bm = boss && R.meshMap.get(boss.id);
     const full = g.full !== 0, cam = R.camera, win = full ? [0, p.dur] : [Math.max(0, p.hitAt - 0.4), p.hitAt + 0.65];
     let fr = {}; try { fr = __PATCH_P111.computeBossFraming(boss, bm, cam, R.arenaRadius || 21, null) || {}; } catch (e) { warn(e); }
     const O = new THREE.Vector3(boss ? boss.x : 0, Math.max(0, fr.floorY || 0), boss ? boss.z : 0), F = new THREE.Vector3(Math.sin(g.yaw), 0, Math.cos(g.yaw)), Sd = new THREE.Vector3(-F.z, 0, F.x);
-    const x = S.scene = { pair: p, A, B, boss, bm, live, full, myCam: full && CB.scenesOn(), t: win[0], t0: win[0], t1: win[1], last: performance.now(), wall: performance.now(), cues: new Set(), O, F, Sd, yaw: g.yaw, faceBoss: g.yaw + Math.PI,
+    const x = S.scene = { pair: p, mega: g.mg, A, B, boss, bm, live, full, myCam: full && CB.scenesOn(), t: win[0], t0: win[0], t1: win[1], last: performance.now(), wall: performance.now(), cues: new Set(), O, F, Sd, yaw: g.yaw, faceBoss: g.yaw + Math.PI,
       bh: cl(fr.bossHeight || 4, 2, 16), br: cl((fr.bossWidth || 4) * 0.5, 1.2, 6), fov0: cam.fov, pos: V(), look: V(), hidden: [], shakeA: 0, hold: null,
       bossBase: bm ? { x: bm.position.x, y: bm.position.y, z: bm.position.z, rx: bm.rotation.x, ry: bm.rotation.y, rz: bm.rotation.z } : null,
       /* P1043: the boss's fight markers (its red ground ring, a target ring) are the fight's, not the scene's: hidden every frame (the
@@ -261865,9 +261953,10 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     try { if (!x.dead && x.pair.scene.end) x.pair.scene.end(x); } catch (e) { warn(e); }
     const q = props[x.pair.id]; if (q) q.g.visible = false;
     [x.A, x.B].concat(x.extra || []).forEach((a) => { try { if (a) a.restore(x.live); } catch (e) { warn(e); } });
+    x.hidden.forEach((m) => { m.visible = true; });
     if (x.live) { if (!cut && !x.landed && isHost()) try { land(x); } catch (e) { warn(e); } return; }
     if (x.p840hid && x.p840) { x.p840.visible = true; x.p840hid = false; }
-    x.hidden.forEach((m) => { m.visible = true; }); (x.hidFx || []).forEach((c) => { c.visible = true; });
+    (x.hidFx || []).forEach((c) => { c.visible = true; });
     if (x.poolHid) { x.poolHid.forEach((c) => { c.visible = true; }); x.poolHid = null; } (x.sig || []).forEach((c) => { c.layers.mask = c.userData.cb900L; delete c.userData.cb900L; }); x.sig = null; (x.sigS || []).forEach((sl) => { delete sl.cb900A; }); x.sigS = null;
     (x.bossMarks || []).forEach((q) => { q[0].visible = q[1]; });
     if (x.bm && x.bossBase) { const b = x.bossBase; x.bm.position.set(b.x, b.y, b.z); x.bm.rotation.set(b.rx, b.ry, b.rz, x.bm.rotation.order); }
@@ -261886,23 +261975,27 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   // The boss loses an exact share of its health: a small first hit from each hero measures what their buffs and the boss's resistances
   // do to a number, and the rest is scaled by it. Both heroes are credited with half.
   const land = (x) => {
-    const p = x.pair, d = p.land || {}, A = x.A && x.A.u, B = x.B && x.B.u, boss = x.boss && x.boss.alive ? x.boss : bossNow();
+    const p = x.pair, A = x.A && x.A.u, B = x.B && x.B.u, n = x.mega != null ? x.mega : megas(A, B), d = landOf(p, n), boss = x.boss && x.boss.alive ? x.boss : bossNow();
     if (boss && d.dmg) [A, B].forEach((u) => {
       if (!u || !boss.alive) return;
-      const want = boss.maxHp * Math.min(0.08, d.dmg) / 2, probe = want * 0.1, h0 = boss.hp;
+      const want = boss.maxHp * Math.min(0.1, d.dmg) / 2, probe = want * 0.1, h0 = boss.hp;
       Combat.dealDamage(u, boss, probe, { noCrit: true, threatMult: 0.3 });
       const got = h0 - boss.hp; if (!(got > 0) || !boss.alive) return;
       Combat.dealDamage(u, boss, Math.max(0, want - got) * probe / got, { noCrit: true, threatMult: 0.3 });
     });
     const heroes = Game.players.filter((u) => u && u.alive);
-    heroes.forEach((u) => {
-      if (d.heal) Combat.applyHeal(B || A, u, u.maxHp * d.heal);
+    const bless = (u) => {
       if (!d.buff) return;
       u.buffs = (u.buffs || []).filter((b) => !/^combo900_/.test(b.id)); // combos don't stack: the newest takes the place of the last
       const f = Object.assign({}, d.buff); if (f.hot) { f.hotTick = Math.round(u.maxHp * f.hot); f._p88HotScaled = true; delete f.hot; }
-      Combat.addBuff(u, Object.assign(f, { id: p.buffId, icon: p.emoji || '✨', remaining: d.dur || 10, sourceId: (B || A || u).id }));
+      Combat.addBuff(u, Object.assign(f, { id: buffOf(p, n), icon: p.emoji || '✨', remaining: d.dur, sourceId: (B || A || u).id }));
+    };
+    heroes.forEach((u) => {
+      if (d.heal) Combat.applyHeal(B || A, u, u.maxHp * d.heal);
+      if (d.shield) Combat.applyShield(B || A || u, u, Math.round(u.maxHp * d.shield), !!p.land.aegis);
+      bless(u);
     });
-    try { if (d.extra) d.extra(x, heroes, boss); } catch (e) { warn(e); }
+    try { if (p.land.extra) p.land.extra(x, heroes, boss, d, bless); } catch (e) { warn(e); }
     try { if (netOn() && Net.isHost) Net.flushSnapshotNow(); } catch (_e) {}
   };
 
@@ -262007,7 +262100,11 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
         return o.apply(this, arguments);
       };
     });
-    const ic = window.getEffectIconSvg; if (typeof ic === 'function') window.getEffectIconSvg = function (id, size) { const p = /^combo900_/.test(id || '') && CB.byId[String(id).slice(9)], z = size || 24; return p ? '<span class="p100-wow-icon" style="display:inline-grid;place-items:center;width:' + z + 'px;height:' + z + 'px;box-sizing:border-box;border:1px solid ' + p.color + ';border-radius:3px;background:#15110c;color:' + p.color + '">' + CB.icon(p, Math.round(z * 0.82)) + '</span>' : ic.apply(this, arguments); };
+    /* P1128: the mega card of an ultimate names the combo it strengthens, while the partner is in the party */
+    if (window.Boons && typeof Boons.generatePoolForUnit === 'function' && !Boons._p1128) { Boons._p1128 = true; const pool0 = Boons.generatePoolForUnit.bind(Boons);
+      Boons.generatePoolForUnit = function (unit) { const pool = pool0(unit); try { const ps = CB.pairsOf(unit.classId).filter((p) => (Game.players || []).some((u) => u && u !== unit && u.classId === CB.other(p, unit.classId)));
+        if (ps.length) pool.forEach((b) => { if (b.kind === 'ability' && b.slotIdx === 4 && b.isMega) b.desc += ' Also strengthens your ' + ps.map((p) => p.name).join(' and ') + ' combo.'; }); } catch (e) { warn(e); } return pool; }; }
+    const ic = window.getEffectIconSvg; if (typeof ic === 'function') window.getEffectIconSvg = function (id, size) { const p = /^combo900_/.test(id || '') && CB.byId[String(id).slice(9).replace(/_[12]$/, '')], z = size || 24; return p ? '<span class="p100-wow-icon" style="display:inline-grid;place-items:center;width:' + z + 'px;height:' + z + 'px;box-sizing:border-box;border:1px solid ' + p.color + ';border-radius:3px;background:#15110c;color:' + p.color + '">' + CB.icon(p, Math.round(z * 0.82)) + '</span>' : ic.apply(this, arguments); };
 
     /* PATCH_P1114: capture-phase KeyR hold vs tap */
     window.addEventListener('keydown', (e) => {
@@ -262038,21 +262135,16 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     window.addEventListener('blur', cancelHold);
     document.addEventListener('visibilitychange', () => { if (document.hidden) cancelHold(); });
 
-    /* PATCH_P1114: persist dragged position and reset on UI.resetLayout */
+    /* PATCH_P1127: dragging and resizing are saved by P94 with every other window; here the default placement only stays out of the way meanwhile */
     document.addEventListener('mousedown', (e) => {
-      const h = e.target && e.target.closest && e.target.closest('[data-drag-target="win-combo900"]');
+      const h = e.target && e.target.closest && e.target.closest('[data-drag-target="win-combo900"],[data-resize-target="win-combo900"]');
       if (h) draggingCombo = true;
     }, true);
     window.addEventListener('mouseup', () => {
       if (!draggingCombo) return;
       draggingCombo = false;
-      if (ui.p) {
-        const l = parseFloat(ui.p.style.left), t = parseFloat(ui.p.style.top);
-        if (Number.isFinite(l) && Number.isFinite(t)) {
-          draggedPos = { left: Math.round(l), top: Math.round(t) };
-          try { localStorage.setItem(POS_KEY, JSON.stringify(draggedPos)); } catch (_e) {}
-        }
-      }
+      draggedPos = null;
+      try { localStorage.removeItem(POS_KEY); } catch (_e) {}
     });
     window.addEventListener('resize', placePrompt);
     if (window.UI && typeof UI.resetLayout === 'function' && !UI._p1114ResetWrap) {
@@ -262135,7 +262227,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       if (c.sk) { c.first[l] = c.bone.length; for (let q = 0; q < ids.length; q++) { c.bone.push(ids[q]); const o = q * 6; c.bb.push((bx[o] + bx[o + 3]) / 2, (bx[o + 1] + bx[o + 4]) / 2, (bx[o + 2] + bx[o + 5]) / 2, (bx[o + 3] - bx[o]) / 2, (bx[o + 4] - bx[o + 1]) / 2, (bx[o + 5] - bx[o + 2]) / 2); } }
       c.at++; if (until && (c.at & 31) === 0 && now() > until) { stats.prepMs += now() - t0; return c; }
     }
-    if (c.sk) { c.first[c.L] = c.bone.length; c.bone = Uint16Array.from(c.bone); c.bb = Float32Array.from(c.bb); } else c.grp = groups(c.box, c.L, null);
+    if (c.sk) { c.first[c.L] = c.bone.length; c.bone = Uint16Array.from(c.bone); c.bb = Float32Array.from(c.bb); } c.grp = groups(c.box, c.L, null);
     c.done = true; stats.prepMs += now() - t0; return c;
   };
   const groups = (box, L, out) => {
@@ -262191,7 +262283,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     const geo = m.geometry, mat = m.material; inv.copy(mw).invert(); lr.copy(rc.ray).applyMatrix4(inv);
     if (geo.boundingBox !== null && !lr.intersectsBox(geo.boundingBox)) return null;
     const c = cut(geo, 0); if (c.odd && m.isSkinnedMesh) { stats.slow++; const q = []; m.raycast(rc, q); if (!one) { for (let i = 0; i < q.length; i++) out.push(q[i]); return null; } q.sort(near); return q[0] || null; }
-    const p = m.isSkinnedMesh ? posed(m, c) : null, box = p ? p.box : c.box, grp = p ? p.grp : c.grp, I = geo.index, P = geo.attributes.position, O = lr.origin, D = lr.direction, ox = O.x, oy = O.y, oz = O.z, dx = D.x, dy = D.y, dz = D.z, ix = 1 / tiny(dx), iy = 1 / tiny(dy), iz = 1 / tiny(dz);
+    const p = m.isSkinnedMesh && c.sk ? posed(m, c) : null, box = p ? p.box : c.box, grp = p ? p.grp : c.grp, I = geo.index, P = geo.attributes.position, O = lr.origin, D = lr.direction, ox = O.x, oy = O.y, oz = O.z, dx = D.x, dy = D.y, dz = D.z, ix = 1 / tiny(dx), iy = 1 / tiny(dy), iz = 1 / tiny(dz);
     const s0 = Math.max(0, geo.drawRange.start), e0 = Math.min(c.n, geo.drawRange.start + geo.drawRange.count), both = mat.side === THREE.DoubleSide, sgn = mat.side === THREE.BackSide ? -1 : 1;
     /* metres along the world's ray -> units along the local one */
     const w = rc.ray.direction, e = inv.elements, k = Math.hypot(e[0] * w.x + e[4] * w.y + e[8] * w.z, e[1] * w.x + e[5] * w.y + e[9] * w.z, e[2] * w.x + e[6] * w.y + e[10] * w.z) || 1;
@@ -263024,7 +263116,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     line: 'The Warrior hurls the Paladin skyward, where dawnlight forms a hammer that comes down on the foe. The party is healed and protected.',
     effect: 'Dawnlight mends your wounds and turns blows aside.',
     icon: '<g fill="currentColor"><path d="M4.2 3.6h15.6c.7 0 1.2.5 1.2 1.2v5.4c0 .7-.5 1.2-1.2 1.2H4.2c-.7 0-1.2-.5-1.2-1.2V4.8c0-.7.5-1.2 1.2-1.2z"/><rect x="10.5" y="11.2" width="3" height="9.4" rx=".8"/><rect x="9.4" y="19.4" width="5.2" height="2.8" rx="1.1"/></g><g fill="none" stroke="#000" stroke-opacity=".55" stroke-width="1.3"><path d="M7.6 3.8v6.4M16.4 3.8v6.4"/><circle cx="12" cy="7.5" r="1.7"/></g>',
-    dur: unwarp(T.dur), hitAt: T.hit, land: { dmg: 0.08, heal: 0.1, dur: 10, buff: { dr: 0.15, hot: 0.015 } },
+    dur: unwarp(T.dur), hitAt: T.hit, land: { lv: [{ heal: 0.1, buff: { dr: 0.15, hot: 0.015 } }, { heal: 0.14, buff: { dr: 0.18, hot: 0.015 } }, { heal: 0.18, shield: 0.1, buff: { dr: 0.2, hot: 0.015 } }] },
     build, scene: { start, tick, end: (x) => { undim(x); vis(x.P, []); } }
   });
 })();
@@ -263674,7 +263766,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     line: 'The Artificer and Engineer bolt their machines onto a giant Golem, and the titan opens fire with every gun at once. The party deals more damage.',
     effect: 'The titan’s fury drives your strikes harder.',
     icon: '<g fill="currentColor"><path d="M12 2.6l1.5 2.4 2.8-.6.6 2.8 2.4 1.5-1.5 2.4 1.5 2.4-2.4 1.5-.6 2.8-2.8-.6L12 19.6l-1.5-2.4-2.8.6-.6-2.8-2.4-1.5 1.5-2.4L4.7 8.7l2.4-1.5.6-2.8 2.8.6z" opacity=".9"/><circle cx="12" cy="11.1" r="3.2" fill="#000" fill-opacity=".55"/><rect x="10.8" y="18.6" width="2.4" height="3.2" rx=".6"/></g>',
-    dur: T.dur, hitAt: T.hit, land: { dmg: 0.08, dur: 10, buff: { dmg: 0.15 } },
+    dur: T.dur, hitAt: T.hit, land: { lv: [{ buff: { dmg: 0.15 } }, { buff: { dmg: 0.18 } }, { buff: { dmg: 0.2, haste: 0.08 } }] },
     build, scene: { start, tick, end: (x) => { vis(x.P, []); if (x.P && x.P.wt) x.P.wt.visible = false; try { ghostLit(x, x.A, null, 0); } catch (_e) {} if (x.P) { (x.P.stp || []).concat(x.P.ex || [], x.P.sm || [], x.P.hal || [], x.P.aur ? [x.P.aur] : []).forEach((m) => { m.userData.on = false; m.visible = false; }); if (x.P.wisp) x.P.wisp.visible = false; } drawSight(0, [], null); } }
   });
 })();
@@ -264338,7 +264430,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     const now = performance.now(), dt = Math.min(0.1, (now - (orb.last || now)) / 1000); orb.last = now;
     const id = CB.byId.diamond_fortress && CB.byId.diamond_fortress.buffId, seen = new Set(), busy = !!(CB.S && CB.S.scene);
     if (id && Game.inRun) (Game.players || []).forEach((u) => {
-      if (!u || !u.alive) return; const b = (u.buffs || []).find((q) => q.id === id); if (!b || !(b.remaining > 0)) return;
+      if (!u || !u.alive) return; const b = (u.buffs || []).find((q) => q.id === id || q.id === id + '_1' || q.id === id + '_2'); if (!b || !(b.remaining > 0)) return;
       const m = Renderer3D.meshMap && Renderer3D.meshMap.get(u.id); if (!m) return; seen.add(u.id);
       let o = orb.on.get(u.id);
       if (!o) { if (!orb.geo) { orb.geo = [0, 1, 2].map((k) => gem(0.075 + k * 0.025, 0.17 + k * 0.05, 31 + k)); orb.mat = crystalMat('BARY'); orb.mat.userData.shared = true; orb.mat.uniforms.uGlow.value = 0.35; }
@@ -264363,7 +264455,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     effect: 'A shard of the fortress guards you.',
     icon: '<g fill="currentColor"><path d="M12 2.4l2.2 4.2v5.2h-4.4V6.6z"/><path d="M5.2 7.6l1.9 3.1v7.6H3.3v-7.6z" opacity=".85"/><path d="M18.8 7.6l1.9 3.1v7.6h-3.8v-7.6z" opacity=".85"/><path d="M8.6 10.4h6.8v7.9H8.6z" opacity=".7"/><rect x="2.6" y="18.9" width="18.8" height="2.4" rx=".6"/></g>',
     dur: T.dur, hitAt: T.hit,
-    land: { dmg: 0.08, dur: 10, buff: { dr: 0.05 }, extra: (x, heroes) => { heroes.forEach((u) => { try { Combat.applyShield((x.B && x.B.u) || u, u, Math.round(u.maxHp * 0.15), true); } catch (_e) {} }); } },
+    land: { aegis: true, lv: [{ shield: 0.15, buff: { dr: 0.05 } }, { shield: 0.2, buff: { dr: 0.05 } }, { shield: 0.25, buff: { dr: 0.1 } }] },
     build, scene: { start, tick, end }
   });
 })();
@@ -264897,7 +264989,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     line: 'The Commander signals the barrage; the Machine Gunner leads the tanks through the smoke and the cavalry rides the boss down.',
     effect: 'Blitzkrieg: faster movement and attacks.',
     dur: unwarp(T.dur), hitAt: unwarp(T.hit),
-    land: { dmg: 0.08, dur: 10, buff: { haste: 0.15, speed: 0.15 } },
+    land: { lv: [{ buff: { haste: 0.15, speed: 0.15 } }, { buff: { haste: 0.18, speed: 0.18 } }, { buff: { haste: 0.2, speed: 0.2, crit: 0.08 } }] },
     build: (kit, g) => build(kit, g), scene: { start, tick, end }
   });
 })();
@@ -265491,7 +265583,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     line: 'The Cartomancer deals five giant cards round the boss; the Rogue strikes out of each as it turns, and the last one goes off.',
     effect: "Dead Man's Hand: more critical hits.",
     dur: unwarp(T.dur), hitAt: unwarp(T.hit),
-    land: { dmg: 0.08, dur: 10, buff: { crit: 0.15 } },
+    land: { lv: [{ buff: { crit: 0.15 } }, { buff: { crit: 0.18 } }, { buff: { crit: 0.2, dmg: 0.08 } }] },
     build, scene: { start, tick, end }
   });
 })();
@@ -265867,7 +265959,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     line: 'The Hemomancer pulls the blood out of the boss and the floor; the Necromancer raises a giant of bone in it, and both its fists come down.',
     effect: 'Crimson Colossus: healing from the damage you deal.',
     dur: unwarp(T.dur), hitAt: unwarp(T.hit),
-    land: { dmg: 0.08, dur: 10, buff: { leech: 0.15 } },
+    land: { lv: [{ buff: { leech: 0.15 } }, { buff: { leech: 0.18 } }, { heal: 0.15, buff: { leech: 0.2 } }] },
     build, scene: { start, tick, end }
   });
 })();
@@ -266502,7 +266594,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     line: "The Shaman's drum calls Fenrir and Nyx back as giant storm and earth spirits; they run the boss down and tear across its face.",
     effect: "Ancestors' Hunt: healing over time and faster attacks.",
     dur: unwarp(T.dur), hitAt: unwarp(T.hit),
-    land: { dmg: 0.08, dur: 10, buff: { haste: 0.12, hot: 0.012 } },
+    land: { lv: [{ buff: { haste: 0.12, hot: 0.012 } }, { buff: { haste: 0.15, hot: 0.015 } }, { buff: { haste: 0.18, hot: 0.018, dmg: 0.06 } }] },
     build, scene: { start, tick, end }
   });
 })();
@@ -266852,9 +266944,9 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     const k = t < T.tot ? 0.55 * sm(T.up, T.c2, t) + 0.45 * sm(T.park - 0.2, T.tot, t) : t < T.third ? 1 - 0.22 * sm(T.c4 - 0.05, T.c4 + 0.1, t) - 0.1 * sm(T.hit, T.hit + 0.3, t) : 0.6 * (1 - sm(T.third, T.third + 0.4, t));
     x.style('eclipse', k);
     x.duck(t < T.third ? 0.55 * sm(T.up, T.c2 + 0.1, t) + 0.45 * sm(T.park - 0.3, T.tot - 0.1, t) : 1 - sm(T.third, T.dur, t));
-    const nk = sm(T.park - 0.3, T.tot, t) * (1 - sm(T.third, T.third + 0.55, t));
+    const nk = x.live ? 0 : sm(T.park - 0.3, T.tot, t) * (1 - sm(T.third, T.third + 0.55, t));
     P.sky.visible = nk > 0.01; if (P.sky.visible) { P.sky.position.copy(x.camSet ? x.pos : Renderer3D.camera.position); P.sky.material.opacity = 0.97 * nk; }
-    const nv = Math.max(nk, 0.55 * sm(T.peel, T.c2, t) * (1 - sm(T.third, T.third + 0.55, t)));
+    const nv = x.live ? 0 : Math.max(nk, 0.55 * sm(T.peel, T.c2, t) * (1 - sm(T.third, T.third + 0.55, t)));
     P.vault.visible = x.roofed && nv > 0.01; if (P.vault.visible) P.vault.material.opacity = 0.96 * nv;
     if (nk > 0.6 && !x.hiDone) { x.hiDone = true; (x.hiList || []).forEach((o) => { if (o.visible) { o.visible = false; x.hidden.push(o); } }); }
     P.moon.material.uniforms.uRim.value = 1 - nk;
@@ -266998,11 +267090,11 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     icon: '<circle cx="12" cy="12" r="5.2" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
     short: 'Sun and moon meet; holy fire burns the boss and a fallen hero rises.',
     line: "The Equinox raises sun and moon until they meet; in the silence the Priest's hymn calls down a ring of holy fire, and a fallen hero stands up in the light.",
-    effect: 'Eclipse Hymn: a big heal, more healing received, and a fallen hero revived.',
+    effect: 'Eclipse Hymn: more healing received, and healing over time.',
     dur: unwarp(T.dur), hitAt: unwarp(T.hit),
-    land: { dmg: 0.08, heal: 0.35, dur: 10, buff: { healRec: 0.15, hot: 0.01 },
-      extra: (x) => { const u = x.rev && !x.rev.alive ? x.rev : fallen(x); if (!u) return; revive((x.B && x.B.u) || (x.A && x.A.u) || u, u);
-        try { Combat.addBuff(u, { id: x.pair.buffId, icon: '\u{1F311}', remaining: 10, healRec: 0.15, hotTick: Math.round(u.maxHp * 0.01), _p88HotScaled: true, sourceId: ((x.B && x.B.u) || u).id }); } catch (_e) {} } },
+    land: { lv: [{ heal: 0.35, revive: 1, buff: { healRec: 0.15, hot: 0.01 } }, { heal: 0.45, revive: 1, buff: { healRec: 0.15, hot: 0.01 } }, { heal: 0.6, revive: 2, buff: { healRec: 0.15, hot: 0.01 } }],
+      /* the hero the scene raised first; with both ultimates mega-evolved, a second fallen one after */
+      extra: (x, heroes, boss, d, bless) => { for (let n = 0; n < d.revive; n++) { const u = !n && x.rev && !x.rev.alive ? x.rev : fallen(x); if (!u) return; revive((x.B && x.B.u) || (x.A && x.A.u) || u, u); bless(u); } } },
     build, scene: { start, tick, end }
   });
 })();
@@ -267476,7 +267568,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     line: 'The Druid brings spring and summer and the Woodland Queen autumn and winter, all round the boss in one turn; she snaps her fingers and it shatters into petals.',
     effect: 'Four Seasons: healing over time as the petals fall.',
     dur: T.dur, hitAt: T.hit,
-    land: { dmg: 0.08, heal: 0.1, dur: 10, buff: { hot: 0.015 } },
+    land: { lv: [{ heal: 0.1, buff: { hot: 0.015 } }, { heal: 0.14, buff: { hot: 0.02 } }, { heal: 0.18, buff: { hot: 0.025, dr: 0.08 } }] },
     build, scene: { start, tick, end }
   });
 })();
