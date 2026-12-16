@@ -151728,10 +151728,10 @@ composer: null,
         } });
       def('bastion', { sig: 'bastion', c1: 0x93c5fd, c2: 0xe0f2fe, core: 0xf0f9ff, cells: [C.diamond, C.shard2, C.spark6], smoke: 0x94a3b8, motion: 0, spin: 0.25,
         beam: { w: 0.6, pat: 0, amp: 0 }, slash: { span: 2.0, thick: 0.45, trail: 3 }, vol: 'domeFacet', solid: 'shard', solidCol: 0xbfdbfe,
-        sx: (M, x, z, s) => {
-          const n = dens(6);
-          for (let i = 0; i < n; i++) { const p = ringPts(n, i, 1.4 * s); SO(M, { geo: 'shard', mode: 1, x: x + p[0], z: z + p[1], ry: p[2], rx: 0.35, scale: 0.9 * s, sy: 2.2, gloss: 0.85, w: 0.1, p: 0.6, d: 0.35, delay: i * 0.02 }); }
-          VL(M, { geo: 'domeFacet', x, z, sx: 2.2 * s, sy: 1.6 * s, fres: 1.6, a: 0.7, w: 0.08, p: 0.3, d: 0.4, spin: 0.4 });
+        sx: (M, x, z, s, c) => {
+          const n = dens(6), dc = c ? null : { c1: 0x2563eb, edge: 0x7dd3fc, heatK: 0.15, gloss: 0.4 }; // PATCH_P1136: only Diamond Carapace's sanctum comes without a context; its crystals keep their facets and blue edge
+          for (let i = 0; i < n; i++) { const p = ringPts(n, i, 1.4 * s); SO(M, Object.assign({ geo: 'shard', mode: 1, x: x + p[0], z: z + p[1], ry: p[2], rx: 0.35, scale: 0.9 * s, sy: 2.2, gloss: 0.85, w: 0.1, p: 0.6, d: 0.35, delay: i * 0.02 }, dc)); }
+          VL(M, { geo: 'domeFacet', x, z, sx: 2.2 * s, sy: 1.6 * s, fres: 1.6, a: c ? 0.7 : 0.15, w: 0.08, p: 0.3, d: 0.4, spin: 0.4 });
           BU(M, x, 1.0, z, 12, { cells: [C.diamond, C.shard2], spread: 'sphere', spd: 5 * s, grav: 6, rotv: 8 });
         } });
       def('hemomancer', { sig: 'hemomancer', c1: 0xdc2626, c2: 0x7f1d1d, core: 0xffd6d6, cells: [C.blood, C.droplet, C.heart], smoke: 0x450a0a, smokeGlow: 0xdc2626, motion: 3, spin: 0.2,
@@ -152540,10 +152540,18 @@ composer: null,
       // ======================= 16. HOOKS =======================
       const copyFlags = (from, to) => { try { Object.keys(from).forEach((k) => { if (!(k in to)) to[k] = from[k]; }); } catch (_e) {} return to; };
       let IN152 = false;
+      /* PATCH_P1136_ULTIMATES_REACH_P154
+         Each class's own ultimate (the P154 table) never played. install() and the per-frame check wrap VFX._create again whenever a
+         later patch's wrapper without the __p152 mark is outermost, so a second copy of this router sat outside P154 and took every
+         ultimate cast (ffxiv_140, slot 4) first. Only the first copy, the one under P154, may take that event now; the outer copies
+         pass it on. When P154 declines or throws, the first copy still draws this patch's ultimate. Every other event is routed as before. */
+      let layers1136 = 0;
+      const P1136 = window.__PATCH_P1136 = { version: 1, on: true };
       const wrapCreate = () => {
         if (!window.VFX || typeof VFX._create !== 'function' || VFX._create.__p152) return;
-        const orig = VFX._create;
+        const orig = VFX._create, outer1136 = layers1136++ > 0;
         const w = function (evt) {
+          if (outer1136 && P1136.on && !IN152 && evt && evt.kind === 'ffxiv_140' && (evt.slot | 0) === 4) return orig.apply(this, arguments); /* PATCH_P1136 */
           if (IN152 || P.broken || !evt || typeof evt !== 'object' || !ROUTED[evt.kind]) return orig.apply(this, arguments);
           let done = false;
           IN152 = true;
@@ -154684,6 +154692,16 @@ composer: null,
         g.computeVertexNormals();
         return g;
       });
+      // PATCH_P1136: a heater shield standing on its point, bevelled, its face mapped 0-1 for the q_shield_face linework
+      X.addGeo('q_shield', (T) => {
+        const S = new T.Shape();
+        S.moveTo(0, 0); S.quadraticCurveTo(-0.46, 0.3, -0.5, 0.92); S.quadraticCurveTo(-0.24, 0.94, 0, 1.04); S.quadraticCurveTo(0.24, 0.94, 0.5, 0.92); S.quadraticCurveTo(0.46, 0.3, 0, 0);
+        const g = new T.ExtrudeGeometry(S, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.05, bevelSegments: 2, curveSegments: 8 });
+        const ps = g.attributes.position, uv = g.attributes.uv;
+        for (let i = 0; i < ps.count; i++) uv.setXY(i, (ps.getX(i) + 0.55) / 1.1, (ps.getY(i) + 0.05) / 1.14);
+        g.translate(0, 0.05, -0.025);
+        return g;
+      });
       X.addGeo('q_bell', (T) => {
         const P = [[0.001, 1.0], [0.16, 0.98], [0.22, 0.9], [0.26, 0.6], [0.34, 0.3], [0.48, 0.08], [0.52, 0.0], [0.46, 0.02], [0.001, 0.06]];
         const g = new T.LatheGeometry(P.map((p) => new T.Vector2(p[0], p[1])), 20);
@@ -154731,7 +154749,14 @@ composer: null,
       Sg('q_equinox_n', true, (K) => { K.b().glow(220, 0.32); K.r().one('moon', 0, 0, 170, 'fill', 0, -PI / 4); K.g().ring(236, 3); K.g().at('star5', 12, 214, 10, 'fill', 0, 0); K.g().dots(150, 7, 4, 0.3); });
       Sg('q_lunar_ward', false, (K) => { K.b().glow(200, 0.34); K.r().one('moon', 0, 0, 200, 'stroke', 8, -PI / 4); K.g().ring(236, 2); });
       Sg('q_ally_hex', false, (K) => { K.b().glow(200, 0.3); K.r().one('hex', 0, 0, 220, 'stroke', 9); K.g().one('hex', 0, 0, 150, 'stroke', 3); });
-      Sg('q_card_face', false, (K) => { K.b().glow(256, 0.9); K.r().rect(-200, -240, 400, 480, 10); K.g().one('star5', 0, -70, 90, 'fill'); K.r().one('heart', 0, 90, 70, 'fill'); });
+      Sg('q_shield_face', false, (K) => { // PATCH_P1136: steel field in blue, gold rim, crossbands, studs and crest in green
+        const c = K.ctx, P = (u, v) => [SC + (u - 0.5) * 512, SC + (0.5 - v) * 512];
+        const path = (k) => { const m = (u, v) => P(0.5 + (u - 0.5) * k, 0.52 + (v - 0.52) * k); c.beginPath(); c.moveTo(...m(0.5, 0.05)); c.quadraticCurveTo(...m(0.08, 0.31), ...m(0.05, 0.85)); c.quadraticCurveTo(...m(0.28, 0.87), ...m(0.5, 0.95)); c.quadraticCurveTo(...m(0.72, 0.87), ...m(0.95, 0.85)); c.quadraticCurveTo(...m(0.92, 0.31), ...m(0.5, 0.05)); c.closePath(); };
+        K.b(); const gr = c.createLinearGradient(0, 40, 0, 470); gr.addColorStop(0, '#0000d0'); gr.addColorStop(0.5, '#000050'); gr.addColorStop(1, '#000018'); c.fillStyle = gr; c.fillRect(0, 0, 512, 512);
+        K.g(); c.lineWidth = 26; path(0.94); c.stroke(); c.lineWidth = 5; path(0.76); c.stroke();
+        K.one('crest', 0, -26, 92, 'fill'); K.one('star5', 0, 128, 26, 'fill');
+        K.r(); c.lineWidth = 3; path(0.99); c.stroke();
+      });
 
       // --- boss signatures + phases ---
       // PATCH_P1001: his crest: eight sabers pointing in from the rim (his + then × dance), a ticked ring, the deck cracked under it
@@ -154791,14 +154816,19 @@ composer: null,
       ULT.warrior = (M, x, z, a, s) => { // Shield Wall: a rampart of shield plates heaves up in front
         BU(M, x, 0.3, z, 14, { cells: K_ROCK, r0: 2.6 * s, spd: -3.4, sw: 0, grav: 0, drag: 0.6, life: 0.32, size: 0.24 });
         SG(M, { x, z, r: 2.4 * s, tex: tex('q_warrior'), motion: 5, spin: 0, w: 0.22, p: 0.5, d: 0.6 });
-        for (let i = 0; i < 5; i++) { const aa = a + (i - 2) * 0.48, d = 1.6 * s; SO(M, { geo: 'card', mode: 1, x: x + Math.sin(aa) * d, z: z + Math.cos(aa) * d, ry: aa, scale: 2.1 * s, sy: 1.55, edge: M.c2, gloss: 0.7, w: 0.1, p: 0.75, d: 0.5, delay: 0.2 + Math.abs(i - 2) * 0.04 }); }
+        /* PATCH_P1136: five separate embossed shields (steel field, gold rim and crest) instead of one pale curved sheet */
+        for (let i = 0; i < 5; i++) { const aa = a + (i - 2) * 0.62, d = 2.3 * s; SO(M, { geo: 'q_shield', tex: tex('q_shield_face'), mode: 1, x: x + Math.sin(aa) * d, z: z + Math.cos(aa) * d, ry: aa, scale: 1.15 * s, sy: 1.5, c1: 0x64748b, edge: 0xd97706, gloss: 0.15, heatK: 0.12, w: 0.1, p: 0.75, d: 0.5, delay: 0.2 + Math.abs(i - 2) * 0.04 }); }
         VL(M, { geo: 'wall', x, z, sx: 2.0 * s, sy: 0.5, motion: 2, fres: 1.4, a: 0.65, w: 0.03, p: 0.12, d: 0.3, delay: 0.22 });
         later(0.22, () => shake(0.07, 0.12), M, null, 0, 0); LD(0.26, M, x, z, 1.1, 0.3, 9);
         SM(M, x, 0.1, z, 8, { r: 1.8 * s, size: 1.3 * s, rise: 0.25, out: 0.9, life: 1.3, a: 0.35, tint: 0x78716c, delay: 0.3 });
       };
       ULT.artificer = (M, x, z, a, s) => { // Aegis Fortress: clockwork plates assemble into a riveted bastion dome
         for (let i = 0; i < 3; i++) { const p = RP(3, i, 1.9 * s); SG(M, { x: x + p[0], z: z + p[1], y: 0.8, orient: 2, yaw: p[2], r: 0.8, tex: tex('q_artificer'), motion: 2, spin: 1.2, rise: 1.2, w: 0.1, p: 0.2, d: 0.2 }); }
-        VL(M, { geo: 'domeFacet', x, z, sx: 2.5 * s, sy: 2.1 * s, fres: 2.8, a: 0.6, w: 0.12, p: 0.55, d: 0.55, delay: 0.28 });
+        // PATCH_P1136: no glass - the plate seams carry the dome, over the barest breath of fill
+        VL(M, { geo: 'domeFacet', x, z, yaw: 0, sx: 2.5 * s, sy: 2.1 * s, fres: 2.8, a: 0.1, w: 0.12, p: 0.55, d: 0.55, delay: 0.28 });
+        for (let i = 0; i < 8; i++) { const p = RP(8, i, 1), q = RP(8, i + 1, 1), m = 1.82 * s, dl = 0.22 + i * 0.015;
+          BM(M, { ax: x + p[0] * 2.5 * s, ay: 0.05, az: z + p[1] * 2.5 * s, bx: x + p[0] * m, by: 1.44 * s, bz: z + p[1] * m, pat: 0, width: 0.1, w: 0.08, p: 0.5, d: 0.4, delay: dl });
+          BM(M, { ax: x + p[0] * m, ay: 1.44 * s, az: z + p[1] * m, bx: x + q[0] * m, by: 1.44 * s, bz: z + q[1] * m, pat: 0, width: 0.09, c1: 0xfacc15, w: 0.08, p: 0.5, d: 0.4, delay: dl + 0.04 }); }
         SG(M, { x, z, r: 2.7 * s, tex: tex('q_artificer'), motion: 2, spin: 0.8, a: 0.8, w: 0.1, p: 0.6, d: 0.5, delay: 0.2 });
         for (let i = 0; i < 4; i++) { const p = RP(4, i + 0.5, 2.4 * s); SM(M, x + p[0], 0.2, z + p[1], 3, { r: 0.2, size: 0.8, rise: 1.6, out: 0.3, life: 0.8, a: 0.4, tint: 0xe2e8f0, delay: 0.3 }); }
         BU(M, x, 1.2, z, 12, { cells: K_GEAR, spread: 'sphere', spd: 5 * s, grav: 12, rotv: 14, size: 0.26, delay: 0.3 });
@@ -154806,9 +154836,9 @@ composer: null,
       };
       ULT.bastion = (M, x, z, a, s) => { // Diamond Carapace: a geode shell crystallises, then splits light into prism rays
         const n = dens(8);
-        for (let i = 0; i < n; i++) { const p = RP(n, i, 1.3 * s); SO(M, { geo: 'shard', mode: 1, x: x + p[0], z: z + p[1], ry: p[2], rx: -0.45, scale: 0.55 * s, sy: 2.2, edge: M.c2, gloss: 0.95, w: 0.18, p: 0.5, d: 0.4, delay: i * 0.02 }); }
-        VL(M, { geo: 'domeFacet', x, z, sx: 1.8 * s, sy: 1.9 * s, fres: 4.2, a: 0.7, w: 0.05, p: 0.45, d: 0.5, delay: 0.24 });
-        for (let i = 0; i < 6; i++) { const aa = i * TAU / 6 + a; BM(M, { ax: x, ay: 1.6, az: z, bx: x + Math.sin(aa) * 3.6 * s, by: 0.6, bz: z + Math.cos(aa) * 3.6 * s, width: 0.16, c1: i % 2 ? M.c2 : M.c1, w: 0.06, p: 0.14, d: 0.3, delay: 0.3 + i * 0.02 }); }
+        for (let i = 0; i < n; i++) { const p = RP(n, i, 1.3 * s); SO(M, { geo: 'shard', mode: 1, x: x + p[0], z: z + p[1], ry: p[2], rx: -0.45, scale: 0.55 * s, sy: 2.2, c1: 0x2563eb, edge: 0x7dd3fc, gloss: 0.4, heatK: 0.15 /* PATCH_P1136: facets and a blue edge, no white-out */, w: 0.18, p: 0.5, d: 0.4, delay: i * 0.02 }); }
+        VL(M, { geo: 'domeFacet', x, z, sx: 1.8 * s, sy: 1.9 * s, fres: 4.2, a: 0.16, w: 0.05, p: 0.45, d: 0.5, delay: 0.24 });
+        for (let i = 0; i < 6; i++) { const aa = i * TAU / 6 + a; BM(M, { ax: x, ay: 1.6, az: z, bx: x + Math.sin(aa) * 3.6 * s, by: 0.6, bz: z + Math.cos(aa) * 3.6 * s, width: 0.09, c1: i % 2 ? M.c2 : M.c1, w: 0.06, p: 0.14, d: 0.3, delay: 0.3 + i * 0.02 }); }
         SG(M, { x, z, r: 2.2 * s, tex: tex('q_bastion'), motion: 1, spin: 0.3, w: 0.2, p: 0.5, d: 0.5 });
         BU(M, x, 1.4, z, 14, { cells: K_GEM, spread: 'sphere', spd: 4 * s, grav: 3, drag: 1.2, delay: 0.3 });
         LD(0.26, M, x, z, 1.15, 0.32, 9);
@@ -154888,13 +154918,10 @@ composer: null,
         EM(M, 1.0, 12, G.MOTES, { x, z, r: 2.0 * s, rise: 0.7, cells: K_BUB, size: 0.22, life: 1.0, delay: 0.4 });
         flash(M, x, z, 2.6 * s, 1.15, { c1: 0xfacc15, c2: 0xfef08a, delay: 0.28 });
       };
-      ULT.cartomancer = (M, x, z, a, s, E190) => { // Heart of the Cards: a card spiral, then two giant cards slam up around a golden beam
+      ULT.cartomancer = (M, x, z, a, s) => { // Heart of the Cards: a card spiral, then a golden beam and a shard burst
         BU(M, x, 0.6, z, 12, { cells: K_CARD, spread: 'up', spd: 4, sw: 3, grav: -1, rotv: 8, size: 0.32, life: 0.4 });
-        const ct = tex('q_card_face');
-        // PATCH_P190: two cards, three on the Mega ultimate (the third rises behind the beam)
-        const nC = E190 && E190.mega ? 3 : 2;
-        for (let k = 0; k < nC; k++) { const aa = a + (k === 2 ? 0 : (k ? PI / 2 : -PI / 2)), d = (k === 2 ? 2.2 : 1.8) * s, px = x + Math.sin(aa) * d, pz = z + Math.cos(aa) * d; SO(M, { geo: 'card', mode: 1, x: px, z: pz, ry: a, scale: 3.0 * s, sy: k === 2 ? 1.45 : 1.3, tex: ct, edge: M.c2, gloss: 0.6, w: 0.12, p: 0.7, d: 0.45, delay: 0.26 + k * 0.06 }); }
-        BM(M, { ax: x, ay: 0.1, az: z, bx: x, by: 9, bz: z, width: 0.9, w: 0.08, p: 0.4, d: 0.4, delay: 0.3 });
+        // PATCH_P1136: the giant blank cards are gone; the relic and the summoned cards stand here now
+        BM(M, { ax: x, ay: 0.1, az: z, bx: x, by: 9, bz: z, width: 0.55, w: 0.08, p: 0.4, d: 0.4, delay: 0.3 });
         SG(M, { x, z, y: 1.8, orient: 2, yaw: a, r: 1.4, tex: tex('q_cartomancer'), motion: 6, spin: 0, w: 0.2, p: 0.5, d: 0.4, delay: 0.2 });
         BU(M, x, 1.6, z, 16, { cells: K_SHARD, spread: 'sphere', spd: 5, grav: 5, delay: 0.85 });
         flash(M, x, z, 2.6 * s, 1.1, { delay: 0.3 });
@@ -154909,15 +154936,15 @@ composer: null,
       ULT.chef = (M, x, z, a, s) => { // Grand Banquet: the service bell rings, the cloche lifts on a flambe tower
         SO(M, { geo: 'q_bell', x, z, y: 2.6, vy: 0, grav: 0, wy: 0, wz: 0, scale: 0.9, edge: M.c2, gloss: 0.9, w: 0.06, p: 0.2, d: 0.2 });
         SG(M, { x, z, y: 2.4, orient: 1, r: 1.2, tex: tex('q_chef'), motion: 7, spin: 0, w: 0.05, p: 0.25, d: 0.2 });
-        VL(M, { geo: 'dome', x, z, sx: 1.6 * s, sy: 1.3 * s, rise: 3.5, fres: 2.4, a: 0.55, w: 0.02, p: 0.25, d: 0.35, delay: 0.24 });
-        VL(M, { geo: 'flame', x, z, sx: 1.0 * s, sy: 4.2, wobble: 0.3, a: 0.85, c1: 0xf97316, w: 0.04, p: 0.3, d: 0.4, delay: 0.3 });
+        // PATCH_P1136: no glass cloche over the chef, and the flambe burns on the banquet table in front, not round the chef
+        VL(M, { geo: 'flame', x: x + Math.sin(a) * 2.3, z: z + Math.cos(a) * 2.3, y: 1.0, sx: 0.8 * s, sy: 3.2, wobble: 0.3, a: 0.85, c1: 0xf97316, w: 0.04, p: 0.3, d: 0.4, delay: 0.3 });
         SM(M, x, 0.6, z, 8, { r: 1.0, size: 1.2, rise: 1.6, out: 0.4, life: 1.2, a: 0.32, tint: 0xf8fafc, delay: 0.32 });
         EM(M, 1.0, 14, G.MOTES, { x, z, r: 2.0 * s, rise: 1.0, sw: 2.6, cells: CL('swirl', 'star5'), size: 0.3, life: 1.1, delay: 0.4 });
         LD(0.26, M, x, z, 1.15, 0.3, 9);
       };
       ULT.plumber = (M, x, z, a, s) => { // Porcelain Throne: a warp pipe erupts, a porcelain flash and a water geyser
         VL(M, { geo: 'pillar', x, z, sx: 1.0, sy: 2.4, motion: 1, fres: 1.4, a: 0.7, c1: 0x22c55e, w: 0.1, p: 0.18, d: 0.3 });
-        VL(M, { geo: 'dome', x, z, sx: 1.3, sy: 1.6, fres: 3.6, a: 0.7, c1: 0xf8fafc, w: 0.04, p: 0.2, d: 0.4, delay: 0.26 });
+        // PATCH_P1136: no glass bubble round the throne
         BU(M, x, 0.8, z, 22, { cells: K_BUB, spread: 'up', spd: 7, grav: 16, c1: 0x7dd3fc, c2: 0xffffff, size: 0.24, delay: 0.28 });
         SG(M, { x, z, r: 2.0 * s, tex: tex('q_plumber'), motion: 1, spin: 0.6, w: 0.1, p: 0.6, d: 0.4, delay: 0.24 });
         EM(M, 1.0, 10, G.MOTES, { x, z, r: 1.6, rise: 1.2, cells: K_BUB, size: 0.26, life: 1.0, delay: 0.4 });
@@ -154986,17 +155013,17 @@ composer: null,
       };
       ULT.woodland_queen = (M, x, z, a, s) => { // Awaken the Grove: roots ripple out, two treant spires heave up in a leaf storm
         for (let i = 0; i < 6; i++) { const aa = i * TAU / 6 + a; BM(M, { ax: x, ay: 0.12, az: z, bx: x + Math.sin(aa) * 4 * s, by: 0.12, bz: z + Math.cos(aa) * 4 * s, pat: 3, amp: 0.4, width: 0.3, c1: 0x84cc16, w: 0.12, p: 0.2, d: 0.3, delay: i * 0.02 }); }
-        for (let k = 0; k < 2; k++) { const aa = a + (k ? PI / 2 : -PI / 2), px = x + Math.sin(aa) * 2.4 * s, pz = z + Math.cos(aa) * 2.4 * s; SO(M, { geo: 'cone', mode: 1, x: px, z: pz, rx: 0, scale: 0.9 * s, sy: 4.2, c1: 0x3f6212, edge: 0x84cc16, gloss: 0.2, w: 0.2, p: 0.6, d: 0.45, delay: 0.26 + k * 0.08 }); BU(M, px, 1.6, pz, 12, { cells: K_LEAF, spread: 'sphere', spd: 4, grav: 1, sw: 2, drag: 1, delay: 0.32 + k * 0.08 }); }
+        for (let k = 0; k < 2; k++) { const aa = a + (k ? PI / 2 : -PI / 2), px = x + Math.sin(aa) * 2.4 * s, pz = z + Math.cos(aa) * 2.4 * s; /* PATCH_P1136: no cones beside the real treants */ BU(M, px, 1.6, pz, 12, { cells: K_LEAF, spread: 'sphere', spd: 4, grav: 1, sw: 2, drag: 1, delay: 0.32 + k * 0.08 }); }
         SG(M, { x, z, r: 3.0 * s, tex: tex('q_woodland_queen'), motion: 1, spin: 0.2, w: 0.2, p: 0.6, d: 0.5 });
         later(0.3, () => shake(0.05, 0.12), M, null, 0, 0);
         EM(M, 1.2, 12, G.MOTES, { x, z, r: 2.6 * s, rise: 0.8, cells: K_PETAL, size: 0.24, life: 1.4, delay: 0.4 });
       };
       ULT.equinox = (M, x, z, a, s) => { // High Noon: the sun climbs to zenith and drives a solar lance down
         SG(M, { x, z, y: 4.5, orient: 1, r: 1.6, tex: tex('q_equinox'), rise: 3, spin: 0.4, w: 0.2, p: 0.3, d: 0.4 });
-        BM(M, { ax: x, ay: 12, az: z, bx: x, by: 0.1, bz: z, width: 1.3, w: 0.04, p: 0.35, d: 0.35, delay: 0.28 });
+        BM(M, { ax: x, ay: 12, az: z, bx: x, by: 0.1, bz: z, width: 0.85, pat: 0, amp: 0 /* PATCH_P1136: a straight, thinner lance */, w: 0.04, p: 0.35, d: 0.35, delay: 0.28 });
         SG(M, { x, z, r: 3.6 * s, tex: tex('q_equinox'), motion: 0, spin: 0.2, w: 0.08, p: 0.6, d: 0.6, delay: 0.28 });
         EM(M, 1.0, 16, G.MOTES, { x, z, r: 2.2, rise: 1.4, cells: K_SUN, size: 0.24, life: 1.0, delay: 0.36 });
-        later(0.3, () => shake(0.05, 0.1), M, null, 0, 0); flash(M, x, z, 3.6 * s, 1.3, { delay: 0.28 });
+        later(0.3, () => shake(0.05, 0.1), M, null, 0, 0); flash(M, x, z, 3.6 * s, 1.0, { delay: 0.28, a: 0.4 });
       };
       ULT.equinox_n = (M, x, z, a, s) => { // Full Moon: a moon rises, silver light washes the party, a crescent ward on each ally
         SG(M, { x, z, y: 3.2, orient: 1, r: 1.8, tex: tex('q_equinox_n'), rise: 0.8, spin: 0, w: 0.25, p: 0.6, d: 0.5 });
@@ -155662,10 +155689,9 @@ composer: null,
           if (Array.isArray(PL)) for (let i = 0; i < PL.length; i++) {
             const c = PL[i] && PL[i].classId;
             if (!c || !ULT[c]) continue;
-            add('q_' + c);
+            add('q_' + c); if (c === 'warrior') add('q_shield_face');
             if (c === 'equinox') { add('q_equinox_n'); add('q_lunar_ward'); }
             if (c === 'aegisweaver') add('q_ally_hex');
-            if (c === 'cartomancer') add('q_card_face');
           }
           const EN = window.Game && Game.enemies;
           if (Array.isArray(EN)) for (let i = 0; i < EN.length; i++) { const B = BOSS[bossIdOf(EN[i])]; if (B) { add(B.sigs[0]); add(B.sigs[1]); } }
@@ -155769,7 +155795,7 @@ composer: null,
         shaman: 'Spirit Link Totem — a banded totem chains every ally\'s spirit', aegisweaver: 'Bulwark of Eternity — threads weave a hex lattice over the party',
         druid: 'Tranquility — a three-tier flower of light under a leaf fall', nurse: 'Miracle Injection — syringe arc, defibrillator helix, heartbeat seal',
         bard: 'Grand Finale — three stage spotlights and a staff-line wave', hydromancer: 'Tsunami — a whirlpool wind-up; the crest crashes where the wave ends',
-        chemist: 'Philosopher\'s Elixir — a transmutation circle erupts in liquid gold', cartomancer: 'Heart of the Cards — two giant cards slam up around a golden beam',
+        chemist: 'Philosopher\'s Elixir — a transmutation circle erupts in liquid gold', cartomancer: 'Heart of the Cards — a card spiral around a golden beam',
         commander: 'Cavalry Charge — a war banner and five thundering rush lanes', chef: 'Grand Banquet — the service bell rings, the cloche lifts on a flambé tower',
         plumber: 'Porcelain Throne — a warp pipe, a porcelain flash, a water geyser', hunter: 'Trueshot Aura — a reticle snaps shut, arrows of light ascend',
         rogue: 'Vendetta of Shadows — shadows implode into a flat cloak of daggers', mage: 'Arcane Power — three stacked arcane circles, a surge pillar, rune burst',
