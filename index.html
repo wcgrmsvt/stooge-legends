@@ -750,7 +750,7 @@ body.mm-in #sl-chat-wrap,body.mm-in #sl-chat-pill{display:none!important}
 #mm input{user-select:text;-webkit-user-select:text}
 #mm button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:left}
 #mm button:disabled{cursor:default}
-#mm button:focus-visible,#mm input:focus-visible{outline:2px solid var(--mm-gold);outline-offset:2px}
+#mm button:focus-visible,#mm input:focus-visible,#mm select:focus-visible{outline:3px solid #fff3c4!important;outline-offset:3px!important;box-shadow:0 0 0 6px rgba(242,198,102,.48),0 0 20px rgba(255,224,130,.75)!important;z-index:4}
 #mm h2,#mm h3{margin:0;font-family:var(--mm-font-title);font-weight:700}
 #mm .mm-hide{display:none!important}
 #mm #mm-scene{position:absolute;inset:0;background:var(--mm-u-home,none) center/cover no-repeat;opacity:0}#mm.mm-lit #mm-scene{opacity:1;transition:opacity .6s}
@@ -905,7 +905,7 @@ body.mm-in #sl-chat-wrap,body.mm-in #sl-chat-pill{display:none!important}
 #mm .mm-sil{position:absolute;max-width:none;filter:brightness(.42) saturate(.3) blur(1.5px);opacity:.9}
 #mm #mm-dots{max-width:1110px}#mm #mm-dots .mm-tab{position:relative;flex:0 1 auto;min-width:92px;max-width:176px;padding:0 14px}#mm .mm-tab>span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
 #mm .mm-tab>em{position:absolute;top:-9px;right:-6px;display:flex;align-items:center;gap:2px;height:18px;padding:0 6px 0 4px;border-radius:9px;font:700 11px/1 var(--mm-font-body);font-style:normal;pointer-events:none}#mm .mm-tab>em svg{width:10px;height:10px;display:block}
-#mm .mm-lk b{display:none}#mm .mm-sk.mm-lkd .mm-lk{left:50%;top:42%;right:auto;width:124px;height:auto;padding:20px 0 14px;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;border-radius:12px}#mm .mm-sk.mm-lkd .mm-lk svg{width:50px;height:50px}#mm .mm-sk.mm-lkd .mm-lk b{display:block;font:700 30px/1 var(--mm-font-title)}
+#mm .mm-lk b{display:none}#mm .mm-sk.mm-lkd .mm-lk{left:50%;top:auto;bottom:48px;right:auto;width:auto;min-width:118px;height:auto;padding:9px 18px;transform:translateX(-50%);display:flex;flex-direction:row;align-items:center;justify-content:center;gap:10px;border-radius:10px;box-shadow:0 4px 16px #000c}#mm .mm-sk.mm-lkd .mm-lk svg{width:28px;height:28px}#mm .mm-sk.mm-lkd .mm-lk b{display:block;font:700 24px/1 var(--mm-font-title)}
 #mm .mm-sk.mm-lkd:not(.mm-c) .mm-card{filter:saturate(.18)}
 #mm .mm-rc.mm-lkd{filter:saturate(.1)}#mm .mm-rc.mm-lkd>i,#mm .mm-rc.mm-lkd>span{opacity:.36}#mm .mm-rc.mm-lkd.on{filter:none}#mm .mm-rc.mm-lkd.on>i,#mm .mm-rc.mm-lkd.on>span{opacity:.8}
 #mm #mm-home:after{content:"Lighting the torches";position:absolute;left:0;right:0;top:300px;display:none;text-align:center;font:600 18px var(--mm-font-title);letter-spacing:.12em;pointer-events:none;transition:opacity .5s}#mm.mm-lit #mm-home:after{opacity:0}
@@ -1016,7 +1016,7 @@ body.mm-in #sl-chat-wrap,body.mm-in #sl-chat-pill{display:none!important}
       </div>
     </section>
     <section id="mm-pick" class="mm-scr">
-      <header id="mm-bar"><button class="mm-btn mm-plate" id="mm-back" data-a="back">Back</button><h2 class="mm-title" id="mm-head">Choose your hero</h2><nav id="mm-steps" aria-label="Steps"><button class="mm-step" data-a="step-class" id="mm-s1"><b>1</b>Class</button><i></i><span class="mm-step" id="mm-s2"><b>2</b>Look</span><i></i><span class="mm-step" id="mm-s3"><b>3</b>Dungeon</span></nav><div class="mm-tools"><button class="mm-btn mm-plate" data-a="forge">Soul Forge<span class="mm-shards"></span></button><button class="mm-btn mm-plate" data-a="settings">Settings</button><button class="mm-btn mm-plate mm-fs" data-a="fullscreen" data-fs984="1" data-tip="Full screen (L)" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div></header>
+      <header id="mm-bar"><button class="mm-btn mm-plate" id="mm-back" data-a="back">Back</button><h2 class="mm-title" id="mm-head">Choose your hero</h2><nav id="mm-steps" aria-label="Steps"><button class="mm-step" data-a="step-class" id="mm-s1"><b>1</b>Class</button><i></i><span class="mm-step" id="mm-s2"><b>2</b>Look</span><i></i><span class="mm-step" id="mm-s3"><b>3</b>Dungeon</span></nav><div class="mm-tools"><button class="mm-btn mm-plate" data-a="leaderboard">Leaderboard</button><button class="mm-btn mm-plate" data-a="forge">Soul Forge<span class="mm-shards"></span></button><button class="mm-btn mm-plate" data-a="settings">Settings</button><button class="mm-btn mm-plate mm-fs" data-a="fullscreen" data-fs984="1" data-tip="Full screen (L)" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div></header>
       <div class="mm-pan" id="mm-pparty"><div class="mm-ph"><span>Your party</span><span id="mm-room"></span></div><div id="mm-party"></div></div>
       <div class="mm-pan" id="mm-pchat"><div class="mm-ph"><span>Party chat</span></div><div id="mm-log" aria-live="polite"></div><input id="mm-say" class="mm-field" maxlength="160" autocomplete="off" placeholder="Talk to your party" aria-label="Party chat"></div>
       <div id="mm-A">
@@ -26545,7 +26545,11 @@ composer: null,
         if (evt && evt.kind === 'poke_sfx') { AudioSys.playPokeSfx(evt.sfx, evt.x, evt.z); return; }
         if (evt && evt.kind === 'frieren_sfx') { AudioSys.playFrierenSfx(evt.sfx, evt.x, evt.z); return; }
         if (evt && evt.kind === 'carto_sfx') { AudioSys.playCartoSummonSfx(evt.cardId, !!evt.mega, !!evt.ult, { remote: true, x: evt.x, z: evt.z }); return; }
-        if (evt && evt.kind === 'chef_sfx') { AudioSys.playChefServeSfx(!!evt.banq, { remote: true, x: evt.x, z: evt.z }); return; }
+        if (evt && evt.kind === 'chef_sfx') {
+        if (evt.ember) { try { if (!(window.AudioSys && AudioSys.muted) && window.__PATCH_P151) __PATCH_P151.play('cf_ember', { gain: 0.7, gap: 140 }); } catch (_e) {} return; } /* PATCH_P1122: Guest hears Chef ember SFX too */
+        AudioSys.playChefServeSfx(!!evt.banq, { remote: true, x: evt.x, z: evt.z });
+        return;
+      }
         if (evt && evt.kind === 'sfx') {
           if (evt.o && window.Game && evt.o === Game.localPlayerId) return;
           AudioSys.playAbilitySfx(evt.c, evt.s, evt.tag || null, { x: evt.x, z: evt.z, remote: true, global: true });
@@ -267620,6 +267624,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     VFX.spawn({ kind: 'projectile', x1: gx, z1: gz, x2: t.x, z2: t.z, color: 0xf97316, dur: 0.22, y1: 1.1 });
     VFX.spawn({ kind: 'ring', x: t.x, z: t.z, radius: 1.1, color: 0xfb923c, dur: 0.25 });
     try { if (!(window.AudioSys && AudioSys.muted) && window.__PATCH_P151) __PATCH_P151.play('cf_ember', { gain: 0.7, gap: 140 }); } catch (_e) {}
+    if (window.Net && Net.connected && Net.isHost) Net.queueVfx({ kind: 'chef_sfx', ember: 1, x: t.x, z: t.z }); /* PATCH_P1122: relay Chef ember SFX to guests */
   };
 
   // ---------- room reset, co-op ----------
@@ -268318,10 +268323,10 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
       const held = (performance.now() - (c._aiLockedAt || performance.now())) / 1000;
       const id = c.done === 'burnt' ? 'charred_skewer' : c.id;
       let go = (held > 6 && id !== 'iron_roast') || id === 'charred_skewer';
-      if (id === 'iron_roast') go = raidNow;   // a raid cooldown: only on the boss's raid damage
-      else if (id === 'tidal_bisque' || id === 'surf_and_turf') go = go || avgHp < 0.8 || lowPct < 0.55;
-      else if (id === 'grandmas_pie') go = go || (dead.length > 0 && (p.chefPieLock || 0) <= 0) || avgHp < 0.7;
-      else if (id === 'dragon_steak' || id === 'volcanic_ragout') go = go || bossNear || foes.length >= 2;
+      if (id === 'iron_roast') go = raidNow || (held > 10 && !raidSoon && foes.length > 0 && (p.res || 0) >= 90);   /* PATCH_P1122: never stall forever holding iron_roast at >=90 Heat when no raid hit is imminent */
+      else if (id === 'tidal_bisque' || id === 'surf_and_turf') go = go || avgHp < 0.8 || lowPct < 0.55 || ((p.res || 0) >= 90 && held > 2 && foes.length > 0);
+      else if (id === 'grandmas_pie') go = go || (dead.length > 0 && (p.chefPieLock || 0) <= 0) || avgHp < 0.7 || ((p.res || 0) >= 90 && held > 2 && foes.length > 0);
+      else if (id === 'dragon_steak' || id === 'volcanic_ragout') go = go || bossNear || foes.length >= 2 || ((p.res || 0) >= 90 && held > 2 && foes.length > 0);
       else go = go || foes.length > 0;
       if (!foes.length && !(id === 'grandmas_pie' && dead.length) && held < 20) go = false;
       if (go && tryCast(3)) { why(p, 'serve', id + ' (' + c.done + ') ' + (id === 'iron_roast' ? 'Raid cooldowns' : danger ? 'big hit coming' : avgHp < 0.8 ? 'party ' + Math.round(avgHp * 100) + '%' : bossNear ? 'boss' : 'foes ' + foes.length)); return true; }
@@ -268344,7 +268349,7 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
         || (want === 'tidal_bisque' && lowPct < 0.5 && !HEALS.includes(heldId))
         || (want === 'iron_roast' && raidSoon && !HEALS.includes(heldId))
         || (heldId === 'iron_roast' && !raidSoon && want !== 'iron_roast'));   // the raid window passed: back to the pantry
-      if (want && fight && nearGrill && (!holding || (urgent && (p.cds[3] || 0) > 2.0))) {   // Serve nearly back: serve what is held first
+      if (want && fight && nearGrill && (!holding || (urgent && ((p.cds[3] || 0) > 2.0 || (heldId === 'iron_roast' && !raidSoon))))) {   /* PATCH_P1122: allow swapping stale iron_roast even when Serve is off CD */
         p.chefSel = menu.indexOf(want);
         const stress = !!(justMoved || underTg(p));
         if (tryCast(1)) {
@@ -268356,7 +268361,7 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
     }
     // Heat: stoke at the grill when short, otherwise fling embers (the GCD filler); never start the ember cast across the moment to lock
     if (c && !c.done && p._p1059AiLock != null && p._p1059AiLock - c.t < 1.35) return false;
-    if (nearGrill && (p.res || 0) <= (p.maxRes || 100) - 25 && tryCast(0, emId)) return true;   // stokes only when the Heat is wanted (low APM)
+    if (nearGrill && ((p.res || 0) <= (p.maxRes || 100) - 25 || (foes.length > 0 && emId && c && c.done)) && tryCast(0, emId)) return true;   /* PATCH_P1122: fling embers instead of standing idle when holding a dish at high Heat */
     return false;
   };
   // AI Chefs press [3] at their chosen moment (host); stamp lock times for serving
@@ -270930,6 +270935,78 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
   window.__PATCH_P1116 = { version: 1, installAi: installAi1116 };
 })();
 /* PATCH_P1116_PYROMANCER_FIXES_END */
+
+/* PATCH_P1122_SMALL_FIXES_BEGIN */
+/* PATCH_P1122: Small HUD/menu/Chef fixes:
+   1) Default #boss-top-hud position at narrow viewports (e.g. 1280x720) drops cleanly below #win-topbar
+      whenever #win-topbar overlaps it horizontally, without ever overriding a player's saved P167 position
+      (.p167-placed), and keeps #dbm-warning below #boss-top-hud when visible.
+   2-3) Look step lock badge & keyboard focus style live in demos/menu_ng/menu.css (built via build_menu.js).
+   4-5) AI Chef serving finished dish at >=90 Heat & Guest cf_ember SFX live inline in P1059 / chef_sfx. */
+(function installPatchP1122BossFrameDefault() {
+  'use strict';
+  if (window.__PATCH_P1122_HUD) return;
+  window.__PATCH_P1122_HUD = true;
+  const ensureStyle = () => {
+    if (document.getElementById('p1122-hud-css')) return;
+    const st = document.createElement('style');
+    st.id = 'p1122-hud-css';
+    st.textContent = 'body.p1122-boss-shifted #dbm-warning { top: var(--p1122-dbm-top, 172px) !important; }';
+    document.head.appendChild(st);
+  };
+  let lastKey = '';
+  const syncDefaultBossTop = () => {
+    ensureStyle();
+    const boss = document.getElementById('boss-top-hud');
+    if (!boss) return;
+    const vw = window.innerWidth || 1280;
+    const vh = window.innerHeight || 720;
+    const hidden = boss.classList.contains('hidden');
+    const placed = boss.classList.contains('p167-placed');
+    if (hidden && !document.body.classList.contains('p1122-boss-shifted') && !boss.style.top) return;
+    const tb = document.getElementById('win-topbar');
+    const tbr = tb ? tb.getBoundingClientRect() : null;
+    const bossH = hidden ? 0 : Math.max(106, boss.offsetHeight || 75);
+    const key = vw + 'x' + vh + '|' + (hidden ? 1 : 0) + '|' + (placed ? 1 : 0) + '|' + bossH + '|' + (tbr ? Math.round(tbr.left) + ',' + Math.round(tbr.top) + ',' + Math.round(tbr.right) + ',' + Math.round(tbr.bottom) : '0');
+    if (key === lastKey) return;
+    lastKey = key;
+
+    if (!placed) {
+      if (!hidden && tbr && tbr.width > 0 && tbr.height > 0 && tbr.top < 120) {
+        const bw = Math.min(460, vw * 0.46);
+        const bossLeft = (vw - bw) * 0.5;
+        if (tbr.right > bossLeft - 8 && tbr.left < bossLeft + bw + 8) {
+          boss.style.top = Math.round(tbr.bottom + 6) + 'px';
+        } else {
+          boss.style.top = '';
+        }
+      } else {
+        boss.style.top = '';
+      }
+    }
+    if (!hidden && !placed && boss.style.top) {
+      const bossTop = parseFloat(boss.style.top) || 10;
+      const wantTop = Math.max(108, Math.round(bossTop + bossH + 10));
+      document.body.style.setProperty('--p1122-dbm-top', wantTop + 'px');
+      document.body.classList.add('p1122-boss-shifted');
+    } else {
+      document.body.classList.remove('p1122-boss-shifted');
+    }
+  };
+  const bind = () => {
+    const boss = document.getElementById('boss-top-hud');
+    if (boss && !boss._p1122Obs) {
+      boss._p1122Obs = new MutationObserver(() => { lastKey = ''; syncDefaultBossTop(); });
+      boss._p1122Obs.observe(boss, { attributes: true, attributeFilter: ['class'] });
+    }
+    window.addEventListener('resize', () => { lastKey = ''; syncDefaultBossTop(); });
+    setInterval(syncDefaultBossTop, 1000);
+    syncDefaultBossTop();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+  else bind();
+})();
+/* PATCH_P1122_SMALL_FIXES_END */
 
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -274661,8 +274738,11 @@ A.ready = (c, r, s) => A.peek({ classId: c, raceId: r, skinId: s });
     if (S.modal !== 'leaderboard') return;
     const LB = window.Leaderboard1117;
     const season = (res && res.season) || (LB && LB.SEASON) || 1;
+    const onHome = !!($('mm-home') && $('mm-home').classList.contains('mm-on'));
     const heroWarn = LB && LB.isHeroName && LB.isHeroName()
-      ? '<div class="mm-lb-note"><span>Choose an adventurer name to appear on the leaderboard.</span><button class="mm-btn" data-a="rename">Change name</button></div>'
+      ? (onHome
+        ? '<div class="mm-lb-note"><span>Choose an adventurer name to appear on the leaderboard.</span><button class="mm-btn" data-a="rename">Change name</button></div>'
+        : '<div class="mm-lb-note"><span>Choose an adventurer name on the home screen to appear on the leaderboard.</span></div>')
       : '';
     const top = `<div class="mm-lb-top"><span class="mm-lb-sub">Season ${season} &middot; Top 10 Timed Runs</span><button class="mm-btn" data-a="lb-refresh">Refresh</button></div>`;
     let body = '';
