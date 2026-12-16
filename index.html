@@ -224573,8 +224573,8 @@ window.EnemyKit206 = (function () {
   const rimmed = new WeakSet(), rim = (m, k, key) => { if (!m || rimmed.has(m)) return m; rimmed.add(m); const o = m.onBeforeCompile; m.onBeforeCompile = function (sh, r) { if (o) o.call(this, sh, r); const ir = key === 'iron'; if (ir) { sh.uniforms.cin938 = CIN; sh.uniforms.lav938 = LAV; } sh.fragmentShader = (ir ? 'uniform float cin938, lav938;\n' : '') + sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + RIM.replace('RIMK', ir ? '(' + k + ' * (1.0 + 0.15 * cin938))' : k) + (ir ? KEY + LAVA : '')); }; m.customProgramCacheKey = () => 'mal938' + key; m.needsUpdate = true; return m; };
 
   // ---------------------------------------------------------------- the mace, along +Y of the weapon fist (the head is out past it; the
-  // pommel fist closes at SUP). Square engraved haft, two diamond knots, a small guard, then an open cage: bars bent round nothing
-  const SUP = -0.35, knot = (v, a, b) => [a, b, a][Math.round(v * 2)];
+  // second fist closes at HOLD). Square engraved haft, two diamond knots, a small guard, then an open cage: bars bent round nothing
+  const HOLD = -0.31, knot = (v, a, b) => [a, b, a][Math.round(v * 2)];
   function mace(b, M) {
     const IR = M.iron, add = (g) => b.add('wpnR', IR, g);
     add(blade([V3(0, -0.53, 0), V3(0, -0.475, 0), V3(0, -0.42, 0)], (v) => [0.001, 0.034, 0.02][Math.round(v * 2)], (v) => [0.001, 0.034, 0.02][Math.round(v * 2)], V3(1, 0, 0), { n: 2, flat: 0.5 }));   // the faceted butt
@@ -224800,7 +224800,7 @@ window.EnemyKit206 = (function () {
   }
 
   // ---------------------------------------------------------------- the second hand: the left fist put exactly on the haft (w 0..1). It
-  // slides up the grip when the pommel end is out of reach, and turns at the wrist so the haft runs through the closed fist
+  // keeps one place on the grip (HOLD; drawn up it only by a blow out of reach), and turns at the wrist so the haft runs through the closed fist
   const SH = 49;   // (the pose channel 'sh': the free hand on the weapon)
   const H2 = { T: V3(), S: V3(), E: V3(), H: V3(), U: V3(), W: V3(), D: V3(), A: V3(), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), q3: new THREE.Quaternion() };
   function turn(bone, from, to, w) { const q = H2.q.setFromUnitVectors(from, to); if (w < 1) q.slerp(H2.q3.identity(), 1 - w); bone.parent.getWorldQuaternion(H2.q2); q.multiply(H2.q2).premultiply(H2.q2.invert()); bone.quaternion.premultiply(q); bone.updateMatrixWorld(true); }
@@ -224809,7 +224809,11 @@ window.EnemyKit206 = (function () {
     const ua = J.upperarm_l, fa = J.forearm_l, ha = J.hand_l; inst.root.updateMatrixWorld(true);
     b.A.set(0, 1, 0).transformDirection(ig.matrixWorld);
     ua.getWorldPosition(b.S); fa.getWorldPosition(b.E); ha.getWorldPosition(b.H); const a = b.E.distanceTo(b.S), c = b.H.distanceTo(b.E);
-    let y = SUP; for (let k = 0; k < 4; k++) { ig.localToWorld(b.T.set(0, y, 0)); if (b.T.distanceTo(b.S) < (a + c) * 1.02 + 0.09 * (inst.worldScale || 2.2)) break; y += 0.04; }
+    // PATCH_P1134: the fist keeps one place on the grip. It used to be picked afresh every frame in 0.04 steps from the pommel up, until
+    // the arm reached; the haft lies across that reach, so every breath over the limit made the fist hop along it. Only a blow that takes
+    // the grip well out of his reach draws it up towards the guard, in proportion to how far out (never standing, walking or in the intro)
+    const ws = inst.worldScale || 2.2; ig.localToWorld(b.T.set(0, HOLD, 0));
+    const k = clamp((b.T.distanceTo(b.S) - (a + c) * 1.02) / ws - 0.14, 0, 0.12); if (k > 0) ig.localToWorld(b.T.set(0, HOLD + k, 0));
     b.W.copy(b.T); const P = b.W.clone();
     for (let it = 0; it < 4; it++) {
       b.U.fromArray(SK.a).transformDirection(ha.matrixWorld); turn(ha, b.U.normalize(), b.A, w);
