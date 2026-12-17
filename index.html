@@ -1169,6 +1169,33 @@ html body #hud-root [data-hud-front],html body #sl-chat-wrap[data-hud-front]{z-i
 #win-topbar[data-hud-tight]{column-gap:4px!important;padding-inline:6px!important}
 #win-topbar[data-hud-tight]>button,#win-topbar[data-hud-tight]>div{padding-inline:5px!important}
 
+/* P1248. Leave room above the party for combat figures. The badges fit
+   under the first third of the forces bar. Preserve resized windows. */
+#hud-root #crawl85-hud:not([data-hud-fit]){top:var(--tracker-top,54px)}
+/* Keep the default 640px tracker 8px clear of the 250px combo frame
+   at the left edge, even with the extra party controls on a second row. */
+@media(min-width:920px) and (max-width:1180px) and (max-height:800px){
+  #hud-root:has(#win-combo900.on) #crawl85-hud[class~="left-1/2"]:not([data-hud-fit],.p94-resized,.p93-resized){left:590px}
+}
+@media(max-height:800px){
+  #crawl85-hud:not([data-hud-fit],.p94-resized,.p93-resized)>.rpg-panel{
+    display:grid;grid-template-columns:100%;align-items:center;row-gap:3px;padding-block:4px
+  }
+  #crawl85-hud:not([data-hud-fit],.p94-resized,.p93-resized)>.rpg-panel>div{margin-block:0}
+  #crawl85-hud:not([data-hud-fit],.p94-resized,.p93-resized)>.rpg-panel>div:has(>#c85-m35),
+  #crawl85-hud:not([data-hud-fit],.p94-resized,.p93-resized) #c85-badges-row{grid-area:3 / 1}
+  #crawl85-hud:not([data-hud-fit],.p94-resized,.p93-resized) #c85-badges-row{width:30%}
+}
+@media(max-width:1460px){
+  #win-topbar:not([data-hud-fit],.p94-resized,.p93-resized){column-gap:4px;padding-inline:6px}
+  #win-topbar:not([data-hud-fit],.p94-resized,.p93-resized)>:is(button,div){padding-inline:4px}
+}
+@media(max-width:1310px){
+  /* The tracker already shows the full wing and dungeon name here. */
+  #hud-root:has(#crawl85-hud:not(.hidden)) #win-topbar:not([data-hud-fit],.p94-resized,.p93-resized) #hud-progress{display:none}
+  #win-topbar:not([data-hud-fit],.p94-resized,.p93-resized) input[type=range]{width:54px}
+}
+
 /* Reserve a text row even with two full groups of status icons. */
 #win-party .p93-unit:not(.p93-pet-unit) .p93-hp-area{container-type:size}
 #win-party .p93-unit:not(.p93-pet-unit) .p93-name-row{right:calc(58px * var(--p93-scale,1))}
@@ -1191,7 +1218,7 @@ html body #hud-root [data-hud-front],html body #sl-chat-wrap[data-hud-front]{z-i
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.18.5</small>
+      <small id="mm-version">v2026.12.18.6</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -49298,14 +49325,8 @@ composer: null,
         this.floatItems.push({ el, wx: wx + (Math.random() - 0.5) * 0.9, wy: 2.0, wz: wz + (Math.random() - 0.5) * 0.9, age: 0, dur: 0.95 });
       },
 
-      // PATCH_P1013: a bark stays whole inside the window (above a unit near the top edge it was cut off, e.g. "Royal Woods"); its
-      // size is measured once (one layout read per bark, not per frame)
-      placeBark1013(b, pos) {
-        if (!b.w) { b.w = b.el.offsetWidth || 0; b.h = b.el.offsetHeight || 0; }
-        const vw = window.innerWidth || 1280, m = 6;
-        const x = b.w ? Math.max(b.w / 2 + m, Math.min(vw - b.w / 2 - m, pos.x)) : pos.x;
-        // and below the panels along the top edge (top bar, dungeon tracker, boss frame), which draw over barks; their boxes are
-        // read at most twice a second
+      // P1013 and P1248 share the movable upper HUD bounds. No per-frame layout reads.
+      topClearance1013(x, halfWidth, m = 6) {
         const now = performance.now();
         if (!this._p1013top || now - this._p1013top.t > 500) {
           const rs = [], vh = window.innerHeight || 720;
@@ -49319,7 +49340,16 @@ composer: null,
         }
         let top = m;
         const R = this._p1013top.rs;
-        for (let k = 0; k < R.length; k += 3) if (x + b.w / 2 > R[k] && x - b.w / 2 < R[k + 1]) top = Math.max(top, R[k + 2] + m);
+        for (let k = 0; k < R.length; k += 3) if (x + halfWidth > R[k] && x - halfWidth < R[k + 1]) top = Math.max(top, R[k + 2] + m);
+        return top;
+      },
+      // PATCH_P1013: a bark stays whole inside the window (above a unit near the top edge it was cut off, e.g. "Royal Woods"); its
+      // size is measured once (one layout read per bark, not per frame)
+      placeBark1013(b, pos) {
+        if (!b.w) { b.w = b.el.offsetWidth || 0; b.h = b.el.offsetHeight || 0; }
+        const vw = window.innerWidth || 1280, m = 6;
+        const x = b.w ? Math.max(b.w / 2 + m, Math.min(vw - b.w / 2 - m, pos.x)) : pos.x;
+        const top = this.topClearance1013(x, b.w / 2, m);
         const y = b.h ? Math.max(b.h + top, pos.y) : pos.y;
         b.el.style.left = Math.round(x) + 'px';
         b.el.style.top = Math.round(y) + 'px';
@@ -148138,9 +148168,10 @@ composer: null,
                 f._p138 = true;
                 f._p138Ready = false;
                 if (typeof wx === 'number' && typeof wz === 'number') {
-                  // A tighter spread: lanes keep simultaneous numbers apart instead
-                  f.wx = wx + (Math.random() - 0.5) * 0.36;
-                  f.wz = wz + (Math.random() - 0.5) * 0.36;
+                  // Stable columns for bursts, unchanged random draws and message spread.
+                  const spread = amount1248.test(f.el.textContent) ? 0 : 0.36;
+                  f.wx = wx + (Math.random() - 0.5) * spread;
+                  f.wz = wz + (Math.random() - 0.5) * spread;
                   f._p138Lane = laneFor138(wx, wz);
                 } else f._p138Lane = 0;
                 f.el.style.left = '0px';
@@ -148166,6 +148197,99 @@ composer: null,
         if (p < 0.22) { const k = (p - 0.10) / 0.12; return 1.06 - 0.06 * k; }
         return 1.0 - (p - 0.22) * 0.06;
       };
+      // P1248: reserve the peak size of each number. An older hit rises first,
+      // so a new one must never start in the lane directly above it.
+      const numbers1248 = [];
+      const amount1248 = /^[+-]?(?:💠|🛡️?)?\d+!?$/u;
+      const measure1248 = (text, px, kind) => {
+        if (!amount1248.test(text)) return null;
+        const em = px * ((kind === 'crit' || kind === 'heal_crit') ? 1.42 : 1.06);
+        return { w: em * (.34 * text.replace(/💠|🛡️?/u, '00').length - (text.endsWith('!') ? .13 : 0)) + 1, h: em * .46 + 1.5,
+          x: 0, y: 0, start: null, lift: 0 };
+      };
+      // Pick one clear run for the whole rise, using cached nameplates and
+      // the same twice-a-second HUD bounds as speech. A short screen may need
+      // a second column. Never chase a moving plate or switch columns in flight.
+      const rows1248 = [];
+      const nearer1248 = (a,b) => b.bottom - a.bottom;
+      const choose1248 = (box, x, y, plates, items, ui) => {
+        const pad = box.h + 1, rows = rows1248;
+        rows.length = 0;
+        if (plates) for (const el of plates.values()) {
+          const r = el._p117Rect;
+          if (r && r.bottom >= y-240 && r.top <= y+pad && el.style.display !== 'none' && !el.classList.contains('hidden')) rows.push(r);
+        }
+        rows.sort(nearer1248);
+        // Keep one burst together above the same unit, including its overflow
+        // column. A free gap beside another hero would misattribute the hit.
+        let prior = null, best = Infinity;
+        if (items) for (const f of items) {
+          const b = f && f._number1248;
+          if (b && b !== box && f._p138Vis && Math.abs(x-b.anchorX) < 20 && Math.abs(y-b.anchorY) < 18) {
+            prior = b.anchorY - b.start;
+            break;
+          }
+        }
+        box.dx = box.start = 0;
+        box.edge = pad;
+        box.travel = 54;
+        for (let k = 0; k < 7; k++) {
+          const dx = k === 0 ? 0 : (k%2 ? -1 : 1) * (k<3 ? 60 : k<5 ? 85 : 116);
+          const cx = x + dx;
+          if (k && (cx < box.w || cx + box.w > window.innerWidth)) continue;
+          const edge = pad + (ui ? ui.topClearance1013(cx, box.w, 2) : 0);
+          let bottom = y;
+          for (let i = 0; i <= rows.length && bottom >= Math.max(y-174, edge); i++) {
+            const r = rows[i];
+            if (r && (r.left > cx+box.w || r.right < cx-box.w)) continue;
+            const ceiling = r ? Math.max(edge, r.bottom+pad) : edge;
+            // A wider side gap can run down to the next name. Start it
+            // at the existing group's height whenever that band is clear.
+            const start = prior !== null && prior >= ceiling ? Math.min(bottom, prior) : bottom;
+            const room = start-ceiling;
+            if (room >= 0) {
+              let occupied = 0;
+              if (items) for (const f of items) {
+                const b = f && f._number1248;
+                if (!b || b===box || b.start===null || !f._p138Vis || Math.abs(cx-b.x) >= box.w+b.w+5) continue;
+                if (b.y >= ceiling-b.h && b.y < start+54+b.h) occupied += 2*b.h;
+              }
+              const travel = Math.min(54, room*.44);
+              // Avoid digits first, then keep the group close and allow a visible rise.
+              const score = Math.max(0, occupied + travel - room) * 14 + (54 - travel) * .62
+                + Math.abs(dx) * .37 + (prior === null ? (y-bottom)*.08 : Math.abs(prior-start)*.9);
+              if (score < best) {
+                best = score;
+                box.dx = dx;
+                box.start = y-start;
+                box.edge = ceiling;
+                box.travel = travel;
+              }
+            }
+            if (r) bottom = Math.min(bottom, r.top-pad);
+          }
+          if (best < 22) break; // no side step can beat a clear central path
+        }
+      };
+      const place1248 = (box, x, y, rise, plates, items, ui) => {
+        if (box.start === null) choose1248(box, x, y, plates, items, ui);
+        box.anchorX = x;
+        box.anchorY = y;
+        x += box.dx;
+        const base = y - box.start - box.travel * rise;
+        const limit = Math.min(98, Math.max(0, base - box.edge));
+        let lift = Math.min(box.lift, limit);
+        for (let i = 0; i < numbers1248.length; i++) {
+          const b = numbers1248[i];
+          if (Math.abs(x - b.x) >= box.w + b.w || Math.abs(base - lift - b.y) >= box.h + b.h) continue;
+          lift = Math.min(limit, base - b.y + box.h + b.h);
+        }
+        box.lift = lift;
+        box.x = x;
+        box.y = base - lift;
+        numbers1248.push(box);
+        return box.y;
+      };
       let lastDrive138 = 0;
       const drive138 = () => {
         const ui = window.UI;
@@ -148173,6 +148297,7 @@ composer: null,
         const t = nowS138();
         const dt = lastDrive138 ? Math.min(0.1, Math.max(0, t - lastDrive138)) : 0.016;
         lastDrive138 = t;
+        numbers1248.length = 0;
         if (!Array.isArray(arr) || !arr.length || !window.Renderer3D || !Renderer3D.camera) return;
         let camReady = false;
         for (let i = arr.length - 1; i >= 0; i--) {
@@ -148183,6 +148308,7 @@ composer: null,
             f._p138Ready = true;
             const kind = f._p119Kind || 'dmg';
             f._p138Kind = kind;
+            f._number1248 = measure1248(f.el.textContent, parseFloat(f.el.style.fontSize) || 13, kind);
             f.dur = (kind === 'crit' || kind === 'heal_crit') ? 1.3 : 1.1;
             f._p138Y0 = typeof f.wy === 'number' ? f.wy : 2.0;
             f.age = 0;
@@ -148191,15 +148317,18 @@ composer: null,
           if (f.age >= f.dur) { try { f.el.remove(); } catch (_e) {} arr.splice(i, 1); continue; }
           const p = f.age / f.dur;
           // Ease-out rise: fast off the target, settling near the top
-          f.wy = f._p138Y0 + 1.75 * (1 - (1 - p) * (1 - p));
+          const rise = 1 - (1 - p) * (1 - p);
+          f.wy = f._p138Y0 + (f._number1248 ? 0 : 1.75 * rise);
           if (!camReady) { try { Renderer3D.camera.updateMatrixWorld(true); } catch (_e) {} camReady = true; }
           const pos = Renderer3D.projectToScreen(f.wx, f.wy, f.wz);
           const vis = !!(pos && pos.visible);
           if (vis !== f._p138Vis) { f._p138Vis = vis; f.el.style.display = vis ? '' : 'none'; }
           if (!vis) continue;
-          const y = pos.y - (f._p138Lane || 0) * 15;
+          const y = f._number1248 ? place1248(f._number1248, pos.x, pos.y, rise, ui.plateEls, arr, ui)
+            : pos.y - (f._p138Lane || 0) * 15;
           const s = popScale138(f._p138Kind, p);
-          f.el.style.transform = 'translate3d(' + pos.x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) translate(-50%,-50%) scale(' + s.toFixed(3) + ')';
+          const x = f._number1248 ? f._number1248.x : pos.x;
+          f.el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) translate(-50%,-50%) scale(' + s.toFixed(3) + ')';
           const op = p < 0.6 ? 1 : Math.max(0, 1 - (p - 0.6) / 0.4);
           f.el.style.opacity = op.toFixed(3);
         }
@@ -283846,7 +283975,17 @@ A.ready = (c, r, s, bodyBuild) => A.peek({ classId: c, raceId: r, skinId: s, bod
       panels[id] = { id, el, w, h, saved, custom };
     }
     for (const el of seen) if (!el.isConnected) { seen.delete(el); resize.unobserve(el); }
-    if (pct === 100) return;
+    if (pct === 100) {
+      // Longer party controls can wrap the toolbar. Move only the unplaced
+      // tracker, never an inline position saved or being dragged by the player.
+      const tracker = $('crawl85-hud'), bar = $('win-topbar');
+      if (tracker && tracker.classList.contains('left-1/2')) {
+        const r = bar?.getBoundingClientRect();
+        const below = r && r.top < H*.18 && r.bottom < H*.4 && r.right > (W-tracker.offsetWidth)/2;
+        write(tracker, '--tracker-top', (below ? Math.max(54, Math.ceil(r.bottom)+3) : 54)+'px');
+      }
+      return;
+    }
     function place(p, z, left, top) {
       if (!p) return null;
       const {el,w,h} = p;
