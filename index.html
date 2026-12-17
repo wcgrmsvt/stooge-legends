@@ -1131,7 +1131,7 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.17.20</small>
+      <small id="mm-version">v2026.12.17.21</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -149126,6 +149126,34 @@ composer: null,
       def('dawn_hit', 1, 3.0, 'hall', b => { boom(b, 0, 1, 1.5); metal(b, 0, 190, 0.8, 1.6, P_PLATE); bell(b, 0.005, 'D3', 0.7, 1.6); bell(b, 0.005, 'D4', 0.35, 1.2); stone(b, 0.03, 140, 0.6, 1.2); rumble(b, 0.05, 1.8, 0.9); crackle(b, { t: 0.1, d: 1.1, rate: 60, amp: 0.4, f: 1400, mode: 'bp', q: 0.7, len: 0.008, tau: 0.35 }); });
       def('dawn_slam', 0.95, 2.2, 'hall', b => { stone(b, 0, 110, 0.9, 1.4); thud(b, 0, 70, 32, 0.12, 1); boom(b, 0.01, 0.8, 1.1); rumble(b, 0.03, 1.5, 0.8); crackle(b, { t: 0.05, d: 0.8, rate: 80, amp: 0.35, f: 900, mode: 'bp', q: 0.7, len: 0.01, tau: 0.3 }); });
       def('dawn_end', 0.85, 2.4, 'cathedral', b => { choir(b, { t: 0, d: 1.5, notes: ['D3', 'A3', 'D4', 'F#4', 'A4'], v: ['o', 'a'], amp: 0.6, a: 0.06, h: 0.6, tau: 0.5 }); bell(b, 0.18, 'D5', 0.3, 1.2); bell(b, 0.3, 'F#5', 0.2, 1.1); }, true);
+// Titan Protocol: hand tools, turbine, gunsight and the staggered guns.
+      def('tp_ratchet', 0.64, 0.36, 'small', b => {
+        [0, 0.034, 0.064, 0.092, 0.13].forEach((t, i) => metal(b, t, 690 - i * 37, 0.32, 0.055, P_PLATE));
+        thud(b, 0.13, 190, 74, 0.034, 0.6);
+      });
+      def('tp_weld', 0.55, 0.35, 'small', b => {
+        steam(b, 0, 0.2, 0.35); crackle(b, { t: 0, d: 0.22, rate: 130, amp: 0.5, f: 2250, len: 0.009 });
+      });
+      def('tp_jack', 0.72, 0.5, 'small', b => {
+        metal(b, 0, 390, 0.4, 0.16, P_PLATE); thud(b, 0.012, 175, 60, 0.055, 1); metal(b, 0.047, 760, 0.24, 0.08);
+      });
+      def('tp_rise', 0.64, 0.77, 'small', b => {
+        rumble(b, 0, 0.54, 0.65); steam(b, 0.11, 0.38, 0.15);
+        osc(b, { t: 0, d: 0.56, f: [65, 240], w: 'sq', amp: 0.12, a: 0.1, tau: 0.23, lp: [180, 640] });
+      });
+      def('tp_lock', 0.64, 0.15, 'small', b => { tick(b, 0, 1700, 0.4, 0.006); metal(b, 0.006, 960, 0.2, 0.058); });
+      def('tp_salvo', 0.83, 0.7, 'small', b => {
+        [0, 0.07, 0.14].forEach((t, i) => {
+          slap(b, t, 1350 - 170 * i, 0.7, 0.024); thud(b, t, 175, 55, 0.058, 1); metal(b, t + 0.016, 295, 0.25, 0.18, P_PLATE);
+        });
+      });
+      def('tp_impact', 0.94, 1.1, 'room', b => {
+        slap(b, 0, 2800, 0.8, 0.03); boom(b, 0, 1, 0.85); metal(b, 0.009, 210, 0.35, 0.35, P_PLATE);
+      });
+      def('tp_shells', 0.78, 0.68, 'small', b => {
+        [0, 0.07, 0.14].forEach((t, i) => { slap(b, t, 950 - i * 120, 0.5, 0.024); thud(b, t, 120, 36, 0.07, 0.64 + 0.18 * i); });
+        crackle(b, { t: 0.1, d: 0.41, rate: 58, f: 1800, amp: 0.22, len: 0.02 });
+      });
       // Diamond Fortress (P903): the shield slammed down, the crystal climbing, the battlements snapping on, the portcullis slamming, the blow on the gatehouse, the hurl, the hit, the last shimmer
       def('df_plant', 0.9, 1.4, 'hall', b => { metal(b, 0, 300, 0.7, 0.6, P_PLATE); thud(b, 0, 120, 45, 0.09, 1); stone(b, 0.004, 160, 0.5, 0.9); glass(b, 0.03, 1760, 0.35, 1.4); glass(b, 0.05, 2640, 0.25, 1.2); crackle(b, { t: 0.02, d: 0.45, rate: 90, amp: 0.3, f: 3200, mode: 'bp', q: 0.8, len: 0.006, tau: 0.18 }); });
       def('df_rise', 0.8, 1.3, 'hall', b => { for (let k = 0; k < 9; k++) glass(b, k * 0.07, 1300 + k * 210, 0.2 + k * 0.015, 0.9); osc(b, { t: 0, d: 0.75, f: [180, 520], w: 'sine', amp: 0.22, a: 0.05, h: 0.5, tau: 0.12 }); noise(b, { t: 0, d: 0.7, color: 'pink', f: [900, 4200], q: 1.2, mode: 'bp', amp: 0.18, a: 0.2, tau: 0.15 }); crackle(b, { t: 0, d: 0.7, rate: 70, amp: 0.2, f: 4500, mode: 'bp', q: 0.8, len: 0.004, tau: 0.3 }); }, true);
@@ -149139,7 +149167,7 @@ composer: null,
       def('bk_reel', 0.6, 1.1, 'room', b => { crackle(b, { t: 0, d: 0.95, rate: 24, amp: 0.32, f: 1700, mode: 'bp', q: 1.4, len: 0.012, tau: 0.9 }); crackle(b, { t: 0, d: 0.95, rate: 48, amp: 0.1, f: 4200, mode: 'bp', q: 0.8, len: 0.004, tau: 0.9 }); noise(b, { t: 0, d: 0.95, color: 'pink', f: [2600, 2600], q: 0.7, mode: 'bp', amp: 0.05, a: 0.05, tau: 0.6 }); osc(b, { t: 0, d: 0.9, f: [24, 24], w: 'tri', amp: 0.08, a: 0.05, tau: 0.6 }); });
       def('bk_whistle', 0.7, 0.6, 'hall', b => { osc(b, { t: 0, d: 0.5, f: [2300, 640], w: 'sine', amp: 0.18, a: 0.08, h: 0.8, tau: 0.08, vib: [9, 18, 0.1] }); whoosh(b, 0, 0.5, 900, 2600, 0.12, 1.4); });
       def('bk_crump', 1, 2.0, 'hall', b => { boom(b, 0, 0.85, 1.0); thud(b, 0, 82, 34, 0.11, 1); stone(b, 0.008, 140, 0.5, 1.0); crackle(b, { t: 0.02, d: 0.7, rate: 90, amp: 0.3, f: 1500, mode: 'bp', q: 0.7, len: 0.008, tau: 0.25 }); rumble(b, 0.04, 1.1, 0.55); });
-      def('bk_tank', 0.8, 1.6, 'hall', b => { rumble(b, 0, 1.5, 0.6); osc(b, { t: 0, d: 1.45, f: [34, 44], w: 'sq', amp: 0.07, a: 0.25, h: 0.9, tau: 0.25, lp: 1 }); for (let k = 0; k < 14; k++) metal(b, 0.08 + k * 0.095, 520 + (k % 3) * 70, 0.07, 0.25, P_PLATE); });
+      def('bk_tank', 0.8, 1.6, 'hall', b => { rumble(b, 0, 1.5, 0.6); osc(b, { t: 0, d: 1.45, f: [34, 44], w: 'sq', amp: 0.07, a: 0.25, h: 0.9, tau: 0.25, lp: [240, 360] }); for (let k = 0; k < 14; k++) metal(b, 0.08 + k * 0.095, 520 + (k % 3) * 70, 0.07, 0.25, P_PLATE); });
       def('bk_bags', 0.9, 1.2, 'hall', b => { thud(b, 0, 110, 45, 0.08, 1); for (let k = 0; k < 6; k++) thud(b, 0.03 + k * 0.05, 140 - k * 8, 60, 0.05, 0.45); noise(b, { t: 0, d: 0.35, color: 'pink', f: [1200, 500], q: 0.8, mode: 'bp', amp: 0.3, a: 0.005, tau: 0.12 }); crackle(b, { t: 0.02, d: 0.6, rate: 70, amp: 0.25, f: 2200, mode: 'bp', q: 0.8, len: 0.006, tau: 0.25 }); });
       def('bk_mg', 0.7, 0.9, 'hall', b => { for (let k = 0; k < 11; k++) { thud(b, k * 0.058, 190, 70, 0.025, 0.55); noise(b, { t: k * 0.058, d: 0.04, color: 'white', f: [3200, 1800], q: 0.7, mode: 'bp', amp: 0.22, a: 0.001, tau: 0.015 }); } });
       def('bk_gun', 1, 2.0, 'hall', b => { boom(b, 0, 1, 1.15); metal(b, 0.004, 260, 0.35, 0.8, P_PLATE); crackle(b, { t: 0.01, d: 0.4, rate: 110, amp: 0.3, f: 2600, mode: 'bp', q: 0.7, len: 0.006, tau: 0.15 }); rumble(b, 0.05, 1.3, 0.6); });
@@ -268575,6 +268603,12 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     const P = x.P, A = x.A, B = x.B; if (!P || !x.tt || !A || !B) return;
     const show = ['tit'], yaw = x.faceBoss, tt = x.tt, s = x.s; x.deckOff = false; if (P.wt) P.wt.visible = false;
     THS.forEach(([at, w, sl]) => thSfx(x, at, w ? B : A, sl));   /* P1010 step 7: the skins' own sound themes at the heroes' beats */
+    if (x.full) {
+      x.sfx(T.c1 + 0.12, 'tp_ratchet'); x.sfx(T.c2 + 0.1, 'tp_weld');
+      x.sfx(T.c3 + 0.15, 'tp_jack'); x.sfx(T.up, 'tp_rise');
+      x.sfx(T.l1, 'tp_lock', 0.65); x.sfx(T.l2, 'tp_lock', 0.8);
+    }
+    x.sfx(T.l3, 'tp_lock'); x.sfx(T.fire, 'tp_salvo'); x.sfx(T.hit, 'tp_impact');
     x.fxT = t < T.c2 ? x.TA1 : x.TE1;   /* the ratchet is the Artificer's work; the weld, the cable and the guns the Engineer's */   /* P1010: whose work it is */
     // the titan: kneeling through the work, rising from rev to up, the gun arm levelled for the sight and the salvo
     const kUp = c01((t - T.rev) / (T.up - T.rev)), kAim = c01((t - T.rev - 0.12) / (T.up - T.rev));
@@ -268617,7 +268651,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       const SQ = tt.sockQ || { x: -0.17, z: 0, ry: -0.197 }, ox = -Math.cos(SQ.ry), oz = Math.sin(SQ.ry), jk = pivW(x, 'legR', SQ.x + 0.065 * ox, x.sockY == null ? -0.3 : x.sockY, SQ.z + 0.065 * oz, new THREE.Vector3()), out = outW(x, ox, 0, oz, new THREE.Vector3());
       const tp = closeup(x, B, jk, out, 1, JACK, t - T.c3, P.plug, 34); show.push('plug'); park(x, A);
       const kt = c01((t - T.c3 - 0.08) / 0.07); if (kt > 0) { q1.setFromAxisAngle(tdir, ease.io(kt) * PI / 2); P.plug.quaternion.premultiply(q1); }   /* driven home, then a quarter turn to lock */
-      x.cue(T.c3 + 0.15, () => { fx(x, tp, 16, 0x9fe8ff, { size: 0.06, spd: 2.4, life: 0.25 }); stamp(x, tp.clone().addScaledVector(UP, 0.42 * B.hH), null, 0.32 * B.hH, out); x.shake(0.5); x.sfx(T.c3 + 0.15, 'ui_click', 0.9); });   /* the clunk */
+      x.cue(T.c3 + 0.15, () => { fx(x, tp, 16, 0x9fe8ff, { size: 0.06, spd: 2.4, life: 0.25 }); stamp(x, tp.clone().addScaledVector(UP, 0.42 * B.hH), null, 0.32 * B.hH, out); x.shake(0.5); });   /* the clunk */
       if (tt.sockM) { const g = c01((t - T.c3 - 0.15) / 0.04); tt.sockM.color.setRGB(lerp(0.04, 0.9, g), lerp(0.09, 2.6, g), lerp(0.12, 3.4, g)); }
     }
     // ================================================================ 4: low at its feet: the titan stands, the gun arm swings up and locks
@@ -268635,7 +268669,6 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       const eye = tw(x, null, 0, 2.2, 0.85, new THREE.Vector3()), es = stage(x, eye, new THREE.Vector3()), as = stage(x, x.aim, new THREE.Vector3()), k = (t - T.sight) / (T.fire - T.sight);
       heels(x); const dS = Math.max(3, eye.distanceTo(x.aim)), fz = 2 * Math.atan(0.5 * x.bh / dS) * 180 / PI, zoom = cl(lerp(1.5 * fz, fz, ease.io(k)), 14, 70); x.cam(es.x, es.y, es.z, as.x, as.y, as.z + 0.06 * x.bh, zoom, 0);
       drawSight(c01((t - T.sight) / 0.06), [c01((t - T.l1) / 0.12), c01((t - T.l2) / 0.12), c01((t - T.l3) / 0.12)], null);
-      x.sfx(T.l1, 'ui_click', 0.6); x.sfx(T.l2, 'ui_click', 0.7); x.sfx(T.l3, 'ui_click', 0.8);
     }
     // ================================================================ 6: side-on, every gun at once into the boss's chest
     else {
@@ -268655,6 +268688,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
           v2.copy(mz).lerp(v4, ph); v3.copy(mz).lerp(v4, Math.min(1, ph + 0.22)); seg(m, v2, v3, (0.05 + 0.02 * (i % 3)) * s, 1); }); show.push('tr'); }
       // three mortar shells in a ripple, each a white-hot slug on a short burning trail, lobbed onto the boss's body; each lands with its own boom
       if (mor) { const mz = mor.g.localToWorld(new THREE.Vector3(0, mor.top * 0.92, mor.front * 0.45)), FL = 0.34;
+        x.sfx(T.fire + FL, 'tp_shells');
         const land = (i, o) => o.copy(x.aim).addScaledVector(x.Sd, [0.12, -0.16, 0.02][i] * x.bh).addScaledVector(UP, [0.12, -0.08, 0.24][i] * x.bh);
         const at = (i, f, o) => { land(i, o); o.lerp(mz, 1 - f); o.copy(mz).lerp(land(i, v4), f); o.y += Math.sin(f * PI) * 0.2 * x.H; return o; };
         P.sh.forEach((m, i) => { const t0 = T.fire + i * 0.07, f = (t - t0) / FL, st = P.st[i], on = f >= 0 && f < 1; m.userData.on = st.userData.on = on;
@@ -272706,7 +272740,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
         [[p*.79,.775,.49],[p*.919,.826+.104*sign,.309],[p*.914,.898+.082*sign,.084],[p*.827,1.024,-.156]],.062,.75);
       oval('body',pupil,null,p*0.949,0.821,0.32,0.027,0.086,0.038);
       spine('body',ridge,null,[[p*0.55,0.86,0.62],[p*0.83,1.05,0.03],[p*1.14,1.17,-0.47]],0.116);
-      oval('body',pupil,null,p*0.28,0.895,1.15,0.085,0.056,0.156,0.49,p*0.3);
+      oval('body',pupil,null,p*0.28,0.895,1.15,0.053,0.047,0.133,0.49,p*0.3);
       // Gills, swept fins, turquoise leading edges and long whiskers.
       for (let i=0;i<5;i++) {
         const y = 0.86-i*0.224;
@@ -272729,6 +272763,43 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     for (let i=0;i<7;i++) {
       const z=0.68-i*0.26,h=0.82+0.25*Math.sin(PI*i/7);
       spine('body',coat,i%2?0x1a7480:0x51b2ae,[[0,h,z],[0,h+0.28,z-0.12],[0,h+0.47+0.43*Math.sin(i*0.51),z-0.56]],0.17,0.76);
+    }
+    // P1217. The throat is recessed behind the teeth so a side view never sees
+    // the free edge of a jaw against the aperture. Paint the folds into the lining.
+    const dye=K.cr.lerpHex;
+    oval('body',coat,(x,y,z)=>dye(0x100d21,0x79304d,.15+.86*Math.abs(x)+.17*Math.sin(24*y)),0,-.03,-.45,.72,.75,.32);
+    oval('body',coat,0x130f21,0,-.04,-.147,.41,.4,.065);
+    for(const p of [-1,1]){
+      const line=(c,points,r,h=1)=>spine('body',coat,c,points.map(([x,y,z])=>[p*x,y,z]),r,h);
+      for(let i=0;i<3;i++){
+        const a=.43+.073*i;
+        line(i===1?0x9b4857:0x542242,[[a*.71,.42,-.26],[a,.13,-.17-i*.04],[a,-.24,-.19-i*.04],[a*.65,-.58,-.23]],.061,.8);
+      }
+      // Back the gills with a continuous fold where the lower jaw hinges.
+      oval('body',coat,(x,y,z)=>dye(0x102036,0x423047,.46+.28*Math.sin(26*y)),p*.67,.014,-.298,.18,.652,.354);
+      // A broken ridge around each nostril and lapped turquoise nasal scutes.
+      line(0x50b29d,[[.18,.92,1.08],[.3,.937,1.045],[.39,.862,1.12],[.35,.794,1.23]],.044);
+      line(0x0b3847,[[.12,.717,1.3],[.36,.68,1.18],[.56,.635,.895],[.67,.63,.54]],.048);
+      line(0xe3bc71,[[.1,.664,1.3],[.34,.609,1.17],[.56,.57,.875],[.667,.586,.495]],.026);
+      for(let j=0;j<4;j++){
+        const z=.84-.158*j,x=.346+.046*j,y=.86+.039*j;
+        oval('body',coat,(a,h,b)=>dye(0x0e4753,0x68b49b,.36+3.1*(z-b)+2*(h-y)),p*x,y,z,.159,.061,.197,.36,p*-.18,-p*.58);
+      }
+      // Faceted lamellae overlap the gill folds. Offset each ridge into the next plate.
+      for(let i=0;i<5;i++){
+        const y=.89-i*.222;
+        const plate=hloft([[-1.08,.15,.001,.002],[-.62,.088,.086,.145],[-.28,-.011,.098,.172],[.108,-.099,.012,.016]]
+          .map(([z,h,w,r])=>({z,y:y+h,w,up:r,dn:r,x:p*(.877-.23*z)})),{seg:lod===2?6:10,sub:2});
+        b.add('body',coat,plate,null,(x,h,z)=>dye(0x0b384e,0x69cbb0,.32+2.3*(h-y)-z*.12+.12*Math.sin(22*z)));
+        line(i===0?0xe9bf6f:0x68aea2,[[.888,y-.09,.085],[1.027,y+.008,-.25],[1.097,y+.112,-.622],[1.13,y+.15,-1.05]],.027);
+      }
+      // Ridged horn roots with a lacquered gold edge on each growth band.
+      for(let i=0;i<3;i++){
+        const u=i*.19;
+        const arc=[V(p*(.47+u*.56),.96+u*.53,-.02-u),V(p*(.508+u*.56),1+u*.53,-.083-u),V(p*(.55+u*.56),1.04+u*.53,-.15-u)];
+        b.add('body',coat,taper(arc,f=>(.215-i*.018)*(1+.059*Math.sin(PI*f)-.12*f),{n:5,rad:lod===2?7:12}),null,
+          (x,y,z)=>dye(0x593e29,0xf3c16c,.44+.49*Math.cos(32*(z+u+.1))));
+      }
     }
     const rig=b.finish(), head=rig.body; g.add(head);
     // Parallel-transport spine from the deep tail up to the base of the skull.
@@ -272774,6 +272845,19 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       for (let j=-1;j<2;j++){ d.fillStyle='#fff'; d.fillRect(j*12,303,1.8,j===0?14:5); }
     }
     const m=new THREE.CanvasTexture(c);m.userData={shared:true};return m;
+  }
+  // P1217. Feather a private copy of the impact rays above the waterline.
+  // Keep the shared node texture and the other combos untouched.
+  function waterStrike() {
+    const img=window.__PATCH_P152?.ext?.getSigilTex?.('u_node')?.image;
+    if(!img||!img.width)return null;
+    const c=document.createElement('canvas'); c.width=c.height=img.width;
+    const d=c.getContext('2d'), h=c.height;
+    d.drawImage(img,0,0);
+    const fade=d.createLinearGradient(0,.5*h,0,.59*h);
+    fade.addColorStop(0,'rgba(0,0,0,0)'); fade.addColorStop(1,'#000');
+    d.fillStyle=fade; d.fillRect(0,0,h,h);
+    const tex=new THREE.CanvasTexture(c); tex.userData={shared:true}; return tex;
   }
   const surfNoise=`
     float hash(vec2 v){ vec3 q=fract(vec3(v.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z); }
@@ -272857,7 +272941,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       vec3 c=mix(vec3(.014,.17,.34),vec3(.21,.84,1.18),f+w*.3)+vec3(.61,1.,1.35)*edge*edge;
     `;
     const jet=sheet(new THREE.CylinderGeometry(.65,1.21,1,48,22,true),spray+`
-      gl_FragColor=vec4(c,(.48+.57*f)*smoothstep(.08,.24,q.y)*(1.-smoothstep(.92,1.,q.y)));
+      gl_FragColor=vec4(c,(.48+.57*f)*mix(.37,1.,smoothstep(.54,.93,q.y))*smoothstep(.08,.24,q.y)*(1.-smoothstep(.92,1.,q.y)));
     `,`p.xz*=1.+.13*sin(uv.y*24.+clock*30.+uv.x*25.13274)+.12*sin(uv.y*18.+uv.x*69.11504);`);
     jet.material.side=THREE.FrontSide;
     const crown=sheet(new THREE.CylinderGeometry(1.25,.6,1,88,11,true),spray+`
@@ -272888,16 +272972,25 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
         float runoff=smoothstep(.14,.59,q.y+.83*streak-.33);
         alpha=runoff*(1.-smoothstep(.64,1.,q.y+.27*f))*smoothstep(.25,.66,streak+.25*q.y);
         rim*=.26;
+        // The giant has no lower body. Fold the base into a broken crest of opaque foam.
+        if(giantVeil>.5) {
+          float v=q.y+.13*(streak-.5)+.06*(w-.5);
+          float veil=smoothstep(.04,.20,v)*(1.-smoothstep(.50,.66,v));
+          alpha=max(alpha,veil);
+          c=mix(c,vec3(.48,.88,1.08),veil*smoothstep(.29,.72,streak+.16*w));
+        }
       }
       gl_FragColor=vec4(c+vec3(.46,.96,1.14)*rim,alpha);
     `,`float a=uv.x*6.283185; p.y=uv.y*(.66+.17*sin(a*13.)+.12*sin(a*21.+clock*6.)+.087*sin(a*39.)); if(clock>3.){ p.y=uv.y+.07*sin(a*11.+clock*12.);p.xz*=.68+.31*uv.y+.095*sin(a*13.); }`);
+    surf.material.fragmentShader='uniform float giantVeil;\n'+surf.material.fragmentShader;
+    surf.material.uniforms.giantVeil={value:0};
     const mist=sheet(new THREE.PlaneGeometry(2,2),`
       float w=foam(uv*vec2(4.,5.)+vec2(t*.5,-t));
       float fade=1.-smoothstep(-.12,.48,uv.y+.42*w);
       float side=smoothstep(.1,1.4,abs(uv.x)+w*.39);
       gl_FragColor=vec4(mix(vec3(.044,.126,.16),vec3(.32,.69,.78),w),fade*side*.88);
     `,'',true); mist.renderOrder=2;
-    return Object.assign(rig,{clock,water,height,portal,lens,passage,jet,crown,link,surf,mist});
+    return Object.assign(rig,{strike:waterStrike(),clock,water,height,portal,lens,passage,jet,crown,link,surf,mist});
   }
   function burst(x,p,n,options={}) {
     if(!n || !x.L || !x.M) return;
@@ -272905,8 +272998,8 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     x.L.BU(x.M,p.x,p.y,p.z,n,Object.assign({cells:[C.droplet,C.foam],spd:6,size:0.44,life:0.58,shrink:0.76,
       grav:6,spread:'sphere',c1:0x66faff,c2:0xcfffff},options));
   }
-  function effects(x,t,dt) {
-    const {P,py,size}=x, k=ramp(4.25,5.04,t), low=Renderer3D.quality==='low';
+  function effects(x,t,dt,py,size) {
+    const {P}=x, k=ramp(4.25,5.04,t), low=Renderer3D.quality==='low';
     P.clock.value=t; P.height.value=ramp(0,0.32,t)*(1-ramp(4.32,4.96,t));
     P.lens.visible=x.myCam && t<1.25 && t>0.5;
     P.passage.visible=x.myCam && t>=2.45 && t<3.45;
@@ -272931,7 +273024,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     x.cue(1.11,()=>x.shake(0.68));
     x.cue(4.25,()=>{
       const p=x.at(x.br*0.97,0,x.giant?3.65:1.45); burst(x,p,low?55:100,{spd:14,grav:15,size:0.88,life:0.77});
-      if(x.L&&x.M) x.L.node(x.M,p.x,p.y,p.z,x.giant?10:5.1,{abs:1,w:0.01,p:0.118,d:0.23,s0:0.28,s1:1.7,c1:0x88eaff,c2:0xcfffff,core:0xffffff});
+      if(x.L&&x.M) x.L.node(x.M,p.x,p.y,p.z,x.giant?10:5.1,{tex:P.strike,spin:0,spin0:0,abs:1,w:0.01,p:0.118,d:0.23,s0:0.28,s1:1.18,c1:0x88eaff,c2:0xcfffff,core:0xffffff});
     });
     x.cue(4.73,()=>{ const p=P.portal.position;
       burst(x,p,24,{cells:[L.spark4],spd:7,size:0.55,c1:0xcf88ff,c2:0xeeeaff});
@@ -272954,7 +273047,10 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   };
   const tick = (x,t,dt) => {
     const P=x.P; if (!P || !P.head) return;
-    const {head, body, water, portal}=P, {D,H,size,py}=x;
+    const {head, body, water, portal}=P, {D}=x;
+    // Both the mixed-preference replay and the short scene keep the gameplay camera.
+    const watching=!x.myCam&&!x.live;
+    const size=watching?x.size*.57:x.size, H=watching?3.02:x.H, py=watching?5.45:x.py;
     const inside=t>=2.45&&t<3.45, spit=t>=3.45, close=ramp(4.45,4.86,t);
     const up=ramp(1.08,1.76,t), bite=ramp(2.06,2.56,t), fall=Math.pow(ramp(3.56,4.25,t),1.45);
     if (x.A) { x.A.place(x.at(D,-1.7,0),x.faceBoss+0.27); x.A.pose(tide,t); }
@@ -272968,33 +273064,51 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
         x.bm.position.z=x.bossBase.z+x.F.z*2.5*(1-k);
         x.bm.position.x=x.bossBase.x+x.F.x*2.5*(1-k);
       }
-      x.bm.position.y=x.bossBase.y+(spit?(py-size*0.98-x.bh*(x.giant ? .24 : .78))*(1-fall):0);
+      if (watching && !x.giant && spit) x.bm.scale.copy(x.savedScale).multiplyScalar(.42+.58*fall);
+      const lift=py-size*.98-x.bh*(x.giant ? .24 : watching ? .36 : .78);
+      const drop=watching?Math.max(.9,lift):lift;
+      x.bm.position.y=x.bossBase.y+(spit?drop*(1-fall):0);
     }
-    water.visible=!inside && t<4.95;
+    water.visible=(watching||!inside) && t<4.95;
     x.at(0,0,0.24+0.39*ramp(0.15,1.17,t)*(1-ramp(1.2,1.7,t))+0.11*(1-ramp(4.26,4.95,t)),water.position);
-    head.visible=t>0.94&&t<4.37 && (!inside||t<2.83);
-    head.rotation.set(spit?1.03:inside?0:0.23+0.76*bite,x.yaw+(spit||inside?0:x.giant?-1.49:-0.72*(1-bite)),0,'YXZ');
-    head.scale.setScalar(size*(1-ramp(4.04,4.37,t)));
-    x.at((x.giant?6:-3)+3.3*bite,(x.giant?-10:-2.6)*(1-bite),-5+(H+5)*up-(H-x.bh*0.66)*bite+(x.giant?3.9*up:0),head.position);
-    const gulp=ramp(2.48,2.98,t);
-    if (inside) x.at(-size*1.86+5*gulp,0,5,head.position);
+    // A client opting out of a camera cut sees the same event from above.
+    // Keep the tear just behind the collar as it crosses from the breach to the descent.
+    const transit=ramp(2.45,3.45,t), retreat=ramp(2.45,2.96,t), emerge=ramp(3.18,3.57,t);
+    const front=watching&&x.giant ? Math.max(0,x.br-2.0)*(1-ramp(2.28,3.31,t)) : 0;
+    const pitch=watching ? .04+.14*bite+.07*transit : spit?1.03:inside?0:.23+.76*bite;
+    const turn=watching ? -.7*(1-bite)+1.36*transit : spit||inside?0:x.giant?-1.49:-.72*(1-bite);
+    head.visible=t>.94&&t<4.37&&(watching?retreat<1||emerge>0:!inside||t<2.83);
+    head.rotation.set(pitch,x.yaw+turn,0,'YXZ');
+    head.scale.setScalar(size*(1-ramp(4.04,4.37,t))*(watching?1-retreat+emerge:1));
+    if(watching) {
+      x.at(front+2.4+.6*bite-1.7*retreat+.31*emerge,-5.7*(1-bite)+5.05*transit-1.75*emerge,
+        -5+(H+5)*up-.18*bite+.08*transit,head.position);
+    } else if(spit) x.at(-1.7,0,py-size*.77,head.position);
+    else if(inside) x.at(-size*1.86+5*ramp(2.48,2.98,t),0,5,head.position);
+    else x.at((x.giant?6:-3)+3.3*bite,(x.giant?-10:-2.6)*(1-bite),
+      -5+(H+5)*up-(H-x.bh*.66)*bite+(x.giant?3.9*up-2.65*bite:0),head.position);
     P.jaw.rotation.x=0.25*ramp(1.11,1.8,t)-0.48*ramp(2.15,2.5,t)+0.48*ramp(2.5,2.76,t)-0.57*ramp(3.84,4.27,t);
-    if (spit) x.at(-1.7,0,py-size*0.77,head.position);
-    body.visible=!inside&&!spit&&t>0.9;
-    body.position.copy(head.position); body.rotation.y=x.yaw; body.scale.setScalar(size/1.78);
+    body.visible=(!inside||watching&&retreat<1)&&!spit&&t>0.9;
+    body.position.copy(head.position); body.rotation.y=x.yaw; body.scale.setScalar(size/1.78*(watching?1-retreat:1));
     const seal=ramp(4.28,4.76,t);
-    portal.visible=t>1.52&&t<4.86&&!inside;
-    portal.material.depthTest=spit;
-    portal.rotation.set(spit?1.05:1.39,x.yaw,0,'YXZ');
-    portal.scale.setScalar((spit?1.95:1.34)*size*ramp(1.52,1.98,t)*(1-close));
-    x.at(spit?-1.7:1,spit?0:3.0,py-(spit?1.0:0),portal.position);
+    portal.visible=t>1.52&&t<4.86&&(!inside||watching);
+    portal.material.depthTest=true;
+    portal.rotation.set(watching?-.32-.12*transit:!x.full?1.05:spit?1.03:.55+.43*bite,x.yaw+(watching ? .76*transit : 0),0,'YXZ');
+    portal.scale.setScalar((x.full||watching?2.07:1.95)*size*ramp(1.52,1.98,t)*(1-close));
+    // Offset opposite the jaw axis so the crest projects in front of the rim.
+    if(watching) x.at(front+.7+.6*bite,-5.7*(1-bite)+5.05*transit,H-.18*bite+.08*transit,portal.position);
+    else if(!x.full) x.at(-1.7,0,py-1,portal.position);
+    else portal.position.set(0,0,-size*.67).applyQuaternion(head.quaternion).add(head.position);
     const hand=P.link.material.uniforms.caster.value;
     if(x.B) x.B.joint('hand_l',hand);
     if (seal>0 && !x.live && x.B) portal.position.lerp(hand,seal*.9);
+    if (seal>0 && x.giant && x.myCam) portal.position.addScaledVector(x.F,Math.sin(PI*seal)*6);
     P.link.visible=!!x.B && ((t>1.52 && t<2.24) || (t>4.29 && t<4.78));
     P.link.material.uniforms.gateAt.value.copy(portal.position);
+    if(!spit) P.link.material.uniforms.gateAt.value.addScaledVector(x.Sd,.72*portal.scale.x);
     const breach=t<2.45;
     P.surf.visible=(t>1.13 && t<2.41) || (spit && t<4.36);
+    P.surf.material.uniforms.giantVeil.value=x.giant&&x.myCam?1:0;
     if (breach) {
       x.at(x.giant?2:-3,x.giant?-11:-6,.22,P.surf.position);
       const h=5*ramp(1.13,1.69,t)*(1-ramp(1.82,2.41,t));
@@ -273007,9 +273121,9 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       P.surf.scale.set(w,(x.giant?9.2:4.1)*(1-ramp(4.2,4.36,t)),w);
     }
     P.mist.visible=x.giant&&x.myCam&&(spit||inside);
-    effects(x,t,dt);
+    effects(x,t,dt,py,size);
     if (t<1.25) x.cam(D+(x.giant?7:4.4),-0.7+t,1.53-0.35*t,0,0,x.giant?6.7:2.2,x.giant?65:52);
-    else if (t<2.45) x.cam(Math.max(17,D+9),x.giant?4:-7,x.giant?4.6:1.65,0,x.giant?-4:1.8,py*(x.giant?0.66:0.51),72);
+    else if (t<2.45) x.cam(Math.max(17,D+9),x.giant?4:-7,x.giant?1.6:1.65,0,x.giant?-4:1.8,py*(x.giant ? .52 : .51),x.giant?79:72);
     else if (inside) x.cam(1.2-9*ramp(2.6,3.45,t),0,5,-13,0,5,68);
     else { const k=ramp(3.91,4.31,t); if(x.giant) x.cam(D+8,-6,7+5*k,0,0,16-7*k,68-6*k);
       else x.cam(D+7.2,1.25,3.3,0,0,py*0.63*(1-k)+Math.max(2.8,x.bh*0.49)*k,69-13*k); }
