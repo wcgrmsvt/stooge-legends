@@ -1131,7 +1131,7 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.17.16</small>
+      <small id="mm-version">v2026.12.17.17</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -149311,6 +149311,94 @@ composer: null,
         }
         filt(b, 4600);
       }, true);
+// Code Brown. Old mechanical ward buzzer, wheeled valve, pressure hose and porcelain.
+      def('cb_alarm', .48, .265, 'tight', b => {
+        // A pair of rattling armatures against one brass shell. No warning chime.
+        for (const t of [0,.132]) {
+          metal(b,t,568,.26,.072,P_PLATE);
+          for (let i=0;i<7;i++) {
+            const s=t+i*.014;
+            slap(b,s,1150,.75,.005);
+            thud(b,s,322,235,.009,.23);
+          }
+        }
+        filt(b,3350);
+      });
+      def('cb_stamp', .63, .286, 'tight', b => {
+        wood(b,0,284,.48,.23);
+        slap(b,.005,970,1.13,.022);
+        thud(b,.008,178,65,.047,.65);
+        noise(b,{t:.036,d:.119,f:[930,2340],amp:.5,shape:'bell',flick:.64});
+        wood(b,.131,352,.21,.14);
+      });
+      def('cb_flick', .55, .305, 'tight', b => {
+        slap(b,0,1830,.86,.009);
+        glass(b,.003,1032,.4,.14);
+        glass(b,.012,511,.22,.175);
+        bubbles(b,{t:.061,d:.107,n:6,f0:318,f1:615,amp:.21});
+        filt(b,4950);
+      });
+      def('cb_valve', .57, .845, 'tight', b => {
+        // Sluggish start, then three faster teeth. A rubber seal slips between them.
+        for(const t of [0,.243,.425,.571,.686]) {
+          metal(b,t,327+t*56,.3,.135,P_PLATE);
+          wood(b,t+.019,186,.36,.22);
+          noise(b,{t:t+.008,d:.104,f:[467,1000],shape:'bell',q:3.8,am:[50,.7],amp:.77});
+        }
+        noise(b,{t:.09,d:.63,color:'pink',f:[279,840],shape:'bell',amp:.61,flick:.55});
+        filt(b,3550);
+      });
+      def('cb_lock', .68, .375, 'small', b => {
+        metal(b,0,255,.32,.19,P_PLATE);
+        thud(b,.007,190,64,.075,.68);
+        slap(b,.024,779,.92,.026);
+        glass(b,.076,391,.12,.106);
+        bubbles(b,{t:.11,d:.12,n:11,f0:148,f1:308,amp:.18});
+      });
+      def('cb_pressure', .615, .94, null, b => {
+        // Water climbs the pipe in hammering surges, rattling the fittings.
+        for(const t of [0,.27,.492,.668,.8]) {
+          thud(b,t,104+t*86,53+t*28,.073-t*.058,.43);
+          metal(b,t+.012,234+t*57,.095,.075,P_PLATE);
+          bubbles(b,{t,d:.082,f0:121+t*144,f1:286+t*182,n:7,amp:.13});
+        }
+        noise(b,{t:.024,d:.88,color:'brown',mode:'lp',f:[183,677],a:.63,tau:.09,amp:1.04,flick:.58});
+        noise(b,{t:.255,d:.61,color:'pink',f:[552,1852],a:.47,tau:.048,amp:1.28});
+      });
+      def('cb_release', .69, .308, null, b => {
+        slap(b,0,551,.93,.025);
+        thud(b,.006,263,83,.041,.43);
+        noise(b,{t:.027,d:.252,color:'pink',f:[491,2380],a:.145,tau:.039,amp:1.81,flick:.46});
+        whoosh(b,.043,.247,330,1640,1.04,.98);
+        bubbles(b,{t:.021,d:.106,n:13,f0:190,f1:514,amp:.13});
+      }, true);
+      const cbWash = (b, brief) => {
+        // Wide fan of water over a low, resonant pipe knock. Foam shears into falling drops.
+        slap(b,0,1420,1.51,.029);
+        drum(b,{t:.009,f0:199,f1:52,tau:brief ? .082:.131,amp:1.12,over:1.93});
+        noise(b,{t:.004,d:.274,color:'pink',f:[1480,417],a:.013,tau:.108,amp:2.3,flick:.32});
+        noise(b,{t:.052,d:brief ? .296:.54,f:[3210,1130],a:.061,tau:brief ? .081:.166,amp:.77,flick:.63});
+        crackle(b,{t:.034,d:brief ? .29:.55,rate:346,f:2380,mode:'bp',len:.006,amp:.74,tau:.161});
+        bubbles(b,{t:.112,d:brief ? .196:.43,n:brief?24:50,f0:232,f1:747,amp:.23});
+        if(!brief) {
+          rumble(b,.022,.484,.46);
+          for(const t of [.401,.464,.582,.651])slap(b,t,rr(781,1763),.56,.014);
+        }
+        dist(b,1.87,.57);
+      };
+      def('cb_wash', .79, .792, 'small', b => cbWash(b,false));
+      def('cb_wash_short', .79, .482, null, b => cbWash(b,true));
+      def('cb_glove', .688, .531, 'tight', b => {
+        noise(b,{t:0,d:.078,f:[839,1520],shape:'bell',q:1.66,amp:.96});
+        slap(b,.071,1560,1.18,.023);
+        slap(b,.087,2290,.79,.018);
+        thud(b,.074,437,207,.026,.42);
+        // One last drop lands in an empty basin.
+        osc(b,{t:.31,d:.121,w:'sine',f:[556,1301],gc:.55,amp:.49,a:.002,tau:.035});
+        glass(b,.312,697,.113,.081);
+        bubbles(b,{t:.33,d:.054,n:3,f0:383,f1:554,amp:.136});
+        dist(b,3.5,.78);
+      }, true);
 /* PATCH_P900_COMBO_SOUNDS_END */
 /* PATCH_P947_BOSS_SOUNDS_BEGIN */
       // Zilean (P1083): his phase change gets a clockwork stinger of his own (it was the shared brass stinger), and his lines,
@@ -155973,7 +156061,148 @@ composer: null,
         BU(M, x, 0.4, z, 12, { cells: K_BLOOD, r0: 2.6 * s, spd: -3, grav: 0, drag: 0.5, life: 0.4, delay: 0.02 });
       };
       // Priest R is a chorus that rises from the party. The ground belongs to Sanctuary.
+      // P1209. The second movement of Divine Hymn. Reuse P152's warmed
+      // solid, beam and particle programs. Each folded wing hinges at the breast.
+      const scores1209 = {
+        default: [0xffdf95,0xffbe4e,K_NOTE],
+        m5_monk: [0xffac51,0xff7427,K_PETAL],
+        m8_bishop: [0x4b9cff,0xffd072,K_STAR],
+        m10_cardinal: [0xbf190b,0xffb631,K_PETAL],
+        m12_pope: [0xffdb53,0xfff2ad,CL('k_keys')],
+        m15_angel: [0xfff5c7,0xffaa32,K_FEATH]
+      };
+      for (const id of Object.keys(scores1209)) X.addGeo('hymn_'+id, T => {
+        const v=[],uv=[],g=new T.BufferGeometry();
+        const tri=(a,b,c)=>{for(const p of [a,b,c]){v.push(...p);uv.push(p[0]*.72,.55+p[2]*.44)}};
+        // Diamond sections, staggered shafts, a folded trailing edge.
+        const foil=(root,tip,width,ridge)=>{
+          const dx=tip[0]-root[0],dz=tip[2]-root[2],len=Math.hypot(dx,dz)||1;
+          const m=root.map((q,i)=>q*.51+tip[i]*.49);
+          const p=[m[0]-dz*width/len,m[1],m[2]+dx*width/len],q=[m[0]+dz*width/len,m[1],m[2]-dx*width/len];
+          const top=[m[0],m[1]+ridge,m[2]],bt=[m[0],m[1]-ridge*.62,m[2]];
+          for(const [a,b] of [[root,q],[q,tip],[tip,p],[p,root]]){tri(a,top,b);tri(b,bt,a)}
+        };
+        const crane=id==='m5_monk',glass=id==='m8_bishop',fork=id==='m10_cardinal',keys=id==='m12_pope',angel=id==='m15_angel';
+        if(keys){ // The Pope's paired keys, trefoil bows above the crossed wards.
+          foil([-.45,0,-.75],[.84,0,.71],.108,.076);
+          for(const dx of [0,.19])foil([-.39+dx,0,-.68+dx],[-.64+dx,.01,-.43+dx],.105,.054);
+          for(const [x,z] of [[1.34,.65],[.89,1.16],[1.31,1.13]])foil([.55,0,.44],[x,.06,z],.202,.088);
+        }else if(glass){
+          for(let j=0;j<3;j++){
+            const l=j*.37;foil([.04+l,0,-.59+l*.48],[.2+l,.46,1.31-.81*l],.211,.125);
+          }
+          foil([0,0,-.52],[1.1,.04,-.03],.085,.053);
+        }else if(fork){
+          // Silken pennants with rolled hems and two notched tails.
+          foil([0,.02,-.84],[.13,.18,.68],.173,.118);
+          foil([.01,0,-.21],[.47,.11,-.92],.114,.081);
+          for(let j=0;j<10;j++){
+            const edge=(k,d)=>[.044+.137*k,.35*Math.sin(k*.59)+(d===0 ? .18:-.03*d),
+                .41-.126*k+(.43-.02*k)*d+(k===10&&!d ? .38:0)];
+              foil(edge(j,1),edge(j+1,1),.059,.05);
+            for(let d=-1;d<=0;d++){
+              const l=edge(j,d),r=edge(j,d+1),p=edge(j+1,d),q=edge(j+1,d+1);
+              tri(l,r,p);tri(p,r,q);
+            }
+          }
+        }else{
+          foil([0,0,-.58],[0,.09,.64],.165,.16);
+          foil([0,.07,.34],[0,crane ? .49:.19,crane ? .95:.81],.101,.077);
+          foil([.03,0,-.18],[crane ? .05:.32,.11,crane?-1.13:-.87],.14,.053);
+          if(crane){
+            foil([0,0,-.28],[1.64,.81,.27],.421,.221);
+            foil([0,.01,-.3],[.89,.29,-.61],.23,.13);
+          }else{
+            // Curved shoulder and overlapping rounded vanes. Pinions lengthen
+            // along the outer arc, with a raised spine down each feather.
+            const n=angel?9:6;
+            const arc=(q,d)=>[.036+1.28*q,.38*Math.sin(q*3.75)+.075*d,.41*Math.sin(q*3.5)+d*(.31-.18*q)];
+            const strip=(l,r,p,q)=>{tri(l,r,p);tri(p,r,q)};
+            for(let j=0;j<n;j++){
+              const t=j/n;
+              strip(arc(t,-1),arc(t,1),arc(t+1/n,-1),arc(t+1/n,1));
+              const vane=(p,d)=>{
+                const u=t+(.5+d*(p===1 ? .12:.64))/n,root=arc(u,.31);
+                return [root[0]+p*(.11+.45*u),
+                  root[1]-.2*p*p+(d===0 ? .057:0),
+                  root[2]-p*((angel ? .77:.6)+.26*u)-.09*Math.sin(p*PI)+Math.abs(d)*.08*p*p];
+              };
+              for(let h=0;h<3;h++)for(const d of [-1,0]){
+                const p=h/3,q=(h+1)/3;
+                strip(vane(p,d),vane(p,d+1),vane(q,d),vane(q,d+1));
+              }
+            }
+          }
+        }
+        g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+        g.computeVertexNormals();return g;
+      });
+      X.hymn1209 = (M,x,z,a,mega,skin) => {
+        const id=scores1209[skin]?skin:'default', [ink,rim,cells]=scores1209[id];
+        const angel=id==='m15_angel',glass=id==='m8_bishop',fork=id==='m10_cardinal',keys=id==='m12_pope';
+        const rich=extra(),birds=[],ground=floorAt(x,z),rot=new THREE.Euler();
+        const o={cells,c1:rim,c2:ink,size:glass ? .34:.47,r:.19,y0:0,h:.13,rise:-.71,life:1.11,hot:.18};
+        eachAlly(x,z,30,u=>{if(birds.length<5)birds.push({u,M,o,dist:Math.hypot(u.x-x,u.z-z)})});
+        birds.sort((l,r)=>l.dist-r.dist);
+        const start=angel ? .79:.54,flight=2.04;
+        const run=(clock,dt,n)=>{
+          for(let i=0;i<birds.length;i++){
+            const b=birds[i],u=b.u,t=clock.age-start-i*.088;
+            if(t<0||b.done)continue;
+            const own=s=>s&&s.active&&s.fem===b;
+            if(!b.parts){
+              b.parts=[];
+              for(let j=0;j<(angel&&!i?(mega?3:2):1);j++)for(const side of [-1,1]){
+                const w=SO(M,{geo:'hymn_'+id,x,z,y:2.2,w:1.06,p:2.4,d:1.24,gold:!fork&&!glass,c1:j?rim:ink,edge:rim,gloss:.39,heatK:fork ? .1:.19});
+                if(w){w.fem=b;b.parts.push([w,side,j])}
+              }
+              const node=b.node=ND(M,x,2.5,z,mega ? .45:.35,{c1:rim,core:0xfff8da,w:.57,p:2.38,d:1.35,a:.65});
+              if(node)node.fem=b;
+              if(rich||mega){
+                const trail=b.trail=BM(M,{ax:x,az:z,bx:x,bz:z,c1:ink,core:0xfff6bc,pat:0,width:mega ? .32:.18,amp:0,w:.65,p:2.4,d:1.2});
+                if(trail)trail.fem=b;
+              }
+            }
+            const k=Math.min(1,t/flight),h=1-(1-k)**2,lift=Math.sin(PI*k);
+            const tx=num(u.renderX,u.x),tz=num(u.renderZ,u.z),fy=floorAt(tx,tz);
+            const side=i%2?1:-1,arc=b.dist<1? a+2.4*i:Math.atan2(tx-x,tz-z);
+            const curve=i?Math.max(.89,2.27-b.dist*.29)*lift:0;
+            const px=x+(tx-x)*h+Math.sin(arc+side*.33)*curve,pz=z+(tz-z)*h+Math.cos(arc+side*.33)*curve;
+            const py=ground+(fy-ground)*h+2.39+.08*h+(i ? .88:angel?1.69:1.52)*lift+(fork ? .38*Math.sin(3*PI*k):0);
+            const heading=a+(glass||keys?0:PI)+(i?side*.5*lift:0);
+            const flap=glass||keys ? .03*lift:fork ? .4*Math.cos(t*7):(.48*Math.sin(t*(angel?7:10)+i*.65)+.16+(angel ? .19*lift:0));
+            const sc=(mega ? .8:.65)*(i ? .77:angel?1.54:1.16)*(.83+.2*lift)*Math.min(1,t*3.2);
+            for(const [part,sd,j] of b.parts)if(own(part)){
+              const mesh=part.mesh;
+              mesh.position.set(part.x=px,part.y=py,part.z=pz);
+              mesh.quaternion.setFromEuler(rot.set(glass||keys ? .84:.27*(2*k-1),heading,sd*(flap-j*.4)+side*lift*.13,'YXZ'));
+              mesh.scale.set(sd*sc*(1-.19*j),sc,sc);
+            }
+            b.cx=px;b.cy=py;b.cz=pz;
+            if(own(b.node)){b.node.mesh.position.set(px,py,pz)}
+            if(own(b.trail)){
+              const l=lift*(mega?1.74:1.12)+.28;
+              b.trail.A.set(px-l*Math.sin(heading),py-.45*Math.cos(k*PI),pz-l*Math.cos(heading));
+              b.trail.B.set(px,py,pz);
+            }
+            if(n&&k<1&&u.alive!==false)G.MOTES(b,dt,n);
+            if(k===1&&!b.landed){
+              b.landed=true;
+              if(u.alive!==false){
+                ND(M,tx,2.72,tz,mega?1.41:1.1,{fu:u,fy:0,w:.14,p:.27,d:.83,c1:rim,c2:ink,a:.86});
+                if(mega)for(const sign of [-1,1])BU(M,tx,2.54,tz,rich?5:3,{cells,r0:.53,hot:.09,yaw:a+sign*1.57,spread:'cone',cone:.36,spd:4,upb:1.62,grav:8,size:.65,c1:ink,c2:rim,life:1.75});
+                BU(M,tx,2.45,tz,rich?8:5,{cells,r0:.52,hot:.13,spd:3.7,upb:1.34,grav:7,size:.59,c1:rim,c2:ink,life:1.45});
+                EM(M,1.13,rich?13:7,G.MOTES,{x:tx,z:tz,fu:u,r:.68,y0:2.07,h:.88,rise:1.45,cells,hot:.11,size:glass ? .47:.68,life:glass?1.06:1.36,c1:ink,c2:rim});
+              }
+            }
+            if(t>2.46)b.done=true;
+          }
+        };
+        // Long emitters run at game speed. Their children use P152's usual double speed.
+        EM(M,3.79,rich?16:8,run,{x,z});
+      };
       ULT.priest = (M, x, z, a, s, E) => {
+        X.hymn1209(M,x,z,a,s>1.05,E&&E.skinId);
         const skin=E && E.skinId, monk=skin==='m5_monk', bishop=skin==='m8_bishop';
         const cardinal=skin==='m10_cardinal', pope=skin==='m12_pope';
         const gold=0xffb548, ivory=0xffecb0, hot=0xfff9da;
@@ -194421,7 +194650,9 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
       if (ca > 0.2) for (let k = 0; k < 24; k++) { const c = Math.sqrt(1 - s * s), y = HD.O[1] + s * (HD.rayR(sa * c, s, ca * c) + 0.01); if (y >= eyeTop || s > 0.9) break; s += 0.02; }
       HBT.push(s); } }
     const f = ((Math.atan2(dx, dz) / TAU) % 1 + 1) % 1 * 48, j = Math.floor(f) % 48; return Math.max(HBT[j], HBT[(j + 1) % 48]); };
-  const hatTucks = (d) => !!HAT && (HAT.type === 'fullhelm' || (HAT.type !== 'mask' && HAT.type !== 'paint' && HAT.type !== 'wingband' && HAT.type !== 'braid' && HAT.type !== 'circlet' && HAT.type !== 'crown' && HAT.type !== 'goggles' && HAT.type !== 'nursecap' && !((HAT.type === 'wildband' || HAT.type === 'topknot' || HAT.type === 'starhair')) && d.y > hatBandS(d.x, d.z) - (HAT.p.tuck || (HAT.type === 'beret' || HAT.type === 'cap' ? 0.34 : 0.2))));   // roots just under the band would comb up over it
+  // The gnome's stiff forelock crosses the white front of the Nurse cap. Leave the nape and temples free.
+  const capForelock = d => HAT.type === 'nursecap' && RACE_ID === 'gnome' && d.y > .31 && d.z > .11;
+  const hatTucks = (d) => !!HAT && (capForelock(d) || HAT.type === 'fullhelm' || (HAT.type !== 'mask' && HAT.type !== 'paint' && HAT.type !== 'wingband' && HAT.type !== 'braid' && HAT.type !== 'circlet' && HAT.type !== 'crown' && HAT.type !== 'goggles' && HAT.type !== 'nursecap' && !((HAT.type === 'wildband' || HAT.type === 'topknot' || HAT.type === 'starhair')) && d.y > hatBandS(d.x, d.z) - (HAT.p.tuck || (HAT.type === 'beret' || HAT.type === 'cap' ? 0.34 : 0.2))));   // roots just under the band would comb up over it
   // rows of points -> indexed surface (closed rows wrap; u around, v along the rows), outward-facing from axis point AX
   const rowsGeo = (rows, closed, AX) => {
     const N = rows[0].length, nU = closed ? N + 1 : N, pos = [], uv = [], idx = [];
@@ -207613,7 +207844,11 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
   const FIN_POST = {
     metal: '{ vec3 nW = normalize( ( vec4( geometry.normal, 0.0 ) * viewMatrix ).xyz ); float fr = pow( 1.0 - clamp( dot( geometry.normal, geometry.viewDir ), 0.0, 1.0 ), 2.0 );' + FIN_NL + '#if __VERSION__ >= 300' + FIN_NL + ' fr *= 1.0 - 0.95 * smoothstep( 0.04, 0.24, length( fwidth( geometry.normal ) ) );' + FIN_NL + '#endif' + FIN_NL +   /* P970 a thin part (a saurian's tail, antlers) is nearly all edge at the game camera, and the bright Fresnel rim turned it pale cream: the rim fades where the surface turns sharply on screen */
       ' float sky = smoothstep( -0.4, 0.95, nW.y ), hz = exp( -pow( ( nW.y + 0.05 ) * 6.0, 2.0 ) );' +
-      ' vec3 finN = normalize( mix( normalize( vNormal ) * faceDirection, geometry.normal, 0.3 ) ), finR = reflect( -geometry.viewDir, finN ); float ry = ( vec4( finR, 0.0 ) * viewMatrix ).y, env = mix( mix( 0.05, 0.15, smoothstep( -0.45, -0.08, ry ) ), mix( 0.3, 0.74, smoothstep( 0.15, 0.85, ry ) ) * ( 0.62 + 0.38 * smoothstep( -0.35, 0.55, sin( atan( finR.x, finR.z ) * 2.0 + 0.6 ) ) ), smoothstep( -0.1, 0.1, ry ) ) + 1.15 * exp( -pow( ( ry - 0.03 ) / 0.085, 2.0 ) ) - 0.24 * exp( -pow( ( ry - 0.4 ) / 0.1, 2.0 ) );' +   /* P970 studio chrome: a dark floor, a white-hot horizon streak, a darker sky with one dark band; read along a normal that leans on the smooth surface (relief maps threw black zebra blotches across the cloth) */
+      // P1211. Three r128 omits vNormal on flat faces. geometryNormal holds the
+      // unperturbed face normal there. Keep the previous smooth reflection elsewhere.
+      FIN_NL + '#ifdef FLAT_SHADED' + FIN_NL + 'vec3 finBase = geometryNormal;' + FIN_NL +
+      '#else' + FIN_NL + 'vec3 finBase = normalize( vNormal ) * faceDirection;' + FIN_NL + '#endif' + FIN_NL +
+      ' vec3 finN = normalize( mix( finBase, geometry.normal, 0.3 ) ), finR = reflect( -geometry.viewDir, finN ); float ry = ( vec4( finR, 0.0 ) * viewMatrix ).y, env = mix( mix( 0.05, 0.15, smoothstep( -0.45, -0.08, ry ) ), mix( 0.3, 0.74, smoothstep( 0.15, 0.85, ry ) ) * ( 0.62 + 0.38 * smoothstep( -0.35, 0.55, sin( atan( finR.x, finR.z ) * 2.0 + 0.6 ) ) ), smoothstep( -0.1, 0.1, ry ) ) + 1.15 * exp( -pow( ( ry - 0.03 ) / 0.085, 2.0 ) ) - 0.24 * exp( -pow( ( ry - 0.4 ) / 0.1, 2.0 ) );' +   /* P970 studio chrome: a dark floor, a white-hot horizon streak, a darker sky with one dark band; read along a normal that leans on the smooth surface (relief maps threw black zebra blotches across the cloth) */
       ' reflectedLight.indirectSpecular *= mix( 1.0 - 0.45 * uFinK, 0.12, finMX );' +   /* P970 High: the scene environment map washed the light metals and chrome to white over the finish's own reflection */
       ' reflectedLight.indirectSpecular += finMX * ( diffuseColor.rgb * env * 1.15 + uFinHi * fr * 0.12 );' +
       ' reflectedLight.indirectSpecular += ( 1.0 - finMX ) * diffuseColor.rgb * max( 0.0, mix( 0.08, 0.9, mix( sky * sky, pow( sky, 4.0 ), uFinX ) ) * ( 1.0 - 0.35 * uFinK ) * ( 1.0 - 0.3 * uFinX ) - ( 0.14 + 0.3 * uFinK + 0.3 * uFinX ) * hz ) + ( 1.0 - finMX ) * uFinHi * fr * ( 0.5 + 0.7 * uFinK + 0.42 * uFinX ); reflectedLight.directDiffuse *= mix( 0.55 - 0.15 * uFinK - 0.25 * uFinX, 0.025, finMX ); reflectedLight.indirectDiffuse *= mix( 1.0, 0.12, finMX ); reflectedLight.directSpecular *= mix( 1.0 + 3.0 * uFinK + 5.0 * uFinX, 2.5, finMX ); }',   /* P970 chrome (finMX): a bright mirror of a fake sky over a dark horizon band and a grey floor, read along the reflected ray so the bands slide over the body as it turns; no Fresnel-lit dark body */
@@ -248060,6 +248295,7 @@ window.EnemyKit206 = (function () {
   };
   // Divine Hymn: wings open, the sword comes down, the light peaks, gone
   const hymn = (x, z, a, mega) => {
+    if(X.hymn1209)X.hymn1209(M0,x,z,a,mega,'m15_angel');
     const s = mega ? 1.17 : 1.07, me = allyAt(x, z), HIT = 0.5, f = [Math.sin(a), Math.cos(a)], sx = x + f[0] * 2.1 + f[1] * 1.72, sz = z + f[1] * 2.1 - f[0] * 1.72, K = 2.02 * s;
     const w = { x, z, fu: me, y: 1.86, yaw: a, off: -0.46, a: 0.84, s: K, ot: 0.3, w: 0.19, p: 0.48, d: 0.53, sway: 0.07, quill: 1, lick: 0.6, thin: 1 };
     FL('wing', w); FL('wing', Object.assign({}, w, { flip: 1 }));
@@ -266674,14 +266910,15 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       Combat.dealDamage(u, boss, Math.max(0, want - got) * probe / got, { noCrit: true, threatMult: 0.3 });
     });
     const heroes = Game.players.filter((u) => u && u.alive);
+    const healer = p.land.healer === 'A' ? A || B : B || A;
     const bless = (u) => {
       if (!d.buff) return;
       u.buffs = (u.buffs || []).filter((b) => !/^combo900_/.test(b.id)); // combos don't stack: the newest takes the place of the last
       const f = Object.assign({}, d.buff); if (f.hot) { f.hotTick = Math.round(u.maxHp * f.hot); f._p88HotScaled = true; delete f.hot; }
-      Combat.addBuff(u, Object.assign(f, { id: buffOf(p, n), icon: p.emoji || '✨', remaining: d.dur, sourceId: (B || A || u).id }));
+      Combat.addBuff(u, Object.assign(f, { id: buffOf(p, n), icon: p.emoji || '✨', remaining: d.dur, sourceId: (healer || u).id }));
     };
     heroes.forEach((u) => {
-      if (d.heal) Combat.applyHeal(B || A, u, u.maxHp * d.heal);
+      if (d.heal) Combat.applyHeal(healer, u, u.maxHp * d.heal);
       if (d.shield) Combat.applyShield(B || A || u, u, Math.round(u.maxHp * d.shield), !!p.land.aegis);
       bless(u);
     });
@@ -273173,6 +273410,385 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     effect:'Heals the party for 30/40/50% plus 1% per second and serves all three dishes on the Chef’s current menu. A Mega Chef ultimate makes every dish Perfect instead of Cooked.',
     dur:END,hitAt:HIT,land:CB.meatballLand1196,build,scene:{start,tick,end}
   });
+})();
+// Code Brown uses the Nurse's healing modifiers and credits her for the recovery buff.
+(function () {
+  const CB = window.Combo900;
+  if (!CB) return;
+  CB.codeBrownLand = {
+    healer: 'A',
+    lv: [
+      { heal: 0.30, buff: { healRec: 0.10 } },
+      { heal: 0.40, buff: { healRec: 0.15 } },
+      { heal: 0.50, buff: { healRec: 0.20 } }
+    ],
+    extra(x, heroes) {
+      // Only dispel tagged afflictions. An untagged slow can be a boss mechanic (Rising Tide).
+      for (const u of heroes) {
+        if (u.debuffs?.length) u.debuffs = u.debuffs.filter(d => d?.cleansable !== true);
+      }
+    }
+  };
+})();
+// Code Brown. A pressure washer for the most serious medical emergency.
+(function(){
+  const CB=window.Combo900;if(!CB)return;
+  const HIT=3.55,END=4.95,TURN=4.05,V=(...a)=>new THREE.Vector3(...a);
+  const Y=V(0,1,0),X=V(1,0,0),mix=(a,b,k)=>a+(b-a)*k;
+  const sat=t=>Math.max(0,Math.min(1,t));
+  function r(a,b,t){const n=sat((t-a)/(b-a));return n*n*(3-2*n)}
+  const arm=(u,f)=>({u,f,b:[0,1,0]});
+  const down=arm([.37,-.95,.12],[-.15,-.95,.31]),up=arm([.54,-.25,.82],[-.40,.75,.60]),
+    flick=arm([.48,-.51,.79],[-.41,.54,.78]),grip=arm([.43,-.76,.45],[-.47,.16,.94]),
+    high=arm([.43,.16,.94],[-.15,.4,.92]),reach=arm([.36,-.42,.92],[-.27,-.41,.97]);
+  const key=(t,aR,aL,p,y=0,h=0)=>({t,aR,aL,sp:[p,y,0],nk:[-.5*p,-.44*y,0],fR:[.08,0,.1],fL:[.12,0,-.13],pp:[0,h,0]});
+  const nurse={d:END,full:1,k:[key(0,grip,grip,.13),key(.44,flick,grip,.02),key(.61,up,grip,-.06),key(.69,flick,grip,.14,.19),key(.81,up,grip,-.12),key(1.19,grip,grip,.15),
+    key(2.22,grip,flick,.16,-.17),key(2.94,grip,high,-.25,-.32,-.16),key(3.22,grip,high,-.23,-.35,-.13),key(3.35,high,high,.22,.26),key(3.59,grip,flick,-.24,.11,-.16),key(3.98,grip,grip,.14)]};
+  const plumber={d:END,full:1,k:[key(0,down,grip,.09),key(.92,high,grip,-.1),key(1.05,flick,reach,.27,.27),key(1.34,reach,flick,.04,-.25),key(1.63,flick,reach,.2,.27),key(1.87,high,grip,-.18,-.26),key(1.97,reach,reach,.39,.21,-.12),key(2.18,grip,grip,.14),
+    key(2.98,flick,reach,-.04,.22),key(3.24,reach,flick,.28,-.28,-.12),key(3.64,flick,grip,-.18,.23),key(3.98,grip,grip,.12)]};
+// Alternating foot contacts, then the Nurse tugs her cuff and lets it snap.
+  function stride(medic){
+    const k=[];
+    for(let i=0;i<=8;i++){
+      const a=i*Math.PI/2,w=Math.cos(a),s=Math.sin(a),close=medic&&i<4;
+      const f=key(i*.1125,close?grip:w>0?down:grip,close?flick:w>0?grip:down,-.07,
+        .11*w,.033*Math.abs(s));
+      f.fR=[.07,.12*Math.max(0,-s),.31*w];f.fL=[.07,.12*Math.max(0,s),-.31*w];
+      f.nk=[.04,.14*w,0];k.push(f);
+    }
+    return {d:.9,full:1,k};
+  }
+  const strides=[stride(true),stride(false)];
+  function build(kit,g){
+    const group=p=>{const o=new THREE.Group();p.add(o);return o};
+    const shade=(color,emissive=0,shininess=14)=>new THREE.MeshPhongMaterial({color,emissive,shininess,specular:0x766544});
+    const gold=shade(0xf4b14a,0x341805,28),red=shade(0xb52218,0x230201),ink=shade(0x182032,0x02030c),
+      bronze=shade(0x9d5023,0x160800),steel=shade(0x9ab4bc,0x111d21,25),ivory=shade(0xffefd3,0x302319),
+      fluid=shade(0x2c9eb7,0x0f778e),shine=shade(0xa0edff,0x76c3eb);
+    const mesh=(p,geo,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);p.add(o);return o};
+    const tube=(p,m,y,r,h,r1=r,n=20)=>mesh(p,new THREE.CylinderGeometry(r1,r,h,n),m,0,y,0);
+    const box=(p,m,x,y,z,w,h,d)=>mesh(p,new THREE.BoxGeometry(w,h,d),m,x,y,z);
+    const ball=(p,m,x,y,z,r)=>mesh(p,new THREE.SphereGeometry(r,10,7),m,x,y,z);
+    // Use the real kit geometry, including the violet and star variants. All copies are stage-only.
+    const throne=group(g),versions=[],cn=window.CreatureNG203,keys=new Set();
+    function chair(v,owner){
+      if(!v||keys.has(v.sid))return;
+      // A bare clone shares the original skeleton, leaving the lever and pipe behind.
+      const o=new THREE.Group();
+      if(!owner||!cn.convert(o,{kind:'toilet',ownerId:owner.id})){
+        const tpl=kit.buildCreature('toilet',v.opt||{});
+        if(!tpl)return;
+        o.add(tpl.root);
+      }
+      o.visible=false;throne.add(o);
+      versions.push({sid:v.sid,o});keys.add(v.sid);
+    }
+    for(const u of Game.players)if(u?.classId==='plumber')chair(cn.variant({kind:'toilet',ownerId:u.id}),u);
+    for(const [sid,v] of [['default',null],['m15_superstar','star'],['m12_waluigi','rogue']])
+      chair({kind:'toilet',sid,opt:v?{v}:null,key:'code_brown|'+sid});
+    const pool=tube(throne,fluid,1.015,.45,.025);pool.scale.set(.92,1,1.15);pool.position.z=.14;
+    // Red enamel handwheel, square spindle, scalloped rim.
+    const wheel=group(g),hub=group(wheel);hub.rotation.x=Math.PI/2;
+    const torus=(rad,width,m,z)=>mesh(wheel,new THREE.TorusGeometry(rad,width,8,32),m,0,0,z);
+    torus(.32,.046,red,0);torus(.324,.012,gold,.042);torus(.26,.012,bronze,0);
+    for(let i=0;i<6;i++){
+      const s=group(wheel);s.rotation.z=i*Math.PI/3;
+      tube(s,red,.18,.034,.25,.02,8);ball(s,gold,0,.31,.039,.023);
+    }
+    tube(hub,bronze,0,.114,.14,.098,8);tube(hub,gold,.078,.064,.051,.064,6);
+    const axle=tube(g,bronze,0,.061,1),coupler=tube(g,gold,0,.092,1);
+    const syringe=group(g),thumb=group(syringe);
+    // Brass struts surround a luminous metered ampoule and a telescoping push rod.
+    tube(syringe,fluid,.88,.214,1.26);
+    for(let i=0;i<4;i++){
+      const rib=group(syringe);rib.rotation.y=i*Math.PI*.5+.2;
+      box(rib,gold,.219,.88,0,.02,1.25,.025);
+      box(rib,shine,.211,.87,.043,.009,1.03,.016);
+      for(let j=0;j<11;j++)box(rib,ink,.205,.39+j*.099,-.068,.014,.022,j%5===0?.098:.044);
+    }
+    for(const y of [.23,1.52]){
+      tube(syringe,bronze,y,.252,.157);tube(syringe,ivory,y,.257,.074);
+      for(const d of [-1,1])tube(syringe,gold,y+d*.079,.266,.029);
+    }
+    tube(syringe,steel,1.69,.202,.2,.084);tube(syringe,gold,1.79,.11,.057);
+    tube(syringe,steel,1.925,.069,.25,.046);tube(syringe,ink,2.048,.062,.032);
+    tube(syringe,gold,2.065,.069,.025);tube(syringe,red,.076,.301,.084);
+    tube(syringe,gold,.036,.31,.023);tube(thumb,steel,.448,.065,.98);
+    tube(thumb,bronze,-.048,.24,.078,.12);tube(thumb,gold,-.101,.252,.036);
+    tube(thumb,red,-.142,.216,.046);
+    const bolt=ball(syringe,shine,0,.246,.245,.071);
+    const hose=Array.from({length:15},(_,i)=>{
+      const seg=group(g);
+      tube(seg,ink,0,.093,1.04,.094,10);
+      tube(seg,i%3===0?gold:steel,0,.106,.23,.106,10);
+      return seg;
+    });
+    const drops=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),new THREE.ShaderMaterial({
+      transparent:true,depthWrite:false,
+      vertexShader:`varying vec3 tint,viewN;
+        void main(){
+          tint=instanceColor;
+          viewN=normalize(normalMatrix*mat3(instanceMatrix)*normal);
+          vec3 p=position;
+          p.xz*=.83-.24*p.y+.13*sin(p.y*5.);
+          gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(p,1.);
+        }`,
+      fragmentShader:`varying vec3 tint,viewN;
+        void main(){
+          vec3 n=normalize(viewN);
+          float glint=pow(max(0.,dot(n,normalize(vec3(-.4,.55,.74)))),24.);
+          float rim=1.-smoothstep(.16,.6,n.z);
+          vec3 c=mix(vec3(.16,.68,.91),tint,.48)+glint+rim*.48;
+          gl_FragColor=vec4(c,smoothstep(.01,.26,n.z)*(.37+.36*rim+.68*glint));
+        }`
+    }),265);
+    drops.setColorAt(0,new THREE.Color(0xffffff));
+    g.add(drops);
+    const streams=Array.from({length:6},(_,i)=>mesh(g,new THREE.CylinderGeometry(i ? .068:.239,i ? .024:.103,1,10,30,true),new THREE.ShaderMaterial({
+      uniforms:{time:{value:0},salt:{value:i*3.6},tint:{value:new THREE.Color(0x0092cc)},power:{value:1}},
+      side:THREE.DoubleSide,transparent:true,depthWrite:false,
+      vertexShader:`
+        uniform float time,salt; varying vec2 v;
+        void main(){
+          v=uv;vec3 p=position;float j=uv.y*12.-time*23.+salt;
+          p.xz*=1.+.17*cos(j*2.5)+.06*sin(j*5.);
+          p.xz+=vec2(sin(j),cos(j*1.17))*uv.y*(salt>0.? .146:.027);
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+        }`,
+      fragmentShader:`
+        uniform float time,salt,power; uniform vec3 tint; varying vec2 v;
+        void main(){
+          float a=v.x*6.283,b=v.y*32.-time*49.+salt;
+          float q=sin(a*6.+b+sin(a*5.-b*.16))*.18+.16*cos(3.*b-2.*a)+.19*sin(a*15.+b*.5)+.53;
+          float k=smoothstep(.36,.89,q);
+          vec3 c=mix(tint,vec3(.65,.986,1.),k);
+          c+=vec3(.48)*smoothstep(.73,.94,q);
+          gl_FragColor=vec4(c,power*(.63+.36*k));
+        }`
+    })));
+    const halo=mesh(g,new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({
+      transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{power:{value:0}},
+      vertexShader:`varying vec2 v; void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader:`varying vec2 v;uniform float power;
+        void main(){float q=max(0.,1.-length((v-.5)*2.));gl_FragColor=vec4(.13,.73,1.,q*q*power);}`
+    }));
+    return {versions,throne,wheel,axle,coupler,syringe,thumb,fluid,bolt,hose,streams,drops,halo,part:new THREE.Object3D()};
+  }
+  function socket(a,key){
+    const hand=a.inst?.J?.['hand_'+key],slots=a.inst?.tpl?.K?.SOCK,s=slots?.[key]||slots?.['p'+key];
+    return hand&&s?hand.localToWorld(V().fromArray(s.c)):a.joint('hand_'+key,V());
+  }
+
+  function rod(o,v,w){
+    o.position.copy(v).lerp(w,.5);o.scale.y=v.distanceTo(w);
+    o.quaternion.setFromUnitVectors(Y,w.clone().sub(v).normalize());
+  }
+  // This callback runs after the hero skeletons settle, including on a camera cut.
+  function equipment(x,t){
+    const {P,A,B,D,hA:a,hB:b,face}=x;
+    const charge=r(2.24,3.23,t),launch=r(3.23,3.37,t),shoot=r(3.23,HIT,t);
+    const pulse=charge*(1-launch),wobble=.042*pulse*Math.sin(t*48);
+    const hand=socket(A,'l'),tap=socket(A,'r'),wrist=socket(B,'l'),opp=socket(B,'r');
+    const base=x.at(D-.48,.25,.63*a);
+    if(hand.distanceTo(base)<a*.66)base.lerp(hand,.81);
+    const axis=face.clone().sub(base).normalize();
+    axis.lerp(x.F.clone().multiplyScalar(-.83).addScaledVector(Y,.37+.05*r(.67,.77,t)).normalize(),1-r(1.17,2.34,t)).normalize();
+    const sc=Math.max(.65,Math.min(1.08,a*.46));
+    if(t<.95&&tap.distanceTo(base)<1.3) {
+      const strike=r(.53,.69,t)*(1-r(.69,.87,t));
+      base.lerp(tap.addScaledVector(axis,-.38*sc).addScaledVector(Y,-.21*sc).addScaledVector(x.Sd,-.12*sc),.88*strike);
+    }
+    base.addScaledVector(axis,-.12*launch+.05*pulse);
+    P.syringe.position.copy(base);
+    P.syringe.quaternion.setFromUnitVectors(Y,axis);P.syringe.scale.set(sc*.83,sc,sc*.83);
+    P.thumb.position.y=-.54*pulse;
+    P.bolt.scale.setScalar(1+.37*pulse);
+    P.fluid.emissiveIntensity=.9+1.24*pulse;
+    const scale=Math.max(.69,Math.min(1,b/2.54));
+    const offset=a<1.4?.24:0;
+    x.at(D+1.21+offset,.01,0,P.throne.position);P.throne.rotation.set(wobble,x.faceBoss-.24,wobble*.57,'YXZ');P.throne.scale.setScalar(scale);
+    const wheel=x.at(D+1.9,.78,.57*b);
+    const mid=wrist.clone().lerp(opp,.5);
+    if(mid.distanceTo(wheel)<b*.62){
+      wheel.lerp(mid,.76).addScaledVector(x.Sd,.084);
+    }
+    P.wheel.position.copy(wheel);
+    P.wheel.scale.setScalar(Math.max(.72,Math.min(1.16,wrist.distanceTo(opp)/.62)));
+    P.wheel.rotation.set(0,x.yaw-1.65,-5*r(.98,1.97,t)-1.5*launch,'YXZ');
+    const connector=x.at(D+1.58+offset,.23,1.36*scale);
+    rod(P.axle,connector,wheel);
+    rod(P.coupler,connector,connector.clone().lerp(wheel,.39));
+    let v=base.clone().addScaledVector(axis,.21*sc);
+    const root=v.clone(),end=x.at(D+1.49+offset,.38,1.29*scale);
+    for(let i=0;i<P.hose.length;i++){
+      const u=(i+1)/P.hose.length,w=root.clone().lerp(end,u);
+      w.y-=(.61-.29*charge)*Math.sin(u*Math.PI);
+      w.addScaledVector(x.Sd,(.59+wobble)*Math.sin(Math.PI*u));
+      rod(P.hose[i],v,w);v=w;
+    }
+    const tip=base.addScaledVector(axis,2.066*sc);
+    const power=shoot*(1-r(3.84,4.04,t));
+    const to=tip.clone().lerp(face,shoot);
+    for(const [i,o] of P.streams.entries()){
+      o.visible=power>.001;
+      if(!o.visible)continue;
+      const u=o.material.uniforms;
+      u.time.value=t;u.power.value=1-r(3.85,4.04,t);
+      const swirl=i*2.4+t*9.2,spread=i ? .24:0;
+      const p=to.clone().addScaledVector(x.Sd,spread*Math.sin(swirl));
+      p.y+=spread*Math.cos(swirl);
+      rod(o,tip,p);
+      o.scale.x=o.scale.z=(1.12+.22*Math.sin(62*t))*Math.min(1.65,Math.max(.88,x.bh*.2));
+    }
+    mist(x,t,tip,to,power);
+  }
+  function mist(x,t,tip,to,power){
+    const {P,face}=x,m=P.part;
+    let n=0;
+    function drop(v,dir,w,h,color){
+      m.position.copy(v);m.scale.set(w,h,w);
+      m.quaternion.setFromUnitVectors(Y,dir.normalize());m.updateMatrix();
+      P.drops.setMatrixAt(n,m.matrix);P.drops.setColorAt(n,color);n++;
+    }
+    const air=t-HIT;
+    if(power>.001){
+      const dir=to.clone().sub(tip).normalize();
+      for(let i=0;i<48;i++){
+        const p=(t*3+i*.618)%1,k=i*9.76+t*12;
+        const v=tip.clone().lerp(to,p).addScaledVector(x.Sd,.42*p*Math.cos(k));
+        v.y+=.42*p*Math.sin(k);
+        drop(v,dir,.017*power,.056+.103*p,x.foam[i%3]);
+      }
+    }
+    if(air>=0&&air<.5){
+      const size=Math.max(1,Math.min(2.6,x.bh*.298)),N=Renderer3D.quality==='low'?112:196;
+      for(let i=0;i<N;i++){
+        const p=(air-.17*((i*.721)%1))/.34;
+        if(p<0||p>1)continue;
+        const a=i*2.4,l=.28+2.29*(i*.873%1),w=.012+.063*(i*.377%1);
+        const dir=x.Sd.clone().multiplyScalar(Math.cos(a)).addScaledVector(x.F,.56+Math.sin(i*19.17)*.51);
+        dir.y=Math.sin(a)+.33;
+        const v=face.clone().addScaledVector(dir,size*l*p);
+        v.y-=p*p*1.42;dir.y-=p*1.6;
+        drop(v,dir,size*w*(1-p),size*w*(1.65+.59*Math.sin(i*3.91)-p),x.foam[i%3]);
+      }
+    }
+    if(t>.66&&t<.93){
+      const p=(t-.66)/.27;
+      drop(tip.clone().addScaledVector(Y,.91*p*(1-p)),Y,.042*(1-p),.053*(1-p),x.foam[0]);
+    }
+    P.drops.visible=n>0;P.drops.count=n;
+    if(n){P.drops.instanceMatrix.needsUpdate=true;P.drops.instanceColor.needsUpdate=true}
+  }
+
+  function start(x){
+    x.P=CB.stage(x.pair);if(!x.P)return;
+    x.D=Math.max(5.6,x.br+3.5);
+    // A live jump or cast can move the neck by several metres on the entry frame.
+    const height=a=>({gnome:1.34,minotaur:2.62,lizardfolk:2.04,dwarf:1.57})[a.u.raceId]||1.95;
+    x.hA=height(x.A);x.hB=height(x.B);
+    for(const a of [x.A,x.B]){a.hold('L',false,true);a.hold('R',false,true)}
+    x.head=x.bm?.userData.headPivot;
+    const h=x.head?x.head.getWorldPosition(V()).sub(x.O):V(0,.79*x.bh,0);
+    x.TF=h.dot(x.F);x.TS=h.dot(x.Sd);x.TH=Math.max(x.bh*.46,Math.min(x.bh*.95,h.y));
+    if(!x.live&&x.bm){x.saved=x.bm.quaternion.clone();x.was=x.bm.visible}
+    x.q=new THREE.Quaternion();
+    const P=x.P,skin=CB.theme(x.B.u),med=CB.theme(x.A.u);
+    const variant=P.versions.find(o=>o.sid===skin?.sid)||P.versions.find(o=>o.sid==='default');
+    for(const o of P.versions)o.o.visible=o===variant;
+    const tint=new THREE.Color(0x028ed2);
+    if(skin&&!skin.classic)tint.lerp(new THREE.Color(skin.c1),.30);
+    P.fluid.color.setHex(0x1392bb);
+    if(med&&!med.classic)P.fluid.color.lerp(new THREE.Color(med.c1),.28);
+    for(const o of P.streams)o.material.uniforms.tint.value.copy(tint);
+    x.foam=[tint.clone().lerp(new THREE.Color(0xaaeeff),.44),new THREE.Color(0xffffff),new THREE.Color(0x96efff)];
+    x.face=x.at(x.TF,x.TS,x.TH);
+    if(x.bh>9)x.face.addScaledVector(x.F,Math.min(1.55,x.br*.17));
+    else if(x.br>=4)x.face.y+=.53;
+    if(!x.live&&x.head)x.head0=x.head.quaternion.clone();
+    x.charges=[];
+    if(x.myCam){
+      const title=document.querySelector('#combo900-root .cb-title b');
+      if(title){
+        const orig=title.style.cssText;
+        title.style.cssText+=';border:.066em double #ffe6ac;border-radius:.09em;padding:.05em .22em .02em;background:#702214ed;-webkit-text-fill-color:#ffe9b2;transform:rotate(-5deg);font-size:clamp(27px,4.1vw,76px);box-shadow:0 0 0 .036em #42160f,inset 0 0 0 .04em #351016;text-shadow:0 2px #1e0c0a';
+        x.restoreTitle=()=>{title.style.cssText=orig};
+      }
+    }
+    const old=P.g.updateMatrixWorld;
+    P.g.updateMatrixWorld=function(force){
+      if(this.visible&&!x.dead&&x.t<TURN)equipment(x,x.t);
+      old.call(this,force);
+    };
+    x.restore=()=>{P.g.updateMatrixWorld=old};
+  }
+  function tick(x,t){
+    if(!x.P)return;
+    const {P,A,B,D,hA:a,hB:b,face}=x,H=Math.max(a,b),walk=x.full&&t>=TURN,exit=sat((t-TURN)/.9);
+    const pre=t<2.25&&x.full,blow=r(HIT,HIT+.135,t)*(1-r(3.77,4.05,t));
+    if(x.full){
+      x.sfx(.04,'cb_alarm',1);x.sfx(.32,'cb_stamp',1);x.sfx(.69,'cb_flick',1);
+      x.sfx(1.04,'cb_valve',1);x.sfx(1.97,'cb_lock',1);x.sfx(2.26,'cb_pressure',1);x.sfx(4.33,'cb_glove',1);
+      CB.skinSfx(x,.69,A.u,0);CB.skinSfx(x,1.97,B.u,0);
+    }
+    x.sfx(HIT-.32,'cb_release',1);x.sfx(HIT,x.full?'cb_wash':'cb_wash_short',1);
+    for(const actor of [A,B]){
+      const cc=actor.m.userData.castChargeMesh;
+      if(cc?.visible){if(!x.charges.includes(cc))x.charges.push(cc);cc.visible=false}
+    }
+    const hidden=t>=TURN;
+    for(const o of [P.throne,P.wheel,P.axle,P.coupler,P.syringe,...P.hose])o.visible=!hidden;
+    if(hidden){P.drops.visible=false;for(const o of P.streams)o.visible=false}
+    if(!walk){
+      A.place(x.at(D,0,0),x.faceBoss+.40);B.place(x.at(D+2.48,.24,0),x.faceBoss+.66);
+      A.pose(nurse,t);B.pose(plumber,t);
+    }else for(const [i,m] of [A,B].entries()){
+      const s=i?-1:1;
+      m.place(x.at(D+1.44*exit,s*.48*H,0),x.yaw+.08*s);
+      m.pose(strides[i],t-TURN);
+    }
+    P.halo.visible=!pre&&!x.live;
+    if(x.saved&&x.bm){
+      x.bm.visible=x.was&&(!x.myCam||!pre);
+      x.bm.quaternion.copy(x.saved).multiply(x.q.setFromAxisAngle(X,-.084*blow));
+      if(x.head0)x.head.quaternion.copy(x.head0).multiply(x.q.setFromAxisAngle(X,.13*r(2.72,3.13,t)-.42*blow));
+    }
+    // Kitava's muzzle projects a full head length beyond the skull pivot, and lifts on recoil.
+    if(x.head&&x.boss?.shape==='kitava')x.head.localToWorld(face.set(0,.048,.995));
+    if(x.live)return;
+    P.halo.position.copy(face).addScaledVector(x.F,-.88).addScaledVector(x.Sd,-x.br*.63);
+    P.halo.scale.setScalar(Math.max(5,x.bh*1.92));
+    P.halo.quaternion.copy(Renderer3D.camera.quaternion);
+    P.halo.material.uniforms.power.value=((x.br>4 ? .68:.23)+.16*blow)*(1-r(4,4.76,t));
+    if(!x.full||t>=2.25&&!walk){
+      const h=Math.max(H*1.54,x.TH),L=Math.max(D+3,x.bh*1.72,8.6);
+      const u=r(3.26,3.76,t);
+      if(x.bh>9||x.br>8)x.cam(D+6+1.5*u,5.46+1.35*u,2.3+1.44*u,D-2-3*u,.04,h*mix(.345,.89,u),61-13*u);
+      else x.cam(D*.49+L*.11,L*(.98-.34*u),h*.57+.52,D*.52*(1-u)+x.TF*u,.06,h*mix(.51,.92,u),48-7*u);
+    }else if(t<.95){
+      const u=r(.12,.39,t);
+      x.cam(D-1.63,Math.max(3.28,2.22*a)-.39*a*u,a*.93,D-.69,.11,a*.78,44-4*u);
+    }else if(t<2.25){
+      const u=r(.98,1.38,t);
+      x.cam(D+1.14,2.30*b-.51*b*u,b*.81,D+2.02,.44,b*.68,48-7*u);
+    }else x.cam(D+H*2.15+1.33*exit,.17,.52*H,D+1.42*exit,.11*H,.61*H,44);
+    const peak=r(3.517,HIT,t)*(1-r(HIT+.023,3.726,t));
+    x.title(r(.23,.31,t)*(1-r(.72,.94,t)),1-2*(1-r(.22,.33,t)));
+    x.shake(.22*peak+.12*r(.27,.32,t)*(1-r(.32,.45,t)));
+    x.flash(.97*peak,null,face);
+  }
+  function end(x){
+    x.restore?.();x.restoreTitle?.();
+    for(const cc of x.charges||[])cc.visible=true;
+    if(x.head0)x.head.quaternion.copy(x.head0);
+    if(x.saved&&x.bm){x.bm.quaternion.copy(x.saved);x.bm.visible=x.was}
+  }
+
+  CB.def({id:'code_brown',a:'nurse',b:'plumber',name:'Code Brown',theme:'nurse',color:'#eaa753',
+    icon:'<path d="M9 3H15V9H21V15H15V21H9V15H3V9H9Z" fill="currentColor"/>',
+    short:'Heal the party and wash away removable debuffs.',line:'The Nurse and Plumber hook a giant syringe to the Porcelain Throne.',
+    effect:'Restores 30/40/50% of the party’s health, clears removable debuffs and increases healing received by 10/15/20%.',
+    dur:END,hitAt:HIT,land:CB.codeBrownLand,build,scene:{start,tick,end}});
 })();
 /* PATCH_P900_COMBOS_END */
 
