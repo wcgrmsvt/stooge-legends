@@ -1131,7 +1131,7 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.17.21</small>
+      <small id="mm-version">v2026.12.17.22</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -266943,7 +266943,9 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     if (live) {
       x.act = null; x.hidFx = []; x.sig = null; x.poolHid = null; x.bossMarks = []; x.bossBase = null;
       if (window.HeroMotion303 && A && B && p.scene) { try { if (p.scene.start) p.scene.start(x); } catch (e) { warn(e); } } else x.dead = true;
-      x.bm = null; showAiNotice(p, A, B); return;
+      x.bm = null;
+      if (!p.noticeAfterHit) showAiNotice(p, A, B);
+      return;
     }
     window._slCinematicActive = true; document.body.classList.add('sl-cinematic-active', 'cb900-scene');
     try { Game.aimingSlot = null; Game._queuedCast = null; R.setReticle(false); Object.keys(Game.keys || {}).forEach((k) => { Game.keys[k] = false; }); Game.mouseLeftDown = Game.mouseRightDown = false; } catch (_e) {}
@@ -267057,7 +267059,11 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     const q = props[x.pair.id]; if (q) q.g.visible = false;
     [x.A, x.B].concat(x.extra || []).forEach((a) => { try { if (a) a.restore(x.live); } catch (e) { warn(e); } });
     x.hidden.forEach((m) => { m.visible = true; });
-    if (x.live) { if (!cut && !x.landed && isHost()) try { land(x); } catch (e) { warn(e); } return; }
+    if (x.live) {
+      if (!cut && !x.landed && isHost()) try { land(x); } catch (e) { warn(e); }
+      if (!cut && !x.dead && x.pair.noticeAfterHit) showAiNotice(x.pair, x.A, x.B);
+      return;
+    }
     (x.marks || []).forEach((g) => { g.visible = true; }); x.marks = null;
     (x.hidFx || []).forEach((c) => { c.visible = true; });
     if (x.poolHid) { x.poolHid.forEach((c) => { c.visible = true; }); x.poolHid = null; } (x.sig || []).forEach((c) => { c.layers.mask = c.userData.cb900L; delete c.userData.cb900L; }); x.sig = null; (x.sigS || []).forEach((sl) => { delete sl.cb900A; }); x.sigS = null;
@@ -268369,6 +268375,9 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     // P1010: the collar bolt: an octagonal riveted boss, a knurled flange washer, a chamfered hex head the socket turns
     t.boltG = part('elbowR', -0.222, -0.5, 0.06, 0.337, (b) => { const knurl = (g, rMin, n) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z); if (r < rMin) continue; const k = Math.round(Math.atan2(z, x) / (TAU / n)); if (k % 2) { p.setX(i, x * 0.965); p.setZ(i, z * 0.965); } } g.computeVertexNormals(); return g; };
       b.add('body', em('metal', 0x5a616a), facet(ax(new THREE.CylinderGeometry(0.098, 0.104, 0.022, 8).rotateY(PI / 8))).translate(0.004, 0, 0));   /* P1010: mid steel (the dark boss went to a black block on its shadowed side) */ for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; b.add('body', STm, new THREE.SphereGeometry(0.0055, 8, 6).scale(0.6, 1, 1).translate(-0.007, Math.sin(a) * 0.084, Math.cos(a) * 0.084)); }
+      // Bridge the washer to the forearm core even on the narrower skin rigs.
+      b.add('body', DKm, ax(new THREE.CylinderGeometry(0.081, 0.069, 0.222, 12)).translate(0.12, 0, 0));
+      b.add('body', BRm, ax(new THREE.CylinderGeometry(0.083, 0.083, 0.019, 12)).translate(0.039, 0, 0));
       b.add('body', STm, ax(knurl(new THREE.CylinderGeometry(0.068, 0.07, 0.014, 56), 0.06, 56)).translate(-0.013, 0, 0));
       b.add('body', STm, facet(ax(new THREE.CylinderGeometry(0.028, 0.028, 0.03, 6))).translate(-0.035, 0, 0)); b.add('body', STm, facet(ax(new THREE.CylinderGeometry(0.022, 0.028, 0.007, 6))).translate(-0.0535, 0, 0)); b.add('body', DKm, ax(new THREE.CylinderGeometry(0.007, 0.008, 0.004, 10)).translate(-0.058, 0, 0)); });
     root.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } });
@@ -268500,6 +268509,19 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
         b.add('body', ST, new THREE.CylinderGeometry(0.0135, 0.016, 0.07, 12).translate(0, 0.162, 0)); b.add('body', BR, new THREE.CylinderGeometry(0.019, 0.019, 0.008, 14).translate(0, 0.19, 0));
         b.add('body', ST, lathe([[0.016, 0.192], [0.026, 0.196], [0.03, 0.212], [0.05, 0.236], [0.058, 0.262], [0.055, 0.27], [0.048, 0.27], [0.048, 0.26], [0.02, 0.252], [0, 0.252]], 28)); b.add('body', DS, knurl(new THREE.CylinderGeometry(0.033, 0.033, 0.012, 40).translate(0, 0.215, 0), 0.028, 40));   /* the socket flares to swallow the titan's bolt head */
         b.add('body', DS, facet(new THREE.CylinderGeometry(0.047, 0.047, 0.004, 6)).translate(0, 0.258, 0)); });
+      // P1219. The segmented axe loses its haft when cut for this close-up.
+      // Fit a brass cog and red enamel collar around the working socket instead.
+      out.cog = mk((b) => {
+        const enamel = em('metal', 0x981e13);
+        b.add('body', DS, new THREE.CylinderGeometry(0.082, 0.082, 0.032, 24).translate(0, 0.104, 0));
+        b.add('body', BR, new THREE.CylinderGeometry(0.085, 0.085, 0.02, 24).translate(0, 0.104, 0));
+        for (let i = 0; i < 12; i++) {
+          b.add('body', BR, new THREE.BoxGeometry(0.024, 0.024, 0.026).translate(0, 0.104, 0.092).rotateY(i * PI / 6));
+        }
+        b.add('body', enamel, new THREE.CylinderGeometry(0.041, 0.054, 0.037, 16).translate(0, 0.137, 0));
+        b.add('body', BR, new THREE.CylinderGeometry(0.043, 0.043, 0.008, 16).translate(0, 0.157, 0));
+      });
+      out.ratchet.add(out.cog);
       out.torch = mk((b) => { b.add('body', RB, new THREE.CylinderGeometry(0.028, 0.03, 0.18, 10)); b.add('body', BR, new THREE.CylinderGeometry(0.02, 0.026, 0.14, 10).translate(0, 0.16, 0)); b.add('body', ST, new THREE.CylinderGeometry(0.008, 0.016, 0.12, 8).translate(0, 0.29, 0)); });
       // the connector: a knurled body, a locking collar, a brass nose with three pins, and its armoured cable trailing back and down
       out.plug = mk((b) => { b.add('body', RB, new THREE.CylinderGeometry(0.052, 0.05, 0.13, 14)); [-0.04, 0, 0.04].forEach((y) => b.add('body', ST, new THREE.CylinderGeometry(0.055, 0.055, 0.012, 14).translate(0, y, 0)));
@@ -268560,6 +268582,50 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       for (const y of [0.74, 0.66, 0.58, 0.5, 0.42].map((k) => k * x.bh)) for (const s of [-2, -1, 0, 1, 2]) { x.at(40, s * sw, y, v1); rc.set(v1, v2); rc.far = 40; const h = rc.first(x.bm, CB.solid); if (h) hits.push(40 - h.distance); }
       if (hits.length >= 3) { hits.sort((p, q) => p - q); f = hits[Math.floor(hits.length / 2)]; } } catch (_e) {} return f > 0.15 ? f : Math.min(x.br, 0.3 * x.bh + 0.5); })();
     x.aim = x.at(Math.max(0, fc - 0.25), 0, 0.58 * x.bh, new THREE.Vector3()); x.fc = fc;
+    // A giant's centre can be outside the gameplay view. Strike visible solid geometry instead.
+    if (!x.myCam && x.bm) {
+      const cam = Renderer3D.camera, q = x.aim.clone().project(cam);
+      if (Math.abs(q.y) > 0.8 || Math.abs(q.x) > 0.9) {
+        const rc = CB.ray(), u = x.O.clone().project(cam).x;
+        // A distant guest may only see the jaw at the top edge. Search the
+        // visible silhouette once, retaining the real torso if entirely hidden.
+        rc.camera = cam;
+        const cx = cl(u, -0.75, 0.75);
+        findImpact: for (const y of [0.4, 0.58, 0.2, 0.72, 0.8, 0.88, 0.93]) {
+          for (const dx of [0, -0.08, 0.08]) {
+            rc.setFromCamera({ x: cx + dx, y }, cam);
+            const h = rc.first(x.bm, CB.solid);
+            if (h) { x.aim.copy(h.point); break findImpact; }
+          }
+        }
+      }
+    }
+  };
+
+  // P1219. Keep the local gameplay camera. Choose one flank at the start, before
+  // torso() aims the guns. The stage basis belongs only to this client's scene.
+  const flank = (x) => {
+    const cam = Renderer3D.camera, e = cam.matrixWorld.elements, yaw = Math.atan2(-e[2], e[0]);
+    const target = x.O.clone().project(cam), p = new THREE.Vector3();
+    let best = Infinity, height = x.H;
+    for (const h of [height, 3.65]) for (const side of [1, -1]) for (const turn of [0.4, 0.55, 0.67, 0.78, 1.04, 1.32, 1.65, 2.1, 2.65]) {
+      const a = yaw + side * turn, dx = Math.sin(a), dz = Math.cos(a);
+      const d = cl(x.br + 4.4, 7.6, 10.8);
+      p.set(x.O.x + dx * d, x.O.y, x.O.z + dz * d);
+      const c = Renderer3D.clampToArena(p.x, p.z, 2.5);
+      const wall = Math.hypot(c.x - p.x, c.z - p.z);
+      const foot = p.clone().project(cam);
+      p.y += 1.18 * h;
+      const top = p.project(cam);
+      const edge = Math.max(0, Math.abs(top.x) - 0.71, Math.abs(foot.x) - 0.73, top.y - 0.92, -foot.y - 0.65);
+      const gap = Math.abs(foot.x - target.x);
+      const cost = 0.28 * (height - h) + 5 * wall + 6 * edge + 4 * Math.max(0, 0.38 - gap) + Math.abs(foot.y + 0.24) +
+        Math.abs(Math.abs(foot.x) - 0.5) + ((x.full || x.live) ? (side > 0 ? 0.4 : 0) : (side < 0 ? 0.08 : 0)) + (top.z > 1 || foot.z > 1 ? 100 : 0);
+      if (cost >= best) continue;
+      best = cost;
+      x.F.set(dx, 0, dz); x.Sd.set(-dz, 0, dx); // x.at closes over these same vectors
+      x.yaw = a; x.faceBoss = a + PI; x.D = d; x.ls = side; x.H = h;
+    }
   };
 
   const start = (x) => {
@@ -268583,14 +268649,18 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       P.mz.forEach((m) => set(m.material.color, TE, [1.0, 0.902, 0.69])); P.bm.forEach((m) => set(m.material.color, TE, [1.6, 1.25, 0.85]));
       P.spark.material.color.set(0xffffff); if (TE && !TE.classic) P.spark.material.color.lerp(new THREE.Color(TE.c1), 0.8);   /* the torch flare: a white core in the Artificer's light */
       sightTheme(TE); }
-    x.H = cl(Math.max(9.5, 0.95 * x.bh), 9.5, 14); /* a titan: four to five heroes tall, never smaller than the boss */ x.s = x.H / GOLEM_H; x.tt.root.scale.setScalar(x.s);
-    x.D = x.br + 3 + 0.9 * x.s + (x.bh > 8 ? 0.35 * x.bh : 0); x.pf = []; x.pk = []; x.vn = 0; x.pitch = null;                          // the titan's feet stand this far out from the boss's middle: its levelled fist stays clear of the boss
+    x.H = x.myCam ? cl(Math.max(9.5, 0.95 * x.bh), 9.5, 14) : cl(0.65 * x.bh, 4.6, 5.4);
+    if (!x.myCam) flank(x);
+    x.s = x.H / GOLEM_H; x.tt.root.scale.setScalar(x.s);
+    if (x.myCam) x.D = x.br + 3 + 0.9 * x.s + (x.bh > 8 ? 0.35 * x.bh : 0);
+    x.pf = []; x.pk = []; x.vn = 0; x.pitch = null;
     x.tt.root.position.copy(x.at(x.D, 0, 0, v1)); x.tt.root.rotation.set(0, x.faceBoss, 0);
     [x.A, x.B].forEach((a) => { if (!a) return; a.joint('neck', v1); a.hH = cl((v1.y - a.m.position.y) * 1.13, 0.6, 3.6); a.hS = a.hH / 1.8; });
     { const P = x.P; if (P.wt) { if (P.wt.parent) P.wt.parent.remove(P.wt); try { Renderer3D.disposeObject3D(P.wt); } catch (_e) {} P.wt = null; } try { P.wt = wTool(x); } catch (_e) { P.wt = null; } if (P.wt && P.ratchet && P.ratchet.parent) { P.wt.visible = false; P.ratchet.parent.add(P.wt); } else P.wt = null; }   /* P1010 step 6: the Artificer's own weapon for the close-up's tool */
     // the side with more room for the camera (as Hammer of Dawn does it)
     const room = (sg) => { x.at(x.br + 1.5, sg * 14, 0, v1); const c = Renderer3D.clampToArena(v1.x, v1.z, 1); return Math.hypot(c.x - v1.x, c.z - v1.z); };
-    x.sd = room(1) <= room(-1) ? 1 : -1; x.ls = room(1) < 2.5 ? 1 : x.sd; /* the rise: from the titan's left, its levelled gun arm on the far side, so neither the arm nor the near pauldron covers its face */
+    x.sd = room(1) <= room(-1) ? 1 : -1; if (x.myCam) x.ls = room(1) < 2.5 ? 1 : x.sd; /* the rise: from the titan's left, its levelled gun arm on the far side, so neither the arm nor the near pauldron covers its face */
+    if (!x.myCam) x.sd = -x.ls;
     if (x.tt.sockM) x.tt.sockM.color.setRGB(0.04, 0.09, 0.12);
     torso(x); pose(x.tt, 0, 0); x.tt.root.updateMatrixWorld(true);
     // the socket and the wrist bolt at the working hand's height on the kneeling titan (a gnome's fist is half a minotaur's height)
@@ -268602,6 +268672,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   const tick = (x, t, dt) => {
     const P = x.P, A = x.A, B = x.B; if (!P || !x.tt || !A || !B) return;
     const show = ['tit'], yaw = x.faceBoss, tt = x.tt, s = x.s; x.deckOff = false; if (P.wt) P.wt.visible = false;
+    if (P.cog) P.cog.visible = A?.u?.skinId === 'm15_admech';
     THS.forEach(([at, w, sl]) => thSfx(x, at, w ? B : A, sl));   /* P1010 step 7: the skins' own sound themes at the heroes' beats */
     if (x.full) {
       x.sfx(T.c1 + 0.12, 'tp_ratchet'); x.sfx(T.c2 + 0.1, 'tp_weld');
@@ -268668,7 +268739,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     else if (t < T.fire) {
       const eye = tw(x, null, 0, 2.2, 0.85, new THREE.Vector3()), es = stage(x, eye, new THREE.Vector3()), as = stage(x, x.aim, new THREE.Vector3()), k = (t - T.sight) / (T.fire - T.sight);
       heels(x); const dS = Math.max(3, eye.distanceTo(x.aim)), fz = 2 * Math.atan(0.5 * x.bh / dS) * 180 / PI, zoom = cl(lerp(1.5 * fz, fz, ease.io(k)), 14, 70); x.cam(es.x, es.y, es.z, as.x, as.y, as.z + 0.06 * x.bh, zoom, 0);
-      drawSight(c01((t - T.sight) / 0.06), [c01((t - T.l1) / 0.12), c01((t - T.l2) / 0.12), c01((t - T.l3) / 0.12)], null);
+      if (x.myCam) drawSight(c01((t - T.sight) / 0.06), [c01((t - T.l1) / 0.12), c01((t - T.l2) / 0.12), c01((t - T.l3) / 0.12)], null);
     }
     // ================================================================ 6: side-on, every gun at once into the boss's chest
     else {
@@ -268752,22 +268823,16 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   const tPts = (x, k) => { const o = x.tt.root.position, out = []; for (const sg of [-1, 1]) { out.push(new THREE.Vector3().copy(o).addScaledVector(x.Sd, sg * 0.8 * x.s)); out.push(new THREE.Vector3().copy(o).addScaledVector(x.Sd, sg * 0.7 * x.s).addScaledVector(UP, k * x.H)); } return out; };
   const hPts = (x) => { const out = []; [x.A, x.B].forEach((a) => { const p = new THREE.Vector3(); a.joint('neck', p); p.y += 0.2 * a.hH; out.push(p, a.m.position.clone()); }); return out; };
   /* P1010 step 6: the close-up's tool is the Artificer's own skin weapon (the Classic wrench staff and its recolours, Frankenstein's galvanic
-     prod, the Mechanicus cog axe), lifted out of his kit model and choked up: his fist just under the head, the head's working end on the bolt.
+     prod), lifted out of his kit model and choked up: his fist just under the head, the head's working end on the bolt.
      The haft below the fist is cut away (in a tool shot it would run back through his chest); the cut sits inside the fist. null: the ratchet */
   const wTool = (x) => {
-    const A = x.A; if (!A || !A.u || !CB.held) return null; let g = CB.held(A.u, 'wpnR') || CB.held(A.u, 'wpnL'); if (!g) return null;
+    const A = x.A; if (!A || !A.u || !CB.held || A.u.skinId === 'm15_admech') return null; let g = CB.held(A.u, 'wpnR') || CB.held(A.u, 'wpnL'); if (!g) return null;
     const sock = A.inst && A.inst.by && (A.inst.by.wpnR || A.inst.by.wpnL); if (!sock) { Renderer3D.disposeObject3D(g); return null; }
     const v = new THREE.Vector3(), ys = []; g.children.forEach((m) => { if (m.matrixAutoUpdate) m.updateMatrix(); const P = m.geometry.attributes.position; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrix); ys.push(v.y); } });
     if (ys.length < 30) { Renderer3D.disposeObject3D(g); return null; } ys.sort((a, b) => a - b);
     const top = ys[ys.length - 1], bot = ys[0], L = top - bot, cut0 = top - 0.18 * L; let sy = 0, n = 0; for (const y of ys) if (y >= cut0) { sy += y; n++; }
-    /* per-skin fit: the Mechanicus cog axe meets the bolt with its toothed rim (a gear meshing with the bolt head), its plate standing on edge
-       along the approach, blade up, and its brushed face tamed (a mirror face blew out to white on High) */
-    const fit = { m15_admech: { rim: 1, tame: 1 } }[A.u.skinId] || null;
-    const hy = n ? sy / n : top; let wk = top - 0.55 * (top - hy);   /* the working end: just past the head's middle, so the head reads beside the bolt instead of buried in it */
-    sock.updateWorldMatrix(true, false); sock.matrixWorld.decompose(v3, q1, s3); const ws = Math.max(1.1, 1.8 * (A.hS || 1)), k = 1.35 * s3.x / ws; let TIP = 0.3, thin = null;
-    if (fit && fit.rim) { /* the plate's span along the haft (its broad cross axis past the haft's radius) and its thin axis */ let yb = top, yt = -1e9, ex = 0, ez = 0; g.children.forEach((m) => { const P = m.geometry.attributes.position; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrix); if (v.y > hy - 0.6 * (top - hy)) { ex = Math.max(ex, Math.abs(v.x)); ez = Math.max(ez, Math.abs(v.z)); } } });
-      thin = ex < ez ? 'x' : 'z'; const bx = Math.max(ex, ez) * 0.35; g.children.forEach((m) => { const P = m.geometry.attributes.position; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrix); if (Math.abs(thin === 'x' ? v.z : v.x) > bx) { yb = Math.min(yb, v.y); yt = Math.max(yt, v.y); } } });
-      wk = yt; TIP = Math.max(TIP, 0.12 + (yt - yb) * k); }   /* the plate's own rim on the bolt (the haft's spike past it sinks into the bolt head) */
+    const hy = n ? sy / n : top; const wk = top - 0.55 * (top - hy);   /* the working end: just past the head's middle, so the head reads beside the bolt instead of buried in it */
+    sock.updateWorldMatrix(true, false); sock.matrixWorld.decompose(v3, q1, s3); const ws = Math.max(1.1, 1.8 * (A.hS || 1)), k = 1.35 * s3.x / ws; const TIP = 0.3;
     const cutY = wk - (TIP + 0.04) / k;
     /* r10: the haft below the cut is squashed onto the cut plane (a stub into the fist), not dropped by triangles: a haft's long triangles run its
        whole length, so dropping them left the head floating with nothing in hand */
@@ -268776,8 +268841,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrix); if (v.y < cutY) { v.y = cutY; v.applyMatrix4(Mi); P.setXYZ(i, v.x, v.y, v.z); any = true; } else all = false; }
       if (all) { g.remove(m); G.dispose(); return; } if (any) { P.needsUpdate = true; G.computeBoundingSphere(); } });
     if (!g.children.length) return null;
-    if (fit && fit.tame) g.traverse((m) => { const M = m.material; if (M && M.isMeshStandardMaterial && !(M.emissive && M.emissive.getHex())) { M.metalness = Math.min(M.metalness, 0.25); M.envMapIntensity = 0.45; M.needsUpdate = true; } });
-    g.scale.setScalar(k); g.position.y = TIP - wk * k; const W = new THREE.Group(); W.name = 'p1010wt'; W.add(g); W.renderOrder = 34; W.userData.k = k; W.userData.tip = TIP; W.userData.thin = thin; return W;
+    g.scale.setScalar(k); g.position.y = TIP - wk * k; const W = new THREE.Group(); W.name = 'p1010wt'; W.add(g); W.renderOrder = 34; W.userData.k = k; W.userData.tip = TIP; return W;
   };
   const closeup = (x, a, at, out, side, clip, tc, tool, fov) => {
     const reach = 0.36 * a.hS + 0.16 + Math.max(0, at.y - x.O.y - 0.82 * a.hH) * 0.25;
@@ -268786,16 +268850,28 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     // slide the hero so the working hand meets the part (a hair outside its surface), then the tool in that hand
     a.joint('hand_r', cp0[1]); const so = 0.06 + (tool ? (tool === x.P.plug ? 0.1 : tool === x.P.torch ? 0.42 : tool.userData.tip || 0.3) * Math.max(1.1, 1.8 * (a.hS || 1)) : 0), dx = at.x + out.x * so - cp0[1].x, dz = at.z + out.z * so - cp0[1].z; /* standing off by the tool's length: its tip, not the fist, on the part */ v1.copy(a.m.position); v1.x += dx; v1.z += dz; stage(x, v1, v2); a.place(x.at(v2.x, v2.y, 0, v3), yw); a.pose(clip, tc); inHand(a, 'R', tool);
     if (tool) { tdir.copy(at).sub(tool.position); if (tdir.lengthSq() < 1e-4) tdir.copy(out).negate(); { const h = Math.hypot(tdir.x, tdir.z) || 1e-3; tdir.y = cl(tdir.y / h, -0.4, 0.4) * h; } tdir.normalize(); q1.setFromUnitVectors(UP, tdir); tool.quaternion.copy(q1);
-      if (tool.userData.thin) { /* a plate head stands on edge along the approach, its blade up */ const nx = new THREE.Vector3().crossVectors(UP, tdir).normalize().negate(), X = new THREE.Vector3(), Z = new THREE.Vector3(); if (tool.userData.thin === 'x') { X.copy(nx); Z.crossVectors(X, tdir); } else { Z.copy(nx); X.crossVectors(tdir, Z); } tool.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, tdir, Z)); } } /* from the fist straight at the part, for a gnome as for a minotaur */
+      // Match the actual socket rather than the wrist joint. The large shoulder
+      // and the small grip can put the tool on opposite sides of the fastener.
+      if (tool === x.P.plug || tool === x.P.ratchet) {
+        const plug = tool === x.P.plug;
+        const reach = (plug ? 0.124 : 0.255) * tool.scale.x;
+        const withdrawal = plug ? 0.13 * (1 - ease.io(c01((tc - 0.05) / 0.1))) : 0;
+        const delta = v4.copy(at).addScaledVector(out, withdrawal).addScaledVector(tdir, -reach).sub(tool.position);
+        a.m.position.add(delta);
+        tool.position.add(delta);
+        a.m.updateMatrixWorld(true);
+      }
+    }
     // what the shot must hold: the hero's head, both hands, the part being worked on
-    a.joint('neck', cp0[0]); cp0[0].y += 0.5 * a.hH; /* the top of the head and its hat */ cp0[1].x += dx; cp0[1].z += dz; a.joint('hand_l', cp0[2]); cp0[2].x += dx; cp0[2].z += dz; cp0[3].copy(at);
+    a.joint('neck', cp0[0]); cp0[0].y += 0.5 * a.hH;
+    a.joint('hand_r', cp0[1]); a.joint('hand_l', cp0[2]); cp0[3].copy(at);
     const c = cp0[4].set(0, 0, 0); cp0.slice(0, 4).forEach((p) => c.add(p)); c.multiplyScalar(0.25);
     // three-quarter on the hero's working side, a touch above his eye line: the face turned to the work, the reaching arm, the tool and the part across the frame
     const rt = v4.set(-out.z, 0, out.x), d = 1.15 * a.hH + 0.7;
     // the lens on the side that keeps the boss (and a blade it holds out) out of the background: a saber lined up behind the torch read as the torch's own beam
     // candidates in order: the working side at eye level, the same side from above (the floor behind the work instead), the other side;
     // the first with the boss well out of the frame and nothing of the titan between the lens and the work
-    const camFor = (sd, el) => { const o = new THREE.Vector3().copy(rt).multiplyScalar(sd * 0.9).addScaledVector(out, -0.12).normalize(); o.y = el; return o.normalize().multiplyScalar(d).add(c); };
+    const camFor = (sd, el) => { const o = new THREE.Vector3().copy(rt).multiplyScalar(sd * 0.9).addScaledVector(out, tool === x.P.plug ? 0.45 : -0.12).normalize(); o.y = el; return o.normalize().multiplyScalar(d).add(c); };
     const bmid = new THREE.Vector3().copy(x.O); bmid.y += 0.6 * x.bh; const ang = (p) => { const u = new THREE.Vector3().copy(c).sub(p).normalize(), w = new THREE.Vector3().copy(bmid).sub(p).normalize(); return Math.acos(cl(u.dot(w), -1, 1)); };
     const rc = CB.ray(), blocked = (p) => { const dv = new THREE.Vector3().copy(p).sub(cp0[0]), L = dv.length(); rc.set(cp0[0], dv.multiplyScalar(1 / L)); /* from the hero's face: nothing of the titan between it and the lens */ rc.far = L; return rc.intersectObject(x.tt.root, true).some((h) => h.object.isMesh && h.object.visible && h.distance > 0.15); };
     const cands = [[side, 0.18], [side, 0.62]].map(([sd, el]) => ({ sd, p: camFor(sd, el) })).map((q) => Object.assign(q, { a: ang(q.p), b: blocked(q.p) }));
@@ -268809,7 +268885,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   // the other hero, out of the close-up's way (at the titan's back)
   const park = (x, a) => { a.place(x.at(x.D + 0.9 * x.s + 1.5, 0, 0, v1), x.faceBoss); a.pose(STAND, 0); };
   // both at the titan's heels, behind it, watching
-  const heels = (x) => { const ls = x.ls || 1; x.A.place(x.at(x.D + 0.15 * x.s, ls * (0.85 * x.s + 0.6), 0, v1), x.faceBoss); x.A.pose(LOOKUP, 0.6); x.B.place(x.at(x.D + 0.45 * x.s, ls * (0.85 * x.s + 1.7), 0, v1), x.faceBoss); x.B.pose(CHEER, 0.6); };   /* beside it on the lens's side, clear of its feet */
+  const heels = (x) => { const ls = x.ls || 1; x.A.place(x.at(x.D + (x.myCam ? 0.15 * x.s : -0.85), ls * (0.85 * x.s + (x.myCam ? 0.6 : 1.25)), 0, v1), x.faceBoss); x.A.pose(LOOKUP, 0.6); x.B.place(x.at(x.D + (x.myCam ? 0.45 * x.s : 1.4), ls * (0.85 * x.s + (x.myCam ? 1.7 : 1.05)), 0, v1), x.faceBoss); x.B.pose(CHEER, 0.6); };   /* beside it on the lens's side, clear of its feet */
   // sparks: small crisp four-point glints with a white-hot core that die fast (P152's spark cell, never the theme's stickers)
   // P1010: the close-ups' sparks in the Artificer's motif, the salvo's in the Engineer's; sig: their signature cells (Classic: none)
   /* P1010 step 7: a hero whose skin has a sound theme (the P41A/P42A skin SFX: Frankenstein's tesla coil, the Mechanicus cog-whir, the
@@ -268884,6 +268960,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
 
   CB.def({
     id: 'titan_protocol', name: 'Titan Protocol', a: 'artificer', b: 'engineer', theme: 'artificer', color: '#f0a43a', emoji: '⚙️',
+    noticeAfterHit: true,
     short: 'Golem and turrets lock into a war titan. Boosts party damage.',
     line: 'The Artificer and Engineer bolt their machines onto a giant Golem, and the titan opens fire with every gun at once. The party deals more damage.',
     effect: 'The titan’s fury drives your strikes harder.',
