@@ -1218,7 +1218,7 @@ html body #hud-root [data-hud-front],html body #sl-chat-wrap[data-hud-front]{z-i
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.18.7</small>
+      <small id="mm-version">v2026.12.18.8</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -149502,8 +149502,26 @@ composer: null,
       def('dawn_rise', 0.8, 1.4, 'hall', b => { choir(b, { t: 0, d: 0.75, notes: ['D4', 'A4', 'D5', 'F#5'], v: ['a', 'a'], amp: 0.5, a: 0.45, h: 0.15, tau: 0.2 }); for (let k = 0; k < 6; k++) whoosh(b, k * 0.1, 0.12, 700 + k * 260, 1500 + k * 420, 0.3, 1.5); osc(b, { t: 0, d: 0.7, f: [110, 440], w: 'saw', amp: 0.12, lp: [500, 3000], a: 0.1, h: 0.5, tau: 0.1 }); }, true);
       def('dawn_catch', 0.95, 2.0, 'cathedral', b => { bell(b, 0, 'D5', 0.6, 1.2); bell(b, 0, 'A5', 0.35, 1.1); metal(b, 0, 620, 0.5, 0.9); thud(b, 0, 120, 60, 0.06, 0.7); thud(b, 0.2, 72, 42, 0.09, 0.9); }, true);
       def('dawn_fall', 0.8, 0.7, 'room', b => { whoosh(b, 0, 0.42, 4200, 300, 0.9, 0.9); osc(b, { t: 0, d: 0.4, f: [900, 120], w: 'saw', amp: 0.16, lp: [3500, 500], a: 0.05, h: 0.3, tau: 0.05 }); });
-      def('dawn_hit', 1, 3.0, 'hall', b => { boom(b, 0, 1, 1.5); metal(b, 0, 190, 0.8, 1.6, P_PLATE); bell(b, 0.005, 'D3', 0.7, 1.6); bell(b, 0.005, 'D4', 0.35, 1.2); stone(b, 0.03, 140, 0.6, 1.2); rumble(b, 0.05, 1.8, 0.9); crackle(b, { t: 0.1, d: 1.1, rate: 60, amp: 0.4, f: 1400, mode: 'bp', q: 0.7, len: 0.008, tau: 0.35 }); });
-      def('dawn_slam', 0.95, 2.2, 'hall', b => { stone(b, 0, 110, 0.9, 1.4); thud(b, 0, 70, 32, 0.12, 1); boom(b, 0.01, 0.8, 1.1); rumble(b, 0.03, 1.5, 0.8); crackle(b, { t: 0.05, d: 0.8, rate: 80, amp: 0.35, f: 900, mode: 'bp', q: 0.7, len: 0.01, tau: 0.3 }); });
+      // Keep the short, high anvil attack clear of the heavier floor break.
+      def('dawn_hit', 1, 2.15, 'hall', b => {
+        thud(b, 0, 238, 71, 0.068, 0.96);
+        metal(b, 0, 293.66, 0.87, 0.55, P_PLATE);
+        metal(b, 0.004, 587.33, 0.31, 0.27);
+        noise(b, { t: 0, d: 0.13, color: 'white', f: [5900, 1800], mode: 'bp', q: 0.69, amp: 0.68, a: 0.001, tau: 0.02 });
+        bell(b, 0.012, 'D3', 0.62, 1.08);
+        bell(b, 0.021, 'A4', 0.21, 0.79);
+        thud(b, 0.023, 126, 56, 0.083, 0.5);
+      });
+      def('dawn_slam', 1, 2.45, 'hall', b => {
+        stone(b, 0, 142, 0.82, 0.78);
+        stone(b, 0.019, 106, 0.7, 1.08);
+        thud(b, 0, 108, 39, 0.155, 1.34);
+        noise(b, { t: 0.004, d: 0.45, color: 'pink', f: [2110, 128], q: 0.76, mode: 'bp', amp: 0.98, a: 0.002, tau: 0.096 });
+        boom(b, 0.026, 0.95, 1.24);
+        rumble(b, 0.028, 1.53, 0.98);
+        crackle(b, { t: 0.006, d: 0.76, rate: 115, amp: 0.67, f: 1280, mode: 'bp', q: 0.82, len: 0.015, tau: 0.21 });
+        [0.081, 0.15, 0.235, 0.34, 0.486].forEach((t, i) => stone(b, t, 214 + 39 * i, 0.31 / (1 + 0.64 * i), 0.42));
+      });
       def('dawn_end', 0.85, 2.4, 'cathedral', b => { choir(b, { t: 0, d: 1.5, notes: ['D3', 'A3', 'D4', 'F#4', 'A4'], v: ['o', 'a'], amp: 0.6, a: 0.06, h: 0.6, tau: 0.5 }); bell(b, 0.18, 'D5', 0.3, 1.2); bell(b, 0.3, 'F#5', 0.2, 1.1); }, true);
 // Titan Protocol: hand tools, turbine, gunsight and the staggered guns.
       def('tp_ratchet', 0.64, 0.36, 'small', b => {
@@ -149536,8 +149554,20 @@ composer: null,
       // Diamond Fortress (P903): the shield slammed down, the crystal climbing, the battlements snapping on, the portcullis slamming, the blow on the gatehouse, the hurl, the hit, the last shimmer
       def('df_plant', 0.9, 1.4, 'hall', b => { metal(b, 0, 300, 0.7, 0.6, P_PLATE); thud(b, 0, 120, 45, 0.09, 1); stone(b, 0.004, 160, 0.5, 0.9); glass(b, 0.03, 1760, 0.35, 1.4); glass(b, 0.05, 2640, 0.25, 1.2); crackle(b, { t: 0.02, d: 0.45, rate: 90, amp: 0.3, f: 3200, mode: 'bp', q: 0.8, len: 0.006, tau: 0.18 }); });
       def('df_rise', 0.8, 1.3, 'hall', b => { for (let k = 0; k < 9; k++) glass(b, k * 0.07, 1300 + k * 210, 0.2 + k * 0.015, 0.9); osc(b, { t: 0, d: 0.75, f: [180, 520], w: 'sine', amp: 0.22, a: 0.05, h: 0.5, tau: 0.12 }); noise(b, { t: 0, d: 0.7, color: 'pink', f: [900, 4200], q: 1.2, mode: 'bp', amp: 0.18, a: 0.2, tau: 0.15 }); crackle(b, { t: 0, d: 0.7, rate: 70, amp: 0.2, f: 4500, mode: 'bp', q: 0.8, len: 0.004, tau: 0.3 }); }, true);
-      def('df_seal', 0.85, 1.8, 'cathedral', b => { bell(b, 0, 'E5', 0.45, 1.1); bell(b, 0.012, 'B5', 0.3, 1.0); bowl(b, 0.02, 'E6', 0.25, 1.2); glass(b, 0.03, 3300, 0.25, 1.4); }, true);
-      def('df_gate', 0.95, 1.6, 'hall', b => { thud(b, 0, 90, 40, 0.1, 1); stone(b, 0, 140, 0.6, 1.0); metal(b, 0.002, 220, 0.5, 0.7, P_PLATE); glass(b, 0.005, 700, 0.45, 1.0); glass(b, 0.011, 1180, 0.35, 1.1); glass(b, 0.02, 2350, 0.2, 1.2); crackle(b, { t: 0.01, d: 0.3, rate: 100, amp: 0.3, f: 3000, mode: 'bp', q: 0.8, len: 0.006, tau: 0.12 }); });
+      def('df_seal', 0.75, 1.35, 'cathedral', b => { bell(b, 0, 'E5', 0.41, 0.57); bell(b, 0.012, 'B5', 0.23, 0.49); bowl(b, 0.02, 'E6', 0.18, 0.57); glass(b, 0.03, 3300, 0.13, 0.55); }, true);
+      // The bars run past their guides, then lock into the stone sill 70 ms
+      // into the drop. Let the latch sound through before the incoming blow.
+      def('df_gate', 1, 1.45, 'room', b => {
+        noise(b, { t: 0, d: 0.09, color: 'pink', f: [2550, 560], mode: 'bp', q: 1.2, amp: 0.38, a: 0.005, tau: 0.055 });
+        [0, 0.026, 0.045, 0.059].forEach((t, i) => metal(b, t, 714 - 101 * i, 0.23 + i * 0.038, 0.048, P_PLATE));
+        thud(b, 0.07, 152, 54, 0.107, 1.27);
+        stone(b, 0.07, 173, 0.83, 0.72);
+        metal(b, 0.073, 191, 0.62, 0.38, P_PLATE);
+        noise(b, { t: 0.071, d: 0.22, color: 'white', f: [1960, 470], mode: 'bp', q: 0.76, amp: 0.67, a: 0.001, tau: 0.044 });
+        metal(b, 0.14, 385, 0.42, 0.12);
+        stone(b, 0.158, 204, 0.46, 0.55);
+        glass(b, 0.163, 988, 0.15, 0.51);
+      });
       def('df_blow', 1, 2.2, 'hall', b => { boom(b, 0, 0.9, 1.2); stone(b, 0, 120, 0.8, 1.2); thud(b, 0, 70, 32, 0.12, 1); glass(b, 0.01, 900, 0.5, 1.1); crackle(b, { t: 0.02, d: 0.6, rate: 120, amp: 0.45, f: 2600, mode: 'bp', q: 0.7, len: 0.007, tau: 0.22 }); rumble(b, 0.05, 1.2, 0.6); });
       def('df_hurl', 0.85, 0.9, 'room', b => { for (let k = 0; k < 5; k++) whoosh(b, k * 0.035, 0.32, 600 + k * 200, 4200, 0.35, 1.3); osc(b, { t: 0, d: 0.3, f: [300, 1400], w: 'tri', amp: 0.12, a: 0.05, h: 0.4, tau: 0.06 }); glass(b, 0, 2200, 0.3, 0.8); });
       def('df_hit', 1, 2.6, 'hall', b => { boom(b, 0, 1, 1.4); glass(b, 0, 1200, 0.55, 1.3); glass(b, 0.004, 1950, 0.45, 1.3); glass(b, 0.009, 3100, 0.35, 1.2); bell(b, 0.006, 'E4', 0.4, 1.3); crackle(b, { t: 0.01, d: 1.0, rate: 140, amp: 0.5, f: 3600, mode: 'bp', q: 0.7, len: 0.006, tau: 0.3 }); rumble(b, 0.05, 1.4, 0.7); });
@@ -198573,7 +198603,15 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
         const FT = RACE.feet;
         if (FT === 'hoof') {
           [-1, 1].forEach((h) => onShin(Sh, gmat('horn', 0x2c2420), lathe([[0.001, 0], [0.058, 0], [0.061, 0.012], [0.056, 0.05], [0.05, 0.088], [0.001, 0.088]], 18, { capEnd: true }), M4(h * 0.032, F_, 0.07, 0, 0, h * 0.06, 0.6, 1.1, 1.45)));
-          onShin(Sh, steel, lathe([[0.07, F_ + 0.08], [0.068, F_ + 0.09], [0.056, F_ + 0.13]], 20));
+          // Bind the split hoof into the greave with a forward-sloping
+          // pastern. An open cuff alone left daylight under the angled shin.
+          onShin(Sh, soleM2, loft([
+            { y: F_ + 0.174, rx: 0.046, rzf: 0.045, rzb: 0.043 },
+            { y: F_ + 0.118, rx: 0.053, rzf: 0.061, rzb: 0.043 },
+            { y: F_ + 0.069, rx: 0.056, rzf: 0.066, rzb: 0.045 },
+            { y: F_ + 0.035, rx: 0.050, rzf: 0.061, rzb: 0.050 }
+          ], { seg: 16, fn: (x, y, z) => [x, y, z + Math.max(0, F_ + 0.166 - y) * 0.37], capEnd: true }));
+          onShin(Sh, steel, lathe([[0.070, F_ + 0.085], [0.069, F_ + 0.1], [0.057, F_ + 0.137]], 20));
           return;
         }
         onShin(Sh, steel, loft([
@@ -268949,7 +268987,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   };
 
   // ---------------------------------------------------------------- drawn textures (vector strokes, cached)
-  let TM = null, TM2 = null, TG = null;   // P1010: the theme's colour map while a set of textures is drawn (null: Classic, drawn as authored)
+  let TM = null, TM2 = null;   // P1010: the theme's colour map while a set of textures is drawn (null: Classic, drawn as authored)
   const canvas = (n, fn) => { const c = document.createElement('canvas'); c.width = c.height = n; const g = CB.tintCtx(c.getContext('2d'), TM, TM2); g.translate(n / 2, n / 2); fn(g, n / 2); const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; };
   let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const sunTex = () => canvas(512, (g, h) => {
@@ -268980,8 +269018,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     // starburst linework: hairline rays, long on the axes, crisp
     g.alt = 1; for (let i = 0; i < 64; i++) { const a = i / 64 * TAU + 0.02, L = h * (i % 16 === 0 ? 0.99 : i % 8 === 0 ? 0.86 : i % 4 === 0 ? 0.7 : 0.5 + 0.08 * hz(i, 9)), w = i % 8 === 0 ? 0.006 : 0.003; g.beginPath(); g.moveTo(Math.cos(a - w) * R0 * 0.75, Math.sin(a - w) * R0 * 0.75); g.lineTo(Math.cos(a) * L, Math.sin(a) * L); g.lineTo(Math.cos(a + w) * R0 * 0.75, Math.sin(a + w) * R0 * 0.75); g.closePath(); g.fillStyle = 'rgba(255,240,205,' + (i % 8 === 0 ? 0.85 : 0.4) + ')'; g.fill(); } g.alt = 0;
     g.globalCompositeOperation = 'source-over';
-    // P1010: a skin's signature glyphs ring the dawn disc, in its second colour (Classic: none)
-    if (TG && TM2) { const n = 12, sz = 0.07 * h; for (let i = 0; i < n; i++) { const gl = CB.glyph(TG[i % TG.length], TM2('rgba(255,236,190,1)')); if (!gl) continue; const a = (i + 0.5) / n * TAU; g.save(); g.globalAlpha = 0.8; g.translate(Math.cos(a) * 0.56 * h, Math.sin(a) * 0.56 * h); g.rotate(a + Math.PI / 2); g.drawImage(gl, -sz, -sz, 2 * sz, 2 * sz); g.restore(); } }
+    // The wielder, weapon and tinted corona carry the skin here. Leave the sky clear.
   });
   // a razor flare: a small white-hot core and hairline rays, crisp at any size (the long ones vertical and level, short ones between)
   const flareTex = () => canvas(512, (g, h) => {
@@ -269107,7 +269144,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     if (P.hamKey !== hk) { P.hamKey = hk; fitHammer(P, u, T); }
     if (P.thKey !== key) {
       P.thKey = key; let S = P.texC[key];
-      if (!S) { TM = T.map; TM2 = T.map2; TG = T.glyphs; try { S = { sun: sunTex(), disc: discTex(), fl: flareTex(), wave: waveTex(), seam: seamTex() }; } finally { TM = TM2 = TG = null; } P.texC[key] = S; }
+      if (!S) { TM = T.map; TM2 = T.map2; try { S = { sun: sunTex(), disc: discTex(), fl: flareTex(), wave: waveTex(), seam: seamTex() }; } finally { TM = TM2 = null; } P.texC[key] = S; }
       [['sun', 'sun'], ['sun2', 'sun'], ['halo', 'sun'], ['disc', 'disc'], ['fl', 'fl'], ['fl2', 'fl'], ['wave', 'wave'], ['seam', 'seam']].forEach(([m, t]) => { if (P[m]) P[m].material.map = S[t]; });
       const tn = (c) => (T && !T.classic ? T.tint(c) : c);
       (P.unis || []).forEach(([mt, a, b]) => { mt.uniforms.uC1.value.fromArray(tn(a)); mt.uniforms.uC2.value.fromArray(tn(b)); });
@@ -269156,10 +269193,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   // the hands a frame ago, relative to the model, carried to where the model now stands (poses are set as the frame is drawn)
   const grip = (a, out) => { a.joint('hand_r', v1); a.joint('hand_l', v2); return out.copy(v1).add(v2).multiplyScalar(0.5).sub(a.m.position); };
 
-  // the camera never inside the boss: from what it looks at out to where it stands, and if the body is in the way, stand in front of it
-  const rcC = CB.ray();
-  const keepOut = (x) => { if (!x.bm || !x.camSet) return; v1.copy(x.pos).sub(x.look); const L = v1.length(); if (L < 0.6) return; v1.multiplyScalar(1 / L); rcC.set(x.look, v1); rcC.far = L; rcC.camera = Renderer3D.camera;
-    const h = rcC.first(x.bm, CB.solid); if (h) { const n = Math.max(0.8, h.distance - 0.7); x.pos.copy(x.look).addScaledVector(v1, n); x.fov = Math.min(80, 2 * Math.atan(Math.tan(x.fov * PI / 360) * L / n) * 180 / PI); } }; // (wider, so the frame holds the same)
+  // The closing two-shot uses the scene's visibility list. Early exits restore it too.
   // the boss's skin where it stands this frame, as a sparse cloud of its posed vertices. A skinned body is posed by its bones, which the bounding sphere a
   // raycast first tests does not follow, so a ray passes clean through a giant's shoulder; the cloud is where the body really is
   const bodyPts = (root) => { const out = [], v = new THREE.Vector3(); root.updateMatrixWorld(true);
@@ -269182,7 +269216,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   // the frame holds what it must: widen the lens until every point given (the hero's boots and head, the hammer's head) is inside it, with a margin. It runs
   // after the shot has placed the camera, on where things are this frame, so a pose or a rig that differs never drops the hero out of the picture
   const C4S = [0.12 / Math.hypot(0.12, 1), 1 / Math.hypot(0.12, 1), -0.08]; // the slam's own bearing: side-on, level
-  const fF = new THREE.Vector3(), fR = new THREE.Vector3(), fU = new THREE.Vector3(), fD = new THREE.Vector3(), fp = [0, 1, 2, 3, 4, 5, 6].map(() => new THREE.Vector3());
+  const fF = new THREE.Vector3(), fR = new THREE.Vector3(), fU = new THREE.Vector3(), fD = new THREE.Vector3(), fp = [0, 1, 2, 3, 4, 5, 6, 7].map(() => new THREE.Vector3());
   const fit = (x, pts, mg) => { if (!x.camSet) return; fF.copy(x.look).sub(x.pos); const L = fF.length(); if (L < 0.1) return; fF.multiplyScalar(1 / L); fR.crossVectors(fF, UP); if (fR.lengthSq() < 1e-6) return; fR.normalize(); fU.crossVectors(fR, fF);
     const asp = (Renderer3D.camera && Renderer3D.camera.aspect) || 16 / 9; let tv = Math.tan(x.fov * PI / 360);
     // (the game's top bar stays up through a cinematic and covers the top tenth of the frame, and the cinematic's own bar the bottom tenth: nothing that
@@ -269236,14 +269270,47 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     // a giant's crown sits down among its own crest plates and horns: the hammer's head lands on top of what stands over it (most of the posed skin in the
     // head's footprint, so a thin blade held up never counts), never buried in it
     if (x.bm) try { const cl0 = bodyPts(x.bm), c = x.crown, bf = 1.3 * x.hs, bs = 0.75 * x.hs, ys = [];
-      for (let i = 0; i < cl0.length; i += 3) { const dx = cl0[i] - c.x, dz = cl0[i + 2] - c.z, df = dx * x.F.x + dz * x.F.z, ds = dx * x.Sd.x + dz * x.Sd.z; if (Math.abs(df) < bf && Math.abs(ds) < bs && cl0[i + 1] > c.y + 0.05) ys.push(cl0[i + 1]); }
+      // Reuse the posed vertices for the first shot. A tall staff can sit
+      // well above the boss's collision height and nearer the camera.
+      // Cache a narrow support profile through the boots once, from the same
+      // posed points. A rigid lean about the root otherwise sends the back
+      // foot through the floor. Avoid wings, cloaks and weapons at the edges.
+      const b0 = x.bossBase, span = Math.max(0.24, x.bh * 0.21);
+      x.soles = new Array(20);
+      let top = -Infinity;
+      for (let i = 0; i < cl0.length; i += 3) {
+        if (b0 && cl0[i + 1] < b0.y + 0.13 * x.bh) {
+          const rx = cl0[i] - b0.x, rz = cl0[i + 2] - b0.z;
+          const along = x.Sd.z * rx - x.Sd.x * rz, side = x.Sd.x * rx + x.Sd.z * rz;
+          if (Math.abs(along) < span && Math.abs(side) < span) {
+            const bin = Math.min(19, Math.floor(10 + 10 * along / span)), y = cl0[i + 1] - b0.y;
+            if (!x.soles[bin] || y < x.soles[bin].y) x.soles[bin] = { y, along };
+          }
+        }
+        if (x.bh < 7 && cl0[i + 1] > top) {
+          top = cl0[i + 1];
+          (x.openingTip || (x.openingTip = new THREE.Vector3())).set(cl0[i], top + 0.12, cl0[i + 2]);
+        }
+        const dx = cl0[i] - c.x, dz = cl0[i + 2] - c.z, df = dx * x.F.x + dz * x.F.z, ds = dx * x.Sd.x + dz * x.Sd.z; if (Math.abs(df) < bf && Math.abs(ds) < bs && cl0[i + 1] > c.y + 0.05) ys.push(cl0[i + 1]); }
       if (ys.length >= 8) { ys.sort((p, q) => p - q); x.lift = Math.min(ys[Math.floor(0.95 * (ys.length - 1))], c.y + 0.2 * x.bh) - c.y; c.y += x.lift; } } catch (_e) {}
     // a blade held up over the crown (a saber's glow too): the blow moves along the shoulders, away from it, onto what the body has there, so the hammer never passes through it
     x.sab = 0; if (x.bm) try { const bp = bladePts(x.bm), c = x.crown, hit = (cs) => { let n = 0, m = 0; for (let i = 0; i < bp.length; i += 3) { const dx = bp[i] - c.x, dz = bp[i + 2] - c.z, df = dx * x.F.x + dz * x.F.z, ds = dx * x.Sd.x + dz * x.Sd.z - cs; if (Math.abs(df) < 1.6 * x.hs && Math.abs(ds) < 1.0 * x.hs && bp[i + 1] > c.y - 0.8 * x.hs) { n++; m += ds; } } return [n, m]; };
+      if (x.bh < 7 && x.openingTip) for (let i = 0; i < bp.length; i += 3) {
+        if (bp[i + 1] + 0.14 > x.openingTip.y) x.openingTip.set(bp[i], bp[i + 1] + 0.14, bp[i + 2]);
+      }
       const [n0, m0] = hit(0); if (n0 > 0) { const dir = m0 > 0 ? -1 : 1, cl0 = bodyPts(x.bm);
         for (let j = 1; j <= 6; j++) { const cs = dir * j * 0.35 * x.hs; if (hit(cs)[0]) continue; const ys = []; // the top of the body where the head now lands
           for (let i = 0; i < cl0.length; i += 3) { const dx = cl0[i] - c.x, dz = cl0[i + 2] - c.z, df = dx * x.F.x + dz * x.F.z, ds = dx * x.Sd.x + dz * x.Sd.z - cs; if (Math.abs(df) < 0.6 * x.hs && Math.abs(ds) < 0.4 * x.hs) ys.push(cl0[i + 1]); }
           if (ys.length < 6) continue; ys.sort((p, q) => p - q); c.addScaledVector(x.Sd, cs); c.y = ys[Math.floor(0.95 * (ys.length - 1))]; x.crS = (x.crS || 0) + cs; x.sab = cs; break; } } } catch (_e) {}
+    // A flexed knee can put the idle soles below the boss pivot even
+    // before it recoils. Raise the actor and the attack target together.
+    x.plantLift = 0;
+    if (x.soles && x.bm.userData.ng198 && x.bh < 7) {
+      for (const p of x.soles) if (p) x.plantLift = Math.max(x.plantLift, -p.y);
+      x.plantLift = Math.min(0.085 * x.bh, x.plantLift);
+      x.crown.y += x.plantLift;
+      if (x.openingTip) x.openingTip.y += x.plantLift;
+    }
     x.crF = (x.crown.x - x.O.x) * x.F.x + (x.crown.z - x.O.z) * x.F.z; x.crY = x.crown.y - x.O.y;
     // the blow: the haft TH from upright, near vertical with the head down and leaning a little into the boss; the head's underside on the crown, the fists above it
     x.TH = 2.88; x.dC = new THREE.Vector3().copy(UP).multiplyScalar(Math.cos(x.TH)).addScaledVector(x.F, -Math.sin(x.TH));
@@ -269263,8 +269330,8 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     { const oF0 = -0.45 * x.hA, oY0 = 0.95 * x.hA; x.r0f = x.hcF - oF0 + 0.7 * x.hA; x.r0y = Math.min(x.Y, x.hcY - oY0 + 0.8 * x.hA);
       // (the head whole and the body below it down to the chest: on a giant only its head and jaw, so its size never shrinks him; the hammer cocked out behind him is
       // left free to swing past the edge for its tenth of a second)
-      { const hf = x.r0f + oF0 + 4.15 * x.hs; x.R0a = { f0: x.r0f - 0.6 * x.hA - 0.2, f1: Math.max(x.r0f + 0.5 * x.hA, hf + 1.0 * x.hs), y0: x.r0y - 0.25, y1: x.r0y + 1.45 * x.hA + 0.25 }; }
-      x.R0 = { f0: x.crF - 0.6 - (x.bh > 7 ? 0.05 : 0.14) * x.bh, f1: Math.max(x.r0f + 0.5 * x.hA, x.hcF + 1.0 * x.hs), y0: x.crY - Math.max(0.9 * x.hs + 0.3 * x.hA, Math.min(0.45 * x.bh, 3.0 * x.hA, 2.2 * x.hs)), y1: Math.max(x.hcY + 0.9 * x.hA, x.r0y + 1.35 * x.hA) + 0.2 };
+      { const hf = x.r0f + oF0 + 4.15 * x.hs; x.R0a = { f0: x.r0f - 0.6 * x.hA - 0.2, f1: Math.max(x.r0f + 0.5 * x.hA, hf + 1.0 * x.hs), y0: x.r0y - 0.25, y1: x.r0y + 1.45 * x.hA + 0.45 }; }
+      x.R0 = { f0: x.crF - 0.6 - (x.bh > 7 ? 0.05 : 0.14) * x.bh, f1: Math.max(x.r0f + 0.5 * x.hA, x.hcF + 1.0 * x.hs), y0: x.crY - Math.min(0.25 * x.bh, 1.1) - Math.max(0.9 * x.hs + 0.3 * x.hA, Math.min(0.45 * x.bh, 3.0 * x.hA, 2.2 * x.hs)), y1: Math.max(x.hcY + 0.9 * x.hA, x.r0y + 1.35 * x.hA) + 0.2 };
       const hl = x.pitF + 4.1 * x.hs + 0.45 * x.hA; x.fB4 = hl + 0.4 * x.hA + 0.6 + 0.45 * x.hB;
       // (a man-sized boss reeling back from it stays in the picture, head and all; a giant's front is already beside the crater)
       const push = x.bh > 7 ? 0.9 + 0.08 * x.bh : 1.3 + 0.1 * x.bh, small = x.bh <= 7;
@@ -269275,18 +269342,20 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     x.shield = K.has('shieldL'); x.KN = !x.shield ? KNEEL_FLAT : v1.crossVectors(UP, x.F).dot(x.Sd) * x.sd > 0 ? KNEEL_IN : KNEEL_OUT; x.bd = null; x.LP = x.hA / x.hB > 1.25 ? LEAP_HI : LEAP; // KN: the shield face turned to the camera
     x.off = new THREE.Vector3().copy(UP).multiplyScalar(0.95 * x.hA).addScaledVector(x.F, -0.45 * x.hA); x.ft = null;
     if (x.bm) q0.copy(x.bm.quaternion);
-    x.q0 = q0.clone(); x.hitP = null; x.b5 = null; x.c4 = null;
+    x.q0 = q0.clone(); x.hitP = null; x.c4 = null;
   };
   const tick = (x, tr, dt) => {
     const t = warp(tr), hr = tr - T.hit; // the scene's clock, and real seconds since the blow (the impact frame and the camera kick run in real time)
     // A: the Paladin (leaps, forms the hammer, brings it down); B: the Warrior (braces and launches). hA, hB: their heights over a human's
     const P = x.P, A = x.J, B = x.K, L = x.L, TT = x.T10, M = (TT && TT.M) || x.M, hA = x.hA / 1.72, hB = x.hB / 1.72, yaw = x.faceBoss; if (!P) return;
+    if (x.plantLift && x.bm && x.bossBase) x.bm.position.y = x.bossBase.y + x.plantLift;
     const fx = (name, ...a) => { try { if (L && M && L[name]) L[name](M, ...a); } catch (_e) {} };
     // sparks are small crisp four-point glints with a white-hot core that die fast, never the theme's star and cross stickers
     const GC = window.__PATCH_P152 && __PATCH_P152.ext && __PATCH_P152.ext.C, gl = (o) => Object.assign({ cells: GC && GC.spark4 != null ? [GC.spark4] : undefined, hot: 1, size: 0.22, life: 0.3, shrink: 0.05 }, o);
     // P1010: the skin's signature layer: its own cells, shed at the big beats (Classic sheds none, as before)
     const sig = (p, n, o) => { if (!TT || TT.classic || !TT.cells || !L || !L.BU) return; try { L.BU(TT.M, p.x, p.y, p.z, n, Object.assign({ cells: TT.cells, spread: 'sphere', spd: 2.2, grav: 0.6, size: 0.34, life: 0.55, shrink: 0.3 }, o || {})); } catch (_e) {} };
     const show = []; let white = 0;
+    if (t < T.cut5 && x.closingBoss) { x.bm.visible = true; x.closingBoss = false; }
     if (t >= T.cut4) undim(x); // the money shot's dark silhouette ends with it
     const flare = (m, k, _u, at0, size, rise, fall, at) => { const dt0 = t - at0; at = at || fP; if (dt0 < -rise || dt0 > fall) return; const a = dt0 < 0 ? 1 + dt0 / rise : Math.pow(1 - dt0 / fall, 1.6), sc = size * (dt0 < 0 ? 0.55 + 0.45 * (1 + dt0 / rise) : 1 + 0.35 * dt0 / fall); face(m, at, sc, a, 0.05); show.push(k); };
     const u = t - T.ti; // seconds into the launch
@@ -269325,7 +269394,8 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       B.place(x.at(f, w * x.sd, 0, v1), x.yaw + 0.42 * x.sd); B.pose(STAND, t);
       A.place(x.at(f, -w * x.sd, 0, v2), x.yaw - 0.42 * x.sd); A.pose(STAND, t + 0.3);
       const d = 2.25 * hm + 1.3 - 0.35 * ease.io(k);
-      x.cam(f + d, 0, 0.66 * hm, f, 0, 0.6 * hm, 40, 0);
+      x.cam(f + d, 0, 0.66 * hm, f, 0, 0.64 * hm, 40, 0);
+      if (x.bh < 7) fit(x, [x.at(0, 0, x.bh * 1.14, fp[0]), x.openingTip, A.m.position, B.m.position], 0.1);
       if (A.inst && A.inst.J && A.inst.J.calf_r && t > 0.2) { A.joint('calf_r', v3); x.Lc = Math.max(x.Lc || 0, v3.y - A.m.position.y); } // the calf joint's height standing: its length to the sole
     }
     // ================================================================ 1: the shield
@@ -269444,9 +269514,9 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       // side-on, the whole column from the floor to the fists over the crown; looking up the arc before the blow, down to the floor after it
       // before the blow, only the top of it (the crown to the fists over it, so a small hero over a giant still reads); as the head drives down the
       // boss's front, the frame tilts and widens with it to the floor
-      const go = hitK < 0 ? 0 : ease.io(c01(hitK / (TF + 0.12))), wo = ease.io(c01((k - 0.25) / 0.6)), R0 = { f0: lerp(x.R0a.f0, x.R0.f0, wo), f1: lerp(x.R0a.f1, x.R0.f1, wo), y0: lerp(x.R0a.y0, x.R0.y0, wo), y1: lerp(x.R0a.y1, x.R0.y1, wo) }, R1 = x.R1, th = Math.tan(27 * PI / 180), asp = (Renderer3D.camera && Renderer3D.camera.aspect) || 16 / 9;
+      const go = hitK < 0 ? 0 : ease.io(c01(hitK / TF)), wo = ease.io(c01((k - 0.25) / 0.6)), R0 = { f0: lerp(x.R0a.f0, x.R0.f0, wo), f1: lerp(x.R0a.f1, x.R0.f1, wo), y0: lerp(x.R0a.y0, x.R0.y0, wo), y1: lerp(x.R0a.y1, x.R0.y1, wo) }, R1 = x.R1, th = Math.tan(27 * PI / 180), asp = (Renderer3D.camera && Renderer3D.camera.aspect) || 16 / 9;
       const f0 = lerp(R0.f0, R1.f0, go), f1 = lerp(R0.f1, R1.f1, go), y0 = lerp(R0.y0, R1.y0, go), y1 = lerp(R0.y1, R1.y1, go), cf = (f0 + f1) * 0.5, ly = (y0 + y1) * 0.5;
-      const ds = Math.max((0.5 * (y1 - y0) + 0.35) / th, (0.5 * (f1 - f0) + 0.35) / (th * asp), 4) * (1 - 0.05 * ease.io(c01(hitK / 0.8)));
+      const ds = Math.max((0.5 * (y1 - y0) + 0.35) / th, (0.5 * (f1 - f0) + 0.35) / (th * asp), 4) * (1.14 - 0.05 * ease.io(c01(hitK / 0.8)));
       // the bearing: side-on where nothing of the boss stands between the lens and the blow; turned toward the front, then raised to look down on it, where a
       // giant's horn or shoulder would. Tried once, on the shot's first frame, against the boss's posed body: sight lines to his fists and head where he swings
       // from, halfway down and at the contact, and to the crown; the first bearing with every line clear wins, else the one with the fewest blocked. The boss's
@@ -269468,9 +269538,12 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       const lk = c4[2] > 0 ? 0.16 * (y1 - y0) * (1 - go) : 0; // (a lens raised to look down on the blow aims a little higher, so he is not pinned to the top of the frame)
       x.cam(cf + c4[0] * ds, x.crS + x.sd * c4[1] * ds, ly + lerp(c4[2], Math.max(0.22, c4[2]), go) * ds, cf, x.crS, ly + lk, 54, 0); // level with the blow (or above it, where it must be), then a little above the floor as it tilts down to the crater
       // (the floor where the head ends comes into the frame as the frame turns down to it, not on the blow: over a giant it would make him a speck at the contact)
-      const F4 = () => fit(x, [fp[0].copy(A.m.position).addScaledVector(UP, hitK < 0 ? -0.18 * x.hA : 0), fp[1].copy(A.m.position).addScaledVector(UP, 1.3 * x.hA), fp[4].copy(hands), hitK < 0 ? fp[2].copy(headP).addScaledVector(hT, 1.4 * s) : fp[2].copy(headP), hitK < 0 ? fp[5].copy(headP).addScaledVector(hT, -1.4 * s) : null, hitK < 0 ? fp[6].copy(headP).sub(hands).setLength(1.0 * s).add(headP) : null, hitK < 0 ? null : x.at(x.pitF, x.crS, 0, fp[3]).lerp(x.crown, 1 - go)], 0.05); F4(); // (the hammer whole in the frame, cocked and coming over: the over-the-top beat is seen)
+      const F4 = () => fit(x, [fp[0].copy(A.m.position).addScaledVector(UP, hitK < 0 ? -0.18 * x.hA : 0), fp[1].copy(A.m.position).addScaledVector(UP, 1.3 * x.hA), fp[4].copy(hands),
+        // Allow for the raised corner of a beveled face between the two
+        // axial samples while the hammer is rolled into the backswing.
+        hitK < 0 ? fp[7].copy(headP).addScaledVector(UP, 1.92 * s) : null, hitK < 0 ? fp[2].copy(headP).addScaledVector(hT, 1.4 * s) : fp[2].copy(headP), hitK < 0 ? fp[5].copy(headP).addScaledVector(hT, -1.4 * s) : null, hitK < 0 ? fp[6].copy(headP).sub(hands).setLength(1.0 * s).add(headP) : null, hitK < 0 ? null : x.at(x.pitF, x.crS + x.sd * 0.95 * s, -0.25 * s, fp[3]).lerp(x.crown, 1 - go)], 0.12); F4(); // (the hammer whole in the frame, cocked and coming over: the over-the-top beat is seen)
       if (hitK > -0.08 && hitK < TF + 0.05) { if (clearChat(x, x.crown) + clearChat(x, hands)) F4(); } else if (hitK >= TF + 0.05 && clearChat(x, x.at(x.pitF, x.crS, 0.4, v3))) F4(); // the blow lands where the party chat (left up through a cinematic, low on the left) never covers it
-      if (hr >= 0.034) { const kk = Math.exp(-(hr - 0.034) * 9) * c01((hr - 0.034) / 0.025); x.pos.lerp(x.look, 0.12 * kk); x.fov *= 1 - 0.15 * kk; x.roll = 0.06 * kk * x.sd; } // the camera kick: a punch in on the blow, eased back out
+      if (hr >= 0.034) { const kk = Math.exp(-(hr - 0.034) * 9) * c01((hr - 0.034) / 0.025); x.pos.lerp(x.look, 0.065 * kk); x.fov *= 1 - 0.075 * kk; x.roll = 0.06 * kk * x.sd; } // the camera kick: a punch in on the blow, eased back out
     }
     // ================================================================ 5: back to back by the crater, the hammer planted head-down in it, seen from the side
     else {
@@ -269484,26 +269557,24 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       const pair = (b) => { const cb = Math.cos(b), sb = Math.sin(b), uF = cb, uS = x.sd * sb, wF = -sb, wS = x.sd * cb, dA = 0.13 * x.hA + 0.05 + gp + gq, dB = 0.13 * x.hB + 0.05 + gp + gq;
         const twA = oA ? 0.52 : tw, twB = oB ? 0.52 : tw; v4.copy(x.F).multiplyScalar(-uF * Math.cos(twA) + wF * Math.sin(twA)).addScaledVector(x.Sd, -uS * Math.cos(twA) + wS * Math.sin(twA)); A.place(x.at(cF - dA * uF - oA * wF, x.crS - dA * uS - oA * wS, 0, v1), Math.atan2(v4.x, v4.z));
         v4.copy(x.F).multiplyScalar(uF * Math.cos(twB) + wF * Math.sin(twB)).addScaledVector(x.Sd, uS * Math.cos(twB) + wS * Math.sin(twB)); B.place(x.at(cF + dB * uF - oB * wF, x.crS + dB * uS - oB * wS, 0, v2), Math.atan2(v4.x, v4.z)); };
-      pair(x.b5 == null ? 0.16 : x.b5); A.pose(STAND, 0.2 + k * 0.6); B.pose(STAND, 0.5 + k * 0.6);
+      pair(0.26); A.pose(STAND, 0.2 + k * 0.6); B.pose(STAND, 0.5 + k * 0.6);
       // the hammer stood up in the crater, head down and bedded in the floor, broadside to the lens
       if (!rock(x, P, t)) { x.at(x.pitF, x.crS, 4.72 * s, v1); raise(x, P, v1, v2.set(0, -1, 0), s, x.F); } show.push('ham'); P.lit(0.55, 0); // (the rock it began as he let go runs on across the cut)
-      // from the side, low: the hammer and the pair across the frame; turned a little away from the boss, so it stands off at the edge, never behind them
-      const lo = x.pitF - 1.35 * s, hi = cF + 0.55 * hm, mid = (lo + hi) * 0.5, tv = Math.tan(20 * PI / 180), tw2 = tv * 1.7, d = Math.max(((hi - lo) * 0.5 + 0.7) / tw2, (0.62 * hm + 0.5) / tv) * (1 - 0.04 * k);
-      // turned away from the boss a step at a time until no part of it (its head, and its body's middle line either side) is in the frame: chosen once, on the
-      // shot's first frame, so the camera holds still
-      // the frame as it will be (the lens widened to hold the pair and the haft's lower part: the hammer runs on up out of the frame, as it must, for the
-      // whole of it to stand in the frame the lens would open so wide that the boss came back in at the edge), tested against the boss's posed body.
-      // From a little above, looking down: the hammer's head and the cracked floor sit clear of the party chat, which a cinematic leaves up in the lower left
-      const F5 = () => fit(x, [fp[0].copy(A.m.position), fp[1].copy(A.m.position).addScaledVector(UP, 1.3 * x.hA), fp[2].copy(B.m.position), fp[3].copy(B.m.position).addScaledVector(UP, 1.3 * x.hB), x.at(x.pitF, x.crS, 2.6 * s, fp[4])], 0.04);
-      if (x.b5 == null) { x.b5 = 0.16;
-        if (x.bm) for (let p5 = 0; p5 <= 3.21; p5 += 0.8) { x.bm.position.addScaledVector(x.F, -(p5 - (x.p5 || 0))); x.p5 = p5; const c5 = bodyPts(x.bm).concat(bladePts(x.bm)), asp = (Renderer3D.camera && Renderer3D.camera.aspect) || 16 / 9; let best = null;
-          for (let b = 0.16; b < 0.71; b += 0.06) { x.cam(mid - d * Math.sin(b), x.crS + x.sd * d * Math.cos(b), 0.95 * hm, mid, x.crS, 0.32 * hm, 40, 0); keepOut(x); F5();
-            fF.copy(x.look).sub(x.pos).normalize(); fR.crossVectors(fF, UP).normalize(); fU.crossVectors(fR, fF); const tv = Math.tan(x.fov * PI / 360) * 1.04; let n = 0;
-            for (let i = 0; i < c5.length; i += 3) { fD.set(c5[i] - x.pos.x, c5[i + 1] - x.pos.y, c5[i + 2] - x.pos.z); const z = fD.dot(fF); if (z > 0.3 && Math.abs(fD.dot(fU)) < tv * z && Math.abs(fD.dot(fR)) < tv * asp * z) n++; }
-            if (!best || n < best.n) best = { b, n }; if (n === 0) break; }
-          x.b5 = best.b; x.b5n = best.n; if (!best.n || !bladePts(x.bm).length) break; } pair(x.b5); } // (only a blade is worth throwing the boss for: its body never reached the frame before)
-      const b = x.b5; x.cam(mid - d * Math.sin(b), x.crS + x.sd * d * Math.cos(b), 0.95 * hm, mid, x.crS, 0.32 * hm, 40, 0);
-      keepOut(x); F5();
+      // The last cut moves in on the pair. Long boss weapons used to cross
+      // the foreground even after repeatedly moving the boss backwards.
+      // Compose this shot in the cinematic only. An observer keeps the arena.
+      if (x.myCam && x.bm && x.bm.visible) {
+        if (!x.hidden.includes(x.bm)) x.hidden.push(x.bm); // restored even on interruption
+        x.closingBoss = true;
+        x.bm.visible = false;
+      }
+      const lo = x.pitF - 1.35 * s, hi = cF + 0.55 * hm, mid = (lo + hi) * 0.5;
+      const tv = Math.tan(20 * PI / 180), d = Math.max(((hi - lo) * 0.5 + 0.7) / (tv * 1.7), (0.62 * hm + 0.5) / tv) * (1 - 0.04 * k);
+      const b = 0.26;
+      x.cam(mid - d * Math.sin(b), x.crS + x.sd * d * Math.cos(b), 0.97 * hm, mid, x.crS, 0.39 * hm, 40, 0);
+      fit(x, [fp[0].copy(A.m.position), fp[1].copy(A.m.position).addScaledVector(UP, 1.26 * x.hA),
+        fp[2].copy(B.m.position), fp[3].copy(B.m.position).addScaledVector(UP, 1.26 * x.hB),
+        x.at(x.pitF, x.crS, 2.65 * s, fp[4]), x.at(lo, x.crS, 0, fp[5])], 0.05);
     }
     { const out = T.dur - t; if (out < 0.08) white = Math.max(white, 0.5 * (1 - out / 0.08)); }
     // ---- what the blow leaves: the broken floor at the boss's feet and the ring eroding off it, lumps of it in the air, the boss staggered back
@@ -269519,7 +269590,15 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     }
     if (hk >= 0) {
       // the stagger: rocked well back on its heels and shoved a step away, then most of the way back up
-      if (x.bm) { const a = hk < 0.09 ? Math.sin(hk / 0.09 * PI / 2) : 0.35 + 0.65 * Math.exp(-(hk - 0.09) * 3.4), push = x.bh > 7 ? 0.9 + 0.08 * x.bh : 1.3 + 0.1 * x.bh; q1.setFromAxisAngle(x.Sd, (x.bh > 7 ? 0.42 : 0.5) * a); x.bm.quaternion.copy(q1).multiply(x.q0); x.bm.position.y = x.bossBase.y - x.bh * 0.04 * Math.exp(-hk * 5) * Math.sin(Math.min(1, hk / 0.08) * PI / 2); const pa = Math.min(1, hk / 0.12); const p5 = t >= T.cut5 ? x.p5 || 0 : 0; x.bm.position.x = x.bossBase.x - x.F.x * (push * ease.out2(pa) + p5); x.bm.position.z = x.bossBase.z - x.F.z * (push * ease.out2(pa) + p5); /* (thrown farther back across the cut, if its blade would reach into the last shot) */ }
+      if (x.bm) { const a = hk < 0.09 ? Math.sin(hk / 0.09 * PI / 2) : 0.35 + 0.65 * Math.exp(-(hk - 0.09) * 3.4), push = x.bh > 7 ? 0.9 + 0.08 * x.bh : 1.3 + 0.1 * x.bh; const angle = (x.bh > 7 ? 0.42 : 0.5) * a;
+        q1.setFromAxisAngle(x.Sd, angle); x.bm.quaternion.copy(q1).multiply(x.q0); const cs = Math.cos(angle), sn = Math.sin(angle);
+        let rest = Infinity, lean = Infinity;
+        if (x.soles) for (const p of x.soles) if (p) {
+          rest = Math.min(rest, p.y);
+          lean = Math.min(lean, cs * p.y + sn * p.along);
+        }
+        x.bm.position.y = x.bossBase.y + (Number.isFinite(lean) ? Math.max(0, x.plantLift + rest - lean) : x.plantLift);
+        const pa = Math.min(1, hk / 0.12); x.bm.position.x = x.bossBase.x - x.F.x * push * ease.out2(pa); x.bm.position.z = x.bossBase.z - x.F.z * push * ease.out2(pa); }
     }
     /* P1047: the blow's white peak is a local bloom on the crown (never the whole screen); the freeze's and the end's blinks stay under
        the core's 35% full-screen cap */
@@ -270467,6 +270546,16 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       '#ifdef QUAD', '    st *= 1.0 - 0.8 * jl; st += vec3(0.5, 0.06, 0.04) * jl * 0.35;', '#endif',
       '    float run = 0.55 + 0.45 * pow(0.5 + 0.5 * sin(vW.y * 6.0 - uTime * 9.0 + vA.x * 13.0), 3.0); st += vec3(2.6, 0.2, 0.12) * (edge * 1.1 + edgeC * 0.8) * run + vec3(2.6, 0.35, 0.2) * (crack * flow + cfront) + vec3(1.6, 0.2, 0.15) * uGlow * edge + vec3(1.2, 0.3, 0.25) * uFlash * exp(-hd * 0.9) + vec3(1.8, 0.25, 0.2) * smoothstep(0.4, 0.0, vW.y - uFloor) * uGrow;',
       '    oc = st; a = 0.94; }',
+      '#ifdef QUAD',
+      '  if (vA.y > 10.5) {', // exposed mineral faces inside the fractured wall
+      '    oc = oc * (0.40 + 0.32 * fl) + uCM * (uTint * (0.13 + 0.29 * fl + 0.41 * fr)) + vec3(0.45, 0.50, 0.54) * edgeC;',
+      '    a = 0.62 + 0.26 * fr + 0.13 * edge;',
+      '  } else if (uWin < 0.5) {', // deep inner faces behind the weaver
+      '    float vein = 1.0 - smoothstep(0.0, 0.12, abs(l1 - l2 - 0.15));',
+      '    oc = oc * (0.59 + 0.18 * fl) + uCM * uTint * (0.10 * vein + 0.19 * fr + 0.13 * tipL);',
+      '    a = max(a, 0.39 + 0.37 * fr);',
+      '  }',
+      '#endif',
       '  gl_FragColor = vec4(oc, clamp(a + band * uPri * 0.2, 0.0, 0.94));',
       '}'].join('\n') });
   // the conjured shield: a hex pavise, a bevelled rim, a ring of facets and a raised boss; every facet's three edges drawn (local +z faces out)
@@ -270587,14 +270676,36 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       g.quad(P(a0, R0, 0.2), P(a1, R0, 0.2), P(a1, R1 - 0.08, 0.2), P(a0, R1 - 0.08, 0.2), [0, -1, 0]); }
     return g.done(0.2); };
 
+  // Slivers split along an oblique fault. Four cuts share the wall shader,
+  // including the chosen skin's reflections, and are built once with the set.
+  const shardGeo = (seed) => {
+    const g = GB(), n = seed % 2 ? 5 : 6, a = [], b = [], ctr = [0, 0, 0];
+    const tip = [0.07 * (seed - 1), 1.13, -0.13], tail = [-0.12, -0.87, 0.09];
+    g.seed(0.11 + seed * 0.23); g.mark(11);
+    for (let j = 0; j < n; j++) {
+      const t = TAU * j / n + seed, s = Math.sin(t), c = Math.cos(t);
+      a.push([0.39 * s, -0.43 + 0.15 * c, 0.31 * c]);
+      b.push([0.29 * s, 0.18 + 0.24 * c, 0.24 * c]);
+    }
+    for (let j = 0; j < n; j++) {
+      const k = (j + 1) % n;
+      g.tri(a[j], a[k], tail, ctr, 0.32);
+      g.quad(a[j], a[k], b[k], b[j], ctr);
+      g.tri(b[j], b[k], tip, ctr, 0.28);
+    }
+    return g.done(2);
+  };
   const build = (kit, grp) => {
     const out = { grp }, pl = new THREE.PlaneGeometry(1, 1);
     out.fort = new THREE.Group(); grp.add(out.fort); out.mat = crystalMat('QUAD');
     out.sh = []; let sd = 0.13;
+    const shards = [0, 1, 2, 3].map(shardGeo);
     const nx = () => { sd = (sd * 7.31 + 0.137) % 1; return sd; };
     // kind, geometry, where it stands and how it turns in the fortress's frame, its cue
     const add = (kind, geo, px, py, pz, yaw, o) => { const m = new THREE.Mesh(geo, out.mat); m.renderOrder = 30; m.frustumCulled = false; m.position.set(px, py, pz); m.rotation.y = yaw || 0; out.fort.add(m);
-      const q = Object.assign({ m, kind, h: geo.userData.h, pos0: m.position.clone(), q0: m.quaternion.clone(), order: Math.abs(Math.atan2(px, pz)) / PI }, o || {}); out.sh.push(q); return q; };
+      const q = Object.assign({ m, kind, h: geo.userData.h, pos0: m.position.clone(), q0: m.quaternion.clone(), order: Math.abs(Math.atan2(px, pz)) / PI }, o || {});
+      if (q.flies && kind !== 'spire') { q.intact = geo; q.shard = shards[out.sh.length % shards.length]; }
+      out.sh.push(q); return q; };
     const R0 = T.rise;
     add('found', foundGeo(), 0, 0, 0, 0, { t0: T.plant + 0.04, d: 0.3, order: 0 });
     // the corners: six towers, telescoping up in three drums, then a battlement ring and a spire
@@ -270676,13 +270787,18 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     const asp = (Renderer3D.camera && Renderer3D.camera.aspect) || 16 / 9; let tv = Math.tan(x.fov * PI / 360);
     for (const p of pts) { if (!p) continue; fD.copy(p).sub(x.pos); const z = fD.dot(fF); if (z < 0.3) continue; tv = Math.max(tv, Math.abs(fD.dot(fU) / z) / 0.78 * (1 + 0.5 * mg), Math.abs(fD.dot(fR)) / (z * asp) * (1 + mg)); }
     x.fov = Math.min(80, 2 * Math.atan(tv) * 180 / PI); chatClear(x, pts); };
-  const chatRect = () => { try { const el = document.getElementById('sl-chat-panel'), cv = Renderer3D.renderer && Renderer3D.renderer.domElement; if (!el || !cv || el.offsetParent === null) return null; const a = el.getBoundingClientRect(), b = cv.getBoundingClientRect(); if (a.width < 4 || b.width < 4) return null;
+  const chatRect = () => { try {
+    // The party chat keeps a layout box when the cinematic hides it.
+    // Reserving that invisible corner pushed the opponent out of shot.
+    const wrap = document.getElementById('sl-chat-wrap');
+    if (wrap && document.body.classList.contains('cb900-scene') && !wrap.matches(':hover, :focus-within')) return null;
+    const el = document.getElementById('sl-chat-panel'), cv = Renderer3D.renderer && Renderer3D.renderer.domElement; if (!el || !cv || el.offsetParent === null) return null; const a = el.getBoundingClientRect(), b = cv.getBoundingClientRect(); if (a.width < 4 || b.width < 4) return null;
     return { x0: (a.left - b.left) / b.width, x1: (a.right - b.left) / b.width, y0: (a.top - b.top) / b.height, y1: (a.bottom - b.top) / b.height }; } catch (_e) { return null; } };
   const chatClear = (x, pts) => { const cr = chatRect(); if (!cr || cr.x0 > 0.5 || cr.y1 < 0.5) return;
     const asp = (Renderer3D.camera && Renderer3D.camera.aspect) || 16 / 9;
-    for (let it = 0; it < 4; it++) { fF.copy(x.look).sub(x.pos); const L = fF.length(); if (L < 0.1) return; fF.multiplyScalar(1 / L); fR.crossVectors(fF, UP).normalize(); fU.crossVectors(fR, fF); const tv = Math.tan(x.fov * PI / 360); let need = 0;
-      for (const p of pts) { if (!p) continue; fD.copy(p).sub(x.pos); const z = fD.dot(fF); if (z < 0.3) continue; const u = 0.5 + 0.5 * fD.dot(fR) / (z * tv * asp), v = 0.5 - 0.5 * fD.dot(fU) / (z * tv); if (v > cr.y0 - 0.02 && u < cr.x1 + 0.02) need = Math.max(need, cr.x1 + 0.03 - u); }
-      if (need <= 0) return; x.look.addScaledVector(fR, -need * 2 * tv * asp * L); } };
+    for (let it = 0; it < 4; it++) { fF.copy(x.look).sub(x.pos); const L = fF.length(); if (L < 0.1) return; fF.multiplyScalar(1 / L); fR.crossVectors(fF, UP).normalize(); fU.crossVectors(fR, fF); const tv = Math.tan(x.fov * PI / 360); let need = 0, room = 1;
+      for (const p of pts) { if (!p) continue; fD.copy(p).sub(x.pos); const z = fD.dot(fF); if (z < 0.3) continue; const u = 0.5 + 0.5 * fD.dot(fR) / (z * tv * asp), v = 0.5 - 0.5 * fD.dot(fU) / (z * tv); room = Math.min(room, 0.96 - u); if (v > cr.y0 - 0.02 && u < cr.x1 + 0.02) need = Math.max(need, cr.x1 + 0.03 - u); }
+      need = Math.min(need, 0.65 * room); if (need < 0.001) return; x.look.addScaledVector(fR, -need * 2 * tv * asp * L); } };
   const hPts = (x) => { const out = []; [x.A, x.B].forEach((a) => { const p = new THREE.Vector3(); a.joint('neck', p); p.y += 0.5 * a.hH * 0.45; out.push(p, a.m.position.clone()); }); return out; };
   // the boss's torso (the median of rays over its body), where the shards are aimed
   const torso = (x) => {
@@ -270713,8 +270829,14 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     { if (!P.shX) P.shX = P.shield; const key = x.TA && OWNSH[x.TA.key] ? x.TA.key + '|' + (x.A.u.race || x.A.u.raceId || '') + '|' + x.A.u.id : '';
       if (P.shOwnK !== key) { if (P.shOwn) { P.grp.remove(P.shOwn); try { Renderer3D.disposeObject3D(P.shOwn); } catch (_e) {} } P.shOwn = null; P.shOwnK = key;
         if (key) { let g = null; try { g = CB.held(x.A.u, 'shieldL'); } catch (_e) { g = null; }
-          if (g) { const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3()), k = 2.1 / Math.max(1e-3, sz.x, sz.y);
-            g.children.forEach((m) => { m.position.sub(c); m.renderOrder = 31; m.frustumCulled = false; }); const w = new THREE.Group(); g.scale.setScalar(k); w.add(g); w.userData.own = 1; P.shOwn = w; P.grp.add(w); } } }
+          if (g) {
+            // Undo the forearm cant on the detached shield. The grip stays
+            // behind the disc and the lower rim can rest on the paving.
+            g.quaternion.setFromAxisAngle(new THREE.Vector3(-0.15, 0.237, -0.027).normalize(), -40 * PI / 180);
+            const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3()), k = 2.1 / Math.max(1e-3, sz.x, sz.y);
+            g.children.forEach((m) => { m.renderOrder = 31; m.frustumCulled = false; });
+            const w = new THREE.Group(); g.scale.setScalar(k); g.position.copy(c).multiplyScalar(-k); w.add(g); w.userData.own = 1; P.shOwn = w; P.grp.add(w);
+          } } }
       P.shX.visible = false; if (P.shOwn) P.shOwn.visible = false; P.shield = P.shOwn || P.shX; }
     UCM.value.copy(cmFor(x.TF)); UMODE.value = x.TF ? MODE[x.TF.key] || 0 : 0; { const l = x.TF && LUM[x.TF.key]; ULUM.value.set(l ? l[0] : 0, l ? l[1] : 0, l ? l[2] : 0); USPK.value = x.TF ? SPK[x.TF.key] || 0 : 0; UEDGW.value = x.TF ? EDGW[x.TF.key] || 0 : 0; } UPRI.value = x.TF ? PRISM[x.TF.key] || 0 : 0; { const fc = x.TF && FIRE[x.TF.key]; if (fc) UFIRE.value.set(((fc >> 16) & 255) / 255 * 1.3, ((fc >> 8) & 255) / 255 * 1.3, (fc & 255) / 255 * 1.3); else UFIRE.value.set(0, 0, 0); }
     { const st = starTex(x.TF); P.st.forEach((m) => { m.material.map = st; if (x.TF) m.material.color.setRGB(1.5, 1.5, 1.5); else m.material.color.setRGB(1.2, 1.5, 1.8); }); }
@@ -270723,17 +270845,42 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     x.fs = cl(0.75 + 0.3 * hs, 0.85, 1.4) * (x.bh > 8 ? 1.3 : 1);   /* and a giant's fortress a size up, so it is a castle at its feet, not a toy */                     // the fortress's scale: a minotaur's is roomier than a gnome's
     x.Rf = RF * x.fs; x.Ht = HT * x.fs;
     x.fC = x.br + 2.4 + x.Rf + (x.bh > 8 ? 0.15 * x.bh : 0);  // its middle: the gatehouse a short lunge from the boss's face
+    // The three sword rigs strike with the point. Measure distances along
+    // the stage in world units, independently of how big the party is.
+    // The curved grip has a longer forward reach and lands lower on the gate.
+    const id = x.boss && x.boss.bossDef && x.boss.bossDef.id;
+    if (x.full && x.bm && x.bm.userData.ng198 && (id === 'solarius' || id === 'dooku' || id === 'valkorath')) {
+      const low = id === 'dooku', size = Math.abs(x.bm.scale.z) || 1;
+      const h = (low ? 2.54 : 4.32) * size, reach = (low ? 5.94 : 4.62) * size;
+      const target = Math.min(3.42 * x.fs, h), tilt = Math.atan2(h, reach) - Math.asin(target / Math.hypot(h, reach));
+      const span = Math.hypot(reach, h), length = Math.sqrt(Math.max(0, span * span - target * target));
+      const anchor = GZ + (low ? 0.48 : 0.59);
+      x.sword = { tilt, length, meet: target / x.fs, z: anchor, turn: low ? 0.18 : 0.21 };
+      x.fC = Math.max(x.fC, length + anchor * x.fs + 1.75);
+    }
     x.Cp = x.at(x.fC, 0, 0, new THREE.Vector3());
     const Z = new THREE.Vector3().crossVectors(x.Sd, UP).normalize(); x.bz = Z.dot(x.F) < 0 ? 1 : -1;
     // the fortress's own frame: +z always toward the boss (the gatehouse side)
     P.fort.position.copy(x.Cp); P.fort.quaternion.setFromRotationMatrix(m1.makeBasis(x.Sd, UP, Z)); if (x.bz < 0) P.fort.quaternion.multiply(q1.setFromAxisAngle(UP, PI)); P.fort.scale.setScalar(x.fs); P.fort.updateMatrixWorld(true);
-    P.sh.forEach((q) => { q.fly = null; q.done = false; q.m.position.copy(q.pos0); q.m.quaternion.copy(q.q0); q.m.scale.setScalar(1); anim(x, q, 0); });
+    P.sh.forEach((q) => { if (q.intact) q.m.geometry = q.intact; q.fly = null; q.done = false; q.m.position.copy(q.pos0); q.m.quaternion.copy(q.q0); q.m.scale.setScalar(1); anim(x, q, 0); });
     P.mat.uniforms.uFloor.value = x.O.y; P.mat.uniforms.uCs.value = 0.6 * x.fs; x.bClip = null; x.bInst = null; ['uCrackR', 'uCrackAll', 'uGlow', 'uFade', 'uGrow', 'uFlash'].forEach((k) => { P.mat.uniforms[k].value = 0; });
     P.floor.position.set(0, -999, 0); P.floor.material.uniforms.uA.value = 0;
     P.tr.forEach((m) => { m.visible = false; }); P.th.forEach((m) => { m.visible = false; }); P.st.forEach((m) => { m.visible = false; });
     P.fort.visible = true; P.web.visible = false; torso(x); P.shield.visible = false; P.shTr.visible = false; x.shFly = null; x.shC = null; x.tCam = null; x.nLand = 0;
+    // Bound the actual roofline from both sides of the gate, including the steep
+    // rear keep. Keep this fixed as the individual courses rise and break away.
+    const stone = (a, b, c) => fw(x, a, b, c, new THREE.Vector3());
+    x.roofline = [stone(0, 8.4, -AP), stone(0, 0, AP + 0.5), x.at(0, 0, 0), x.at(0, 0, x.bh)];
+    if (x.sword) {
+      const w = Math.min(x.br, 0.4 * x.bh);
+      x.roofline.push(x.at(-0.8, w, x.bh * 0.55), x.at(-0.8, -w, x.bh * 0.55));
+    }
+    for (let i = 0; i < 6; i++) {
+      const a = (i * 60 - 30) * PI / 180, dx = Math.sin(a), dz = Math.cos(a);
+      x.roofline.push(stone(dx * (RF + 0.85), 0, dz * (RF + 0.85)), stone(dx * RF, 6.12, dz * RF));
+    }
     const room = (sg) => { x.at(x.fC, sg * 14, 0, v1); const c = Renderer3D.clampToArena(v1.x, v1.z, 1); return Math.hypot(c.x - v1.x, c.z - v1.z); };
-    x.sd = room(1) <= room(-1) ? 1 : -1; x.lsd = -x.sd * x.bz; x.eSd = null;   /* lsd: the camera side in the fortress's own x */
+    x.sd = x.sword && room(-1) <= room(1) + 1.25 ? -1 : room(1) <= room(-1) ? 1 : -1; x.lsd = -x.sd * x.bz; x.eSd = null;   /* lsd: the camera side in the fortress's own x */
     x.pk = [];
     { const by = x.B && x.B.inst && x.B.inst.by; x.orb = []; if (by && by.orbit) by.orbit.traverse((o) => { if (o.isMesh) x.orb.push({ o, v: o.visible }); });
       // and the class's ambient hex plates circling her (unnamed hex prisms hung off the body): the weave replaces them for the scene
@@ -270772,7 +270919,9 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     if (x.TF && !x.TF.classic && !MODE[x.TF.key] && t > T.batt && t < T.c4) for (let k = CB.per(x, 'sgn', 60, dt); k > 0; k--) { const q = P.sh[Math.floor(Math.random() * P.sh.length)]; if (q && q.m.visible && !q.fly) { const p = q.m.localToWorld(new THREE.Vector3(0, (q.h || 1) * (0.5 + 0.5 * Math.random()), 0)); sig(x, p, 1, { size: 0.5 * S, spd: 0.35 * S, grav: -0.35, life: 1.5, shrink: 0.1 }); } }
     // the title card
     { const ta = c01((t - 0.06) / 0.14); x.title(ta * c01((T.ti + 0.04 - t) / 0.16), ease.out3(ta)); }
-    if (P.shield && P.shield.userData.own) A.hold('L', t < T.plant - 0.03, false);   /* his own shield leaves his arm when he plants it */
+    // Carry, plant and throw the very same model. The existing offhand
+    // is hidden until the core restores the actor on return or interruption.
+    if (P.shield && P.shield.userData.own) A.hold('L', false, false);
     B.hold('R', false, false); B.hold('L', false, false); if (x.orb) x.orb.forEach((q) => { q.o.visible = false; });   /* her floating plates stay out of the picture */
     // ---------------------------------------------------------- the heroes (every shot)
     const yB = x.faceBoss;
@@ -270786,10 +270935,24 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     const shP = new THREE.Vector3(); A.joint('hand_l', shP); shP.y = x.O.y + 0.02;
     if (t >= T.plant) { const k = c01((t - T.plant) / 0.36); fw(x, 0, 0.02, 0, v3); P.floor.position.copy(v3); P.floor.position.y = x.O.y + 0.02; P.floor.scale.setScalar(2.35 * x.Rf); P.floor.material.uniforms.uR.value = ease.out3(k) * 1.02; P.floor.material.uniforms.uA.value = (0.3 + 0.7 * Math.exp(-(t - T.plant) * 3)) * c01(1 - (t - T.burst) / 0.2); }   /* the foundation ring cracks out */
     x.cue(T.plant, () => { fx(x, shP, 30, { size: 0.09, spd: 3.2, life: 0.35 }); sig(x, shP, 12, { size: 0.32 * S }); x.shake(0.9); x.sfx(T.plant, 'df_plant', 1); });
-    if (t >= T.plant - 0.03 && !x.shFly) { const sc = 0.4 * A.hH, dB = v2.copy(x.F).negate(); dB.y = 0; dB.normalize();
-      if (!x.shC || t < T.plant + 0.02) { x.shC = new THREE.Vector3(); A.joint('hand_l', x.shC); x.shC.y = x.O.y; x.shC.addScaledVector(dB, 0.28 * sc); }
-      const e = ease.out3(c01((t - T.plant + 0.03) / 0.14)); P.shield.position.copy(x.shC).addScaledVector(UP, 1.2 * sc - 2.8 * sc * (1 - e));
-      v3.crossVectors(UP, dB).normalize(); P.shield.quaternion.setFromRotationMatrix(m1.makeBasis(v3, UP, dB)); if (P.shield.userData.own) P.shield.rotateY(PI); P.shield.scale.setScalar(sc); P.shield.visible = true; }   /* his own shield shows its star to the party it guards */
+    if ((P.shield.userData.own || t >= T.plant - 0.03) && !x.shFly) {
+      const own = P.shield.userData.own, set = ease.io(c01((t - T.plant + 0.18) / 0.18));
+      const sc = (own ? lerp(0.24, 0.4, set) : 0.4) * A.hH, dB = v2.copy(x.F).negate(); dB.y = 0; dB.normalize();
+      if (!x.shC || t < T.plant + 0.02) {
+        if (!x.shC) x.shC = new THREE.Vector3();
+        A.joint('hand_l', x.shC);
+        x.shC.y = own ? x.O.y + Math.max(0, x.shC.y - x.O.y - sc * 0.94) * (1 - set) : x.O.y;
+        x.shC.addScaledVector(dB, (own ? 0.63 : 0.28) * sc);
+      }
+      // A physical shield is driven down from above. Only the summoned
+      // crystal slab grows out of the ground.
+      const e = ease.out3(c01((t - T.plant + 0.03) / 0.14));
+      const y = own ? 1.05 + 0.46 * Math.sin(PI * set) : 1.2 - 2.8 * (1 - e);
+      P.shield.position.copy(x.shC).addScaledVector(UP, y * sc);
+      v3.crossVectors(UP, dB).normalize(); P.shield.quaternion.setFromRotationMatrix(m1.makeBasis(v3, UP, dB));
+      if (own) P.shield.rotateY(PI - 0.74 * (x.tCam ? x.tCam.sg : x.sd));
+      P.shield.scale.setScalar(sc); P.shield.visible = true;
+    }
     // ---------------------------------------------------------- the assembly
     U.uGrow.value = t >= T.rise - 0.1 && t < T.gate ? 1 : 0;
     const doneK = c01((t - T.gate) / 0.05);
@@ -270804,17 +270967,27 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     U.uWin.value = (t < T.cE || (t >= T.c4 && t < T.c5)) ? 0 : 1; U.uCrackR.value = t >= T.blow ? (0.15 + ease.out3(c01((t - T.blow) / 0.35))) * 0.75 * x.Rf : 0; U.uCrackAll.value = c01((t - T.draw) / 0.2) * 0.45;
     U.uFlash.value = t >= T.blow ? Math.exp(-(t - T.blow) * 7) : 0;
     U.uGlow.value = t < T.draw ? 0.12 * doneK * Math.exp(-(t - T.gate) * 3) : ease.io(c01((t - T.draw) / (T.burst - T.draw)));
-    x.hitW = x.hitW || new THREE.Vector3(); fw(x, 0, 1.6, GZ + 0.46, x.hitW); U.uHit.value.copy(x.hitW);
+    const blade = x.sword, meet = blade ? blade.meet : x.bh > 8 ? 3.46 : 1.6;
+    x.hitW = x.hitW || new THREE.Vector3(); fw(x, 0, meet, blade ? blade.z + 0.035 : GZ + 0.64, x.hitW); U.uHit.value.copy(x.hitW);
     // the boss lunges in, its blow lands on the gatehouse, it is thrown back
-    if (x.bm && x.bossBase) { const b = x.bossBase, L = x.bh > 8 ? Math.max(0, x.fC - x.Rf - x.br - 0.35) * 0.85 : Math.max(0, x.fC - x.Rf - 0.5 * x.br - 0.3), k = t < T.lunge ? 0 : t < T.blow ? ease.in2(c01((t - T.lunge) / (T.blow - T.lunge))) : t < T.c4 ? 1 - 0.75 * ease.out3(c01((t - T.blow) / 0.3)) : t < T.hit ? 0.25 * (1 - c01((t - T.c4) / 0.3)) : -0.35 * Math.exp(-(t - T.hit) * 3) * c01((t - T.hit) / 0.05);
+    // Settle the tip for the first few frames of the fracture, then
+    // take up that time in the recovery without moving the gameplay cue.
+    const stop = blade ? cl(t - T.blow, 0, 0.052) * (1 - c01((t - T.blow - 0.06) / 0.23)) : 0;
+    if (x.bm && x.bossBase) { const b = x.bossBase, L = blade ? x.fC - blade.z * S - blade.length : x.bh > 8 ? Math.max(0, x.fC - x.Rf - x.br - 0.35) * 0.85 : Math.max(0, x.fC - x.Rf - 0.5 * x.br - 0.3), k = t < T.lunge ? 0 : t < T.blow ? ease.in2(c01((t - T.lunge) / (T.blow - T.lunge))) : t < T.c4 ? 1 - 0.75 * ease.out3(c01((t - stop - T.blow) / 0.3)) : t < T.hit ? 0.25 * (1 - c01((t - T.c4) / 0.3)) : -0.35 * Math.exp(-(t - T.hit) * 3) * c01((t - T.hit) / 0.05);
       x.bm.position.set(b.x + x.F.x * L * k, b.y, b.z + x.F.z * L * k);
+      if (blade && t >= T.c3 - 0.3 && t < T.hit) {
+        const turn = ease.io(c01((t - T.c3 + 0.3) / 0.42)) * (1 - ease.io(c01((t - T.c4) / 0.38)));
+        const a = x.yaw - blade.turn - b.ry;
+        x.bm.rotation.set(b.rx, b.ry + Math.atan2(Math.sin(a), Math.cos(a)) * turn, b.rz, x.bm.rotation.order);
+        x.bm.quaternion.premultiply(q1.setFromAxisAngle(x.Sd, -blade.tilt * k));
+      }
       const ud = x.bm.userData, aw = t < T.c3 - 0.05 ? 0 : t < T.blow - 0.06 ? -2.5 * ease.out3(c01((t - T.c3 + 0.05) / 0.2)) : t < T.blow ? lerp(-2.5, 0.5, ease.in2(c01((t - T.blow + 0.06) / 0.06))) : t < T.c4 ? 0.5 * (1 - c01((t - T.blow) / 0.4)) : 0;
       const bi = ud.ng198, HM = window.HeroMotion303;
-      if (bi && HM && HM.compile) { if (!x.bClip) x.bClip = HM.compile(STRIKE, null); x.bInst = bi; bi.h3force = { clip: x.bClip, t: cl(t - (T.c3 - 0.05), 0, x.bClip.d), combat: 1, cast: 0, mb: 0 }; }   /* a kit-rigged boss: its arm pivots are proxies, so the skeleton is posed */
+      if (bi && HM && HM.compile) { if (!x.bClip) x.bClip = HM.compile(STRIKE, null); x.bInst = bi; bi.h3force = { clip: x.bClip, t: cl(t - stop - (T.c3 - 0.05), 0, x.bClip.d), combat: 1, cast: 0, mb: 0 }; }   /* a kit-rigged boss: its arm pivots are proxies, so the skeleton is posed */
       else { if (!x.armB) { x.armB = []; ['armPivotR', 'armPivotL'].forEach((n) => { const p = ud[n]; if (p && p.rotation) x.armB.push({ p, rx: p.rotation.x }); }); }
       x.armB.forEach((o, i) => { o.p.rotation.x = o.rx + aw * (i ? 0.85 : 1); }); }
       if (t >= T.hit) { const a = (x.bh > 8 ? 0.06 : 0.15) * Math.exp(-(t - T.hit) * 4) * c01((t - T.hit) / 0.05), ax = v2.crossVectors(UP, x.F).negate().normalize(); x.bm.quaternion.setFromEuler(new THREE.Euler(b.rx, b.ry, b.rz, x.bm.rotation.order)).premultiply(q1.setFromAxisAngle(ax, a)); } }   /* it reels back from the hit */
-    { const wk = t - T.blow, wu = P.web.material.uniforms; P.web.visible = wk >= 0 && wk < 0.75; if (P.web.visible) { P.web.position.copy(x.hitW); fw(x, 0, 1.6, 0, v3); P.web.lookAt(v3); P.web.scale.setScalar(1.6 * x.Rf); wu.uR.value = 0.08 + ease.out3(c01(wk / 0.24)) * 0.95; wu.uA.value = (0.55 + 0.45 * Math.exp(-wk * 5)) * c01((0.75 - wk) / 0.3); } }   /* light runs out along the fractures across the gatehouse */
+    { const wk = t - T.blow, wu = P.web.material.uniforms; P.web.visible = wk >= 0 && wk < 0.75; if (P.web.visible) { P.web.position.copy(x.hitW); fw(x, 0, meet, 0, v3); P.web.lookAt(v3); P.web.scale.setScalar(1.6 * x.Rf); wu.uR.value = 0.08 + ease.out3(c01(wk / 0.24)) * 0.95; wu.uA.value = (0.55 + 0.45 * Math.exp(-wk * 5)) * c01((0.75 - wk) / 0.3); } }   /* light runs out along the fractures across the gatehouse */
     x.cue(T.blow, () => { fx(x, x.hitW.clone(), 50, { size: 0.12 * S, spd: 4.2, life: 0.4 }); sig(x, x.hitW.clone(), 16, { size: 0.7 * S, spd: 3.2 * S, life: 0.9 }); x.shake(1.8); }); x.sfx(T.blow, 'df_blow', 1.05);
     // the threads: from the weaver's hands to the pieces climbing now
     { const hl = new THREE.Vector3(), hr = new THREE.Vector3(); B.joint('hand_l', hl); B.joint('hand_r', hr); let n = 0;
@@ -270825,29 +270998,58 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       star(P.st[0], hl, 0.35 * S, t > T.rise - 0.05 && t < T.gate + 0.08 ? 0.8 : t > T.draw && t < T.burst + 0.1 ? 1 : 0, t * 2); star(P.st[1], hr, 0.35 * S, P.st[0].visible ? P.st[0].material.opacity : 0, -t * 2); }
     // the gate's star as it slams, the blow's star on the gatehouse
     star(P.st[2], fw(x, 0, 0.5, GZ + 0.3, v3), 1.6 * S * (0.4 + 0.6 * ease.out3(c01((t - T.gate) / 0.05))), t >= T.gate ? Math.max(0, 1 - (t - T.gate) / 0.28) ** 2 : 0, 0.3);
-    star(P.st[3], x.hitW, 1.5 * S * (0.4 + 0.6 * ease.out3(c01((t - T.blow) / 0.05))), t >= T.blow ? Math.max(0, 1 - (t - T.blow) / 0.22) ** 2 : 0, 0.5);
+    star(P.st[3], x.hitW, (x.bh > 8 ? 2.65 : 1.72) * S * (0.4 + 0.6 * ease.out3(c01((t - T.blow) / 0.05))), t >= T.blow ? Math.max(0, 1 - (t - T.blow) / 0.22) ** 2 : 0, 0.5);
     x.sfx(T.draw + 0.18, 'df_hurl', 0.95); x.sfx(T.hit, 'df_hit', 1.1); x.sfx(T.hit + 0.42, 'df_end', 0.8);
     // ---------------------------------------------------------- the burst: the fortress breaks apart and flies at the boss
-    if (t >= T.burst) {
+    if (t >= T.c5) {
       const rn = (k) => { const z = Math.sin(k * 12.9898) * 43758.5453; return z - Math.floor(z) - 0.5; };
       P.sh.forEach((q, i) => {
-        const t0 = T.burst + q.order * 0.08 + (q.kind === 'spire' ? 0.03 : 0) + (i % 5) * 0.01, FL = q.big ? 0.3 : 0.27, f = (t - t0) / FL;
+        const t0 = T.c5 + q.order * 0.046 + (q.kind === 'spire' ? 0.035 : 0) + (i % 5) * 0.006;
+        const FL = q.big ? 0.338 : 0.32, f = (t - t0) / FL;
         if (f < 0 || q.done) { if (f < 0) P.tr[i].visible = false; return; }
         if (!q.flies) { q.done = true; q.m.visible = false; P.tr[i].visible = false; const c = q.m.localToWorld(v3.set(0, q.h * 0.5, 0)).clone(); fx(x, c, 8, { size: 0.08 * S, spd: 3.2, life: 0.35, grav: 3 }); return; }   /* the battlements, the plinth and the portcullis burst where they stand */
-        if (!q.fly) { const p0 = q.m.localToWorld(new THREE.Vector3(0, q.h * 0.5, 0)); q.fly = { p0, tgt: new THREE.Vector3().copy(x.aim).addScaledVector(x.Sd, rn(i) * 0.7 * Math.max(x.bh * 0.45, 1.6)).addScaledVector(UP, rn(i + 7) * 0.6 * Math.max(x.bh * 0.4, 1.4)), up: x.Ht * (0.15 + 0.25 * (1 - q.order)), ax: new THREE.Vector3(rn(i + 3), rn(i + 5) + 0.6, rn(i + 9)).normalize(), spin: 4 + 6 * Math.abs(rn(i + 11)) }; q.fly.p1 = q.fly.p0.clone().addScaledVector(UP, q.fly.up).lerp(q.fly.tgt, 0.25); }
-        const F2 = q.fly, bz = (k, o) => { const a = 1 - k; return o.copy(F2.p0).multiplyScalar(a * a).addScaledVector(F2.p1, 2 * a * k).addScaledVector(F2.tgt, k * k); };
+        // Break the low courses upward before throwing them forward. The
+        // spires bank more gently, converging with them just above the enemy.
+        if (!q.fly) {
+          const p0 = q.m.localToWorld(new THREE.Vector3(0, q.h * 0.5, 0));
+          const tgt = x.aim.clone().addScaledVector(x.Sd, rn(i) * 0.7 * Math.max(x.bh * 0.45, 1.6))
+            .addScaledVector(UP, rn(i + 7) * 0.6 * Math.max(x.bh * 0.4, 1.4));
+          const rise = Math.max(0.05 * x.Ht, x.O.y + x.Ht * (0.87 + 0.38 * rn(i + 29)) - p0.y);
+          const p1 = p0.clone().lerp(tgt, 0.37).addScaledVector(UP, x.Ht * (0.53 + rn(i + 2) * 0.32));
+          q.fly = { p0, p1, tgt, rise, spin: 3 + 3 * Math.abs(rn(i + 11)) };
+        }
+        const F2 = q.fly, bz = (k, o) => {
+          const a = 1 - k;
+          o.copy(F2.p0).multiplyScalar(a * a).addScaledVector(F2.p1, 2 * a * k).addScaledVector(F2.tgt, k * k);
+          o.y += F2.rise * ease.out3(c01(k / 0.24)) * a;
+          return o;
+        };
         const e = 0.45 * c01(f) + 0.55 * c01(f) ** 2; if (f >= 1) { q.done = true; q.m.visible = false; P.tr[i].visible = false; if (!x.pk.find((o) => o.i === i)) { x.nLand++; x.pk.push({ i, t: t0 + FL, p: F2.tgt.clone(), n: x.nLand, big: q.big }); fx(x, F2.tgt, q.big ? 16 : 6, { size: 0.09 * S, spd: 3, life: 0.32 }); } return; }
         bz(e, v1); bz(Math.min(1, e + 0.04), v2); v3.copy(v2).sub(v1).normalize();
-        if (q.kind === 'spire') { q1.setFromUnitVectors(UP, v3); q.m.quaternion.copy(P.fort.quaternion).invert().multiply(q1); }   /* a spire flies point first, a spear */
-        else q.m.quaternion.copy(q.q0).premultiply(q2.setFromAxisAngle(F2.ax, e * F2.spin));   /* the rest tumble */
-        { const k = c01(f / 0.06); if (q.kind === 'wall' || q.kind === 'gate') q.m.scale.set(lerp(1, 0.42, k), lerp(1, 0.62, k), lerp(1, 1.35, k)); }   /* a wall gathers into a block as it tears free */
-        q.m.updateMatrix(); v4.set(0, q.h * 0.5, 0).applyQuaternion(q.m.quaternion).multiply(q.m.scale); q.m.position.copy(P.fort.worldToLocal(v2.copy(v1))).sub(v4);   /* its middle rides the path */
-        bz(Math.max(0, e - 0.42), v2); bz(Math.max(0, e - 0.16), vT); seg(P.tr[i], v2, vT, (q.big ? 0.8 : q.kind === 'spire' ? 0.32 : 0.5) * S, 0.95 * c01(f / 0.1));
+        const shard = q.shard && f >= 0.13, decay = 1 - 0.52 * ease.in2(c01((f - 0.72) / 0.28));
+        if (shard || q.kind === 'spire') {
+          // Send the fragments point first. Preserve the spires' carved tips.
+          if (shard) q.m.geometry = q.shard;
+          q1.setFromUnitVectors(UP, v3);
+          q.m.quaternion.copy(P.fort.quaternion).invert().multiply(q1).multiply(q2.setFromAxisAngle(UP, i + e * F2.spin));
+          const width = (shard ? (q.big ? 0.94 : 0.58) : 0.8) * decay;
+          const length = shard ? (q.big ? 1.38 : 0.85) * (0.87 + 0.32 * e) : 0.86;
+          q.m.scale.set(width, length * decay, width);
+        } else {
+          const k = ease.out2(c01(f / 0.13));
+          q.m.scale.set(1 - 0.68 * k, 1 - 0.27 * k, 1 - 0.6 * k);
+        }
+        // The intact stone pivots at its base, the new shard at its centre.
+        q.m.position.copy(P.fort.worldToLocal(v2.copy(v1)));
+        if (!shard) q.m.position.sub(v4.set(0, q.h * 0.5 * q.m.scale.y, 0).applyQuaternion(q.m.quaternion));
+        q.m.updateMatrix();
+        bz(Math.max(0, e - 0.24), v2); bz(Math.max(0, e - 0.046), vT);
+        seg(P.tr[i], v2, vT, (q.big ? 0.18 : q.kind === 'spire' ? 0.13 : 0.095) * S, 0.61 * c01((f - 0.14) / 0.23));
         CB.along(x, 'fn' + i, v2, CB.per(x, 'fn' + i, 40, dt), (p) => fx(x, p.clone(), 1, { size: 0.09 * S, spd: 0.8, life: 0.25, grav: 1 }));   /* P1062: per second along each piece's flight */
       });
       x.cue(T.burst, () => { x.shake(1.0); });
       // the shield leads: the first away, straight at the boss's chest
-      { const t0 = T.burst - 0.03, FL = 0.26, f = (t - t0) / FL;
+      { const t0 = T.burst - 0.03, FL = T.hit - t0, f = (t - t0) / FL;
         if (f >= 0 && P.shield.visible) { if (!x.shFly) { x.shFly = { p0: P.shield.position.clone(), q0: P.shield.quaternion.clone() }; x.shFly.p1 = x.shFly.p0.clone().addScaledVector(UP, 0.8 * x.Ht * 0.3).lerp(x.aim, 0.3); }
           const F2 = x.shFly, e = ease.in2(c01(f)), bz = (k, o) => { const a = 1 - k; return o.copy(F2.p0).multiplyScalar(a * a).addScaledVector(F2.p1, 2 * a * k).addScaledVector(x.aim, k * k); };
           if (f >= 1) { P.shield.visible = false; P.shTr.visible = false; }
@@ -270866,9 +271068,9 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       // 0: low behind the two, the boss ahead; the Bastion strides in and drives the shield down
       if (!x.tCam) { const tgt = x.at(0, 0, 0.5 * Math.min(x.bh, 5), new THREE.Vector3()), wings = (Renderer3D.scene.children || []).filter((c) => c.name === 'crawl85_wing' && c.visible), rc = CB.ray();
         const clear = (p) => { const d = v4.copy(tgt).sub(p), L = d.length(); rc.set(p, d.multiplyScalar(1 / L)); rc.far = L - 0.6; return !wings.some((w) => !!rc.first(w, CB.solid)); };
-        const cands = [[x.sd, 0], [-x.sd, 0], [x.sd, 1.6], [-x.sd, 1.6]].map(([sg, dy]) => ({ sg, dy, p: x.bh > 8 ? x.at(x.fC + 0.9 * x.Rf + 3, sg * (1.5 + 0.35 * x.Rf), 1.0 + 0.3 * hA + dy, new THREE.Vector3()) : x.at(x.fC + 0.35 * x.Rf, sg * (4.2 + 1.1 * x.Rf), 0.8 + 0.3 * hA + dy, new THREE.Vector3()) })); cands.forEach((c) => { const cc = Renderer3D.clampToArena(c.p.x, c.p.z, 1.5); c.p.x = cc.x; c.p.z = cc.z; });   /* inside the arena's walls */
+        const cands = [[x.sd, 0], [-x.sd, 0], [x.sd, 1.6], [-x.sd, 1.6]].map(([sg, dy]) => ({ sg, dy, p: x.bh > 8 ? x.at(x.fC + 0.65 * x.Rf + 1.6, sg * (2.5 + 1.24 * x.Rf), 1.05 + 0.2 * hA + dy, new THREE.Vector3()) : x.at(x.fC + 0.35 * x.Rf, sg * (4.2 + 1.1 * x.Rf), 1.05 + 0.3 * hA + dy, new THREE.Vector3()) })); cands.forEach((c) => { const cc = Renderer3D.clampToArena(c.p.x, c.p.z, 1.5); c.p.x = cc.x; c.p.z = cc.z; });   /* inside the arena's walls */
         x.tCam = cands.find((c) => clear(c.p)) || cands[0]; }   /* the boss is never behind one of the arena's pillars */
-      const cP = x.tCam.p, lk = x.bh > 8 ? x.at(x.fC * 0.45, 0, 0.42 * x.bh) : x.at(x.fC - 1.0 * x.Rf, 0, 0.4 * Math.min(x.bh, 5));
+      const cP = x.tCam.p, lk = x.bh > 8 ? x.at(x.fC * 0.6, 0, 0.18 * x.bh) : x.at(x.fC - 1.0 * x.Rf, 0, 0.3 * Math.min(x.bh, 5));
       camW(x, cP, lk, 46, 0.02 * x.tCam.sg); fit(x, hPts(x).concat([x.at(0, 0, 0, new THREE.Vector3()), x.at(0, 0, x.bh > 9 ? 0.92 * x.bh : x.bh, new THREE.Vector3()), x.at(0, 0.6 * Math.max(1, x.br * 0.5), 0.3 * Math.min(x.bh, 5), new THREE.Vector3()), x.at(0, -0.6 * Math.max(1, x.br * 0.5), 0.3 * Math.min(x.bh, 5), new THREE.Vector3())]), 0.12);
     } else if (t < T.cE) {
       // 1: inside, low in the back corner, looking up past the Bastion at the gatehouse: walls climb course by course, towers telescope past the lens
@@ -270876,37 +271078,43 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       const cP = fw(x, -1.5 * ws, 0.25 + 0.1 * k, -1.45, new THREE.Vector3()), lk = fw(x, -0.2 * ws, lerp(1.5, 2.7, ease.io(k)), AP, new THREE.Vector3());
       camW(x, cP, lk, 68, 0.05 * x.sd);
     } else if (t < T.c3) {
-      // E: outside, craning up: the whole fortress, its gatehouse and portcullis turned to the lens, the party inside through the crystal, the boss
-      // beyond it; a giant from behind and to the side (the keep off the party), looking up at it
-      const k = ease.io((t - T.cE) / (T.c3 - T.cE)), big = x.bh > 8;
-      const at = (kk, sg) => big ? x.at(x.fC + lerp(1.3, 1.5, kk) * x.Rf + 2, sg * lerp(2.3, 2.5, kk) * x.Rf, lerp(0.35, 0.6, kk) * x.Ht, new THREE.Vector3()) : x.at(x.fC - lerp(1.95, 2.25, kk) * x.Rf, sg * lerp(1.6, 1.35, kk) * x.Rf, lerp(0.45, 0.95, kk) * x.Ht, new THREE.Vector3());
+      // Cross the gate at a three-quarter angle, clear of the corner towers.
+      const k = ease.io((t - T.cE) / (T.c3 - T.cE));
+      const at = (kk, sg) => x.at(x.fC - lerp(1.25, 1.55, kk) * x.Rf,
+        sg * Math.max(1.22 * x.bh, lerp(3.05, 2.85, kk) * x.Rf), lerp(0.53, 0.94, kk) * x.Ht);
       if (x.eSd == null) { const room = (sg) => { let w = 0; for (const kk of [0, 1]) { const p = at(kk, sg), c = Renderer3D.clampToArena(p.x, p.z, 1.2); w += Math.hypot(c.x - p.x, c.z - p.z); } return w; }; x.eSd = room(x.sd) <= room(-x.sd) + 0.5 ? x.sd : -x.sd; }   /* the side with room for the crane */
       const cP = at(k, x.eSd);
       const cc = Renderer3D.clampToArena(cP.x, cP.z, 1.2), cl0 = Math.hypot(cc.x - cP.x, cc.z - cP.z); cP.x = cc.x; cP.z = cc.z; cP.y += 1.8 * cl0;   /* a small arena: what the walls take in distance, the crane gives back in height */
-      const lk = big ? x.at(x.fC * 0.45, 0, 0.5 * x.bh) : x.at(x.fC * 0.8, 0, lerp(0.32, 0.24, k) * x.Ht);
-      camW(x, cP, lk, 48, 0.02 * x.eSd);
-      const pts = [fw(x, 0, 8.6, -AP, new THREE.Vector3()), fw(x, 0, 0, AP + 0.5, new THREE.Vector3())]; for (let i = 0; i < 6; i++) { const a = (i * 60 - 30) * PI / 180; pts.push(fw(x, Math.sin(a) * (RF + 0.85), 0, Math.cos(a) * (RF + 0.85), new THREE.Vector3()), fw(x, Math.sin(a) * RF, 5.5, Math.cos(a) * RF, new THREE.Vector3())); }
-      if (big) pts.push(x.at(0, 0, 0, new THREE.Vector3()), x.at(0, 0, 0.85 * x.bh, new THREE.Vector3())); else pts.push(x.at(0, 0, x.bh * 1.02, new THREE.Vector3())); fit(x, pts, 0.05);   /* a human-size boss stands at the frame's edge by the lens; the fortress is what must fit */
+      const lk = x.at(x.fC * 0.5 + 0.3 * x.Rf, 0, Math.max(0.68 * x.Ht, 0.47 * x.bh));
+      camW(x, cP, lk, 46, 0.01 * x.eSd);
+      fit(x, x.roofline, 0.07);
     } else if (t < T.c4) {
       // 3: outside, oblique to the gatehouse: the boss comes in and strikes it, the cracks spread across its face, the Bastion braced within
-      const k = (t - T.c3) / (T.c4 - T.c3), big = x.bh > 8, sg = x.eSd || x.sd, a = big ? 0.5 * x.bh : 3.0 + 0.3 * x.bh, bp = x.bm ? x.bm.position : x.O;
-      const cP = big ? v1.copy(x.hitW).addScaledVector(x.F, 2.5 + 0.6 * k).addScaledVector(x.Sd, sg * (0.55 * x.bh + 2)) : v1.copy(x.hitW).addScaledVector(x.F, -a * 0.95).addScaledVector(x.Sd, sg * a * (1.05 + 0.08 * k)); cP.y = x.O.y + (big ? 1.5 : 1.2 + 0.18 * x.bh);   /* a giant from the fortress's flank, looking up at it striking the gate */
+      const k = (t - T.c3) / (T.c4 - T.c3), big = x.bh > 8, sg = blade ? -1 : x.eSd || x.sd, a = big ? 0.5 * x.bh : 3.0 + 0.3 * x.bh, bp = x.bm ? x.bm.position : x.O;
+      const cP = v1.copy(x.hitW).addScaledVector(x.F, big ? -a * (0.87 - 0.07 * k) : -a * (blade ? 0.73 : 0.95))
+        .addScaledVector(x.Sd, sg * a * (big ? 1.76 - 0.10 * k : (blade ? 1.63 : 1.05) + 0.08 * k));
+      cP.y = x.O.y + (big ? 0.44 * x.bh : 1.2 + 0.18 * x.bh);
       { const cc = Renderer3D.clampToArena(cP.x, cP.z, 1.2), d = Math.hypot(cc.x - cP.x, cc.z - cP.z); cP.x = cc.x; cP.z = cc.z; cP.y += 0.8 * d; }
-      const bt = v3.copy(bp); bt.y = x.O.y + (big ? 0.62 : 0.9) * x.bh; const lk = v2.copy(x.hitW).lerp(bt, big ? 0.55 : 0.4);
-      camW(x, cP.clone(), lk.clone(), 52, 0.03 * sg); { const hd = new THREE.Vector3(); A.joint('neck', hd); hd.y += 0.25 * hA; const ft = bp.clone(); ft.y = x.O.y; fit(x, [bt.clone(), ft, x.hitW, fw(x, 0, GHt + 0.4, GZ, new THREE.Vector3()), hd], 0.08); }
+      const bt = v3.copy(bp); bt.y = x.O.y + (big ? 0.57 : 1.16) * x.bh; const lk = v2.copy(x.hitW).lerp(bt, big ? 0.38 : 0.4);
+      camW(x, cP.clone(), lk.clone(), big ? 45 : 52, 0.03 * sg); { const hd = new THREE.Vector3(); A.joint('neck', hd); hd.y += 0.25 * hA; const ft = bp.clone(); ft.y = x.O.y; fit(x, [bt.clone(), big ? null : x.at(0, blade ? -0.5 * x.bh : 0, (blade && blade.turn < 0.2 ? 1.64 : 1.48) * x.bh), ft, x.hitW, fw(x, 0, GHt + 0.4, GZ, new THREE.Vector3()), hd], 0.08); }
     } else if (t < T.c5) {
       // 4: the weaver from the front: hands drawn in, then thrown forward; the fortress blazes white behind her
       const k = (t - T.c4) / (T.c5 - T.c4), d = Math.min(1.15 * B.hH + 0.85, 0.5 * x.Rf), cP = v1.copy(x.wP).addScaledVector(x.F, -d).addScaledVector(x.Sd, x.sd * 0.3 * d), lk = v2.copy(x.wP);   /* nearer her than the Bastion stands, so he is behind the lens */
       cP.y = x.O.y + 0.72 * B.hH; lk.y = x.O.y + 0.62 * B.hH + 0.15 * k; camW(x, cP.clone(), lk.clone(), 50, -0.03 * x.sd);
       { const hd = new THREE.Vector3(); B.joint('neck', hd); hd.y += 0.25 * B.hH; fit(x, [hd, B.m.position.clone(), fw(x, 0, 4.4, -AP, new THREE.Vector3())], 0.1); }
     } else {
-      // 5: wide, side on: the fortress tears itself apart into the boss; the two left standing in the open
-      const mid = (x.fC + 0) * 0.5, dist = Math.max(10, 0.9 * (x.fC + x.Rf + x.br)), big = x.bh > 8;
-      const cP = big ? x.at(x.fC + 0.5 * x.Rf + 2.5, x.sd * (0.55 * x.fC + 0.6 * x.Rf), Math.max(0.9 * x.Ht, 0.35 * x.bh)) : x.at(mid + 0.1 * dist, x.sd * dist, 0.32 * Math.max(x.Ht, 0.6 * x.bh) + 1), lk = big ? x.at(0.5 * x.fc, 0, 0.38 * x.bh) : x.at(mid, 0, 0.4 * Math.max(x.Ht, 0.6 * x.bh));
-      camW(x, cP, lk, 46, 0); fit(x, hPts(x).concat([x.at(x.fC + x.Rf, 0, 0, new THREE.Vector3()), x.at(-x.br * 0.6, 0, 0, new THREE.Vector3()), x.at(0, 0, big ? 0.72 * x.bh : x.bh, new THREE.Vector3()), fw(x, 0, 5.6, 0, new THREE.Vector3())]), 0.08);
+      // From the flank the party stays below the arc. Keep the same side as
+      // the crane and avoid following individual streaks with the lens.
+      const mid = 0.5 * x.fC + 0.22 * x.Rf, dist = Math.max(11, 1.9 * x.Ht, 1.17 * x.bh, 0.88 * (x.fC + x.Rf + x.br));
+      const height = Math.max(x.Ht, 0.66 * x.bh), sg = x.eSd || x.sd;
+      const cP = x.at(mid - 0.14 * dist, sg * dist, 0.6 * height);
+      const cc = Renderer3D.clampToArena(cP.x, cP.z, 1.2);
+      cP.y += 1.2 * Math.hypot(cc.x - cP.x, cc.z - cP.z); cP.x = cc.x; cP.z = cc.z;
+      camW(x, cP, x.at(mid, 0, 0.72 * height), 46, 0);
+      fit(x, x.roofline.concat(hPts(x)), 0.07);
     }
   };
-  const end = (x) => { if (x.bInst) { x.bInst.h3force = null; x.bInst = null; } if (x.orb) { x.orb.forEach((q) => { q.o.visible = q.v; }); x.orb = null; } (x.armB || []).forEach((o) => { o.p.rotation.x = o.rx; }); x.armB = null; const P = x.P; if (!P) return; P.fort.visible = false; P.web.visible = false; P.floor.material.uniforms.uA.value = 0; P.tr.forEach((m) => { m.visible = false; }); P.th.forEach((m) => { m.visible = false; }); P.st.forEach((m) => { m.visible = false; }); if (P.field) P.field.visible = false; (P.fe || []).forEach((f) => { f.on = false; f.m.visible = false; }); };
+  const end = (x) => { if (x.bInst) { x.bInst.h3force = null; x.bInst = null; } if (x.orb) { x.orb.forEach((q) => { q.o.visible = q.v; }); x.orb = null; } (x.armB || []).forEach((o) => { o.p.rotation.x = o.rx; }); x.armB = null; const P = x.P; if (!P) return; P.sh.forEach((q) => { if (q.intact) q.m.geometry = q.intact; }); P.fort.visible = false; P.web.visible = false; P.floor.material.uniforms.uA.value = 0; P.tr.forEach((m) => { m.visible = false; }); P.th.forEach((m) => { m.visible = false; }); P.st.forEach((m) => { m.visible = false; }); if (P.field) P.field.visible = false; (P.fe || []).forEach((f) => { f.on = false; f.m.visible = false; }); };
 
   // ---------------------------------------------------------------- the reminder: while the shield lasts, a few crystal shards circle each shielded hero
   // Drawn from the buff itself (so every co-op client shows it), hidden while any combo plays, gone when the buff ends. Shared geometry and material.
