@@ -1131,7 +1131,7 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.17.28</small>
+      <small id="mm-version">v2026.12.18.1</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -165151,22 +165151,32 @@ composer: null,
         ((C.bossId === 'kitava' && o.name === 'kitava_gatePane') ||
          ((C.bossId === 'chronos_ix' || C.bossId === 'ash') && o.name === 'p762_gatePane'));
       // World-space bounds of overhead masonry, [center z, half depth,
-      // underside y, half width]. The end of a roof can meet the whole ray
+      // underside y, half width, optional center x]. The end of a roof can meet the whole ray
       // fan at once. Approach the underside before the first hard contact.
       const lintels = {
-        pegasus: [[114.5, 1.35, 3.88, 5.2], [145.75, 1.35, -2.12, 5.2]],
+        // P1243. The room and stair each contribute a soffit. Cover both
+        // lips together at the grand, ballroom and salon stairs.
+        pegasus: [
+          [114.5, 1.35, 3.88, 5.2], [145.75, 1.35, -2.12, 5.2],
+          [186.2, 2.1, -2, 7.7], [166, 2.2, 4, 8.1],
+          [132.7, 2, 3.62, 7.2, -52], [113.75, 2.45, 9.22, 7.7, -52],
+          [96.5, 2.2, 8, 6.9, 20], [79.5, 2.2, 12.41, 7.2, 20]
+        ],
         kitava: [[23, 3.1, 9.8, 5.3]],
         chronos_ix: [[26.95, 1.95, 10, 4.9]],
         chess_king: [[24.9, 1.7, 10, 5.3]],
         ash: [[35.4, 14.8, 6.6, 4.8]],
+        // P1243. The Crown's passage roof runs from z21.6 to z36 above the stair.
+        valkorath: [[28.8, 7.2, 9, 5.68]],
         morvath: [[29, 7.6, 8, 4.9]]
       };
       const approachRoof = (D, want, limit) => {
         const spans = lintels[C.bossId];
-        if (!spans || Math.abs(PIV.x) >= 12) return limit;
-        for (const [z, depth, y, width] of spans) {
+        if (!spans) return limit;
+        for (const [z, depth, y, width, cx = 0] of spans) {
           const dz = z - PIV.z;
-          if (Math.abs(dz) > want + depth + 1) continue;
+          const localX = PIV.x - cx;
+          if (Math.abs(localX) >= 12 || Math.abs(dz) > want + depth + 1) continue;
           const low = (y - 0.58 - PIV.y) / Math.max(0.1, D.y);
           if (low <= 0 || low >= want) continue;
           // Stop below the soffit or in front of its near edge.
@@ -165176,8 +165186,8 @@ composer: null,
           // Gap to the segment above the soffit. Blend over five units.
           const a = dz - D.z * low, b = dz - D.z * want;
           const gap = Math.max(Math.min(a, b), -Math.max(a, b));
-          const x = Math.abs(PIV.x + D.x * low);
-          const t = Math.max(0, Math.min(1, (edge + 5 - gap) / 5, (width + 2.8 - x) / 2.5, (12 - Math.abs(PIV.x)) / 3));
+          const x = Math.abs(localX + D.x * low);
+          const t = Math.max(0, Math.min(1, (edge + 5 - gap) / 5, (width + 2.8 - x) / 2.5, (12 - Math.abs(localX)) / 3));
           limit = Math.min(limit, want - (want - room) * t * t * (3 - 2 * t));
         }
         return limit;
