@@ -214,6 +214,9 @@
       border: 1px solid rgba(255, 255, 255, 0.15);
       border-radius: 3px; overflow: hidden;
     }
+    /* P1247. Keep the 1px outer bevel without a rounded clip over the
+       moving fill and text. Player, party and target windows are separate. */
+    .nameplate .hp-bar-wrap { border-radius: 1px; }
     .hp-bar-fill {
       position: absolute; left: 0; top: 0; bottom: 0;
       transition: width 0.08s linear;
@@ -1188,7 +1191,7 @@ html body #hud-root [data-hud-front],html body #sl-chat-wrap[data-hud-front]{z-i
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.18.4</small>
+      <small id="mm-version">v2026.12.18.5</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -279726,6 +279729,27 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
     appliedStr: '0'
   };
 
+  // P1247. Paint the same edge shading once. First painting a full-screen
+  // CSS gradient on a hit stalled a cold frame. Stretching a square reaches
+  // the screen corners at the same stop in landscape and portrait.
+  const flashBackground = () => {
+    const stops = [[46, 'rgba(140,10,16,0)'], [68, 'rgba(185,14,22,.30)'],
+                   [86, 'rgba(220,18,24,.72)'], [100, 'rgba(155,6,12,.96)']];
+    try {
+      const tile = document.createElement('canvas');
+      tile.width = tile.height = 384;
+      const ctx = tile.getContext('2d');
+      const half = tile.width / 2;
+      const grad = ctx.createRadialGradient(half, half, 0, half, half, half * Math.SQRT2);
+      for (const [pct, color] of stops) grad.addColorStop(pct / 100, color);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, tile.width, tile.height);
+      const png = tile.toDataURL();
+      if (png.startsWith('data:image/png;base64,')) return 'url("' + png + '")';
+    } catch (_) { /* Keep feedback when the canvas is unavailable. */ }
+    return 'radial-gradient(ellipse at center,' + stops.map(([pct, color]) => color + ' ' + pct + '%').join(',') + ')';
+  };
+
   const ensureOverlay = () => {
     if (!document.head || !document.body) return null;
     if (!document.getElementById(STYLE_ID)) {
@@ -279735,11 +279759,7 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
         '#' + EL_ID + ' {' +
         ' position: fixed; inset: 0; pointer-events: none; z-index: 10; opacity: 0; will-change: opacity;' +
         ' box-shadow: inset 0 0 110px 22px rgba(210, 12, 18, 0.72);' +
-        ' background: radial-gradient(ellipse at center,' +
-        ' rgba(140, 10, 16, 0) 46%,' +
-        ' rgba(185, 14, 22, 0.30) 68%,' +
-        ' rgba(220, 18, 24, 0.72) 86%,' +
-        ' rgba(155, 6, 12, 0.96) 100%);' +
+        ' background: ' + flashBackground() + ' center / 100% 100% no-repeat;' +
         '}';
       document.head.appendChild(st);
     }
