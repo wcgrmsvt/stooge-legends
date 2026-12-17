@@ -995,7 +995,7 @@ body.mm-in #sl-chat-wrap,body.mm-in #sl-chat-pill{display:none!important}
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.17.7</small>
+      <small id="mm-version">v2026.12.17.8</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -202887,7 +202887,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     const srAt = (th, y, d) => { const s = Math.sin(th), c = Math.cos(th), e = 2 / 2.2, r = V3(spow(s, e) * SRX(y), y, spow(c, e) * (c > 0 ? SRF(y) : SRB(y)));
       const n = V3(r.x, 0, r.z).normalize(), fold = srPleat(th, y), pool = sm(0.23, 0.04, y);
       r.y += pool * (0.005 + 0.012 * Math.sin(7 * th + 0.31) - 0.009 * fold);
-      return r.addScaledVector(n, (d || 0) + (0.037 + 0.005 * pool) * fold + 0.016 * pool + srCrease(th, y) * sm(1.635, 1.5, y) * 1 + 0.004 * sm(1.6, 1.62, y)); };
+      return r.addScaledVector(n, (d || 0) + (0.042 + 0.008 * pool) * fold + 0.035 * pool + srCrease(th, y) * sm(1.635, 1.5, y) * 1 + 0.004 * sm(1.6, 1.62, y)); };
     // damask (the inner robe): tone-on-tone interlaced rings round small rosettes, woven in, small; the figure a touch lighter and glossier
     // than the matt ground, and the rings pass over and under each other
     if (!GKINDS.damask) GKINDS.damask = { sheen: 0.5, rough: 1, metal: 0, tex: () => texSet(256, 256, (u, v) => {
@@ -202903,7 +202903,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
       const rdg = (x, p) => Math.pow(1 - Math.abs(2 * x - 1), p), w = (fbm(u, v, 3, 2, 731) - 0.5) * 0.9;
       const a = rdg(vnoise(u * 9 + w, v * 2.5, 9, 733, 2.5), 2.6), b = rdg(vnoise(u * 21 + w * 2, v * 5, 21, 735, 5), 3), c = rdg(vnoise(u * 47 + w * 3, v * 9, 47, 737, 9), 3), g = vnoise(u * 128, v * 128, 128, 739, 128);
       const d = rdg(vnoise(u * 96 + w * 4, v * 22, 96, 741, 22), 3.4), h = 0.38 * a + 0.28 * b + 0.2 * c + 0.14 * d, k = 0.84 + 0.14 * h + 0.02 * (g - 0.5);   // P1080: and a fine crinkle
-      return [k, k, k, h + 0.03 * g, 0.66 - 0.16 * h]; }, 3.4, [1, 1]) };
+      return [k, k, k, h + 0.03 * g, 0.66 - 0.16 * h]; }, 1.65, [1, 1]) };
     if (!GKINDS.embroid) GKINDS.embroid = { sheen: 0.7, rough: 1, metal: 0.25, tex: () => texSet(64, 256, (u, v) => {
       const x = Math.abs(u - 0.5) * 2, y = (v * 6) % 1, dy = Math.abs(y - 0.5) * 2;
       const dia = Math.abs(x + dy * 0.78 - 0.72), inner = Math.abs(x + dy * 0.78 - 0.4), knot = Math.hypot(x * 0.9, (Math.min(y, 1 - y)) * 2.2);
@@ -202916,7 +202916,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
       // two sheets, the shoulders and chest riding the chest, the long skirts the legs; they meet at 1.1
       const sheet = (part, y0, y1, nv) => add(part, cl, pgSheet(nLod(120, 52), nv, (u, w) => { const y = lerp(y0, y1, w), g = SR_GAP(y), th = lerp(g, TAU - g, u);
         const lap = 0.007 * (sm(0.035, 0, u) + sm(0.965, 1, u));   // the front edges roll out a little
-        return [srAt(th, y, lap), 0.63 + 0.29 * srPleat(th, y) + 0.14 * Math.sin(th * 17 + 1.6 * Math.sin(y * 3.1 + th * 2) + 0.7) * sm(1.6, 1.3, y), [th / TAU * 7, y * 2.4]]; }, { th: 0.006, kIn: 0.55, c0: [0.48, 0.385, 0.29], c1: [1, 1, 1] }));
+        return [srAt(th, y, lap), 0.67 + 0.29 * srPleat(th, y) + 0.085 * Math.sin(th * 17 + 1.6 * Math.sin(y * 3.1 + th * 2) + 0.7) * sm(1.6, 1.3, y), [th / TAU * 7, y * 2.4]]; }, { th: 0.006, kIn: 0.55, c0: [0.235, 0.18, 0.125], c1: [1, 1, 1] }));
       sheet('chest', 1.635, 1.1, 22); sheet('body', 1.1, 0.03, 30);
       // a narrow turned border down both front edges and round the hem
       [0, 1].forEach((side) => { const pts = [], nr = []; for (let i = 0; i <= 40; i++) { const y = lerp(1.63, 0.035, i / 40), g = SR_GAP(y), th = side ? TAU - g - 0.012 : g + 0.012, q = srAt(th, y, 0.008); pts.push(q); nr.push(V3(q.x, 0, q.z).normalize()); }
@@ -202954,7 +202954,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
       const R = [{ y: 1.1, rx: 0.176, rzf: 0.129, rzb: 0.134, fa: 0 }, { y: 1.0, rx: 0.19, rzf: 0.142, rzb: 0.15, fa: 0.003 }, { y: 0.8, rx: 0.208, rzf: 0.165, rzb: 0.17, fa: 0.012 },
         { y: 0.55, rx: 0.228, rzf: 0.19, rzb: 0.194, fa: 0.018 }, { y: 0.3, rx: 0.246, rzf: 0.212, rzb: 0.214, fa: 0.023 }, { y: 0.035, rx: 0.262, rzf: 0.232, rzb: 0.234, fa: 0.029 }];
       add('body', cl, loft(R, { seg: 64, sub: 2, fk: 9, fp: 0.4, foldOut: true, vRep: 4, uRep: 4 }));
-      frontStrip('body', pn, R, 0, 1.08, 0.05, (t) => 0.09 + 0.05 * t, 0.006, 20);
+      frontStrip('body', pn, R, 0, 1.08, 0.05, (t) => 0.074 + 0.025 * t, 0.017, 20);
       bandOn('body', pn, R, 0.035, 0.075, 0.003, { fk: 9, fp: 0.4, foldOut: true });
     };
     GEARB.saruman_belt = (p, pal) => {
@@ -227540,16 +227540,18 @@ window.EnemyKit206 = (function () {
   const D2R = PI / 180;
 
   // ---------------------------------------------------------------- his head, in metres: x to his left, y up from the eyes, z forward
+  // P1170: selected face, silver waves, warm ivory and raised stance.
   const HS = 1.3, HC = [0, -0.02, -0.01];   // life size to the rig; where the rays start
   const smin = (a, b, k) => { const h = clamp(0.5 + 0.5 * (b - a) / k, 0, 1); return b + (a - b) * h - k * h * (1 - h); }, smax = (a, b, k) => -smin(-a, -b, k);
   const ell = (x, y, z, cx, cy, cz, rx, ry, rz) => { const a = (x - cx) / rx, b = (y - cy) / ry, c = (z - cz) / rz, k0 = Math.sqrt(a * a + b * b + c * c), k1 = Math.sqrt(a * a / (rx * rx) + b * b / (ry * ry) + c * c / (rz * rz)); return k1 < 1e-9 ? -Math.min(rx, ry, rz) : k0 * (k0 - 1) / k1; };
   const cap = (x, y, z, A, B, r0, r1) => { const bx = B[0] - A[0], by = B[1] - A[1], bz = B[2] - A[2], px = x - A[0], py = y - A[1], pz = z - A[2], t = clamp((px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz), 0, 1); return Math.hypot(px - bx * t, py - by * t, pz - bz * t) - lerp(r0, r1, t); };
   const rbox = (x, y, z, cx, cy, cz, hx, hy, hz, r) => { const a = Math.abs(x - cx) - hx, b = Math.abs(y - cy) - hy, c = Math.abs(z - cz) - hz; return Math.hypot(Math.max(a, 0), Math.max(b, 0), Math.max(c, 0)) + Math.min(0, Math.max(a, b, c)) - r; };
   // P1080 r2: Lee's face is long and narrow: the front tapers gently from the brow down, its length kept
-  const KX = (y, z) => 1 + 0.036 * sm(0.02, -0.056, y) * sm(-0.03, 0.03, z);
+  const KX = (y, z) => 1 + (0.098) * sm(0.02, -0.056, y) * sm(-0.03, 0.03, z);
   const EY = [0.0322, 0, 0.0735], ER = 0.0125, EW = 0.0128, EYZ0 = 0.0675;   // P1095: the balls brought forward (they sat 2 cm behind the brow: holes in a skull); EYZ0: where they were, the head stays put on the rig   // his eyes: centre, ball radius, half the opening
   // the upper lid hangs low over the ball (hooded: it cuts the top of the iris), the lower one is shallow
-  const lidUp = (ex, t) => 0.00465 * (1 - Math.pow(t, 2.2)) - 0.00135 + 0.0005 * ex / EW, lidLo = (ex, t) => -0.005 * (1 - Math.pow(t, 2.0)) - 0.0002 * ex / EW;   // P1095: hooded (the upper lid cuts the top of the iris), the lower lid up at the iris's foot: an almond with white each side, not a round hole
+  const lidUp = (ex,t) => 0.0027*(1-t*t)-0.00125+0.00045*ex/EW,
+        lidLo = (ex,t) => -0.00385*(1-t*t)-0.00125+0.00045*ex/EW;
   const mouthY = (x, y) => { const q = Math.min(1, Math.abs(x) / 0.023); return y + 0.0024 * q * q; };   // a hard line, its corners turned down
   function sdf(x0, y, z) {
     const x = Math.abs(x0) * KX(y, z);
@@ -227561,28 +227563,19 @@ window.EnemyKit206 = (function () {
     d = smin(d, ell(x, y, z, 0, -0.105, 0.063, 0.027, 0.021, 0.017), 0.02);                                      // P1095: and the flesh between it and the lip (the chin stood off the face like a ball on a stalk)
     d = smin(d, ell(x, y, z, 0, -0.119, 0.056, 0.032, 0.02, 0.022), 0.02);                                       // under it, across the middle (the two sides of the jaw met in a crease down the chin)
     d = smin(d, cap(x, y, z, [0, -0.085, -0.024], [0, -0.25, -0.046], 0.051, 0.057), 0.02);                      // a lean neck
-    d = smin(d, cap(x, y, z, [0.042, -0.006, 0.068], [0.058, -0.0, 0.036], 0.0066, 0.0055), 0.022);            // high cheekbones under the flesh: a soft rise, no ridge
-    d = smin(d, cap(x, y, z, [0.006, 0.0085, 0.0885], [0.051, 0.018, 0.0605], 0.009, 0.0066), 0.021);   // P1095: the brow ridge softened (flesh and hair make the brow, not a bony bar)
-    d = smax(d, -ell(x, y, z, EY[0], 0.003, 0.099, 0.0205, 0.0125, 0.0165), 0.014);                                  // P1095: shallow sockets: the eyes are deep-set by the brow's shadow, not by bony orbit rims
-    d = smin(d, ell(x, y, z, 0, -0.037, 0.061, 0.041, 0.027, 0.027), 0.02);   // the cheeks, coming up to the nose (full beside it: a recessed strip there left the cheekbone as a second face from the side)
-    d = smin(d, ell(x, y, z, 0.018, -0.068, 0.046, 0.026, 0.03, 0.024), 0.026);   // the upper jaw beside the mouth: the lips no longer stand off a recessed jaw like a snout (the side's second profile)
-    d = smin(d, ell(x, y, z, 0.05, -0.004, 0.03, 0.022, 0.036, 0.035), 0.024);   // the face rolls back round the cheekbone to the temple: no mask edge
-    d = smin(d, ell(x, y, z, 0.04, -0.072, 0.02, 0.02, 0.036, 0.03), 0.024);      // and round the jaw below the hollows
-    // P1095: flesh over and below the cheekbones (the user: it looked like a skull). Lee is lean and long-faced but a living old man
-    d = smin(d, ell(x, y, z, 0.037, -0.03, 0.0685, 0.021, 0.021, 0.016), 0.022);   // the cheek's pad under the eye, over the bone
-    d = smin(d, ell(x, y, z, 0.036, -0.062, 0.058, 0.026, 0.032, 0.023), 0.024);     // the cheek below it, down to the jaw
-    // P1080 r2: the sockets and the hollows under the cheekbones carved again after the fills above (they had filled them flat: a mask)
-    d = smax(d, -ell(x, y, z, EY[0], -0.001, 0.0945, 0.0165, 0.009, 0.0105), 0.011);   // the lids' seat round each eye
-    d = smin(d, ell(x, y, z, 0.035, -0.083, 0.05, 0.021, 0.022, 0.023), 0.018);   // P1154: carry the lower cheek into the jaw and moustache
-    d = smin(d, ell(x, y, z, 0, -0.079, 0.057, 0.033, 0.023, 0.027), 0.012);   // thin lips, set back under the nose: no muzzle                                     // the lips' mound
-    // P1080: the nose's root, wide behind its narrow ridge, so its section is a wedge out of the face (a round tube stuck on undercut
-    // its own sides: rays from inside folded there and the tube read from the side as a second profile glued onto a flat face)
-    d = smin(d, cap(x, y, z, [0, 0.012, 0.0845], [0, -0.04, 0.0925], 0.0076, 0.0088), 0.012);
-    // the nose: long and narrow, aquiline but straight and firm (a faint rise at the bridge); its tip ends well above the moustache
-    d = smin(d, cap(x, y, z, [0, 0.014, 0.0905], [0, -0.019, 0.1048], 0.0052, 0.0064), 0.014);
-    d = smin(d, ell(x, y, z, 0, -0.006, 0.1012, 0.0042, 0.0075, 0.0048), 0.006);   // P1080 r2: aquiline: a slight bump high on the bridge
-    d = smin(d, cap(x, y, z, [0, -0.019, 0.1048], [0, -0.043, 0.1072], 0.0062, 0.0062), 0.011);
-    d = smin(d, ell(x, y, z, 0, -0.0465, 0.1035, 0.0076, 0.0076, 0.0084), 0.008);   // P1095: a fleshy tip, still turned a little down (Lee's nose is long and strong, its end full)
+    // P1171. Model the brow and cheek as continuous planes curving into the temple.
+    // The cheek narrows below the zygomatic arch and meets the upper lip above the beard.
+    d = smin(d, ell(x,y,z,0.038,-0.008,0.039,0.031,0.042,0.034),0.022);
+    d = smin(d, ell(x,y,z,0.032,-0.026,0.065,0.024,0.023,0.019),0.016);
+    d = smin(d, ell(x,y,z,0.021,-0.061,0.049,0.035,0.042,0.032),0.021);
+    d = smin(d, ell(x,y,z,0,-0.043,0.069,0.036,0.03,0.022),0.018);
+    d = smin(d, ell(x,y,z,0,-0.08,0.056,0.035,0.028,0.028),0.016);
+    d = smin(d, cap(x,y,z,[0.008,0.011,0.086],[0.047,0.015,0.066],0.011,0.008),0.017);
+    d = smax(d,-ell(x,y,z,EY[0],0.001,0.097,0.022,0.012,0.018),0.009);
+    // A single curved ridge from the glabella to the downturned tip.
+    const bridge = sm(0.015,-0.051,y), arch = 4*bridge*(1-bridge);
+    d = smin(d,cap(x,y,z,[0,0.014,0.084],[0,-0.05,0.092],0.011,0.012),0.014);
+    d = smin(d,cap(x,y,z-0.007*arch,[0,0.012,0.09],[0,-0.053,0.107],0.005,0.0074),0.011);
     d = smin(d, cap(x, y, z, [0.0085, 0.004, 0.0825], [0.012, -0.034, 0.0855], 0.0048, 0.0058), 0.011);   // its sides run into the cheeks: one profile   // (set back a little: standing off the hollow cheeks its side read as a second profile)
     d = smin(d, ell(x, y, z, 0.0122, -0.049, 0.0945, 0.0056, 0.006, 0.0078), 0.004);                           // the wings of it, full
     d = smax(d, -cap(x, y, z, [0.0176, -0.042, 0.095], [0.0186, -0.0525, 0.0915], 0.0011, 0.0011), 0.002);     // the crease round each wing
@@ -227592,7 +227585,7 @@ window.EnemyKit206 = (function () {
     // the eyes: a hood over each, a bag beneath, the lids cut narrow
     { const ex = x - EY[0], yb = y - EY[1], bd = Math.hypot(ex, yb, z - EY[2]), t = Math.min(1, Math.abs(ex) / EW), up = lidUp(ex, t), lo = lidLo(ex, t);
       d = smin(d, bd - ER - 0.0017, 0.006);
-      d = smin(d, cap(x, y, z, [0.0185, 0.0066, 0.0888], [0.047, 0.0062, 0.0772], 0.00275, 0.0024), 0.004);   // a heavy upper lid, hooded
+      d = smin(d, cap(x, y, z, [0.0185, 0.00525, 0.0888], [0.047, 0.0051, 0.0772], 0.00275, 0.0024), 0.004);   // a heavy upper lid, hooded
       d = smin(d, cap(x, y, z, [0.021, -0.0072, 0.0862], [0.044, -0.0062, 0.0787], 0.0019, 0.0016), 0.005);   // P1095: the lower lid, a soft roll under the ball
       const open = Math.max(yb - up, lo - yb, Math.abs(ex) - EW, EY[2] - z, ER - 0.0011 - bd); d = smax(d, -open, 0.0011); }
     // the frown: two short creases between the brows
@@ -227617,7 +227610,7 @@ window.EnemyKit206 = (function () {
   function creases(x0, y, z) {
     const fr = sm(0.02, 0.06, z); if (fr <= 0) return 0; const x = Math.abs(x0) * KX(y, z); let c = 0;
     // the forehead: four long lines, a little wavy, lower toward the temples, broken here and there
-    [[0.0295, 0.5, 0.0], [0.0405, 0.62, 1.7], [0.0515, 0.52, 3.9], [0.0625, 0.34, 5.3]].forEach(([y0, k, ph]) => { c += k * gs(y - y0 - 0.0016 * Math.sin(x0 * 85 + ph) + 1.5 * x * x, 0.0012) * sm(0.056, 0.036, x) * (0.4 + 0.6 * sm(0.2, 0.55, vn(x0 * 55 + ph * 9, ph, 1))); });
+    [[0.0295, 0.5, 0.0], [0.0405, 0.62, 1.7], [0.0515, 0.52, 3.9], [0.0625, 0.34, 5.3]].forEach(([y0, k, ph]) => { c += 0.46 * k * gs(y - y0 - 0.0016 * Math.sin(x0 * 85 + ph) + 1.5 * x * x, 0.0012) * sm(0.056, 0.036, x) * (0.4 + 0.6 * sm(0.2, 0.55, vn(x0 * 55 + ph * 9, ph, 1))); });
     // between the brows: two upright, and one across the root of the nose
     c += 0.85 * gs(x - 0.0056 - (y - 0.014) * 0.1, 0.0012) * sm(0.003, 0.009, y) * sm(0.03, 0.02, y) + 0.4 * gs(y - 0.0035 - 2 * x * x, 0.0011) * sm(0.011, 0.006, x);
     // crow's feet
@@ -227633,18 +227626,25 @@ window.EnemyKit206 = (function () {
   // his skin's colour at a point of the head (sRGB, 0..1), and its relief (metres)
   function skinAt(x0, y, z, o) {
     const ax = Math.abs(x0), x = ax * KX(y, z), fr = sm(0.015, 0.06, z), m = vn(x0 * 45, y * 45, z * 45), f = vn(x0 * 420, y * 420, z * 420), cr = Math.min(1.2, creases(x0, y, z)), yy = mouthY(x, y);
-    let r = 0.825, g = 0.652, b = 0.58;                                                                              // pale, but flesh
+    let r = 0.755, g = 0.558, b = 0.462;                                                                              // pale, but flesh
     const mix = (R, G, B, k) => { r += (R - r) * k; g += (G - g) * k; b += (B - b) * k; };
     mix(0.85, 0.685, 0.605, 0.5 * sm(0.022, 0.06, y) * fr);                                                          // the brow paler
     mix(0.78, 0.515, 0.47, (0.36 * gs(Math.hypot(x, y + 0.04, (z - 0.1) * 0.7), 0.02) + 0.3 * gs(Math.hypot(x - 0.04, y + 0.03), 0.022)) * fr);   // the blood in his nose and over the cheekbones
-    mix(0.66, 0.455, 0.42, 0.42 * gs(Math.hypot((x - 0.032) * 0.75, y + 0.002), 0.0135) * fr);                       // round the eyes: deep-set, a warm shadow
+    mix(0.37, 0.22, 0.18, 0.76 * gs(Math.hypot((x - 0.032) * 0.75, y + 0.002), 0.0135) * fr);                       // round the eyes: deep-set, a warm shadow
     mix(0.63, 0.375, 0.365, 0.72 * sm(0.0205, 0.015, x) * sm(0.074, 0.08, z) * sm(-0.0912, -0.0885, yy) * sm(-0.0752, -0.0778, yy));   // his lips
     { let sp = 0; [[0.036, 0.047, 0.0021], [-0.024, 0.061, 0.0017], [0.05, -0.012, 0.0022], [-0.044, 0.03, 0.0015]].forEach(([X, Y, q]) => { sp = Math.max(sp, sm(q * 1.5, q * 0.6, Math.hypot(x0 - X, y - Y) + 0.0012 * (f - 0.5))); }); mix(0.6, 0.41, 0.32, 0.26 * sp * fr); }   // the spots of age
+    {
+      const cheek = gs(x - 0.046 - 0.38 * (y + 0.034),0.011) * gs(y + 0.042,0.025);
+      mix(0.34,0.20,0.145,fr * (0.30) * cheek);
+      mix(0.30,0.155,0.09,fr * gs(x-0.006-0.12*y,0.0019) * gs(y-0.015,0.016) * (0.68));
+      mix(0.36,0.194,0.15,fr * gs(y+0.012-9*(x-0.033)**2,0.002) * gs(x-0.032,0.015) * 0.55);
+      mix(0.97,0.79,0.63,fr * gs(x-0.043,0.014) * gs(y+0.021,0.006) * (0.34));
+    }
     // grey where the hair grows: under the beard and the moustache (stubble thinning up onto the cheek: no edge), and the scalp
     { const bt = BTOP(Math.min(ax, 0.061)), st = vn(x0 * 800, y * 110, 7), tt = TTOP(ax), el = Math.atan2(y - HC[1], Math.hypot(x0, z - HC[2]));
-      const k = Math.max(sm(bt + 0.003, bt - 0.006, y) * (0.6 + 0.4 * st), 0.5 * sm(bt + 0.013, bt, y) * st * st * sm(0.012, 0.022, ax), sm(tt + 0.002, tt - 0.004, y) * sm(lerp(-0.086, -0.104, sm(0.014, 0.026, ax)), lerp(-0.081, -0.09, sm(0.014, 0.026, ax)), y) * sm(0.036, 0.03, ax) * (0.6 + 0.4 * st)) * sm(-0.02, 0.01, z);   // (the lower lip stays bare between the moustache and the beard, as in the film)
+      const k = Math.max(sm(bt + 0.014, bt - 0.005, y) * (0.6 + 0.4 * st), 0.5 * sm(bt + 0.021, bt, y) * st * st * sm(0.012, 0.022, ax), sm(tt + 0.002, tt - 0.004, y) * sm(lerp(-0.086, -0.104, sm(0.014, 0.026, ax)), lerp(-0.081, -0.09, sm(0.014, 0.026, ax)), y) * sm(0.036, 0.03, ax) * (0.6 + 0.4 * st)) * sm(-0.02, 0.01, z);   // (the lower lip stays bare between the moustache and the beard, as in the film)
       mix(0.7, 0.705, 0.72, 0.9 * k); mix(0.74, 0.735, 0.73, Math.max(sm(-0.031, -0.062, z), sm(0.79, 0.9, el)) * (0.7 + 0.3 * st)); }
-    const K = (0.96 + 0.06 * m + 0.05 * (f - 0.5)) * (1 - 0.27 * cr) * (1 - 0.5 * gs(yy + 0.082, 0.001) * sm(0.024, 0.018, x) * sm(0.074, 0.08, z));
+    const K = (0.96 + 0.06 * m + 0.05 * (f - 0.5)) * (1 - (0.27) * cr) * (1 - 0.5 * gs(yy + 0.082, 0.001) * sm(0.024, 0.018, x) * sm(0.074, 0.08, z));
     const ex = x - EY[0], t = Math.min(1, Math.abs(ex) / EW), lid = (0.7 * gs(y - lidUp(ex, t) - 0.0003, 0.0011) + 0.35 * gs(y - lidLo(ex, t) + 0.0003, 0.0009)) * sm(0.0148, 0.012, Math.abs(ex)) * sm(0.07, 0.078, z);   // the lash lines
     o = o || [0, 0, 0, 0]; o[0] = clamp(r * K * (1 - 0.6 * lid), 0, 1); o[1] = clamp(g * K * (1 - 0.05 * cr) * (1 - 0.66 * lid), 0, 1); o[2] = clamp(b * K * (1 - 0.07 * cr) * (1 - 0.66 * lid), 0, 1);
     o[3] = -0.0009 * cr + 0.00008 * (f - 0.5) + 0.0001 * (vn(x0 * 160, y * 160, z * 160) - 0.5) * fr; return o;
@@ -227752,14 +227752,13 @@ window.EnemyKit206 = (function () {
   // the balls, looking a little down and in; the iris a shallow dark cap on each (a separate piece, its own colour)
   const LOOK = V3(0, -0.06, 1).normalize(), EXP = EY[0] / KX(EY[1], EY[2]);   // the balls where the drawn-in sockets are
   function eyeGeos(far) { return [-1, 1].map((s) => { const g = new THREE.SphereGeometry(ER * HS, far ? 10 : 20, far ? 8 : 14); g.translate(s * EXP * HS, EY[1] * HS, EY[2] * HS); return g; }); }
-  function irisGeos(far) { return [-1, 1].map((s) => { const g = new THREE.SphereGeometry(ER * HS * 1.012, far ? 10 : 18, far ? 3 : 5, 0, TAU, 0, 0.475); g.rotateX(PI / 2); const q = new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), V3(-s * 0.04, LOOK.y, LOOK.z).normalize()); g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(q)); g.translate(s * EXP * HS, EY[1] * HS, EY[2] * HS); return g; }); }   // P1095: a little smaller, so white shows each side of it
+  function irisGeos(far) { return [-1, 1].map((s) => { const g = new THREE.SphereGeometry(ER * HS * 1.012, far ? 10 : 18, far ? 3 : 5, 0, TAU, 0, 0.418); g.rotateX(PI / 2); const q = new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), V3(-s * 0.04, LOOK.y, LOOK.z).normalize()); g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(q)); g.translate(s * EXP * HS, EY[1] * HS, EY[2] * HS); return g; }); }   // P1095: a little smaller, so white shows each side of it
 
   // ---------------------------------------------------------------- the body he wears it over (bind pose, body space): the outer robe's
   // surface by height, so hair and beard lie on it. rx: half width; zf / zb: front / back. ang 0 = his front, + toward his left (+x)
   const RB = [[1.66, 0.075, 0.07, 0.085], [1.6, 0.135, 0.115, 0.125], [1.53, 0.268, 0.15, 0.185], [1.47, 0.305, 0.168, 0.2], [1.38, 0.268, 0.178, 0.2], [1.22, 0.245, 0.18, 0.215],
     [1.06, 0.25, 0.185, 0.235], [0.8, 0.27, 0.2, 0.28], [0.4, 0.32, 0.25, 0.36], [0.0, 0.37, 0.3, 0.42]];   // the back follows the mantle's flare (the hair sank into it at mid-back)
   function hull(y) { let i = 0; while (i < RB.length - 2 && y < RB[i + 1][0]) i++; const a = RB[i], b = RB[i + 1], t = clamp((a[0] - y) / (a[0] - b[0]), 0, 1), k = t * t * (3 - 2 * t) * 0.6 + t * 0.4; return { rx: lerp(a[1], b[1], k), zf: lerp(a[2], b[2], k), zb: lerp(a[3], b[3], k) }; }
-  function onHull(ang, y, lift, o) { const H = hull(y), s = Math.sin(ang), c = Math.cos(ang), e = 2 / 2.4, sx = Math.sign(s) * Math.pow(Math.abs(s), e), cz = Math.sign(c) * Math.pow(Math.abs(c), e); return (o || V3()).set(sx * (H.rx + lift), y, cz * ((c > 0 ? H.zf : H.zb) + lift)); }
 
   // ---------------------------------------------------------------- hair, beard and brows: all in body space, built once with the template
   // P (head metres) -> body: where his eyes sit on the rig
@@ -227772,23 +227771,51 @@ window.EnemyKit206 = (function () {
 
   // THE HAIR. u runs from the front edge on his right, back round to the crown and on to the front edge on his left; t from the parting
   // to the ends. Each length lies over the scalp from the parting to just above the ear, falls past the jaw and lies on the robe: the
-  // back ones down his back, the front ones in two long falls beside his face, those between rest on the shoulder.
+  // back ones down his back, front locks sweeping forward either side of the collar.
   const PSI = 124 * D2R;
   const tipY = curve([[0, 0.98], [0.3, 1.0], [0.5, 1.06], [0.6, 1.14], [0.68, 1.16], [0.74, 1.12], [0.8, 1.08], [0.88, 1.04], [1, 1.08]]);
-  const landA = curve([[0, 180], [0.3, 158], [0.5, 132], [0.62, 112], [0.7, 94], [0.78, 70], [0.88, 50], [1, 38]]);   // behind the shoulders, and the front lengths forward over them, down the chest beside the beard (the film)
   const STR = new Map();
   function strand(u) {
-    const key = Math.round(u * 4096); if (STR.has(key)) return STR.get(key);
+    const key = u; if (STR.has(key)) return STR.get(key);
     const ps = (u * 2 - 1) * PSI, s = ps < 0 ? -1 : 1, a = Math.abs(ps) / PSI;
-    const e0 = lerp(2.2, 0.7, Math.pow(a, 0.9))   /* the hairline high off a tall forehead */, d0 = V3(-s * 0.004, Math.sin(e0), Math.cos(e0)).normalize();   // the two sides cross a little at the parting: a shadow, never a line of scalp
+    const e0 = lerp(2.2, 0.754, Math.pow(a, 0.9))   /* the hairline high off a tall forehead */, d0 = V3(-s * 0.004, Math.sin(e0), Math.cos(e0)).normalize();   // the two sides cross a little at the parting: a shadow, never a line of scalp
     const azX = lerp(180, 74, Math.pow(a, 1.1)) * D2R, elX = lerp(-0.42, 0.1, sm(0, 1, a)) + 0.05 * sm(0.5, 0.75, a) * (1 - sm(0.85, 1, a)), dX = dirAE(s, azX, elX);
     const pts = [];
-    for (let i = 0; i <= 6; i++) { const f = i / 6, d = slerpV(d0, dX, f); d.y += 0.12 * Math.sin(PI * f) * (1 - a * 0.6); d.normalize(); pts.push(castB(d.x, d.y, d.z, 0.007 + 0.016 * (1 - sm(0.25, 0.7, a)) * (1 - 0.5 * f) + 0.018 * Math.pow(f, 0.8) + 0.022 * Math.sin(PI * Math.pow(f, 0.7)) * (1 - 0.1 * a))   /* volume at the crown and the temples, never a cap */); }   // lifted off the skull: volume at the crown
-    const X = pts[6], jawY = HO.y - 0.118 * HS, out = V3(X.x - HO.x, 0, X.z - HO.z - 0.01).normalize();
-    pts.push(V3(X.x + out.x * 0.022, jawY, X.z + out.z * 0.022 - 0.008));
-    const ty = tipY(a) + 0.013 * noi(u * 13, 2) + 0.048 * (1 - sm(0.55, 0.92, a)), la = (landA(a) + 4 * noi(u * 17, 5)) * D2R * s, y1 = Math.min(1.49, jawY - 0.05);
-    if (ty < y1 - 0.02) { const n = 4; for (let i = 0; i <= n; i++) { const y = lerp(y1, ty, i / n); pts.push(onHull(la, y, 0.018 + 0.012 * (i / n) + 0.03 * (1 - sm(0.45, 0.8, a)), V3())); } }   // the back lengths stand clear of the mantle (they sank into it at mid-back)
-    else pts.push(onHull(la, Math.max(ty, 1.45), 0.02, V3()));
+    for (let i=0; i<=6; i++) {
+      const f=i/6, d=slerpV(d0,dX,f);
+      d.y+=0.12*Math.sin(PI*f)*(1-a*0.6);
+      d.normalize();
+      // The exposed boundary is the whole last longitude, not just the centre part.
+      // Sink it into the scalp and let volume build up behind it towards the crown.
+      const root=sm(0.83,1,a), temple=sm(0.77,1,f);
+      const part=sm(0.0,0.24,f);
+      const volume=0.005+0.008*f+0.027*sm(0.43,0,a)+part*(0.005+0.015*Math.sin(PI*f)
+        +0.004*Math.sin(29*a+3*f+s*0.72)+0.002*Math.sin(53*a+3*f));
+      const lift=lerp(volume,-0.003+0.006*temple,root);
+      const point=castB(d.x,d.y,d.z,lift+0.012*sm(0.6,0.95,f)*sm(0.64,0.29,a));
+      point.x+=0.005*(1-f)*sm(0.0,0.65,a);
+      point.y+=0.003*Math.sin(PI*f)*(s>0?1:0.45);
+      pts.push(point);
+    }
+    // Separate at the temples. Connecting the two drapes over the moving arms
+    // stretched triangles right through both sleeves.
+    const X = pts[6], frontLock = a > 0.7, w = frontLock ? (1-a)/0.3 : a/0.7;
+    const ty = tipY(a) + 0.032 * noi(u*13,2) + 0.029 * Math.sin(u*TAU*9+0.6) + 0.055;
+    if (frontLock) {
+      // Follow the jaw before passing the shoulder. Avoid a straight bridge over empty space.
+      pts.push(V3(s*(0.081+0.035*w),1.751,0.077-0.066*w),
+               V3(s*(0.078+0.048*w),1.695,0.13-0.052*w),
+               V3(s*(0.081+0.078*w),1.608,0.202-0.042*w));
+    } else {
+      pts.push(V3(lerp(X.x,s*w*0.16,0.55),1.704,-0.183+0.064*w*w),
+               V3(s*w*0.177,1.61,-0.221+0.045*w*w));
+    }
+    for (let i=0;i<=5;i++) {
+      const f=i/5, y=lerp(1.52,ty,f), H=hull(y);
+      const x=frontLock ? 0.079+0.072*w+0.016*f*(1-2*w) : w*(0.186-0.02*f);
+      const z=frontLock ? H.zf+0.068-0.028*w : -H.zb-0.047+0.033*w*w;
+      pts.push(V3(s*x,y,z+0.007*Math.sin(16*u+7*f)));
+    }
     const cv = new THREE.CatmullRomCurve3(pts, false, 'centripetal'); cv.arcLengthDivisions = 120;
     const r = { cv, a, s, e: 6 / (pts.length - 1) }; STR.set(key, r); return r;
   }
@@ -227796,7 +227823,10 @@ window.EnemyKit206 = (function () {
     const S = strand(u), p = S.cv.getPointAt(clamp(t, 0, 1)), T = S.cv.getTangentAt(clamp(t, 0, 1)), q = (u * 2 - 1) * PSI;
     const out = V3(p.x - HO.x, 0.0, p.z - HO.z).normalize(); out.addScaledVector(T, -out.dot(T)).normalize();
     const r1 = 1 - Math.abs(Math.sin(q * 15 + 0.6 * noi(q * 4, t * 3))), r2 = 1 - Math.abs(Math.sin(q * 37 + t * 2)), env = 0.5 + 0.5 * sm(0.02, 0.2, t);   // P1080 r2: broken up from the parting (a smooth cap)
-    p.addScaledVector(out, ((r1 * 0.008 + r2 * 0.003 - 0.004) * env + (lift || 0)));
+    /* P1170: a shared wave runs from the cheek to the ends, across groups of locks. */
+    const wave = sm(0.24, 0.93, t) * 0.82;
+    p.x += wave * (0.018 * Math.sin(13 * t + 9 * u) + 0.009 * Math.sin(20 * t - 19 * u));
+    p.addScaledVector(out, ((r1 * 0.005 + r2 * 0.002 - 0.002) * env + (lift || 0)));
     return { p, out, k: 0.12 + 0.22 * sm(0, 0.3, t) + 0.16 * r1 * env + 0.1 * r2 * env + 0.32 * sm(0.4, 1, t) };
   }
 
@@ -227805,7 +227835,7 @@ window.EnemyKit206 = (function () {
   // THE BEARD: one body growing from a closed line of roots (sideburn, cheek, under the lip, the other cheek, back under the jaw) and
   // flowing into one long soft mass down his chest to a point at mid-chest (the reference: the frog clasps show below it); grey, dark round
   // the mouth and down its middle
-  const BEARD_TIP = 1.34;   // mid-chest
+  const BEARD_TIP = 1.31;   // mid-chest
   function beardFrame() {
     // A continuous descent from chin to sternum. The earlier fixed-height control point could double back
     // above the previous one and turn the front of the beard over itself across the collar.
@@ -227818,7 +227848,7 @@ window.EnemyKit206 = (function () {
     const cv = new THREE.CatmullRomCurve3(sp, false, 'centripetal'); cv.arcLengthDivisions = 100; return cv;
   }
   let BF = null, BROOT = null;
-  const bw = curve([[0, 0.072], [0.12, 0.09], [0.3, 0.09], [0.5, 0.076], [0.72, 0.061], [0.88, 0.04], [1, 0.015]]), bd = curve([[0, 0.06], [0.2, 0.055], [0.6, 0.04], [1, 0.012]]);
+  const bw = curve([[0, 0.072], [0.12, 0.09], [0.3, 0.09], [0.5, 0.076], [0.72, 0.058], [0.88, 0.042], [1, 0.021]]), bd = curve([[0, 0.06], [0.2, 0.055], [0.6, 0.04], [1, 0.012]]);
   function beardRoots() {
     if (BROOT) return BROOT;
     // in head metres; a loop from his right sideburn over the cheek, under the lip, to the left sideburn and back under the jaw
@@ -227839,7 +227869,8 @@ window.EnemyKit206 = (function () {
     const a = u * TAU, r1 = 1 - Math.abs(Math.sin(a * 5 + 0.7 * noi(a, t * 3) + t * 1.4)), r2 = 1 - Math.abs(Math.sin(a * 13 + t * 3)), W = bw(t) * (0.9 + 0.1 * r1 + 0.05 * r2) + (lift || 0), Dp = bd(t) + (lift || 0) * 0.7;
     const ring = c.clone().addScaledVector(side, -Math.cos(a) * W).addScaledVector(fw, Math.sin(a) * Dp);
     const root = R.getPointAt(u), k = sm(0, 0.34, v), p = root.lerp(ring, k);
-    p.y += sm(0.56, 1, v) * (0.013 * (1 + Math.sin(5 * a + 1.2)) + 0.006 * r2);
+    p.x += Math.sin(PI * v) * (0.006 * Math.sin(12 * v + 2 * a) + 0.003 * Math.sin(8 * v - a));
+    p.y += sm(0.56, 1, v) * (0.008 * (1 + Math.cos(2*a)) + 0.005*r2 + 0.003*r1);
     const out = V3(-Math.cos(a), 0, Math.sin(a) * 0.8).normalize(); p.addScaledVector(out, 0.009 * Math.sin(PI * clamp(v / 0.3, 0, 1)));
     if (p.y > HO.y - 0.24 * HS) pushOut(p, 0.0004 + 0.009 * sm(0, 0.28, v) * (0.6 + 0.4 * r1));
     const mid = sm(0.12, 0.0, Math.abs(Math.cos(a))) * Math.max(0, Math.sin(a)), dark = mid * (0.3 + 0.5 * sm(0.04, 0.22, v) * sm(0.62, 0.3, v));   // darkest down the chin, under the mouth (the film)
@@ -227852,24 +227883,24 @@ window.EnemyKit206 = (function () {
     p.z += th; return { p: toB(p), out: V3(s * 0.4, -0.25, 1).normalize(), k: clamp(0.36 + 0.2 * r + 0.12 * Math.pow(a, 2) + 0.1 * v, 0, 1) };   // a full grey moustache over the mouth, a shade darker than the beard: never a bare dark patch at range
   }
   // the brows: short dark hairs set low and straight, drawn down hard toward the nose
-  const BRY = curve([[0, 0.0075], [0.3, 0.0116], [0.65, 0.0155], [1, 0.0137]]);   // low and hard, angled down to the nose
+  const BRY = curve([[0,0.0075],[0.24,0.010],[0.62,0.014],[0.83,0.0135],[1,0.009]]);
   function browAt(s, u, v, lift) {   // u along the brow from the nose, v across it from below
     const x = lerp(0.0105, 0.0545, u), th = BRT(u) * Math.sin(PI * clamp(v, 0, 1)) + (lift || 0), y = BRY(u) + lerp(-0.5, 0.5, v) * BRH(u) + 0.0003 * Math.sin(u * 9 + v * 3), q = front(s * x, y);
     const n = grad(q.x, q.y, q.z, V3()); q.addScaledVector(n, 0.0005 + th); return { p: toB(q), out: n, k: clamp(0.25 + 0.3 * v - 0.15 * u + 0.15 * Math.abs(Math.sin(u * 31 + v * 2)), 0, 1) };
   }
-  const BRH = curve([[0, 0.0014], [0.2, 0.0084], [0.6, 0.0078], [1, 0.003]]), BRT = curve([[0, 0.0018], [0.25, 0.0052], [0.7, 0.0048], [1, 0.0024]]);   // bushy, overhanging (Lee)
+  const BRH = curve([[0,0.002],[0.2,0.008],[0.55,0.006],[1,0.001]]), BRT = curve([[0,0.001],[0.25,0.0026],[0.7,0.002],[1,0.0006]]);
   function browLocks(HK, put, far) {
     const rnd = rng(4471);
     [-1, 1].forEach((s) => put(HK.sheet(far ? 8 : 18, far ? 3 : 6, (u, v) => browAt(s, s > 0 ? u : 1 - u, v), [2, 0.3], false)));
     [-1, 1].forEach((s) => { for (let i = 0, n = far ? 0 : 70; i < n; i++) {
       const t = (i + rnd()) / n, x = lerp(0.008, 0.053, t), y = BRY(t) + (rnd() - 0.5) * 0.0038 * (1 - 0.4 * t), L = lerp(0.008, 0.014, rnd()) * (1 - 0.25 * t), an = lerp(0.9, 0.05, Math.pow(t, 0.6)) + (rnd() - 0.5) * 0.3;
-      const pts = [0, 0.5, 1].map((f) => { const q = front(x + s * Math.cos(an) * L * f, y + Math.sin(an) * L * f * 0.7); q.z += 0.0009 + 0.0014 * Math.sin(PI * f * 0.7); return toB(q); });
-      put(HK.lock(pts, 0.00138 * HS * (far ? 1.7 : 1), 0.4, V3(0, 0.25, 1), 0.12 + 0.2 * rnd(), 0.15, { n: far ? 2 : 3, r: 3 }));
+      const pts = [0, 0.5, 1].map((f) => { const q = front(s * (x + Math.cos(an) * L * f), y + Math.sin(an) * L * f * 0.7); q.z += 0.0009 + 0.0014 * Math.sin(PI * f * 0.7); return toB(q); });
+      put(HK.lock(pts, 0.00087 * HS * (far ? 1.7 : 1), 0.4, V3(0, 0.25, 1), 0.12 + 0.2 * rnd(), 0.15, { n: far ? 2 : 3, r: 3 }));
     } });
   }
 
   // the bones the hair hangs from: head (2) above, chest (1) below
-  const W_HAIR = (y) => sm(1.4, 1.62, y), W_BEARD = (y) => sm(1.3, 1.54, y);
+  const W_HAIR = (y) => sm(1.56, 1.71, y), W_BEARD = (y) => sm(1.3, 1.54, y);
   function skinOf(g, wf) {
     const p = g.attributes.position, n = p.count, SI = new Uint16Array(n * 4), SW = new Float32Array(n * 4);
     for (let i = 0; i < n; i++) { const w = wf(p.getY(i)); SI[i * 4] = 2; SI[i * 4 + 1] = 1; SW[i * 4] = w; SW[i * 4 + 1] = 1 - w; }
@@ -227887,38 +227918,37 @@ window.EnemyKit206 = (function () {
     [0, 1].forEach((far) => {
       const HK = make(0x8e959c, 0xcdd2d7, 0xf5f7f9), BK = make(0x83817e, 0xb9b7b4, 0xe7e5e2), TK = make(0x6f7276, 0xa6aaae, 0xe2e4e6), RK = make(0x514943, 0x6f685f, 0xa3a09a);
       const H = [], B = [];
-      H.push(HK.sheet(far ? 60 : 112, far ? 16 : 32, (u, v) => hairAt(u, v), [8, 1.6], false));
-      const rnd = rng(7193), along = (u0, t0, L, lift, w, flat, k0, o) => { const n = 8, pts = [], ks = []; for (let j = 0; j <= n; j++) { const q = hairAt(clamp(u0 + 0.004 * Math.sin(j * 1.3 + u0 * 40), 0, 1), Math.min(0.995, t0 + L * j / n), lift * sm(0, 0.3, j / n) - 0.002 * (1 - sm(0, 0.2, j / n))); pts.push(q.p); ks.push(q.k + k0); } H.push(HK.lock(pts, w, flat, hairAt(u0, t0 + L * 0.5).out, ks, 0.05, o)); };
-      for (let i = 0, n = far ? 16 : 46; i < n; i++) along(((i + 0.5) / n + (rnd() - 0.5) * 0.012), 0.04 + 0.1 * rnd(), 0.7 + 0.14 * rnd(), 0.003 + 0.004 * rnd(), (far ? 0.016 : 0.011) + 0.008 * rnd(), 0.28, 0.06 * rnd(), { n: far ? 6 : 12, r: far ? 3 : 4, root: 0.3, pow: 0.7 });
-      for (let i = 0, n = far ? 14 : 64; i < n; i++) { const u0 = 0.2 + 0.6 * rnd(), cb = 1 - Math.abs(u0 - 0.5) * 1.2;   // the back half, thickest down the middle
-        along(u0, 0.3 + 0.25 * rnd(), 0.35 + 0.55 * rnd() * cb, 0.006 + 0.012 * rnd(), (far ? 0.018 : 0.008) + 0.014 * rnd(), 0.28, 0.08 * rnd(), { n: far ? 5 : 10, r: far ? 3 : 4, root: 0.25, pow: 0.6 }); }
-      // Fine parted locks break up the straight ridge above the brow, sweeping back into the heavier lengths.
-      const fly = rng(7863);
-      for (const sd of [-1, 1]) for (let i = 0, n = far ? 6 : 19; i < n; i++) {
-        const u = 0.5 + sd * (0.37 + 0.13 * fly()), pts = [], L = 0.17 + 0.16 * fly(), arch = 0.002 + 0.004 * fly();
-        for (let j = 0; j <= 7; j++) {
-          const f = j / 7, q = hairAt(clamp(u + sd * 0.016 * Math.sin(f * PI), 0, 1), f * L);
-          const up = q.p.clone().sub(HO).normalize();
-          pts.push(q.p.addScaledVector(up, arch * Math.sin(PI * f) - 0.002));
-        }
-        H.push(HK.lock(pts, (far ? 0.006 : 0.003) + 0.002 * fly(), 0.26, V3(0, 0.75, 0.68), 0.32 + 0.43 * fly(), 0.05, { n: far ? 6 : 10, r: far ? 3 : 4, root: 0.3, pow: 1.05 }));
+      // Independent grids keep the split at the same place at both distances.
+      for (const [lo,hi,n] of [[0,0.14999,17],[0.15001,0.84999,78],[0.85001,1,17]]) {
+        H.push(HK.sheet(far ? (n===17?10:40) : n, far ? 16 : 32,
+          (u,v) => hairAt(lerp(lo,hi,u),v*(0.5+0.5*v)), [8*(hi-lo),1.6], false));
       }
-      // P1154: taper the silver lengths below a softly curved underlayer. The locks turn together in loose waves.
-      // Keep the beard and brow seeds independent of the number of ends in either detail level.
-      const sr = rng(1154);
-      for (let i = 0, n = far ? 29 : 78; i < n; i++) {
-        const u = (i + 0.18 + 0.64 * sr()) / n, depth = 1 - sm(0.6, 0.96, Math.abs(2 * u - 1));
-        const q = hairAt(u, 1), bend = 0.014 * Math.sin(31 * u + 0.7) + 0.012 * (sr() - 0.5);
-        const len = (0.022 + 0.05 * sr() + 0.058 * Math.pow(Math.sin(u * 21 + 0.46), 2)) * (0.43 + depth * 0.57), pts = [], ks = [];
-        for (let j = 0; j <= 6; j++) {
-          const f = j / 6, v = hairAt(u, 0.81 + 0.19 * f, 0.007 * sm(0, 0.6, f));
-          v.p.x += bend * Math.sin(f * PI * 1.45) * f;
-          v.p.y -= len * f * f;
-          v.p.addScaledVector(q.out, 0.009 * Math.sin(PI * f));
-          pts.push(v.p); ks.push(v.k + 0.04);
+      // Build overlapping, tapered locks on the scalp surface. Each gets its own
+      // root-to-tip paint coordinates, so the brushwork follows the bend at the ear.
+      const rnd=rng(7193), fly=rng(7863), sr=rng(1154), comb=rng(1171);
+      const baseCount=H.reduce((n,g)=>n+g.attributes.position.count,0);
+      for(const [lo,hi,count] of [[0,0.14999,6],[0.15001,0.84999,20],[0.85001,1,6]]){
+        const pitch=(hi-lo)/count;
+        for(let i=0;i<count;i++){
+          const offset=(i+0.48+0.23*(comb()-0.5))*pitch;
+          const u=lo+offset, phase=comb()*TAU, depth=0.007+comb()*0.009;
+          const width=pitch*(0.69+0.22*comb()), ext=0.02+0.046*comb();
+          const g=HK.sheet(far?3:7,far?9:30,(b,t)=>{
+            const side=b*2-1, taper=1-0.98*sm(0.73,1,t);
+            const center=u+pitch*(0.22*Math.sin(t*9+phase)+0.32*Math.sin(t*3.5+phase))*sm(0,0.38,t);
+            const a=clamp(center+side*width*taper,lo,hi);
+            const r=hairAt(a,t*(0.5+0.5*t)), arch=Math.max(0,1-side*side);
+            const rise=sm(0.085,0.19,t)*sm(0.999,0.975,Math.abs(2*a-1));
+            r.p.addScaledVector(r.out,(-0.006+depth*1.08*arch*rise)*taper);
+            r.p.y-=ext*sm(0.8,1,t);
+            r.p.x+=(0.011*Math.sin(phase+t*17)+0.007*Math.sin(phase+9*t))*sm(0.4,1,t);
+            r.k=0.20+0.53*arch+0.14*Math.sin(phase+t*6);
+            return r;
+          },[1,1],false);
+          H.push(g);
         }
-        H.push(HK.lock(pts, (far ? 0.024 : 0.013) + 0.008 * sr(), 0.25, q.out, ks, 0.035, { n: far ? 4 : 8, r: far ? 3 : 4, root: 0.35, pow: 0.79 }));
       }
+      const lockEnd=H.reduce((n,g)=>n+g.attributes.position.count,0);
       // Comb the temples into the sideburns, varying the turning point before the strands rejoin the beard.
       for (const sd of [-1, 1]) for (let i = 0, n = far ? 5 : 14; i < n; i++) {
         const u = (i + 0.5) / n, pts = [], az = (98 - 30 * u) * D2R;
@@ -227931,21 +227961,21 @@ window.EnemyKit206 = (function () {
         H.push(HK.lock(pts, (far ? 0.015 : 0.007) + sr() * 0.003, 0.34, V3(sd, 0, 0.1), 0.34 + 0.24 * sr(), 0.08, { n: far ? 5 : 10, r: far ? 3 : 4, root: 0.6, pow: 0.65 }));
       }
       B.push(BK.sheet(far ? 40 : 96, far ? 12 : 30, (u, v) => beardAt(u, v), [7, 1.2], true));
-      for (let i = 0, n = far ? 12 : 58; i < n; i++) { const u0 = rnd(), v0 = 0.0 + 0.2 * rnd(), L = 0.45 + 0.5 * rnd(), pts = [], ks = []; for (let j = 0; j <= 6; j++) { const q = beardAt(u0 + 0.01 * Math.sin(j + i), Math.min(0.99, v0 + L * j / 6), 0.002 - 0.0025 * j / 6); pts.push(q.p); ks.push(q.k); } B.push(BK.lock(pts, (far ? 0.013 : 0.008) + 0.005 * rnd(), 0.3, beardAt(u0, v0 + L / 2).out, ks, 0.05, { n: far ? 4 : 8, r: far ? 3 : 4, root: 0.4, pow: 1.15 })); }   // tapering clumps
+      for (let i = 0, n = far ? 10 : 35; i < n; i++) { const u0 = rnd(), v0 = 0.0 + 0.2 * rnd(), L = 0.45 + 0.5 * rnd(), pts = [], ks = []; for (let j = 0; j <= 6; j++) { const q = beardAt(u0 + 0.01 * Math.sin(j + i), Math.min(0.99, v0 + L * j / 6), 0.002 - 0.0025 * j / 6); pts.push(q.p); ks.push(q.k); } B.push(BK.lock(pts, (far ? 0.013 : 0.008) + 0.005 * rnd(), 0.3, beardAt(u0, v0 + L / 2).out, ks, 0.05, { n: far ? 4 : 8, r: far ? 3 : 4, root: 0.4, pow: 1.15 })); }   // tapering clumps
       for (let i = 0, n = far ? 0 : 20; i < n; i++) { const sd = i & 1, u0 = (sd ? 0.5 : 0) + (rnd() - 0.5) * 0.3, v0 = 0.1 + 0.4 * rnd(), L = 0.2 + 0.3 * rnd(), pts = [], ks = []; for (let j = 0; j <= 5; j++) { const q = beardAt(u0, Math.min(0.99, v0 + L * j / 5), 0.003 + 0.004 * j / 5); pts.push(q.p); ks.push(Math.min(1, q.k + 0.15)); } B.push(BK.lock(pts, 0.0035 + 0.002 * rnd(), 0.3, beardAt(u0, v0 + L / 2).out, ks, 0.05, { n: 5, r: 3, root: 0.3, pow: 1.3 })); }   // wisps standing off its sides
       // Unequal, slightly curled outer locks carry the pale stripes down past the darker centre.
-      for (let i = 0, n = far ? 8 : 32; i < n; i++) {
+      for (let i = 0, n = far ? 6 : 19; i < n; i++) {
         const u = 0.035 + 0.43 * i / (n - 1), pts = [], v0 = 0.03 + 0.15 * fly(), end = 0.58 + 0.35 * fly();
         for (let j = 0; j <= 10; j++) {
           const f = j / 10, v = lerp(v0, end, f), bend = Math.sin(11 * f + 18 * u) * Math.sin(PI * f);
-          const p = beardAt(u + 0.012 * bend, v, 0.003 * Math.sin(PI * f) - 0.003 * f).p;
+          const p = beardAt(u + 0.024 * bend, v, 0.003 * Math.sin(PI * f) - 0.003 * f).p;
           p.x += 0.0015 * bend; pts.push(p);
         }
-        B.push(BK.lock(pts, (far ? 0.011 : 0.005) + 0.004 * fly(), 0.32, beardAt(u, 0.42).out, 0.54 + 0.32 * fly(), 0.05, { n: far ? 5 : 12, r: far ? 3 : 4, root: 0.15, pow: 0.88 }));
+        B.push(BK.lock(pts, (far ? 0.014 : 0.008) + 0.005 * fly(), 0.32, beardAt(u, 0.42).out, 0.54 + 0.32 * fly(), 0.05, { n: far ? 5 : 12, r: far ? 3 : 4, root: 0.15, pow: 0.88 }));
       }
       B.push(TK.sheet(far ? 12 : 36, far ? 4 : 8, (u, v) => tacheAt(u * 2 - 1, v), [3, 0.4], false));
       // P1095: whiskers rooted in the cheek above the beard's edge, of every length, lying down over it: the beard grows out of the face (its upper edge was one straight line)
-      for (let i = 0, n = far ? 14 : 64; i < n; i++) { const sd = i & 1 ? 1 : -1, x0 = 0.014 + 0.036 * rnd(), y0 = BTOP(x0) + 0.001 + 0.009 * rnd() * rnd(), L = 0.014 + 0.02 * rnd(), pts = [];
+      for (let i = 0, n = far ? 14 : 64; i < n; i++) { const sd = i & 1 ? 1 : -1, x0 = 0.014 + 0.036 * rnd(), y0 = BTOP(x0) + 0.0005 + 0.004 * rnd() * rnd(), L = 0.014 + 0.02 * rnd(), pts = [];
         for (let j = 0; j <= 3; j++) { const f = j / 3, q = front(sd * x0 * (1 + 0.04 * f), y0 - L * f); q.z += 0.0006 + 0.0034 * f; pts.push(toB(q)); }
         B.push(BK.lock(pts, (far ? 0.006 : 0.0034) + 0.002 * rnd(), 0.35, V3(sd * 0.5, 0, 1).normalize(), 0.42 + 0.3 * rnd(), 0.05, { n: far ? 2 : 4, r: 3, root: 0.2, pow: 1.1 })); }
       // P1080 r2: the moustache's two wings: locks from under the nose sweeping out and down past the mouth into the beard (forked, the film)
@@ -227964,9 +227994,102 @@ window.EnemyKit206 = (function () {
         }
         B.push(TK.lock(pts, (far ? 0.01 : 0.0055) + 0.003 * fly(), 0.41, V3(sd * a, -0.15, 1).normalize(), 0.28 + 0.23 * fly(), 0.09, { n: far ? 5 : 9, r: 4, root: 0.2, pow: 0.92 }));
       }
+      /* P1170: soften the highlight on outer strands towards the larger mass.
+         Only the outer hemisphere is blended, leaving the underside shaded. */
+      const soften = (list, beard) => {
+        const n = V3(), guide = V3();
+        for (const g of list) {
+          const { position: p, normal: N } = g.attributes;
+          for (let j = 0; j < p.count; j++) {
+            const x = p.getX(j) - HO.x, y = p.getY(j) - HO.y, z = p.getZ(j) - HO.z;
+            guide.set(x, beard ? 0.012 : Math.max(0, y), beard ? 0.084 : z).normalize();
+            n.fromBufferAttribute(N, j);
+            // Tucked undersides share the same broad lighting as the rest of the lock.
+            if (n.dot(guide)<0) n.negate();
+            n.lerp(guide, beard ? 0.9 : 0.84).normalize();
+            N.setXYZ(j, n.x, n.y, n.z);
+          }
+        }
+      };
+      soften(H, false); soften(B, true);
+      {
+        /* Shape locks together so the painted lights follow the swept volume. */
+        const groom = (list, beard) => {
+          for (const g of list) {
+            const {position:p, color:c, normal:n} = g.attributes;
+            for (let j=0;j<p.count;j++) {
+              const x=p.getX(j)-HO.x, y=p.getY(j)-HO.y, z=p.getZ(j)-HO.z;
+              const f=sm(-0.10,-0.36,y), t=sm(-0.04,-0.62,y);
+              const phase= Math.sin(y*21+7*x) + 0.34*Math.sin(y*43+3*z);
+              if (beard) {
+                p.setX(j,HO.x+x*(1+f*0.24) + f*phase*0.005);
+                p.setY(j,p.getY(j)+f*0.042);
+                // Compress the underside over the collar, leaving the chin and front profile intact.
+                const height=p.getY(j), clearance=hull(height).zf+0.052;
+                const depth=p.getZ(j)+f*0.022;
+                p.setZ(j,depth+sm(1.715,1.64,height)*Math.max(0,clearance-depth)*0.98);
+              } else {
+                p.setX(j,HO.x+x+t*phase*0.006);
+                p.setY(j,p.getY(j)-t*0.018);
+              }
+              const u=x+0.012*phase+0.4*z;
+              const value=0.5+0.5*Math.sin(u*105+Math.sin(41*u+y*6));
+              // Carry the silver down from the temples. Keep the deepest grey under the lip.
+              const tint=beard ? 0.36+0.14*sm(0.028,0.087,Math.abs(x))+0.13*f : 0.68;
+              const light=tint*(0.76+0.13*value+0.095*Math.sin(y*9+4*x))*(beard?0.83+0.31*f:1);
+              const part=sm(0.018,0.084,y)*sm(0.035,0.002,Math.abs(x));
+              const shade=beard ? 0.81 : (0.71-0.32*part-0.11*sm(0.015,-0.11,y)*sm(-0.3,-0.16,y));
+              const v=shade*(0.26*c.getX(j)+0.74*light);
+              const root = beard ? sm(-0.135,-0.035,y)*sm(0.02,0.074,Math.abs(x)) : 0;
+              c.setXYZ(j,lerp(v*0.98,0.43,root),lerp(v,0.27,root),lerp(v*1.04,0.20,root));
+            }
+          }
+        };
+        groom(H,false);groom(B,true);
+      }
+      const scalpCount=H.reduce((n,g)=>n+g.attributes.position.count,0);
       browLocks(RK, (g) => H.push(g), far);
       H.forEach((g) => skinOf(g, W_HAIR)); B.forEach((g) => skinOf(g, W_BEARD));
-      out.push(mergeGeos(H.concat(B)));
+      const hair=mergeGeos(H.concat(B)), p=hair.attributes.position;
+      // One continuous brush direction across the sheets and locks, independent of each
+      // strip's UV seam. Leave the brows on the original texture.
+      const beardStart=H.reduce((n,g)=>n+g.attributes.position.count,0);
+      const brush=new Float32Array(p.count*4);
+      for(let j=0;j<p.count;j++){
+        if(j>=scalpCount && j<beardStart) continue;
+        const x=p.getX(j)-HO.x,y=p.getY(j)-HO.y,z=p.getZ(j)-HO.z;
+        const crown=sm(-0.1,0.035,y), beard=j>=beardStart;
+        const flow=x+0.009*Math.sin(18*y+5*x)+0.005*Math.sin(31*y-10*x);
+        const arc=Math.atan2(z+0.012,Math.hypot(x,y+0.025))*0.15+0.45*Math.abs(x);
+        // Blend two sets of strokes, not their coordinates. Interpolating the
+        // coordinates turns the grain across the temple and breaks the flow.
+        brush[4*j]=flow+(beard?0.07:0.25)*z;
+        brush[4*j+1]=arc;
+        brush[4*j+2]=beard?0.8:1;
+        brush[4*j+3]=beard?0:crown;
+        if(j>=baseCount && j<lockEnd){
+          const u=hair.attributes.uv.getX(j), v=hair.attributes.uv.getY(j);
+          brush[4*j]=(u-0.5)*0.031+0.003*Math.sin(v*9);
+          brush[4*j+1]=v;
+          brush[4*j+3]=-1;
+          const c=hair.attributes.color;
+          const s=0.39+0.52*Math.sin(PI*u)+0.076*Math.sin(16*v+3*u);
+          c.setXYZ(j,c.getX(j)*s,c.getY(j)*s,c.getZ(j)*s);
+        }
+      }
+      hair.setAttribute('brush',new THREE.BufferAttribute(brush,4));
+      // Two bending modes. Roots stay fixed. The free ends trail the mid-lengths.
+      const mid=new Float32Array(3*p.count), tip=new Float32Array(3*p.count);
+      for(let j=0;j<p.count;j++){
+        const x=p.getX(j), y=p.getY(j), z=p.getZ(j);
+        const fall=sm(1.69,1.04,y), rear=z<0, w=rear?1:0.55;
+        mid[3*j]=w*fall*(1-fall)*0.04;
+        tip[3*j]=w*fall*fall*(0.026+0.006*Math.sin(36*x));
+        tip[3*j+1]=0.004*fall*fall*Math.sin(27*x);
+      }
+      hair.morphTargetsRelative=true;
+      hair.morphAttributes.position=[mid,tip].map(a=>new THREE.BufferAttribute(a,3));
+      out.push(hair);
     });
     return out;
   }
@@ -227975,12 +228098,12 @@ window.EnemyKit206 = (function () {
   // down, never flung; the free hand does the commanding, slowly; he never crouches. u = upper arm, f = forearm (out, up, forward, mirrored
   // per side), b = the hand's roll. The staff hand (aR) holds the staff upright before him, the free hand (aL) opens palm-up
   const PALM = (u, f, w) => ({ u, f, b: [f[2], 0.0, -f[0]], w: w || 0 });   // the hand rolled until its palm lies to the sky
-  const PLANT = { u: [0.22, -0.91, 0.35], f: [-0.42, -0.06, 0.9], b: [-0.12, 1, 0.3] };            // the staff planted before him
+  const PLANT = { u: [0.37, -0.86, 0.35], f: [0.36, 0.05, 0.93], b: [0, 1, 0.17] };
   const LIFT = { u: [0.26, -0.52, 0.8], f: [-0.3, 0.42, 0.86], b: [-0.12, 1, 0.3] };               // the staff raised off the ground, the orb lifted high
   const CARRY = { u: [0.24, -0.8, 0.55], f: [-0.34, 0.12, 0.93], b: [-0.12, 1, 0.3] };              // carried on the move, the foot of it off the stone
-  const HOLD = PALM([0.42, -0.86, 0.28], [0.58, 0.2, 0.79]);                                         // the free hand open, palm up: commanding (the reference)
+  const HOLD = PALM([0.61, -0.72, 0.31], [0.55, 0.67, 0.5]);                                         // the free hand open, palm up: commanding (the reference)
   const EASY = PALM([0.3, -0.94, 0.14], [0.4, -0.2, 0.89]);                                          // at rest, the hand low and open
-  const RAISE = PALM([0.46, -0.86, 0.22], [0.45, 0.32, 0.83]);                                     // the reference's pose: the open hand raised to his chest, palm up, the sleeve hanging from the forearm
+  const RAISE = PALM([0.62, -0.72, 0.28], [0.46, 0.69, 0.56]);
   const DRAW_IN = PALM([0.5, -0.74, -0.2], [0.42, 0.38, 0.82]);                                      // drawn back to gather the spell
   const THRUST = { u: [0.28, -0.08, 0.96], f: [0.12, 0.12, 0.99], b: [-1, 0, 0.08], wz: 1.1 };      // driven out, palm first, fingers up
   const VOICE = { u: [0.3, 0.16, 0.94], f: [0.14, 0.8, 0.58], b: [-1, 0, 0.1], wz: 1.1 };           // raised high before him, palm out: the Voice
@@ -228010,13 +228133,13 @@ window.EnemyKit206 = (function () {
   });
 
   // ---------------------------------------------------------------- the def
-  const HEAD_N = /p1095_n|glaze_e0dbd2|glaze_3a2c22/, HEAD_F = /p1095_f|glaze_e0dbd3|glaze_3a2c23/;
+  const HEAD_N = /p1095_n|glaze_b6aaa0|glaze_3a2c22/, HEAD_F = /p1095_f|glaze_b6aaa1|glaze_3a2c23/;
   EH.register(ID, {
     race: 'human', skin: 0xd6ae9e,   /* P1095: his hands in the flesh of his face (the film still: skin about 0.79 / 0.58 / 0.55 of his hair's white) */ crown: 5.36, sRef: 1.95,   // crown: his head top at boss scale, matched to the legacy model's 5.42 (rule 6)
     warm: warmUp,
     motion: 'mage', motionSet: SAR_MOTION,
     noHead: true, face: false, keepFar: /./,
-    // his head, eyes and irises come in two detail levels told apart by one digit of their colour (near ...ae / b9 / 22, far ...af / b8 / 23);
+    // HEAD_N and HEAD_F match the skin tags and the eye material colours at each detail level.
     // the names must match what the meshes carry, or both heads stay in every level and draw over each other (a double profile)
     lodParts: { near: HEAD_N, far: HEAD_F },
     look: { hair: { style: 'none' } },
@@ -228024,16 +228147,16 @@ window.EnemyKit206 = (function () {
       chest: 'saruman_robe', legs: 'saruman_skirt', belt: 'saruman_belt', feet: 'saruman_shoes', back: 'saruman_mantle',
       mainhand: 'saruman_staff', grip: true, gripSpread: 0.22, gripThumb: [1.3, 0.33, 0.72, -1.4, 0.18, -0.74], gripC: [-0.0246, -0.0687, 0],   /* the socket on the closed fist's hole: measured on his rig, the default ran the shaft 1.4 cm beside the fingers */   // P1154: bring the thumb pad against the curled index finger, across the shaft
       ringsL: [{ f: 0, at: 0.6 }, { f: 2, at: 0.55, w: 1.3 }],   // the reference: two silver rings on the free hand
-      pal: { robe: 0xece8de, edge: 0xd3d3cf, sash: 0xd6d6d2, inner: 0xe9e5db, panel: 0xe1ddd2, knot: 0xd9d5cb, shoe: 0xcdc2aa, trimMetal: 0xbfc4ca, gem: 0xeef2f6 }
+      pal: { robe: 0xded3bd, edge: 0xb9a98e, sash: 0xbcb4a5, inner: 0xb9ac99, panel: 0xd3c7ae, knot: 0xb8aa92, shoe: 0xcdc2aa, trimMetal: 0xbfc4ca, gem: 0xeef2f6 }
     },
     extras(b, A, K, kit) {
       const D = EH.defs.get(ID), h = A.at('head'), E = EH.eyes(K, A);
       HO = V3(h.x, h.y + E.y, h.z + E.z - (EYZ0 + ER) * HS);
       const off = V3(HO.x - h.x, HO.y - h.y, HO.z - h.z);
       // P1095: his skin is its own material (the kit's hide, its maps swapped for his face's), one per detail level so the levels stay apart by name
-      const own = (tag) => { const k = kit.emat('hide', 0xffffff, { rough: 0.62, chessRole: 'p1095_' + tag }), m = kit.ematObj(k); if (!m.userData.p1095) { const F = faceMaps(); m.userData.p1095 = 1; delete m.userData.chessRole; m.map = F.map; m.normalMap = F.nm; m.normalScale = new THREE.Vector2(1, 1); m.roughnessMap = m.bumpMap = m.aoMap = null; m.roughness = 0.62; m.metalness = 0; m.color.setHex(0xffffff); m.needsUpdate = true; } return k; };
+      const own = (tag) => { const k = kit.emat('hide', 0xffffff, { rough: 0.62, chessRole: 'p1095_' + tag }), m = kit.ematObj(k); if (!m.userData.p1095) { const F = faceMaps(); m.userData.p1095 = 1; delete m.userData.chessRole; m.color.setHex(0xeddbcd); m.map = F.map; m.normalMap = F.nm; m.normalScale = new THREE.Vector2(0.55, 0.55); m.roughnessMap = m.bumpMap = m.aoMap = null; m.roughness = 0.62; m.metalness = 0; m.color.setHex(0xffffff); m.needsUpdate = true; } return k; };
       [0, 1].forEach((far) => {
-        const SK = own(far ? 'f' : 'n'), EYM = kit.emat('glaze', far ? 0xe0dbd3 : 0xe0dbd2);
+        const SK = own(far ? 'f' : 'n'), EYM = kit.emat('glaze', far ? 0xb6aaa1 : 0xb6aaa0);
         const hg = headGeo(far ? 2 : 1); hg.translate(off.x, off.y, off.z); b.add('head', SK, hg);
         eyeGeos(far).forEach((g) => { g.translate(off.x, off.y, off.z); b.add('head', EYM, g); });
         const IRM = kit.emat('glaze', far ? 0x3a2c23 : 0x3a2c22); irisGeos(far).forEach((g) => { g.translate(off.x, off.y, off.z); b.add('head', IRM, g); });
@@ -228049,18 +228172,21 @@ window.EnemyKit206 = (function () {
   // slides back down the arm when he lifts it
   const SL_X = 0.256, SL_Z = -0.006, SL_PIV = 1.05;
   const slRl = curve([[0.5, 0.078], [0.72, 0.122], [0.95, 0.15], [1.19, 0.11], [1.36, 0.098], [1.62, 0.104]]), slRf = curve([[0.5, 0.068], [0.72, 0.108], [0.95, 0.136], [1.19, 0.112], [1.36, 0.1], [1.62, 0.104]]);
-  const slRb = curve([[0.46, 0.12], [0.62, 0.205], [0.95, 0.27], [1.19, 0.122], [1.36, 0.104], [1.62, 0.106]]);
-  const slEnd = (th) => 0.945 - 0.47 * Math.pow((1 - Math.cos(th)) / 2, 1.7), slTop = (th) => 1.548 - 0.066 * Math.sin(th);
+  const slRb = curve([[0.46, 0.145], [0.62, 0.205], [0.95, 0.208], [1.19, 0.122], [1.36, 0.104], [1.62, 0.106]]);
+  const slEnd = (th) => 0.976 - 0.472 * (0.5 - 0.5*Math.cos(th)), slTop = (th) => 1.548 - 0.066 * Math.sin(th);
   function sleeveAt(sd, u, v, ins) {
     const th = u * TAU, s = Math.sin(th), c = Math.cos(th), y = lerp(slTop(th), slEnd(th), v), r = c > 0 ? lerp(slRl(y), slRf(y), c * c) : lerp(slRl(y), slRb(y), c * c);
-    const cr = (0.004 + 0.006 * sm(1.2, 0.7, y)) * Math.sin(th * 13 + 1.4 * Math.sin(y * 4 + th * 2)) + 0.002 * Math.sin(th * 29 + y * 11)   // the same crushed creases
-      + 0.016 * sm(0.45, 0.95, v) * Math.sin(th * 7 + 0.9 + 0.6 * Math.sin(th * 3));   // and the hem gathered into a few soft folds
-    const rr = r + cr - (ins || 0);
-    return V3(sd * (SL_X + s * rr), y, SL_Z + c * rr);
+    const cr = (0.002 + 0.004 * sm(1.2, 0.7, y)) * Math.sin(th * 13 + 1.4 * Math.sin(y * 4 + th * 2)) + 0.001 * Math.sin(th * 19 + y * 11)   // the same crushed creases
+      + 0.007 * sm(0.45, 0.95, v) * Math.sin(th * 7 + 0.9 + 0.6 * Math.sin(th * 3));   // and the hem gathered into a few soft folds
+    // A rounded shoulder cap melting into longer, gravity-led folds at the wrist.
+    const cap = sm(1.37,1.56,y), drape = sm(1.28,0.75,y);
+    const flute = Math.sin(th*5+0.65*Math.sin(th*2+y*3)+0.42*y);
+    const rr = r*(1-0.19*cap-0.12*sm(1.22,0.98,y)*sm(0.68,0.96,y))+cr+0.014*drape*flute-(ins||0);
+    return V3(sd * (SL_X + s * rr), y - 0.024*cap*(1+s), SL_Z + c * rr);
   }
   // a sleeve vertex's skin: the upper arm at the shoulder (a little of the spine at the very top), the forearm through the elbow, the drape below
   function slSkin(y, B, DR, sk, sw) {
-    const wU = sm(1.13, 1.27, y), wD = sm(1.0, 0.74, y), wS = 0.4 * sm(1.5, 1.57, y), wF = (1 - wU) * (1 - wD), t = wU * (1 - wS) + wF + wD + wS;
+    const wU = sm(1.13, 1.27, y), wD = sm(1.12, 0.59, y), wS = 0.4 * sm(1.5, 1.57, y), wF = (1 - wU) * (1 - wD), t = wU * (1 - wS) + wF + wD + wS;
     sk.push(B[0], B[1], DR, 1); sw.push(wU * (1 - wS) / t, wF / t, wD / t, wS / t);
   }
   // the cuff: a band of the robe's silver embroidery round the sleeve's opening, outside and in, following the long point at the back
@@ -228080,13 +228206,19 @@ window.EnemyKit206 = (function () {
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(sk, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); g.setIndex(idx); g.computeVertexNormals(); return g;
   }
   function sleeveGeo(sd, far) {
-    const NU = far ? 20 : 44, NV = far ? 12 : 30, W = NU + 1, N = W * (NV + 1), pos = [], col = [], uv = [], sk = [], sw = [], idx = [];
+    // A double-sided surface with a separate embroidered rim. The old inner shell
+    // folded through the outer shell when the forearm rotated to the raised pose.
+    const NU = far ? 20 : 44, NV = far ? 12 : 30, W = NU + 1, pos = [], col = [], uv = [], sk = [], sw = [], idx = [];
     const B = sd < 0 ? [3, 4] : [6, 7], DR = sd < 0 ? 14 : 15;
     const put = (p, k, u, v) => { pos.push(p.x, p.y, p.z); col.push(k, k * 0.985, k * 0.96); uv.push(u * 5, v * 4); slSkin(p.y, B, DR, sk, sw); };
-    for (let side = 0; side < 2; side++) for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { const u = i / NU, v = j / NV, p = sleeveAt(sd, u, v, side ? 0.006 : 0);
-      put(p, side ? 0.7 + 0.12 * v : 0.74 + 0.26 * sm(0, 0.15, v) - 0.12 * sm(0.75, 1, v) * (0.5 - 0.5 * Math.cos(u * TAU)), u, v); }
-    for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const a = j * W + i, b = a + 1, c = a + W, d = c + 1; if (sd > 0) idx.push(a, c, b, b, c, d, N + a, N + b, N + c, N + b, N + d, N + c); else idx.push(a, b, c, b, d, c, N + a, N + c, N + b, N + b, N + c, N + d); }
-    for (let i = 0; i < NU; i++) { const a = NV * W + i, b = a + 1; if (sd > 0) idx.push(a, b, N + a, b, N + b, N + a); else idx.push(a, N + a, b, b, N + a, N + b); }   // the rim of the opening
+    for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
+      const u = i / NU, v = j / NV, p = sleeveAt(sd, u, v, 0);
+      put(p, 0.52 + 0.22 * sm(0, 0.15, v) + 0.20 * Math.sin(u * TAU * 7 + 0.9 + 0.6 * Math.sin(u * TAU * 3)) * sm(0.2, 0.78, v) - 0.12 * sm(0.75, 1, v) * (0.5 - 0.5 * Math.cos(u * TAU)), u, v); }
+    for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) {
+      const a = j * W + i, b = a + 1, c = a + W, d = c + 1;
+      if (sd > 0) idx.push(a,c,b,b,c,d);
+      else idx.push(a,b,c,b,d,c);
+    }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(sk, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); g.setIndex(idx); g.computeVertexNormals(); return g;
   }
@@ -228098,10 +228230,10 @@ window.EnemyKit206 = (function () {
       const S0 = sk.skeleton, dr = [-1, 1].map((sd) => { const b = new THREE.Bone(); b.name = 'drape940' + (sd < 0 ? 'L' : 'R'); return b; });
       const inv = [-1, 1].map((sd) => new THREE.Matrix4().makeTranslation(-sd * SL_X, -SL_PIV, -SL_Z));
       const S1 = new THREE.Skeleton(S0.bones.slice(0, 14).concat(dr), S0.boneInverses.slice(0, 14).concat(inv));
-      const m = kit.ematObj(kit.emat('crushsilk', far ? 0xece8dd : 0xece8de, { ds: true })).clone(); m.skinning = true; m.vertexColors = true; m.side = THREE.DoubleSide;
+      const m = kit.ematObj(kit.emat('crushsilk', far ? 0xded3bc : 0xded3bd, { ds: true })).clone(); m.skinning = true; m.vertexColors = true; m.side = THREE.DoubleSide;
       const sm1 = new THREE.SkinnedMesh(D._sleeve[far], m); sm1.name = 'en240:sleeve940' + (far ? 'f' : 'n'); sm1.frustumCulled = false; sm1.castShadow = true; sm1.receiveShadow = true; sm1.userData._p118HasOutline = true;
       sk.parent.add(sm1); sm1.position.copy(sk.position); sm1.quaternion.copy(sk.quaternion); sm1.scale.copy(sk.scale); sm1.bind(S1, sk.bindMatrix);
-      const em = kit.ematObj(kit.emat('embroid', far ? 0xd3d3ce : 0xd3d3cf, { ds: true })).clone(); em.skinning = true; em.vertexColors = true; em.side = THREE.DoubleSide;
+      const em = kit.ematObj(kit.emat('embroid', far ? 0xb9a98d : 0xb9a98e, { ds: true })).clone(); em.skinning = true; em.vertexColors = true; em.side = THREE.DoubleSide;
       const cf = new THREE.SkinnedMesh(D._cuff[far], em); cf.name = 'en240:cuff940' + (far ? 'f' : 'n'); cf.frustumCulled = false; cf.castShadow = false; cf.receiveShadow = true;
       sk.parent.add(cf); cf.position.copy(sk.position); cf.quaternion.copy(sk.quaternion); cf.scale.copy(sk.scale); cf.bind(S1, sk.bindMatrix);   // one skeleton with the sleeve: refreshed once in frame()
       // the drape bones hang from their forearms in the scene graph, so they move with him wherever he stands even before the first frame()
@@ -228112,6 +228244,7 @@ window.EnemyKit206 = (function () {
     });
     if (!rigs.length) return;
     const MF = new THREE.Matrix4(), FWI = new THREE.Matrix4(), X = new THREE.Matrix4(), P = V3(), cur = V3(), tg = V3(), ax = V3(), L = new THREE.Matrix3(), q = new THREE.Quaternion(), DN = V3(0, -1, 0), HB = [V3(0, -0.97, -0.24).normalize(), V3(0, -0.97, -0.24).normalize()];
+    const fallRotation=new THREE.Quaternion(), opening=new THREE.Quaternion(), basis=new THREE.Matrix4();
     let last = 0;
     const frame = () => {
       const now = performance.now() * 0.001, dt = Math.min(0.05, Math.max(0, now - last)); last = now; const ease = last && dt ? 1 - Math.exp(-dt * 7) : 1;
@@ -228120,7 +228253,7 @@ window.EnemyKit206 = (function () {
           bone.updateWorldMatrix(true, false); MF.multiplyMatrices(bone.matrixWorld, R.sk.boneInverses[fb]);
           P.set(sd * SL_X, SL_PIV, SL_Z).applyMatrix4(MF); L.setFromMatrix4(MF);
           cur.copy(HB[k]).applyMatrix3(L).normalize();
-          const swing = sd > 0 ? 0.16 : 0.35;   // P1154: the staff-side cuff hangs closer to the elbow to clear the shaft
+          const swing = sd > 0 ? 0.08 : 0.115;   // P1154: the staff-side cuff hangs closer to the elbow to clear the shaft
           tg.copy(cur).multiplyScalar(swing).addScaledVector(DN, 1 - swing).normalize();   // the bell follows the forearm enough that the hand comes out of the cuff, and still hangs
           if (!R.st[k]) R.st[k] = tg.clone(); else R.st[k].lerp(tg, ease).normalize();
           const d = R.st[k], dot = clamp(cur.dot(d), -1, 1); ax.crossVectors(cur, d);
@@ -228128,6 +228261,24 @@ window.EnemyKit206 = (function () {
           q.setFromAxisAngle(ax.normalize(), Math.min(1.92, Math.acos(dot)));   // capped: past it the cuff would turn inside out round a raised arm
           // the drape bone's world: the forearm's frame turned by q, its origin on the pivot (its inverse takes the bind pivot back out)
           X.makeRotationFromQuaternion(q).multiply(MF).setPosition(P.x, P.y, P.z);
+          {
+            // Hang the opening towards the same side as the chest, even as the palm rolls.
+            // The free wrist can turn without winding up the entire hanging panel.
+            const chest=R.sk.bones[1];
+            MF.multiplyMatrices(chest.matrixWorld,R.sk.boneInverses[1]);
+            cur.set(0,0,1).transformDirection(MF);
+            tg.copy(d).negate();
+            ax.crossVectors(tg,cur);
+            if(ax.lengthSq()>0.001){
+              ax.normalize();cur.crossVectors(ax,tg).normalize();
+              const scale=MF.getMaxScaleOnAxis();
+              fallRotation.setFromRotationMatrix(basis.extractRotation(X));
+              opening.setFromRotationMatrix(basis.makeBasis(ax,tg,cur));
+              // Let the silk untwist part way, keeping the upper rim on the arm.
+              fallRotation.slerp(opening,sd>0?0.1:0.14);
+              X.compose(P,fallRotation,ax.setScalar(scale));
+            }
+          }
           // kept as a transform local to the forearm, so it stays right when he moves after this frame
           FWI.copy(bone.matrixWorld).invert(); R.dr[k].matrix.multiplyMatrices(FWI, X); R.dr[k].matrix.decompose(R.dr[k].position, R.dr[k].quaternion, R.dr[k].scale); R.dr[k].updateMatrixWorld(true);
         });
@@ -228143,14 +228294,69 @@ window.EnemyKit206 = (function () {
   // the hair: one skinned mesh per detail level, laid in that level's group so it shows and hides with it
   function hairOn(inst) {
     const D = EH.defs.get(ID); if (!D._hair) return;
+    const falls=[];
     const kit = window.EnemyKit206.get(Renderer3D.renderer);
     ['lod0', 'lod1'].forEach((ln, far) => {
       const grp = inst.root.getObjectByName(ln); if (!grp) return; let sk = null; grp.traverse((o) => { if (!sk && o.isSkinnedMesh) sk = o; }); if (!sk) return;
       const m = kit.ematObj(kit.emat('hair_mane', far ? 0xf6f1e6 : 0xf6f1e7)).clone(); m.skinning = true; m.vertexColors = true; m.side = THREE.DoubleSide;
+      {
+        m.normalMap = null; m.roughness = 0.94; m.morphTargets=true;
+        m.onBeforeCompile = shader => {
+          shader.vertexShader='attribute vec4 brush; varying vec4 vBrush;\n'+shader.vertexShader
+            .replace('#include <begin_vertex>','#include <begin_vertex>\n vBrush=brush;');
+          shader.fragmentShader='varying vec4 vBrush;\n'+shader.fragmentShader
+            .replace('#include <map_fragment>',`
+              vec3 plain=diffuseColor.rgb;
+              #include <map_fragment>
+              diffuseColor.rgb=mix(diffuseColor.rgb,plain,0.36*step(0.5,vBrush.z));
+            `)
+            .replace('#include <normal_fragment_begin>',`
+              #include <normal_fragment_begin>
+              if(vBrush.z>0.5 && !gl_FrontFacing) normal=-normal;
+            `)
+            .replace('#include <color_fragment>',`
+            #include <color_fragment>
+            float sweep=vBrush.x*150.0+0.63*sin(vBrush.x*57.0);
+            float comb=vBrush.y*147.0+0.52*sin(vBrush.y*68.0);
+            float stroke=0.27*sin(sweep)+0.13*sin(sweep*1.94+1.8)
+                       +0.094*sin(sweep*4.1+1.7*sin(sweep*0.12))
+                       +0.042*sin(sweep*9.3+3.2*sin(sweep*0.17));
+            float silver=0.29*sin(comb)+0.17*sin(comb*2.11)+0.114*sin(comb*4.47)+0.075*sin(comb*9.6);
+            if(vBrush.w<0.0) {
+              float strand=sin(sweep*4.0+vBrush.y*5.0)*0.095+sin(sweep*9.2+vBrush.y*2.0)*0.06;
+              diffuseColor.rgb*=0.97+strand/(1.0+fwidth(sweep)*3.0);
+            } else diffuseColor.rgb *= 0.90+vBrush.z*mix(stroke/(1.0+fwidth(sweep)),silver/(1.0+fwidth(comb)),vBrush.w);
+          `)
+            .replace('#include <tonemapping_fragment>',`
+            gl_FragColor.rgb = mix(gl_FragColor.rgb,diffuseColor.rgb*0.69,0.23+0.09*vBrush.z);
+            #include <tonemapping_fragment>
+          `);
+        };
+      }
       const hm = new THREE.SkinnedMesh(D._hair[far], m); hm.name = 'en240:hair940' + (far ? 'f' : 'n'); hm.frustumCulled = false; hm.castShadow = true; hm.receiveShadow = false;   // avoid self-shadow stippling on subpixel silver strands
       hm.userData._p118HasOutline = true;
+      falls.push(hm);
       sk.parent.add(hm); hm.position.copy(sk.position); hm.quaternion.copy(sk.quaternion); hm.scale.copy(sk.scale); hm.bind(sk.skeleton, sk.bindMatrix);
     });
+    if(!falls.length) return;
+    const prev=inst.enPost, axis=V3();
+    let last=null, heading=0, middle=0, ends=0;
+    inst.enPost=function(i,t,h,up,alive){
+      if(prev) prev(i,t,h,up,alive);
+      if(!Number.isFinite(t)) return;
+      axis.set(0,0,1).transformDirection(falls[0].skeleton.bones[2].matrixWorld);
+      const yaw=Math.atan2(axis.x,axis.z), dt=last==null?0:clamp(t-last,0,0.08);
+      const turn=dt>0 ? Math.sin(yaw-heading)/dt : 0;
+      last=t; heading=yaw;
+      const force=alive===false ? 0 : 0.52*Math.sin(t*2.1)+0.24*Math.sin(t*3.37)-0.21*turn;
+      middle+=(clamp(force,-1,1)-middle)*(1-Math.exp(-10*dt));
+      ends+=(middle-ends)*(1-Math.exp(-5*dt));
+      for(const mesh of falls){
+        mesh.morphTargetInfluences[0]=middle;
+        mesh.morphTargetInfluences[1]=ends;
+      }
+    };
+    // Both detail levels share the same two bend weights.
   }
   // the near head close up, the far one past the first detail level: never both (they sit in the same place and fought)
   function headLod(inst) {
@@ -228177,10 +228383,45 @@ window.EnemyKit206 = (function () {
       B.compose(p, q, rel.s).premultiply(root.matrixWorld).premultiply(A.copy(g.parent.matrixWorld).invert()).decompose(g.position, g.quaternion, g.scale); g.updateMatrixWorld(true);
     };
   }
-  // P1080: his robe's cloth (damask, crushed silk) keeps a third less of the baked AO: under a wing's warm light the full bake left
-  // beige patches on the ivory. Once per template geometry
-  function robeAO(inst) { inst.root.traverse((o) => { const g = o.isMesh && o.geometry, c = g && g.attributes.color; if (!c || g.userData.p1080ao || !/[eg]_(damask|crushsilk)_/.test(o.name)) return;
-    g.userData.p1080ao = 1; for (let i = 0; i < c.count; i++) c.setXYZ(i, 0.34 + 0.66 * c.getX(i), 0.34 + 0.66 * c.getY(i), 0.34 + 0.66 * c.getZ(i)); c.needsUpdate = true; }); }
+  // Shape both detail levels once. The trim and its backing follow the same folds.
+  function robeAO(inst) {
+    inst.root.traverse((o) => {
+      const g = o.isMesh && o.geometry;
+      if (!g || !g.attributes.color || g.userData.ivory1170) return;
+      const edge = /embroid|cuff940/.test(o.name), inner = /damask/.test(o.name);
+      const sleeve = /sleeve940|cuff940/.test(o.name);
+      if (!edge && !inner && !sleeve && !/crushsilk/.test(o.name)) return;
+      g.userData.ivory1170 = true;
+      const { position: p, color: c } = g.attributes;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+        let k = 1;
+        if (sleeve) {
+          const low = sm(1.06, 0.48, y);
+          const drop = 0.105 * low + 0.086 * sm(0.88, 0.48, y);
+          p.setY(i, y - drop);
+          k = (0.88 - 0.48 * low + 0.12 * Math.cos(36*x + 8*z)) *
+              (0.8 + 0.19 * Math.sin(47*x + 9*z + 1.1*Math.sin(4*(y-drop))));
+        } else {
+          const a = Math.atan2(x, z), waist = sm(1.08, 0.48, y), flare = sm(0.36, 0.04, y);
+          const wave = Math.sin(a*13 + 0.66*Math.sin(5*a + y*2.2));
+          const fold = Math.sin(16*a + 0.62*Math.sin(4*a - 2.1*y) + 0.32*y);
+          const width = 1 + waist*(-0.085 + 0.113*flare);
+          p.setX(i, x*width + (inner ? 0 : 0.009*wave*waist));
+          if (!inner) p.setZ(i, z*(1 + flare*0.08));
+          k = (0.83 + 0.15*wave*waist) * (1 + waist*(0.33*fold - 0.14));
+          const pleat = 0.68 + 0.29*Math.sin(17*a + 0.65*Math.sin(5*a - y*2.6));
+          k *= inner ? 1.037*(1 + sm(1.05, 0.5, y)*(pleat-1)) : 1.08;
+        }
+        // Shade the cloth where the hair lies and soften the hard stripe along the lapels.
+        if (!sleeve && z>0) k *= 1-0.24*sm(1.1,1.43,y)*sm(0.2,0.09,Math.abs(x));
+        if (edge) k = 0.84;
+        c.setXYZ(i, k*c.getX(i)*(edge ? 1.01 : 1), k*c.getY(i), k*c.getZ(i)*(edge ? 0.98 : 0.97));
+      }
+      p.needsUpdate = c.needsUpdate = true;
+      g.computeBoundingSphere();
+    });
+  }
   const convert = EH.convert;
   EH.convert = function (root, e) {
     const ok = convert.apply(this, arguments);
@@ -257071,12 +257312,12 @@ window.EnemyKit206 = (function () {
     // ---- a real fireball: a churning ball of flame dragging a torn tail of fire
     const fireball = (i) => prop('sarfire', i, () => {
       const o = new THREE.Group();
-      const ball = new THREE.Mesh(geo('sarfireg', () => new THREE.IcosahedronGeometry(0.62, 4)), mat('sarfirem', () => new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 } }, toneMapped: false,
+      const ball = new THREE.Mesh(geo('sarfireg', () => new THREE.IcosahedronGeometry(0.62, 4)), mat('sarfirem', () => new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 } }, transparent: true, depthWrite: false, toneMapped: false,
         vertexShader: NOISE + ' uniform float uT; varying float vH; varying vec3 vN, vV; void main(){ float n = fb(position * 3.0 + vec3(0.0, 0.0, uT * 4.0)); vH = n; vec4 p = modelViewMatrix * vec4(position * (0.8 + n * 0.5), 1.0); vN = normalMatrix * normal; vV = -p.xyz; gl_Position = projectionMatrix * p; }',
-        fragmentShader: 'varying float vH; varying vec3 vN, vV; void main(){ float f = abs(dot(normalize(vN), normalize(vV))); float h = vH * 1.1 + f * 0.35 - 0.2; vec3 c = mix(vec3(0.5, 0.05, 0.0), vec3(1.1, 0.34, 0.03), smoothstep(0.25, 0.5, h)); c = mix(c, vec3(1.5, 1.1, 0.5), smoothstep(0.5, 0.8, h)); gl_FragColor = vec4(c, 1.0); }' })));
+        fragmentShader: 'varying float vH; varying vec3 vN, vV; void main(){ float f = abs(dot(normalize(vN), normalize(vV))); float h = vH * 1.1 + f * 0.35 - 0.2; vec3 c = mix(vec3(0.5, 0.05, 0.0), vec3(1.1, 0.34, 0.03), smoothstep(0.25, 0.5, h)); c = mix(c, vec3(1.5, 1.1, 0.5), smoothstep(0.5, 0.8, h)); gl_FragColor = vec4(c, smoothstep(0.24,0.68,h)*smoothstep(0.0,0.42,f)); }' })));
       const tail = new THREE.Mesh(geo('sarfiret', () => { const g = new THREE.CylinderGeometry(0.06, 0.72, 3.6, 20, 12, true); g.rotateX(-Math.PI / 2); g.translate(0, 0, -1.7); return g; }), mat('sarfiretm', () => new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 } }, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-        vertexShader: NOISE + ' uniform float uT; varying vec3 vP; varying vec2 vU; void main(){ vU = uv; vP = position; float k = clamp(-position.z / 3.5, 0.0, 1.0); vec3 p = position; p.xy += (vec2(vn(vec3(position.z * 1.3 + uT * 6.0, uv.x * 4.0, 0.0)), vn(vec3(position.z * 1.3 + uT * 6.0, uv.x * 4.0, 9.0))) - 0.5) * 0.55 * k; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }',
-        fragmentShader: NOISE + ' uniform float uT; varying vec3 vP; void main(){ float k = clamp(-vP.z / 3.5, 0.0, 1.0); float n = fb(vec3(normalize(vP.xy + 0.001) * 1.6, vP.z * 1.1 + uT * 7.0)); float a = smoothstep(k * 0.75 + 0.02, k * 0.75 + 0.28, n) * smoothstep(-0.2, 0.5, -vP.z + 0.5); vec3 c = mix(vec3(1.2, 0.62, 0.14), vec3(0.75, 0.08, 0.0), k * 1.2); gl_FragColor = vec4(c * a, 1.0); }' })));
+        vertexShader: NOISE + ' uniform float uT; varying vec3 vP; varying vec2 vU; void main(){ vU = uv; vP = position; float k = clamp(-position.z / 3.5, 0.0, 1.0); vec3 p = position; p.xy += (vec2(vn(vec3(position.z * 1.3 + uT * 6.0, position.x * 3.0 + position.y * 2.0, 0.0)), vn(vec3(position.z * 1.3 + uT * 6.0, position.x * 3.0 + position.y * 2.0, 9.0))) - 0.5) * 0.55 * k; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }',
+        fragmentShader: NOISE + ' uniform float uT; varying vec3 vP; void main(){ float k = clamp(-vP.z / 3.5, 0.0, 1.0); float n = fb(vec3(normalize(vP.xy + 0.001) * 1.6, vP.z * 1.1 + uT * 7.0)); float a = smoothstep(k * 0.75 + 0.02, k * 0.75 + 0.28, n) * smoothstep(0.0,0.56,-vP.z)*(1.0-smoothstep(0.48,1.0,k)); vec3 c = mix(vec3(1.2, 0.62, 0.14), vec3(0.75, 0.08, 0.0), k * 1.2); gl_FragColor = vec4(c * a * 0.69, 1.0); }' })));
       tail.renderOrder = 29; o.add(ball, tail); return o;
     });
     // ---- P990: his volley marks, his own on the summit's slate (the stock red reticle and burn are hidden under them). The ground
@@ -257370,9 +257611,14 @@ window.EnemyKit206 = (function () {
           o.position.set(p0[0], p0[1], p0[2]); if (k < 0.97) o.lookAt(p1[0], p1[1], p1[2]); o.scale.setScalar(Math.min(1, k * 5) * 1.1);
           if (!low && rnd() < dt * 16) play('SM', m, p0[0], p0[1], p0[2], 1, { r: 0.2, size: 0.9, rise: 0.5, life: 0.8, tint: 0x1c1410 });
         }
-        // each lands as a ball of fire that swells, boils and collapses
+        // The floor print carries the hit radius. Let the flame shear away below the heroes' faces.
         A.bl = (A.bl || []).filter((q) => (q.t += dt) < 0.6);
-        for (let i = 0; i < 6; i++) { const o = fireball(6 + i), q = A.bl[i]; o.visible = !!q; if (!q) continue; const k = q.t / 0.6, g = k < 0.3 ? 1 - Math.pow(1 - k / 0.3, 2) : 1 - Math.pow((k - 0.3) / 0.7, 2); o.children[1].visible = false; o.position.set(q.x, 0.5 + k * 1.3, q.z); o.rotation.set(0, i + k, 0); o.scale.setScalar(0.1 + 3.4 * g * (q.s || 1)); }
+        for (let i = 0; i < 6; i++) { const o = fireball(6 + i), q = A.bl[i]; o.visible = !!q; if (!q) continue; const k = q.t / 0.6, g = k < 0.3 ? 1 - Math.pow(1 - k / 0.3, 2) : 1 - Math.pow((k - 0.3) / 0.7, 2); o.children[1].visible = false;
+          const size=0.1+2.8*g*(q.s||1);
+          o.position.set(q.x,0.18+k*0.48,q.z);
+          o.rotation.set(0,i+k,0);
+          o.scale.set(size, size*(0.19+0.11*(1-k)), size);
+        }
         // avalanche: crosses the hall so that the front is over the middle as the marker ends
         const av = on && (Game.telegraphs || []).find((t) => t && t.kind === 'safespot'), sl = slide();
         if (av) { A.av = { x: av.x, z: av.z, r: av.safeRadius || av.radius || 4.2, rem: av.remaining }; if (!A.avOn && av.remaining < 1.25) { A.avOn = true; swing(); shake(0.12, 1.0); sfx('sar_slide', 0.75, 150, av.x, av.z); } } else if (A.av) { A.av.rem -= dt; if (A.av.rem < -0.75 || !on) { A.av = null; A.avOn = false; } }
@@ -258320,15 +258566,39 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
         g.fillStyle = '#44474d'; g.fillRect(-R - 1, -R - 1, 2 * R + 2, 2 * R + 2);
         // the flags: courses of long slabs, each a shade apart, laid across the summit; fine dark joints
         for (let z = -R; z < R; ) { const ch = 3.4 + q() * 2.2; let x = -R - q() * 4;
-          while (x < R) { const w = 3.2 + q() * 3.8, v = 69 + Math.round(q() * 7), tint = Math.round(q() * 3); // close values: a quiet floor, the joints and the inlay carry the pattern
+          while (x < R) { const w = 3.2 + q() * 3.8, v = 75 + Math.round(q() * 5), tint = Math.round(q() * 3); // close values: a quiet floor, the joints and the inlay carry the pattern
             g.fillStyle = 'rgb(' + v + ',' + (v + 3 + tint) + ',' + (v + 8 + tint) + ')'; g.fillRect(x, z, w, ch);
             for (let i = 0; i < 3; i++) { const yy = z + q() * ch, x0 = x + q() * w * 0.6, L = w * (0.15 + q() * 0.35); g.fillStyle = 'rgba(' + (q() > 0.5 ? '170,176,184,' : '0,0,0,') + (0.03 + q() * 0.04) + ')'; g.fillRect(x0, yy, L, 0.04 + q() * 0.08); } // short cleavage marks
-            g.strokeStyle = 'rgba(14,15,17,.9)'; g.lineWidth = 0.06; g.strokeRect(x, z, w, ch); x += w; }
+            // Worn bevels instead of doubled black outlines at every shared edge.
+            g.strokeStyle = 'rgba(142,158,176,.28)'; g.lineWidth = 0.06;
+            g.strokeRect(x+0.048,z+0.048,w-0.096,ch-0.096);
+            g.strokeStyle = 'rgba(20,26,32,.43)'; g.lineWidth = 0.047;
+            g.strokeRect(x,z,w,ch); x += w; }
           z += ch; }
         for (let i = 0; i < 7000; i++) { const a = q() * TAU, r = Math.sqrt(q()) * R, v = q() > 0.85 ? '150,156,164' : '0,0,0'; g.fillStyle = 'rgba(' + v + ',' + (0.02 + q() * 0.04) + ')'; g.fillRect(Math.sin(a) * r, Math.cos(a) * r, 0.04 + q() * 0.09, 0.04 + q() * 0.09); }
         for (let i = 0; i < 30; i++) { const a = q() * TAU, r = 2 + q() * 20, x = Math.sin(a) * r, z = Math.cos(a) * r, L = 1.5 + q() * 3.5, w = 0.4 + q() * 0.9, gr = g.createLinearGradient(x, z - L, x, z + L); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.5, 'rgba(0,0,0,' + (0.08 + q() * 0.1) + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - w / 2, z - L, w, L * 2); } // rain stains
+        // Bake layered mineral clouds at progressively finer scales once, into the existing atlas.
+        g.save(); g.resetTransform();
+        const grain=document.createElement('canvas'), size=h*2;
+        const layers=[[12,0.20],[29,0.14],[68,0.10],[155,0.09],[421,0.07]];
+        for(const [n,alpha] of layers){
+          grain.width=n; grain.height=n*2;
+          const ctx=grain.getContext('2d'), pixels=ctx.createImageData(n,n*2), a=pixels.data;
+          for(let j=0;j<a.length;j+=4){
+            const v=Math.floor(28+q()*100);
+            a[j]=v*0.83; a[j+1]=v*1.04; a[j+2]=v*1.31; a[j+3]=255;
+          }
+          ctx.putImageData(pixels,0,0);
+          g.globalAlpha=alpha; g.drawImage(grain,0,0,size,size);
+        }
+        g.globalAlpha=1;
+        const wash=g.createRadialGradient(h*0.65,h*0.65,0,h,h,h);
+        wash.addColorStop(0,'rgba(152,177,197,.21)');
+        wash.addColorStop(0.72,'rgba(54,69,88,0)');
+        wash.addColorStop(1,'rgba(17,22,33,.4)');
+        g.fillStyle=wash; g.fillRect(0,0,size,size); g.restore();
         // the inlay: a dark cut with a worn silver edge on one side; kept faint so telegraphs read over it
-        const cut = (draw) => { g.save(); g.translate(0.035, 0.035); g.strokeStyle = 'rgba(12,13,15,.35)'; g.lineWidth = 0.08; draw(); g.restore(); g.strokeStyle = 'rgba(190,197,206,.42)'; g.lineWidth = 0.05; draw(); }; // a fine silver line over a faint shadow
+        const cut = (draw) => { g.save(); g.translate(0.035, 0.035); g.strokeStyle = 'rgba(12,13,15,.35)'; g.lineWidth = 0.08; draw(); g.restore(); g.strokeStyle = 'rgba(183,192,203,.34)'; g.lineWidth = 0.068; draw(); }; // a fine silver line over a faint shadow
         const RS = 20.4, poly = (r, n, k, a0) => cut(() => { g.beginPath(); for (let i = 0; i <= n; i++) { const [x, z] = P(a0 + (i * k % n) / n * TAU, r); i ? g.lineTo(x, z) : g.moveTo(x, z); } g.stroke(); });
         cut(() => { g.beginPath(); g.arc(0, 0, RS, 0, TAU); g.stroke(); });
         poly(RS, 8, 3, 0); // the great octagram, its points on the faces' middles
@@ -258490,7 +258760,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
         m.customProgramCacheKey = () => key; m.needsUpdate = true; return m;
       };
       const lipM = mat('p990lip', () => orthCut(new THREE.MeshStandardMaterial({ color: lin(0x16171a), roughness: 0.9, metalness: 0 }), 'p155cut2_orthlip')); // PATCH_P1124: Orthanc summit slab rim/underside opens for packs below the summit
-      const hornM = K.mkMat('p990obsid', { tex: 'p990_obsidian', color: 0x6c7588, metal: 0.06, env: 0.16, envHi: 0.32, ns: 0.9, flat: true }); // a cool cast: the wing's sun is orange // obsidian: its sheen is in the texture's low roughness and grey flow bands
+      const hornM = K.mkMat('p990obsid', { tex: 'p990_obsidian', color: 0xb6becd, metal: 0.06, env: 0.09, envHi: 0.18, ns: 0.9, flat: true }); // a cool cast: the wing's sun is orange // obsidian: its sheen is in the texture's low roughness and grey flow bands
       const mats = {
         ground: mat('p990ground', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0, flatShading: true })),
         kerb: grey,
@@ -258525,7 +258795,29 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       });
       if (Array.isArray(R3.arenaCameraColliders)) R3.arenaCameraColliders = R3.arenaCameraColliders.filter((o) => !gone.has(o));
       const slab = R3.arenaGroup && R3.arenaGroup.children.find((ch) => ch.geometry && ch.geometry.type === 'CylinderGeometry' && Math.abs((ch.geometry.parameters || {}).radiusTop - OCT) < 0.01);
-      if (slab && Array.isArray(slab.material)) { const st = slateTex(); slab.material = [lipM, mat('p990floor', () => orthCut(new THREE.MeshStandardMaterial({ map: st, bumpMap: st, bumpScale: 0.45, color: 0xffffff, roughness: 0.93, metalness: 0, envMapIntensity: 0.25 }), 'p155cut2_orthfloor')), lipM]; } // PATCH_P1124: P155 cut-out on Orthanc summit floor only (solid from y=0 on top)
+      if (slab && Array.isArray(slab.material)) {
+        const st=slateTex();
+        const floor=mat('p990floor',()=>{
+          const m=orthCut(new THREE.MeshStandardMaterial({map:st,bumpMap:st,bumpScale:0.077,
+            roughness:0.64,metalness:0.04,envMapIntensity:0.31}),'p155cut2_orthfloor');
+          const base=m.onBeforeCompile;
+          m.onBeforeCompile=function(sh,r){
+            base.call(this,sh,r);
+            // Broad cool skylight reflected in the worn peaks, broken by the grain.
+            sh.fragmentShader=sh.fragmentShader.replace('#include <tonemapping_fragment>',`
+              vec3 slateView=normalize(vViewPosition);
+              vec3 skyRay=inverseTransformDirection(reflect(-slateView,normal),viewMatrix);
+              float glancing=pow(1.0-clamp(dot(slateView,normal),0.0,1.0),2.0);
+              float breakLight=pow(max(dot(skyRay,normalize(vec3(-0.48,0.55,-0.73))),0.0),8.0);
+              vec3 skyFill=vec3(0.31,0.45,0.57)*(0.18+glancing*0.6+breakLight*1.03);
+              gl_FragColor.rgb+=skyFill*diffuseColor.rgb;
+              #include <tonemapping_fragment>
+            `);
+          };
+          return m;
+        });
+        slab.material=[lipM,floor,lipM];
+      }
       // ---- what goes from the wing while the boss is up: everything but the gate, its arch, the landing before it, the lights (the crest over the arch goes too)
       live.hide = []; live.split = []; live.horns = []; live.keep = new Set([hold, vista]); live.cr = Cr;
       wingG.children.slice().forEach((o) => {
@@ -258568,6 +258860,21 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       HORNS.forEach((a, i) => {
         const x = Math.sin(a) * HR, z = Math.cos(a) * HR, G = new THREE.Group(); G.position.set(x, 0, z); G.rotation.y = a; G.name = 'p990_horn'; // local z = out from the summit
         const hm = underGlow(hornM.clone(), 'p990ugH', 0.3); hm.transparent = true; hm.userData.shared = false; // its own copy, for its fade (one program for all four)
+        // Keep the obsidian planes legible against the valley even on the unlit side.
+        hm.roughness=0.88;
+        // The nearly black albedo otherwise multiplies away all of the sky fill.
+        hm.emissive.setRGB(0.012,0.018,0.032);
+        const lightStone=hm.onBeforeCompile;
+        hm.onBeforeCompile=function(sh,r){
+          lightStone.call(this,sh,r);
+          sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>',`
+            #include <emissivemap_fragment>
+            float edgeLight=0.5+0.5*dot(normal,normalize(vec3(-0.7,0.5,0.2)));
+            float streaks=sin(vWp.x*4.0+vWp.z*3.2+sin(vWp.y*0.75));
+            totalEmissiveRadiance*=0.44+1.05*edgeLight+0.16*streaks;
+          `);
+        };
+        hm.emissiveIntensity=1;
         const m = add(G, hornGeo(isLow, i + 1), hm); m.renderOrder = 1;
         add(G, pg, grey, M4(0, 0, 1.2));
         G.userData.fade = 1; G.userData.mat = hm; vista.add(G); live.horns.push(G);
@@ -258616,7 +258923,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       return out;
     };
 
-    const FOG = { density: 0.0017, color: new THREE.Color(0x4a4452).convertSRGBToLinear() }, keepFog = { d: null, c: new THREE.Color() };
+    const FOG = { density: 0.00385, color: new THREE.Color(0x8896aa).convertSRGBToLinear() }, keepFog = { d: null, c: new THREE.Color() };
     const setOn = (on) => {
       if (on) live.wing.children.forEach((o) => { if (!live.keep.has(o) && live.hide.indexOf(o) < 0 && o !== live.cr.gateGroup && !o.isLight) live.hide.push(o); }); // P170 builds its drum after this file runs
       live.on = on; live.vista.visible = on; live.hideA.forEach((o) => { o.visible = !on; }); live.split.forEach(([g, n]) => g.setDrawRange(0, on ? n : Infinity)); if (!on) live.hide.forEach((o) => { o.visible = true; });
@@ -258648,7 +258955,10 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
         if (on) { for (let i = 0; i < live.hide.length; i++) live.hide[i].visible = false; if (this.camera) { fadeHorns(this.camera, dt); fadeDoor(this.camera, dt); }
           const f = this.scene && this.scene.fog; if (f && f.isFogExp2) { f.density = FOG.density; f.color.copy(FOG.color); }
           const t = now / 1000; UG.uT.value = t % 1000;
-          for (let i = 0; i < live.lamps.length; i++) { const l = live.lamps[i].l, a = HORNS[i % 4] + (i >= 4 ? 0.35 : 0); l.position.set(Math.sin(a) * 24.4, -3.8, Math.cos(a) * 24.4); l.color.setHex(0xff6a22); l.intensity = 1.85 + 0.15 * Math.sin(t * 2.3 + i * 1.7) * Math.sin(t * 3.7 + i); l.distance = 34; } // re-asserted each frame: the wing's own lamp code may move them
+          for (let i = 0; i < live.lamps.length; i++) { const l = live.lamps[i].l, a = HORNS[i % 4] + (i >= 4 ? 0.35 : 0); const sky = i === 2 || i === 3;
+            l.position.set(Math.sin(a)*22,sky ? 12 : -3.8,Math.cos(a)*22);
+            l.color.setHex(sky ? 0xabcfff : 0xff6a22);
+            l.intensity = sky ? 2.6 : 1.85 + 0.15 * Math.sin(t * 2.3 + i * 1.7) * Math.sin(t * 3.7 + i); l.distance = sky ? 48 : 34; } // re-asserted each frame: the wing's own lamp code may move them
           const pn = live.pane; if (pn) { if (pn.material !== live.paneM) { live.paneKeep = pn.material; pn.material = live.paneM || (live.paneM = mat('p990pane', () => new THREE.MeshStandardMaterial({ color: 0x030405, emissive: 0x04070b, emissiveIntensity: 1, roughness: 0.6, metalness: 0, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide }))); } } // our own faint dark film while he is up, not the lit window; the old one goes back for the climb
           if (live.ward) live.ward.emissiveIntensity = 0.72 + 0.14 * Math.sin(t * 1.3); }
       } else if (w && C.wingGroup !== w) { if (live.on) setOn(false); live.wing = live.vista = null; live.hide = []; live.hideA = []; live.split = []; live.horns = []; live.on = null; }
