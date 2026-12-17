@@ -1218,7 +1218,7 @@ html body #hud-root [data-hud-front],html body #sl-chat-wrap[data-hud-front]{z-i
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.18.6</small>
+      <small id="mm-version">v2026.12.18.7</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -175554,7 +175554,7 @@ composer: null,
           setC(o, 0.8, 0.77, 0.72); toward(o, 0.46, 0.43, 0.42, vein * 0.6 + vein2 * 0.3); toward(o, 0.86, 0.74, 0.56, id * 0.25);
           mul(o, 0.88 + n * 0.12 - pit * 0.08);
           if (joint > 0) toward(o, 0.3, 0.28, 0.26, joint * 0.85);
-          o.h = 0.6 - joint * 0.42 - pit * 0.08 + n * 0.05; o.ro = lerp(0.27 + vein * 0.08 + pit * 0.2, 0.72, joint);
+          o.h = 0.6 - joint * 0.42 - pit * 0.08 + n * 0.05; o.ro = lerp(0.74 + vein * 0.09 + pit * 0.08, 0.94, joint);
         },
         // PATCH_P188: moon-pool mosaic - small glazed tiles in aqua and teal, a deep-teal band every fourth row
         // PATCH_P1021: the dock's deck - salt-dark wooden planking, long boards with staggered butt joints, black caulked gaps, iron nail
@@ -176694,6 +176694,7 @@ composer: null,
         N.holes[N.holes.length - 1].see = true; // P1214: the Fountain of Dawn stops movement but does not give cover.
         clearAngles(N, D.orchard, [30, 90, 150, 210, 270, 330], 36).forEach((a) => pil(pillars, SOL.orchard.x + Math.sin(a * D2R) * 8.6, SOL.orchard.z + Math.cos(a * D2R) * 8.6, 1.0));
         addHoleCircle(N, SOL.moonpool.x, SOL.moonpool.z, 5.25);
+        N.holes[N.holes.length - 1].see = true; // P1249: Cast across open water. Keep paths around its edge.
         clearAngles(N, D.moonpool, [0, 60, 120, 180, 240, 300], 36).forEach((a) => pil(pillars, SOL.moonpool.x + Math.sin(a * D2R) * 9.4, SOL.moonpool.z + Math.cos(a * D2R) * 9.4, 0.9));
         const ga = Math.atan2(SOL.moonpool.x - SOL.grotto.x, SOL.moonpool.z - SOL.grotto.z);
         const gax = SOL.grotto.x - Math.sin(ga) * 3.6, gaz = SOL.grotto.z - Math.cos(ga) * 3.6;
@@ -176840,6 +176841,81 @@ composer: null,
         }
       };
 
+      // P1249. Paint one loop of fine foam and longer currents. Only the
+      // alpha channel carries data. Both spillways share one scrolling map.
+      const gardenWater = () => {
+        const m = basic('p1249garden', { transparent: true, depthWrite: false, side: THREE.DoubleSide });
+        if (m.map) return m;
+        const c = document.createElement('canvas'), rng = mulberry(1249);
+        c.width = 128; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = 'rgba(255,255,255,.19)';
+        ctx.fillRect(0, 0, c.width, c.height);
+        for (let i = 0; i < 205; i++) {
+          const x = 128 * rng(), y = 256 * rng(), glint = i > 150;
+          const w = glint ? .45 + rng() : 1.3 + rng() * 6;
+          const h = glint ? 1 + rng() * 7 : 9 + rng() * 35;
+          ctx.fillStyle = 'rgba(255,255,255,' + (.16 + rng() * (glint ? .8 : .43)) + ')';
+          const lean = .065 * (rng() - .5);
+          for (let k = -1; k <= 1; k++) {
+            ctx.beginPath(); ctx.ellipse(x, y + 256 * k, w, h, lean, 0, TAU); ctx.fill();
+          }
+        }
+        const map = markShared(new THREE.CanvasTexture(c));
+        map.wrapT = THREE.RepeatWrapping;
+        m.vertexColors = true; m.map = map;
+        return m;
+      };
+      // Time is linear along each run of UVs. Squaring it for the vertical
+      // drop stretches and accelerates the water without updating vertices.
+      const gardenCascade = (east, low) => shareGeo('p1249fall' + east + low, () => {
+        const xyz = [], rgba = [], uv = [], idx = [], rand = mulberry(east ? 512 : 1249);
+        const jet = (centre, radius, reach, spread, life, phase, cols, luminous) => {
+          const rows = low ? 20 : 32, start = xyz.length / 3;
+          for (let j = 0; j <= rows; j++) {
+            const t = j / rows * life, bend = sstep(t / .075), drift = t * t;
+            const veil = sstep((t - .18) / .7);
+            const crest = Math.exp(-Math.pow((t - .087) * 21, 2));
+            // A continuous current over the lip, breaking into uneven fans of mist below.
+            const spray = radius < 1 ? sstep((t - .12) / .33) : 0;
+            const pulse = .5 + .5 * Math.sin(t * 32 + phase * 4.3);
+            const width = radius * (1 + spray * (1.8 * pulse - .6));
+            for (let i = 0; i <= cols; i++) {
+              const u = i / cols, a = u * 2 - 1, lip = centre + width * a;
+              const fold = Math.sin(lip * 8 + phase + t * 6);
+              const ripple = Math.cos(lip * 17 + t * 11 + phase);
+              const fan = 1 - .17 * bend + .42 * veil;
+              const x = lip * fan + spread * t + (east ? -.6 : 1.2) * drift + t * .1 * fold + spray * .13 * Math.sin(t * 18 + phase);
+              const y = -.895 - 43 * drift + (.019 + .12 * t) * ripple;
+              const z = .45 + .91 * bend + t * reach + bend * (.12 * fold + .045 * ripple - .11 * lip * lip);
+              xyz.push(x, y, z);
+              const light = luminous ? .85 : .12 + .49 * crest + .3 * veil + .12 * fold + .09 * ripple;
+              const tint = sstep(t / .052) * .6 + .4;
+              rgba.push((.05 + 1.02 * light) * tint, (.42 + .67 * light) * tint, (.53 + .53 * light + (east ? .12 : 0)) * tint,
+                (i && i < cols ? 1 : 0) * (luminous ? .66 : .96) * (1 - spray * (1 - pulse * pulse)) * (1 - sstep((j / rows - .36) / .64)));
+              uv.push(u, phase - t * 5.3);
+              if (i && j) {
+                const v = start + j * (cols + 1) + i;
+                idx.push(v - cols - 2, v - 1, v, v - cols - 2, v, v - cols - 1);
+              }
+            }
+          }
+        };
+        jet(0, 1.64, 5.3, 0, .92, 0, low ? 16 : 26, false);
+        // Pale rolling ridges throw off finer separated strands of spray.
+        for (let i = 0, n = low ? 8 : 14; i < n; i++) {
+          const side = i % 2 ? -1 : 1, f = side * (.06 + Math.floor(i/2) / (n/2) * .94);
+          jet(f * 1.47, .07 + rand() * .27, 3.15 + rand() * 5.7, f * (1 + rand() * 2.8),
+            .56 + rand() * .44, rand() * 6, i < 4 ? 4 : 2, i % 3 !== 0);
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(xyz, 3));
+        geo.setAttribute('color', new THREE.Float32BufferAttribute(rgba, 4));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        geo.setIndex(idx); geo.computeVertexNormals(); geo.computeBoundingSphere();
+        return geo;
+      });
+
       const buildSolar = (Cr, wingG, L, isLow, A) => {
         const N = L.p155, hi = hiQ(), dens = isLow ? 0.4 : (hi ? 1 : 0.7);
         const rng = mulberry((L.seed | 0) + 281);
@@ -176858,12 +176934,13 @@ composer: null,
         const bark = mkMat('p181bark', { tex: 'ash_rock', color: 0x7a5a44, metal: 0.03, env: 0.2, envHi: 0.4, ns: 1.3, side: THREE.DoubleSide });
         const birch = mkMat('p181birch', { tex: 'p180_tileGrain', color: 0xeae6de, metal: 0.03, env: 0.3, envHi: 0.6, ns: 0.8, side: THREE.DoubleSide });
         const soil = mkMat('p188soil', { tex: 'p6_dirt', color: 0x8a6c50, metal: 0.0, env: 0.12, envHi: 0.25, ns: 1.2 });
-        const foreM = mkMat('p188solFloor', { tex: 'p188_forecourt', metal: 0.04, env: 0.45, envHi: 1.0, clearcoat: 0.6, ns: 0.6 });
+        // P1249. Honed stone on the garden approach. The old coat hid the joints in direct sun.
+        const foreM = mkMat('p188solFloor', { tex: 'p188_forecourt', rough: .79, metal: 0, env: .18, envHi: .28, ns: 0.6 });
         // PATCH_P1021: one floor family - the courts' gold and silver halves, the orchard ring, the grotto and the moonpool rim are warm and
         // cool tints of the same veined ashlar (they were the pale square sunstone and moonstone tiles, which clashed with the marble bridges)
-        const foreWarm = mkMat('p1021solWarm', { tex: 'p188_forecourt', color: 0xe2b878, metal: 0.04, env: 0.45, envHi: 1.0, clearcoat: 0.6, ns: 0.6 });
-        const foreSill = mkMat('p1021solSill', { tex: 'p188_forecourt', color: 0x6a5848, metal: 0.04, env: 0.45, envHi: 1.0, clearcoat: 0.6, ns: 0.6 });
-        const foreCool = mkMat('p1021solCool', { tex: 'p188_forecourt', color: 0xa2b8e2, metal: 0.04, env: 0.45, envHi: 1.0, clearcoat: 0.6, ns: 0.6 });
+        const foreWarm = mkMat('p1021solWarm', { tex: 'p188_forecourt', color: 0xe2b878, rough: .79, metal: 0, env: .18, envHi: .28, ns: 0.6 });
+        const foreSill = mkMat('p1021solSill', { tex: 'p188_forecourt', color: 0x6a5848, rough: .79, metal: 0, env: .18, envHi: .28, ns: 0.6 });
+        const foreCool = mkMat('p1021solCool', { tex: 'p188_forecourt', color: 0xa2b8e2, rough: .79, metal: 0, env: .18, envHi: .28, ns: 0.6 });
         const rootM = mkMat('p181roots', { tex: 'ash_rock', color: 0x5a4636, metal: 0.02, env: 0.15, envHi: 0.3, ns: 1.2 });
         const goldWater = mkMat('p181goldWater', { tex: 'p6_water', color: 0xe8c07a, metal: 0.12, rough: 0.24, env: 0.8, envHi: 1.5, clearcoat: 1.0, ns: 0.5 });
         const fruitGlow = mkGlow('p181sunfruit', 0xffb347, 0.55, 0x3a1804);
@@ -176936,7 +177013,8 @@ composer: null,
         const chs = chains(N, { step: 1.5 });
         skin(bt.gb(skyrock), chs, -2.6, 0.22, 0.25, true, 4);
         ledge(bt.gb(marble), chs, 0.22, 0.24, 0.5, { off: 0.25 });
-        balustrade(wingG, chs, 1.05, sunPave, moonPave);
+        // Reuse the matte approach finishes here. The throne keeps its own rails.
+        balustrade(wingG, chs, 1.05, foreWarm, foreCool);
         const deck = bt.gb(skyrock);
         N.prims.forEach((P) => {
           if (P.k !== 0) return;
@@ -176964,6 +177042,12 @@ composer: null,
         });
         seatRocks(N, L, UL.boulder, rockGeo(61, 1)); // PATCH_P208
         instanced(wingG, rockGeo(61, 1), skyrock, UL.boulder, { cast: false });
+        // Trim the two outlet bays after seeding, preserving placement elsewhere.
+        const falls = [[SOL.orchard, 5], [SOL.moonpool, 95]];
+        UL.root = UL.root.filter(([x, , z]) => falls.every(([R, deg]) => {
+          const a = deg * D2R;
+          return Math.hypot(x - R.x - Math.sin(a) * R.r * .9, z - R.z - Math.cos(a) * R.r * .9) > 3.45;
+        }));
         instanced(wingG, taperGeo('hangRoot', [[0, 0, 0], [0.3, -1.6, 0.1], [-0.2, -3.4, -0.2], [0.25, -5.2, 0.1], [0, -7, 0]], 0.18, 0.03, 18, 5), rootM, UL.root);
 
         // --- Gardens: sunfruit orchard (west), moon-birch garden (east), the night-bloom grotto
@@ -177215,15 +177299,39 @@ composer: null,
         }
         beams(wingG, sunBeamM, sunRows);
         beams(wingG, moonBeamM, moonRows);
-        // waterfalls spilling off the two garden islands into the void
-        const fallM = basic('p181fall', { tex: 'p6_water', ownTex: true, color: 0xfff0d8, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
-        if (fallM.map) A.scroll.push({ t: fallM.map, u: 0, v: 0.35 });
-        const fallG = shareGeo('p181fallG', () => { const g = new THREE.PlaneGeometry(1, 1).translate(0, -0.5, 0), uv = g.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * 0.6, uv.getY(k) * 6); return g; });
-        [[SOL.orchard, -110], [SOL.moonpool, 75]].forEach(([R, deg]) => {
-          const a = deg * D2R, x = R.x + Math.sin(a) * (R.r + 0.6), z = R.z + Math.cos(a) * (R.r + 0.6);
-          const f = part(wingG, fallG, fallM, x, R.y + 0.15, z, 3.4, 46, 1, 0, a, 0);
-          tagNoCam(f); f.renderOrder = 4; f.castShadow = false;
-        });
+        // P1249. Discharge under the railing through the masonry, clear of
+        // the causeway to the grotto. Stonework joins the existing batches.
+        const fallM = gardenWater();
+        A.scroll.push({ t: fallM.map, u: 0, v: 1.65 });
+        for (const [R, deg] of falls) {
+          const east = R === SOL.moonpool, trim = east ? silver : gold;
+          const accent = east ? foreCool : foreWarm;
+          const a = deg * D2R, x = R.x + Math.sin(a) * (R.r + .2), z = R.z + Math.cos(a) * (R.r + .2);
+          const base = R.y - .37;
+          const outlet = groupAt(T, x, base, z, a);
+          const stone = (m, dx, dy, dz, w, h, d, tilt = 0) => part(outlet, UNIT(), m, dx, dy, dz, w, h, d, tilt);
+          stone(foreSill, 0, -.91, .12, 3.42, .84, .61);
+          stone(marble, 0, -.4, .21, 4.44, .31, 1.14);
+          stone(trim, 0, -.4, .79, 4.1, .075, .06);
+          stone(accent, 0, -.21, .18, 4.6, .13, 1.43);
+          // A small lozenge and a spray of inlay above the opening.
+          const jewel = (m, w, depth) => stone(m, 0, -.43, depth, w, w, .11).rotation.z = Math.PI / 4;
+          jewel(trim, .44, .88); jewel(accent, .31, .957);
+          stone(marble, 0, -1.38, .42, 4.26, .36, 1.95);
+          stone(trim, 0, -1.46, 1.41, 4.12, .095, .085);
+          for (const s of [-1, 1]) {
+            stone(marble, s * 1.87, -.88, .33, .45, .67, 1.33);
+            stone(marble, s * 1.81, -2.045, -.15, .5, 1.42, .71, .83);
+            stone(trim, s * 1.87, -.69, .99, .52, .12, .15);
+            stone(accent, s * 1.87, -.91, 1, .26, .31, .06);
+            stone(accent, s * 1.83, -1.2, .84, .48, .19, 1.23);
+            for (let j = 0; j < 3; j++) {
+              stone(accent, s * (.42 + j * .21), -.43, .85, .11, .37 - .05 * j, .08).rotation.z = -s * .76;
+            }
+          }
+          const f = part(wingG, gardenCascade(east, isLow), fallM, x, base, z, 1, 1, 1, 0, a, 0);
+          tagNoCam(f); f.name = 'garden-cascade'; f.renderOrder = 4;
+        }
         // drifting rock shards on both sides
         const shardOnGround197 = (x, z) => {
           if (Math.hypot(x, z) < 28 + 7) return true;
@@ -258533,9 +258641,9 @@ window.EnemyKit206 = (function () {
         list.forEach((p, i) => im.setMatrixAt(i, at ? M4.multiplyMatrices(T4, p.m) : p.m)); im.instanceMatrix.needsUpdate = true;
         im.castShadow = cast; im.receiveShadow = true; im.userData.p1084 = true; wingG.add(im); return im;
       };
-      // only the trees standing over fight floor get their own sets: the landing (r 10), the orchard (r 13, the first pack's island) and the grotto;
-      // the rest (the moonpool's birches, whose canopies hang past its rim) stay batched as before
-      const FIGHT = [[0, 214, 12], [-30, 178, 15], [56, 160, 9]], rest = new Map();   // the grotto (the boon shrine's islet) has birches too
+      // P1249. All four garden islands carry combat. The three moonpool
+      // birches used to hide enemies on the outer ring and both approaches.
+      const FIGHT = [[0, 214, 12], [-30, 178, 15], [30, 142, 15], [56, 160, 9]], rest = new Map();
       const toRest = (geo, mat, cast, list) => { const k = geo.uuid + mat.uuid; let r = rest.get(k); if (!r) rest.set(k, r = { geo, mat, cast, list: [] }); r.list.push(...list); };
       const fight = sets.filter((t) => FIGHT.some(([x, z, r]) => Math.hypot(t.x - x, t.z - z) < r));
       sets.forEach((t) => { if (fight.indexOf(t) >= 0) return; toRest(gC, t.mat, t.cast, t.leaves); if (t.fmat && t.fruit.length) toRest(gF, t.fmat, t.fcast, t.fruit); });
