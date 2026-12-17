@@ -1131,7 +1131,7 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.17.18</small>
+      <small id="mm-version">v2026.12.17.19</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -160989,6 +160989,7 @@ composer: null,
         AX(N, 0, 0, 19.4, 19.4, 0, 0, 's', { id: 'arena', gate: true, arena: true });
         // the pool, grass planters, fire-gym lava pools
         addHoleCircle(N, 30, 168, 7.2);
+        N.holes[N.holes.length - 1].see = true; // P1213: the open pool stops feet, but spells can cross its surface.
         for (let k = 0; k < 4; k++) { const a = (45 + k * 90) * D2R; addHoleCircle(N, 24 + Math.sin(a) * 10.5, 118 + Math.cos(a) * 10.5, 2.2); }
         addHoleBox(N, -53.6, 225, 0.9, 4, 0); // Pokemon Center healing counter
         addHoleCircle(N, -39, 85, 3); addHoleCircle(N, -39, 99, 3); addHoleCircle(N, -30, 84.5, 2.6); // PATCH_P173: third well in the south half, clear of the canal, h3 and h4 doors
@@ -176093,6 +176094,7 @@ composer: null,
         pil(pillars, 0, 211, 1.8);
         pil(pillars, -6.4, 216.5, 0.9); pil(pillars, 6.4, 216.5, 0.9);
         addHoleCircle(N, SOL.orchard.x, SOL.orchard.z, 3.6);
+        N.holes[N.holes.length - 1].see = true; // P1214: the Fountain of Dawn stops movement but does not give cover.
         clearAngles(N, D.orchard, [30, 90, 150, 210, 270, 330], 36).forEach((a) => pil(pillars, SOL.orchard.x + Math.sin(a * D2R) * 8.6, SOL.orchard.z + Math.cos(a * D2R) * 8.6, 1.0));
         addHoleCircle(N, SOL.moonpool.x, SOL.moonpool.z, 5.25);
         clearAngles(N, D.moonpool, [0, 60, 120, 180, 240, 300], 36).forEach((a) => pil(pillars, SOL.moonpool.x + Math.sin(a * D2R) * 9.4, SOL.moonpool.z + Math.cos(a * D2R) * 9.4, 0.9));
@@ -176106,8 +176108,9 @@ composer: null,
         SOL_BRAZ.forEach(([x, z]) => addHoleCircle(N, x, z, 1.0));
         buildGrid(N);
         const oa = Math.atan2(SOL.landing.x - SOL.orchard.x, SOL.landing.z - SOL.orchard.z), ma = -61.4 * D2R;
-        const ring = [];
-        for (let k = 0; k < 8; k++) { const a = (k * 45 + 22.5) * D2R; ring.push({ x: +(SOL.orchard.x + Math.sin(a) * 5.6).toFixed(2), z: +(SOL.orchard.z + Math.cos(a) * 5.6).toFixed(2) }); }
+        // P1215: patrol the clear paving between the parterre beds and the descent.
+        // The second guard follows 2.4 east and 1.8 south. Keep both lanes clear at each turn.
+        const patrolZ = 88.5;
         const mid = Math.floor(eq.n * 0.5);
         return {
           spawnPos: { x: 0, z: 220.5 }, entryDir: 1, sideDir: -1, bypassDir: 1,
@@ -176116,9 +176119,9 @@ composer: null,
           packAnchors: {
             p1: { x: +(SOL.orchard.x + Math.sin(oa) * 6).toFixed(2), z: +(SOL.orchard.z + Math.cos(oa) * 6).toFixed(2) },
             p2: { x: +(SOL.moonpool.x + Math.sin(ma) * 7.5).toFixed(2), z: +(SOL.moonpool.z + Math.cos(ma) * 7.5).toFixed(2) },
-            p3: { x: 0, z: 91.5 }, p4: { x: +eq.x[mid].toFixed(2), z: +eq.z[mid].toFixed(2) }, p6: { x: 0, z: 58 }, p7: { x: 0, z: 37.5 }
+            p3: { x: -1.2, z: patrolZ }, p4: { x: +eq.x[mid].toFixed(2), z: +eq.z[mid].toFixed(2) }, p6: { x: 0, z: 58 }, p7: { x: 0, z: 37.5 }
           },
-          patrolRoute: ring, pillars, gateNode: { x: 0, z: 26 },
+          patrolRoute: [{ x: -11.4, z: patrolZ }, { x: 9, z: patrolZ }], pillars, gateNode: { x: 0, z: 26 },
           elev: { sanctum: 0, mod0: -6, conn0Turn: -6, mod1: -3, mod2: 2, bypassMid: -3, sideAlcove: 2, mod3: 6 },
           rects: [rectAround('landing', 0, 214, 7), rectAround('orchard', -30, 178, 9), rectAround('moonpool', 30, 142, 9), rectAround('parterre', 0, 100, 11)],
           vis: { eq: eq.idx }
@@ -176349,6 +176352,15 @@ composer: null,
         // the courts float on rough slabs
         [[0, 100, 15, 13, 6], [0, 48, 11, 17, 0], [0, 76, 6.5, 11, 3]].forEach(([x, z, hw, hd, y]) => {
           for (let i = 0; i < 7; i++) UL.boulder.push([x + (rng() - 0.5) * hw * 1.5, y - 3 - rng() * 5, z + (rng() - 0.5) * hd * 1.6, rng() * TAU, 0, 0, Math.min(hw, hd) * (0.35 + rng() * 0.3), 1.3, 0.8, 1.2]);
+          // P1216: keep all seven supports below the Gatekeeper's marble before seatRocks can turn them into cover.
+          if (z === 48) {
+            const geo = rockGeo(61, 1);
+            if (!geo.boundingBox) geo.computeBoundingBox();
+            for (const rock of UL.boulder.slice(-7)) {
+              const top = geo.boundingBox.max.y * rock[6] * rock[8]; // upright, yaw only
+              rock[1] = Math.min(rock[1], y - 0.12 - top);
+            }
+          }
         });
         seatRocks(N, L, UL.boulder, rockGeo(61, 1)); // PATCH_P208
         instanced(wingG, rockGeo(61, 1), skyrock, UL.boulder, { cast: false });
