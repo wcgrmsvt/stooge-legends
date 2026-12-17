@@ -1131,7 +1131,7 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.17.27</small>
+      <small id="mm-version">v2026.12.17.28</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -276370,6 +276370,33 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
 #p1065-min{flex:none;width:24px;height:20px;margin-left:6px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;border:1px solid #7c4a1e;background:#1a120c;color:#fdba74;font-size:11px;line-height:1;cursor:pointer;padding:0}
 #p1065-min svg{width:14px;height:14px;display:block}
 #p1065-min:hover{background:#3a2614;color:#fde68a;border-color:#fbbf24}
+/* P1240: keep the default combat docks clear of the bottom controls. */
+@media(max-width:1250px){
+  #sl-chat-wrap:not(.p93-resized):not(.p94-resized){max-width:clamp(220px,calc(50vw - 260px),368px)}
+}
+@media(max-height:755px){
+  #sl-chat-wrap:not(.p93-resized):not(.p94-resized) #sl-chat-log{height:clamp(48px,calc(100vh - 602px),152px)}
+}
+@media(max-width:1366px) and (max-height:800px){
+  html body #win-combo900.draggable-win:not(.p93-resized):not(.p94-resized){--u:.8px!important}
+  #win-party:not(.p93-resized):not(.p94-resized){scale:.83;transform-origin:bottom left}
+}
+@media(max-width:1366px) and (max-height:680px){
+  #win-party:not(.p93-resized):not(.p94-resized){scale:.755}
+}
+@media(max-height:700px){
+  #win-class-hud.p1240-book:not(.p1065-min){max-height:calc(100vh - 272px)!important}
+}
+@media(max-height:1050px){
+  body:has(#win-class-hud.p1240-book.p1065-min) #win-meter:not(.p93-resized):not(.p94-resized){max-height:calc(100vh - 394px)!important}
+}
+@media(max-width:1090px){
+  #win-class-hud.p1240-book{min-width:0!important;width:clamp(350px,calc(100vw - 610px),480px)!important}
+  .p1240-book #p1059-book .bk-slot{gap:2px;padding:0 2px}
+  .p1240-book #p1059-book .bk-pantry{column-gap:3px}
+  #win-meter:not(.p93-resized):not(.p94-resized):not([style*="top:"]){left:auto!important;right:10px;width:calc(50vw - 258px)!important;min-width:210px!important}
+  #sl-chat-header>span>span{display:none}
+}
 @container (max-width: 600px){${BK} .bk-pantry{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 10px}}
 @container (max-width: 40em){${BK} .bk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}   /* PATCH_P1065: 3 columns at the default width (was 2 below 520px) */
 @container (max-width: 330px){${BK} .bk-grid{grid-template-columns:minmax(0,1fr)} ${BK} .bk-pantry{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -276557,9 +276584,10 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
      or the resize handle dragged up: below the height that shows one whole row of recipe cards the recipes snap away entirely, never a
      scrolled sliver. Dragging the handle while folded hands the choice back to the size. The toggle is remembered. */
   const FOLD_KEY = 'sl_p1065_book_fold';
-  let foldT = false; try { foldT = localStorage.getItem(FOLD_KEY) === '1'; } catch (_e) {}
+  let foldT = false, foldChosen = false;
+  try { const saved = localStorage.getItem(FOLD_KEY); foldChosen = saved !== null; foldT = saved === '1'; } catch (_e) {}
   const FD = { at: null, key: '', snap: 0, openH: 0 };
-  const saveFold = () => { try { localStorage.setItem(FOLD_KEY, foldT ? '1' : '0'); } catch (_e) {} };
+  const saveFold = () => { foldChosen = true; try { localStorage.setItem(FOLD_KEY, foldT ? '1' : '0'); } catch (_e) {} };
   const sizedH = (el) => (el.classList.contains('p94-resized') || el.classList.contains('p93-resized')) ? (parseFloat(el.style.height) || 0) : 0;
   const foldBtn = () => {
     let b = document.getElementById('p1065-min');
@@ -276590,6 +276618,9 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
   const fold = (chef) => {
     const el = document.getElementById('win-class-hud'); if (!el) return;
     const btn = foldBtn();
+    const docked = !!(chef && el._p1059Dock && el.style.top === DOCK.top && el.style.right === DOCK.right &&
+      parseFloat(el.style.width) === BOOK_SPEC.minW && sizedH(el) === OPEN_H);
+    el.classList.toggle('p1240-book', docked);
     if (!chef) { if (el.classList.contains('p1065-min')) el.classList.remove('p1065-min'); if (btn && btn.style.display !== 'none') btn.style.display = 'none'; return; }
     const K = el.querySelector(BK); if (!K || !btn) return;
     if (btn.style.display) btn.style.display = '';
@@ -276604,7 +276635,7 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
       }
       if (h) FD.openH = h;
     }
-    const min = foldT || (h > 0 && FD.snap > 0 && h < FD.snap);
+    const min = foldT || (docked && !foldChosen && (innerHeight < 1050 || innerWidth < 1100)) || (h > 0 && FD.snap > 0 && h < FD.snap);
     if (min === open) {
       el.classList.toggle('p1065-min', min);
       chev(btn, min);
@@ -277197,7 +277228,9 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
   const SWAP = { wing: null, castle: [], toon: [], shadow: [], skipped: 0, clones: 0 };
   const FRONT_OK = /^Mesh(Basic|Standard|Physical|Lambert|Phong|Toon)Material$/;
   const frontClone = (orig, U, unfold, inside) => {
-    if (!orig || !FRONT_OK.test(orig.type || '') || (orig.onBeforeCompile && orig.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile)) return null;
+    if (!orig || !FRONT_OK.test(orig.type || '') || (orig.onBeforeCompile && orig.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile
+      // The two gameplay camera masks are redundant with the cinematic lens cut.
+      && !/^(?:p730cutV\|c\|(?:function\(\)\{\}|p155cut2)|p155cut2)$/.test(orig.customProgramCacheKey()))) return null;
     const ud = orig.userData; let m = null; try { orig.userData = {}; m = orig.clone(); } catch (_e) { m = null; } finally { orig.userData = ud; }
     if (!m) return null;
     m.userData = { p1023front: true };
@@ -277461,8 +277494,11 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
   // the shot's beats after the activation: the front runs FR0-FR1; the camera's pull-back and arc runs 2.75-CAM_END and holds on the
   // new realm; the bars and the camera hand back from BARS_OUT
   const FR0 = 3.05, FR1 = 4.75, CAM_END = 5.3, BARS_OUT = 5.65, UNF0 = 3.95, UNF1 = 5.2;
-  const frontR = (t) => { const k = span(t, FR0, FR1); return (S.frontMax || 88) * (0.8 * k + 0.2 * k * k) - 2; };
-  const frontT = (rad) => { let a = FR0, b = FR1; for (let i = 0; i < 22; i++) { const m = (a + b) / 2; if (frontR(m) < rad) a = m; else b = m; } return b; };
+  // P1242: clear the outgoing hall by the pop-up reveal. The material cut,
+  // loose pieces and paper scraps all use this same radius and inverse clock.
+  const FRONT_END = 4.0;
+  const frontR = (t) => { const k = span(t, FR0, FRONT_END); return (S.frontMax || 88) * (0.8 * k + 0.2 * k * k) - 2; };
+  const frontT = (rad) => { let a = FR0, b = FRONT_END; for (let i = 0; i < 22; i++) { const m = (a + b) / 2; if (frontR(m) < rad) a = m; else b = m; } return b; };
   const shadowFog = (t) => {
     const show = S.mode === 'shadow', k0 = span(t, FR0, FR1 + 0.2), fadeOut = 1 - span(t, BARS_OUT - 0.3, D);
     const z = S.zone; if (!z) return;
@@ -277513,7 +277549,7 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
         const cp = R3().camera.position; for (let i = 0; i < I.P.length; i++) { const k = I.bb[i].distanceToPoint(cp) < 4 ? 0 : 1 - eOut(span(t, I.tp[i], I.tp[i] + 0.22)); if (k >= 1) continue; ch = true; sc.copy(I.Sc[i]).multiplyScalar(Math.max(k, 1e-4)); M4.compose(I.P[i], I.Q[i], sc); M4.toArray(o.instanceMatrix.array, i * 16); }
         if (ch) { o.instanceMatrix.needsUpdate = true; if (S.finst.indexOf(q) < 0) S.finst.push(q); } return; }
       if (q.o.visible && (t >= q.tp || (q.rad < 150 && Math.hypot(q.cx - R3().camera.position.x, q.cy - R3().camera.position.y, q.cz - R3().camera.position.z) < q.rad + 4))) { S.fhid.push(q.o); q.o.visible = false; } });
-    if (!S.applied && t >= FR1 + 0.05) { S.applied = true; try { S.hooks.vis(); } catch (e) { warn(e); } }
+    if (!S.applied && t >= FRONT_END + 0.05) { S.applied = true; try { S.hooks.vis(); } catch (e) { warn(e); } }
   };
   // the camera: three framings blended on the shot's clock, then eased back into the gameplay view (computed underneath, every frame)
   // the end of the pull-back, per realm: from the challenger's side, Toon World's castle rising beyond his end of the board; the Shadow
@@ -278428,7 +278464,7 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
   const DEF = {
     'win-player': { top: '', left: 'calc(50% - 240px - ' + SW(1415.5, 80) + ')', right: '', bottom: '120px', transform: 'none' },
     'win-target': { top: '', left: 'calc(50% + ' + SW(1415.5, 40) + ')', right: '', bottom: '120px', transform: 'none' },
-    'win-party': { top: '', left: '12px', right: '', bottom: '246px', transform: '' }
+    'win-party': { top: '', left: '12px', right: '', bottom: 'clamp(144px, calc(100vh - 506px), 246px)', transform: '' }
   };
   /* a window still on its old default (nothing saved for it) moves to the new one */
   const P12 = (window.__PATCH_P1012 && __PATCH_P1012.DEF) || {};
