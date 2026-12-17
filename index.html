@@ -1132,6 +1132,54 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
 #mm .mm-lb-state b{display:block;font:700 21px var(--mm-font-title);color:var(--mm-bright);margin-bottom:8px}
 #mm .mm-lb-note{margin-top:14px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:15px}
 #mm .mm-lb-note .mm-btn{height:36px;padding:0 16px;font-size:15px;flex:none}
+
+/* P1245. Share one range control between Settings and the compact pause panel. */
+/* The legacy lobby forces every label to 13px. Match the other settings. */
+#mm .mm-set.hud-scale-row label{flex:1;font-size:inherit!important;line-height:1.2;color:inherit;cursor:pointer}
+#mm .mm-set.hud-scale-row .mm-tg{font-size:16px;padding:0 6px}
+#mm .mm-set.hud-scale-row output{color:var(--mm-gold);font-weight:700}
+#pause-hud-scale-row{display:flex;align-items:center;gap:8px;border:1px solid #64748b73;border-radius:8px;background:#0f172ad9;color:#e2e8f0;font-size:12px;padding:8px 10px;margin-bottom:10px;font-weight:700}
+#pause-hud-scale-row label{flex:1;text-align:left;cursor:pointer}
+#pause-hud-scale-row input{min-width:70px;width:30%;height:22px;accent-color:#fbbf24;cursor:pointer}
+#pause-hud-scale-row output{width:35px;color:#fde68a;text-align:right;font-variant-numeric:tabular-nums}
+#pause-hud-scale-row button{padding:4px 7px;border:1px solid #64748b;border-radius:5px;background:#1e293b;cursor:pointer}
+#pause-hud-scale-row button:hover{border-color:#efd48b;color:#fde68a}
+.hud-scale-row :focus-visible{outline:2px solid #fde68a;outline-offset:2px}
+@media(max-height:680px){
+  html body #p78-pause-banner{padding-top:10px!important;padding-bottom:10px!important;max-height:calc(100vh - 12px);overflow-y:auto}
+  #p78-pause-banner>[id$="-row"]{padding-block:4px!important;margin-bottom:5px!important}
+}
+html body [data-hud-fit]{
+  transform-origin:0 0!important;scale:var(--hud-magnify)!important
+}
+html body [data-hud-fit]:not([data-hud-grab]),
+html body #hud-root [data-hud-fit]:not([data-hud-grab]):is(#win-meter,#win-combo900,#win-class-hud,#win-status,#win-party),
+html body.p1122-boss-shifted #dbm-warning[data-hud-fit]{
+  left:var(--hud-x)!important;top:var(--hud-y)!important;right:auto!important;bottom:auto!important;transform:none!important
+}
+html body #hud-root #win-topbar[data-hud-fit]{max-width:var(--hud-bar-width)!important}
+html body #hud-root #win-topbar[data-hud-fit]:not(.p94-resized){width:max-content}
+#win-topbar.p94-resized{height:auto!important;max-width:calc(100vw - 16px)}
+#win-topbar>.p93-resize-handle{margin:0}
+html body #sl-chat-wrap[data-hud-fit]:not(.p94-resized) #sl-chat-log{max-height:clamp(48px,calc(20vh - 180px),152px)}
+html body #hud-root [data-hud-front],html body #sl-chat-wrap[data-hud-front]{z-index:68!important}
+#win-topbar[data-hud-tight]{column-gap:4px!important;padding-inline:6px!important}
+#win-topbar[data-hud-tight]>button,#win-topbar[data-hud-tight]>div{padding-inline:5px!important}
+
+/* Reserve a text row even with two full groups of status icons. */
+#win-party .p93-unit:not(.p93-pet-unit) .p93-hp-area{container-type:size}
+#win-party .p93-unit:not(.p93-pet-unit) .p93-name-row{right:calc(58px * var(--p93-scale,1))}
+#win-party .p93-unit:not(.p93-pet-unit) .p93-hp-pct{inset:1px 5px auto auto;line-height:1.1;justify-content:flex-end}
+#win-party .p93-unit:not(.p93-pet-unit) .p93-auras-bar{
+  --p93-icon-sz:max(10px,min(calc(27px * var(--p93-scale,1)),calc(100cqh - 20px * var(--p93-scale,1) - 3px),calc(10cqw - 3px)))
+}
+#win-party .p93-pet-unit.p93-pet-twin .p93-name-row{right:calc(32px * var(--p93-scale,1))}
+#win-party .p93-pet-unit.p93-pet-twin .p93-name-text{line-height:1.07;white-space:normal}
+/* Folded recipes need the pantry at combat size, including small displays. */
+#win-class-hud[data-hud-fit].p1240-book.p1065-min #p1059-book .bk-ing .n{font-size:1.06em}
+#win-class-hud[data-hud-fit].p1240-book.p1065-min #p1059-book .bk-ing svg{width:1.5em!important;height:1.5em!important}
+#win-class-hud[data-hud-fit].p1240-book.p1065-min #p1059-book .bk-ing{gap:2px}
+#win-class-hud[data-hud-fit].p1240-book.p1065-min #p1059-book .bk-ing .n b{margin-left:.18em}
 </style>
 <div id="mm">
   <div id="mm-scene"></div>
@@ -1140,7 +1188,7 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.18.2</small>
+      <small id="mm-version">v2026.12.18.3</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -1193,7 +1241,7 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
     <div id="mm-toast"></div>
   </div>
 </div>
-<i hidden class="on mm-a mm-ab mm-abd mm-abs mm-abx mm-accent mm-acts mm-alive mm-an mm-arr mm-art mm-back mm-bar mm-base-look mm-bg mm-big mm-bright mm-bst mm-btn mm-build mm-busy mm-c mm-can-train mm-car mm-card mm-cb mm-cbb mm-cbi mm-cbl mm-cblk mm-cbm mm-cbx mm-chip mm-choice mm-code mm-codew mm-codex mm-copied mm-cpy mm-danger mm-dark mm-destination mm-dim mm-dng mm-done mm-dots mm-dps mm-dressed mm-edge mm-edge2 mm-em mm-ember mm-emblem mm-err mm-f mm-faint mm-field mm-fig mm-fill mm-filt mm-find mm-fl mm-font-body mm-font-title mm-fps-sel mm-fradv mm-fradvb mm-frb mm-frdev mm-frgo mm-frl mm-frm mm-frpre mm-frpv mm-frpvw mm-frr mm-frs mm-frsay mm-frsub mm-frtest mm-frveil mm-fs mm-gd mm-gh mm-gold mm-grid mm-hascb mm-hc mm-head mm-healer mm-hglow mm-hhead mm-hide mm-hn mm-home mm-home-actions mm-host mm-hot mm-hr mm-hub mm-in mm-info mm-ink mm-irace mm-iskin mm-join mm-k mm-kk mm-ks mm-kst mm-ksw mm-kt mm-lb mm-lb-hdr mm-lb-ks mm-lb-list mm-lb-me mm-lb-nm mm-lb-note mm-lb-rc mm-lb-rk mm-lb-row mm-lb-sep mm-lb-state mm-lb-sub mm-lb-tm mm-lb-top mm-lb-top1 mm-lb-you mm-lc mm-ld mm-ldin mm-ldp mm-levels mm-link mm-lit mm-live mm-lk mm-lkd mm-lock mm-log mm-logo mm-long mm-mb mm-mbox mm-me mm-med mm-mem mm-mhead mm-modal mm-mode mm-mt mm-mx mm-n mm-n5 mm-n6 mm-n7 mm-n8 mm-n9 mm-name mm-nameback mm-namebox mm-namego mm-namehint mm-new mm-nm mm-nm2 mm-nml mm-note mm-notes mm-nx mm-off mm-ok mm-old mm-on mm-open mm-opening mm-options mm-ours mm-pabs mm-pan mm-panel mm-panel2 mm-party mm-pchat mm-pdun mm-pgrid mm-ph mm-ph2 mm-pick mm-picking mm-pinfo mm-place-find mm-places mm-plate mm-play mm-playb mm-por mm-pparty mm-pr-actions mm-pr-name mm-practice mm-predressed mm-pv mm-r mm-r-dps mm-r-healer mm-r-support mm-r-tank mm-races mm-rc mm-rh mm-rl mm-room mm-roomcode mm-row2 mm-rw mm-s1 mm-s2 mm-s3 mm-saved mm-say mm-scene mm-scr mm-seg mm-sel mm-set mm-setup mm-shards mm-shd mm-side mm-sil mm-sk mm-st mm-st2 mm-stage mm-stagecard mm-step mm-steps mm-stl mm-support mm-sync mm-sys mm-t1 mm-t2 mm-t3 mm-t4 mm-tab mm-tank mm-tck mm-tg mm-tiers mm-tip mm-title mm-toast mm-tools mm-torches mm-train mm-train-link mm-training mm-tsm mm-u mm-u-frame mm-u-hide mm-u-home mm-u-plate mm-u-red mm-version mm-wait mm-well mm-who mm-whoname mm-why mm-wide mm-wn mm-worn"></i>
+<i hidden class="on mm-a mm-ab mm-abd mm-abs mm-abx mm-accent mm-acts mm-alive mm-an mm-arr mm-art mm-back mm-bar mm-base-look mm-bg mm-big mm-bright mm-bst mm-btn mm-build mm-busy mm-c mm-can-train mm-car mm-card mm-cb mm-cbb mm-cbi mm-cbl mm-cblk mm-cbm mm-cbx mm-chip mm-choice mm-code mm-codew mm-codex mm-copied mm-cpy mm-danger mm-dark mm-destination mm-dim mm-dng mm-done mm-dots mm-dps mm-dressed mm-edge mm-edge2 mm-em mm-ember mm-emblem mm-err mm-f mm-faint mm-field mm-fig mm-fill mm-filt mm-find mm-fl mm-font-body mm-font-title mm-fps-sel mm-fradv mm-fradvb mm-frb mm-frdev mm-frgo mm-frl mm-frm mm-frpre mm-frpv mm-frpvw mm-frr mm-frs mm-frsay mm-frsub mm-frtest mm-frveil mm-fs mm-gd mm-gh mm-gold mm-grid mm-hascb mm-hc mm-head mm-healer mm-hglow mm-hhead mm-hide mm-hn mm-home mm-home-actions mm-host mm-hot mm-hr mm-hub mm-hud-scale mm-in mm-info mm-ink mm-irace mm-iskin mm-join mm-k mm-kk mm-ks mm-kst mm-ksw mm-kt mm-lb mm-lb-hdr mm-lb-ks mm-lb-list mm-lb-me mm-lb-nm mm-lb-note mm-lb-rc mm-lb-rk mm-lb-row mm-lb-sep mm-lb-state mm-lb-sub mm-lb-tm mm-lb-top mm-lb-top1 mm-lb-you mm-lc mm-ld mm-ldin mm-ldp mm-levels mm-link mm-lit mm-live mm-lk mm-lkd mm-lock mm-log mm-logo mm-long mm-mb mm-mbox mm-me mm-med mm-mem mm-mhead mm-modal mm-mode mm-mt mm-mx mm-n mm-n5 mm-n6 mm-n7 mm-n8 mm-n9 mm-name mm-nameback mm-namebox mm-namego mm-namehint mm-new mm-nm mm-nm2 mm-nml mm-note mm-notes mm-nx mm-off mm-ok mm-old mm-on mm-open mm-opening mm-options mm-ours mm-pabs mm-pan mm-panel mm-panel2 mm-party mm-pchat mm-pdun mm-pgrid mm-ph mm-ph2 mm-pick mm-picking mm-pinfo mm-place-find mm-places mm-plate mm-play mm-playb mm-por mm-pparty mm-pr-actions mm-pr-name mm-practice mm-predressed mm-pv mm-r mm-r-dps mm-r-healer mm-r-support mm-r-tank mm-races mm-rc mm-rh mm-rl mm-room mm-roomcode mm-row2 mm-rw mm-s1 mm-s2 mm-s3 mm-saved mm-say mm-scene mm-scr mm-seg mm-sel mm-set mm-setup mm-shards mm-shd mm-side mm-sil mm-sk mm-st mm-st2 mm-stage mm-stagecard mm-step mm-steps mm-stl mm-support mm-sync mm-sys mm-t1 mm-t2 mm-t3 mm-t4 mm-tab mm-tank mm-tck mm-tg mm-tiers mm-tip mm-title mm-toast mm-tools mm-torches mm-train mm-train-link mm-training mm-tsm mm-u mm-u-frame mm-u-hide mm-u-home mm-u-plate mm-u-red mm-version mm-wait mm-well mm-who mm-whoname mm-why mm-wide mm-wn mm-worn"></i>
 <script id="mm-early">
 /* PATCH_P971 (early part): runs before the game has loaded. Scales the stage, starts the Home scene, shows the name screen
    (with the last name filled in) and keeps the player's click or typed name until the game is ready (menu.js takes over). */
@@ -2169,6 +2217,7 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
         const { clean, key } = this.normalizeName(initialName);
         this.activeProfileName = clean;
         this.activeProfileKey = key;
+        window.__PATCH_P94?.activateProfile();
 
         const locals = this._readLocalProfiles();
         if (locals[key] && locals[key].data) {
@@ -2226,6 +2275,7 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
 
         this.activeProfileName = clean;
         this.activeProfileKey = key;
+        window.__PATCH_P94?.activateProfile();
         this.syncStateText = sbClient ? '⏳ Loading cloud...' : '💾 Loading local...';
         this.syncUI();
 
@@ -46389,6 +46439,41 @@ composer: null,
            VERTICAL NAMEPLATES, LIVE METERS, TOOLTIPS & CLASS SPECIAL HUDS
        ========================================================================= */
     /* PATCH_P37A_COPY_POLISH */
+    // P1245. These local layout keys predate profiles. Attribute them once to the
+    // last known player, leaving the originals intact for earlier game builds.
+    const HudProfile1245 = window.HudProfile1245 = (() => {
+      const name = () => SoulForge.activeProfileName || '';
+      const key = n => n ? SoulForge.normalizeName(String(n).replace(/^"|"$/g, '')).key.toLowerCase() : '';
+      const scoped = (id, n = name()) => id + '::' + key(n);
+      const read = (id, n) => { try { return localStorage.getItem(scoped(id, n)); } catch (_) { return null; } };
+      const write = (id, value, n) => {
+        try {
+          if (value == null) localStorage.removeItem(scoped(id, n));
+          else localStorage.setItem(scoped(id, n), value);
+        } catch (_) {}
+      };
+      const legacy = ['sl_hud_sizes_v93', 'sl_boss_frame_p167', 'sl_combo900_pos_p1114',
+        'riftbound_pos_plumber_hud', 'riftbound_pos_forest_growth', 'riftbound_pos_equinox_cycle', 'riftbound_pos_nurse_hud'];
+      try {
+        if (!localStorage.getItem('sl_hud_migrated_1245')) {
+          const owner = localStorage.getItem('riftbound_sf_last_user_v1') || localStorage.getItem('sl_crosspatch_last_user_v1');
+          if (owner && key(owner)) {
+            for (const id of legacy) {
+              const prev = localStorage.getItem(id);
+              if (prev && read(id, owner) === null) localStorage.setItem(scoped(id, owner), prev);
+            }
+            // P94 wrote both a named copy and a global copy. Only import a global-only
+            // layout for a single known profile and never overwrite a named copy.
+            const p = 'sl_hud_layout_v94', raw = localStorage.getItem(p);
+            const one = Object.keys(JSON.parse(localStorage.getItem('riftbound_sf_profiles_v1') || '{}')).length <= 1;
+            if (raw && one && !Object.keys(localStorage).some(k => k.startsWith(p + '::'))) localStorage.setItem(scoped(p, owner), raw);
+          }
+          localStorage.setItem('sl_hud_migrated_1245', '1');
+        }
+      } catch (_) {}
+      return { name, key, read, write, switching: false };
+    })();
+
     const UI = {
       partySort: 'role',
       meterTab: 'all',
@@ -46446,7 +46531,7 @@ composer: null,
       },
 
       resetLayout() {
-        AudioSys.playUiClick();
+        if (!HudProfile1245.switching) AudioSys.playUiClick();
         this._targetDragged = false;
         for (const [id, st] of Object.entries(this.defaultPositions)) {
           const el = document.getElementById(id);
@@ -46458,9 +46543,10 @@ composer: null,
         [
           { id: 'win-plumber-hud', key: 'riftbound_pos_plumber_hud' },
           { id: 'win-forest-growth', key: 'riftbound_pos_forest_growth' },
-          { id: 'win-equinox-cycle', key: 'riftbound_pos_equinox_cycle' }
+          { id: 'win-equinox-cycle', key: 'riftbound_pos_equinox_cycle' },
+          { id: 'win-nurse-stacks', key: 'riftbound_pos_nurse_hud' }
         ].forEach(cfg => {
-          try { localStorage.removeItem(cfg.key); } catch (e) {}
+          if (!HudProfile1245.switching) HudProfile1245.write(cfg.key, null);
           const el = document.getElementById(cfg.id);
           if (!el) return;
           el.classList.add('-translate-x-1/2');
@@ -46559,7 +46645,7 @@ composer: null,
         const applySavedOrDefault = () => {
           let loaded = false;
           try {
-            const raw = localStorage.getItem(storeKey);
+            const raw = HudProfile1245.read(storeKey);
             if (raw) {
               const p = JSON.parse(raw);
               if (p && Number.isFinite(p.left) && Number.isFinite(p.top)) {
@@ -46599,7 +46685,7 @@ composer: null,
           if (!dragging) return;
           dragging = false;
           const r = win.getBoundingClientRect();
-          try { localStorage.setItem(storeKey, JSON.stringify({ left: Math.round(r.left), top: Math.round(r.top) })); } catch (e) {}
+          try { HudProfile1245.write(storeKey, JSON.stringify({ left: Math.round(r.left), top: Math.round(r.top) })); } catch (e) {}
         };
 
         handle.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); onStart(e.clientX, e.clientY); });
@@ -49383,9 +49469,9 @@ composer: null,
 
       // Capture-phase Ground AoE placement: when an AoE is pending, left-click ONLY places it on the ground!
       window.addEventListener('mousedown', (e) => {
-        if (!Game.inRun || Game.aimingSlot === null) return;
-        // Still allow clicking HUD panels/buttons normally (e.g., picking another spell or quitting)
-        if (e.target && e.target.closest && e.target.closest('.draggable-win, .rpg-panel, button')) return;
+        if (!Game.inRun || Game.aimingSlot == null || Game.aimingSlot < 0) return;
+        // P1245. This handler precedes P131. Leave chat and form input alone while aiming.
+        if (e.target?.closest?.('.draggable-win, .rpg-panel, button, #sl-chat-wrap, #p78-pause-banner, input, textarea, select')) return;
         AudioSys.init();
         if (e.button === 0) {
           e.preventDefault();
@@ -120910,7 +120996,7 @@ composer: null,
 
       const loadSavedSizes93 = () => {
         try {
-          const raw = localStorage.getItem(LS_KEY_SIZES_93);
+          const raw = HudProfile1245.read(LS_KEY_SIZES_93);
           if (!raw) return {};
           const parsed = JSON.parse(raw);
           return (parsed && typeof parsed === 'object') ? parsed : {};
@@ -120923,7 +121009,7 @@ composer: null,
         try {
           const map = loadSavedSizes93();
           map[id] = { w: Math.round(w), h: Math.round(h) };
-          localStorage.setItem(LS_KEY_SIZES_93, JSON.stringify(map));
+          HudProfile1245.write(LS_KEY_SIZES_93, JSON.stringify(map));
         } catch (_e) {}
       };
 
@@ -121090,7 +121176,7 @@ composer: null,
           UI._p93ResetWrap = true;
           const origReset93 = UI.resetLayout.bind(UI);
           UI.resetLayout = function() {
-            try { localStorage.removeItem(LS_KEY_SIZES_93); } catch (_e) {}
+            if (!HudProfile1245.switching) HudProfile1245.write(LS_KEY_SIZES_93, null);
             const ids = Object.keys(RESIZE_SPECS_93);
             for (let i = 0; i < ids.length; i++) {
               const el = document.getElementById(ids[i]);
@@ -121170,6 +121256,7 @@ composer: null,
       const META_KEY_84 = '_slMeta84';
 
       const WINDOW_SPECS_94 = {
+        'win-topbar':        { minW: 360, maxW: 3400, minH: 36, maxH: 240, baseW: 1370, baseH: 40, mode: 'toolbar' },
         'win-party':         { minW: 200, maxW: 620, minH: 210, maxH: 720, baseW: 256, baseH: 330, mode: 'party' },
         'win-target':        { minW: 210, maxW: 560, minH: 76,  maxH: 280, baseW: 288, baseH: 108, mode: 'target' },
         'win-meter':         { minW: 210, maxW: 580, minH: 150, maxH: 600, baseW: 316, baseH: 260, mode: 'meter' },
@@ -121466,21 +121553,9 @@ composer: null,
       // =========================================================================
       // PART 2: LAYOUT STATE, VIEWPORT CLAMPING & UNIFIED RESIZE/DRAG ENGINE
       // =========================================================================
-      const getActiveUsername94 = () => {
-        try {
-          if (window.SoulForge && SoulForge.username) return String(SoulForge.username).trim();
-          if (window.NameGate && NameGate.username) return String(NameGate.username).trim();
-          const inp = document.getElementById('player-name-input') || document.getElementById('name-gate-input');
-          if (inp && inp.value && inp.value.trim()) return inp.value.trim();
-          const last = localStorage.getItem('sl_crosspatch_last_user_v1') || localStorage.getItem('sl_profile_last_user_v65') || localStorage.getItem('riftbound_sf_last_user_v1');
-          if (last) return String(last).trim();
-        } catch (_e) {}
-        return '';
-      };
-
-      const normUser94 = (u) => String(u || '').trim().toLowerCase();
-
-      const layoutCacheByUser94 = new Map(); // normUser -> { v: 94, ts, wins: { id: { x?, y?, w?, h? } } }
+      const getActiveUsername94 = HudProfile1245.name;
+      const normUser94 = HudProfile1245.key;
+      let activeOwner94 = normUser94(getActiveUsername94());
       let activeLayout94 = { v: 94, ts: 0, wins: {} };
       let cloudPushTimer94 = null;
 
@@ -121498,6 +121573,8 @@ composer: null,
           if (Number.isFinite(Number(entry.y))) clean.y = Math.round(Number(entry.y));
           if (Number.isFinite(Number(entry.w)) && Number(entry.w) > 0) clean.w = Math.round(Number(entry.w));
           if (Number.isFinite(Number(entry.h)) && Number(entry.h) > 0) clean.h = Math.round(Number(entry.h));
+          if (Number.isFinite(entry.fit) && entry.fit > 0 && entry.fit <= 1) clean.fit = entry.fit;
+          if (Number.isFinite(entry.placedAt) && entry.placedAt >= 50 && entry.placedAt <= 200) clean.placedAt = entry.placedAt;
           if (Object.keys(clean).length > 0) winsOut[id] = clean;
         }
         return {
@@ -121508,19 +121585,15 @@ composer: null,
       };
 
       const loadLocalLayout94 = (user) => {
-        const nk = normUser94(user || getActiveUsername94());
+        const name = user || getActiveUsername94();
+        const prior = String(name).trim().toLowerCase();
         try {
-          if (nk) {
-            const perUser = localStorage.getItem(LS_LAYOUT_PREFIX_94 + '::' + nk);
-            if (perUser) {
-              const parsed = sanitizeLayout94(JSON.parse(perUser));
-              if (parsed) return parsed;
-            }
-          }
-          const globalRaw = localStorage.getItem(LS_LAYOUT_PREFIX_94);
-          if (globalRaw) {
-            const parsed = sanitizeLayout94(JSON.parse(globalRaw));
-            if (parsed) return parsed;
+          const raw = HudProfile1245.read(LS_LAYOUT_PREFIX_94, name) ||
+            localStorage.getItem(LS_LAYOUT_PREFIX_94 + '::' + prior) ||
+            localStorage.getItem(LS_LAYOUT_PREFIX_94 + '::' + JSON.stringify(prior));
+          if (raw) {
+            const layout = sanitizeLayout94(JSON.parse(raw));
+            if (layout) return layout;
           }
         } catch (_e) {}
         return { v: 94, ts: 0, wins: {} };
@@ -121528,15 +121601,7 @@ composer: null,
 
       const saveLocalLayout94 = (layout, user) => {
         const clean = sanitizeLayout94(layout) || { v: 94, ts: Date.now(), wins: {} };
-        const nk = normUser94(user || getActiveUsername94());
-        try {
-          const json = JSON.stringify(clean);
-          localStorage.setItem(LS_LAYOUT_PREFIX_94, json);
-          if (nk) {
-            localStorage.setItem(LS_LAYOUT_PREFIX_94 + '::' + nk, json);
-            layoutCacheByUser94.set(nk, clean);
-          }
-        } catch (_e) {}
+        HudProfile1245.write(LS_LAYOUT_PREFIX_94, JSON.stringify(clean), user || getActiveUsername94());
         return clean;
       };
 
@@ -121592,7 +121657,11 @@ composer: null,
         const clamped = clampSize94(spec, w, h);
         el.classList.add('p93-resized', 'p94-resized');
 
-        if (spec.mode === 'party') {
+        if (spec.mode === 'toolbar') {
+          // Let the controls wrap. A fixed height could cut off the last row.
+          el.style.width = clamped.w + 'px';
+          el.style.height = 'auto';
+        } else if (spec.mode === 'party') {
           el.style.width = clamped.w + 'px';
           el.style.height = clamped.h + 'px';
           const scale = Math.max(0.78, Math.min(1.55, Math.min(clamped.w / spec.baseW, clamped.h / spec.baseH)));
@@ -121687,6 +121756,7 @@ composer: null,
         for (let i = 0; i < ids.length; i++) {
           applyWindowEntry94(ids[i], clean.wins[ids[i]]);
         }
+        window.HudScale1245?.schedule();
       };
 
       const recordWindowState94 = (id, opts) => {
@@ -121710,6 +121780,10 @@ composer: null,
             prev.y = Math.round(rect.top);
           }
         }
+        if (opts?.includePos) prev.placedAt = window.HudScale1245?.get() || 100;
+        const relative = window.HudScale1245?.fitRatio(el) || 1;
+        if (relative < .999) prev.fit = relative;
+        else delete prev.fit;
         activeLayout94.wins[id] = prev;
         activeLayout94.ts = Date.now();
         saveLocalLayout94(activeLayout94);
@@ -121723,8 +121797,8 @@ composer: null,
       const onResizeMove94 = (e) => {
         if (!activeResize94) return;
         const st = activeResize94;
-        const dw = e.clientX - st.startX;
-        const dh = e.clientY - st.startY;
+        const dw = (e.clientX - st.startX) / st.zoom;
+        const dh = (e.clientY - st.startY) / st.zoom;
         const applied = applyWindowSize94(st.el, st.id, st.startW + dw, st.startH + dh);
         if (applied) {
           st.lastW = applied.w;
@@ -121789,17 +121863,19 @@ composer: null,
           el.style.left = Math.max(4, Math.round(rect.left)) + 'px';
           el.style.top = Math.max(4, Math.round(rect.top)) + 'px';
 
+          const zoom = window.HudScale1245?.factor(el) || 1;
           const startW = (spec.mode === 'actionbar' && activeLayout94.wins[id] && activeLayout94.wins[id].w)
             ? activeLayout94.wins[id].w
-            : (rect.width || spec.baseW);
-          const startH = rect.height || spec.baseH;
+            : (rect.width / zoom || spec.baseW);
+          const startH = rect.height / zoom || spec.baseH;
+
 
           handle.classList.add('p93-active');
           activeResize94 = {
             id, el, handle,
             startX: e.clientX,
             startY: e.clientY,
-            startW, startH,
+            startW, startH, zoom,
             lastW: startW,
             lastH: startH
           };
@@ -121898,10 +121974,9 @@ composer: null,
               const cloudHl = sanitizeLayout94(found.hl);
               if (cloudHl) {
                 const nk = normUser94(rowUser || getActiveUsername94());
-                if (nk) layoutCacheByUser94.set(nk, cloudHl);
                 const curNk = normUser94(getActiveUsername94());
-                if (!nk || !curNk || nk === curNk) {
-                  if (cloudHl.ts >= (activeLayout94.ts || 0) || Object.keys(activeLayout94.wins || {}).length === 0) {
+                if (nk && nk === curNk && nk === activeOwner94) {
+                  if (cloudHl.ts >= (activeLayout94.ts || 0)) {
                     saveLocalLayout94(cloudHl, rowUser);
                     applyFullLayout94(cloudHl);
                   }
@@ -121922,9 +121997,10 @@ composer: null,
           const t = e.target;
           if (!t || !t.closest) return;
           if (t.closest('.p93-resize-handle')) return;
-          const dh = t.closest('.drag-handle');
-          if (dh && dh.dataset && dh.dataset.dragTarget && WINDOW_SPECS_94[dh.dataset.dragTarget]) {
-            activeDragWinId94 = dh.dataset.dragTarget;
+          const dh = t.closest('.drag-handle,[data-p95-drag-target]');
+          const dragId = dh && (dh.dataset.dragTarget || dh.dataset.p95DragTarget);
+          if (dragId && WINDOW_SPECS_94[dragId]) {
+            activeDragWinId94 = dragId;
             return;
           }
           if (t.closest('#c85-drag-handle')) {
@@ -121955,6 +122031,11 @@ composer: null,
                '--p94-vitals-w', '--p94-vitals-h', '--p94-ab-btn', '--p94-ab-gap', '--p94-ab-scale'
               ].forEach(p => el.style.removeProperty(p));
             }
+            const tracker = document.getElementById('crawl85-hud');
+            if (tracker && activeLayout94.wins['crawl85-hud']) {
+              tracker.classList.add('left-1/2','-translate-x-1/2');
+              tracker.style.top = tracker.style.left = tracker.style.transform = '';
+            }
             const abWin = document.getElementById('win-action-bar');
             if (abWin) {
               abWin.style.top = '';
@@ -121964,9 +122045,13 @@ composer: null,
               abWin.style.transform = 'translateX(-50%)';
             }
             activeLayout94 = { v: 94, ts: Date.now(), wins: {} };
-            saveLocalLayout94(activeLayout94);
-            scheduleCloudLayoutSave94();
+            if (!HudProfile1245.switching) {
+              saveLocalLayout94(activeLayout94);
+              scheduleCloudLayoutSave94();
+              window.__PATCH_P167?.reset();
+            }
             const res = origReset94();
+            window.HudScale1245?.schedule();
             // Ensure #win-player stays above #win-action-bar
             const pWin = document.getElementById('win-player');
             if (pWin) {
@@ -121999,6 +122084,23 @@ composer: null,
         }
       };
 
+      // A name can change without a navigation. Clear the previous DOM geometry
+      // without invoking a real reset, saving progress or queuing a cloud write.
+      const activateProfile94 = () => {
+        const owner = normUser94(getActiveUsername94());
+        if (activeOwner94 === owner) return;
+        clearTimeout(cloudPushTimer94);
+        activeOwner94 = owner;
+        HudProfile1245.switching = true;
+        try {
+          UI.resetLayout();
+          window.__PATCH_P167?.restore();
+          ensureAllWindows94();
+          applyFullLayout94(loadLocalLayout94());
+        } finally { HudProfile1245.switching = false; }
+        window.HudScale1245?.restore();
+      };
+
       const bootPatch94 = () => {
         injectCss94();
         installCloudHudSync94();
@@ -122017,6 +122119,7 @@ composer: null,
 
       window.__PATCH_P94 = {
         WINDOW_SPECS: WINDOW_SPECS_94,
+        activateProfile: activateProfile94,
         splitPlayerAndActionBar: splitPlayerAndActionBar94,
         ensureAllWindows: ensureAllWindows94,
         applyWindowSize: applyWindowSize94,
@@ -122532,8 +122635,8 @@ composer: null,
         }, true);
 
         // Run in bubble phase on window so native document mousemove sets left/top first, then we snap cleanly
-        window.addEventListener('mousemove', () => {
-          if (!snapDraggingEl95) return;
+        window.addEventListener('mousemove', (e) => {
+          if (!snapDraggingEl95 || e.shiftKey) return;
           const el = snapDraggingEl95;
           const rect = el.getBoundingClientRect();
           const w = rect.width || el.offsetWidth || 0;
@@ -127855,9 +127958,7 @@ composer: null,
       const rehydrateSavedEntityTooltipLayout101 = () => {
         try {
           if (!window.__PATCH_P94 || typeof __PATCH_P94.applyFullLayout !== 'function') return;
-          const rawStr = localStorage.getItem('sl_hud_layout_v94');
-          if (!rawStr) return;
-          const parsed = JSON.parse(rawStr);
+          const parsed = __PATCH_P94.getActiveLayout();
           if (parsed && parsed.wins && parsed.wins['win-entity-tooltip']) {
             __PATCH_P94.applyFullLayout(parsed);
           }
@@ -167037,8 +167138,14 @@ composer: null,
       const ID = 'boss-top-hud', LS = 'sl_boss_frame_p167';
       const MIN_W = 260, MAX_W = 900, BASE_H = 16;
       let S = null;
-      try { S = JSON.parse(localStorage.getItem(LS) || 'null'); } catch (_e) { S = null; }
-      const save = () => { try { if (S) localStorage.setItem(LS, JSON.stringify(S)); else localStorage.removeItem(LS); } catch (_e) {} };
+      const load = () => {
+        try {
+          const v = JSON.parse(HudProfile1245.read(LS) || 'null');
+          return v && Number.isFinite(v.x) && Number.isFinite(v.y) ? v : null;
+        } catch (_e) { return null; }
+      };
+      S = load();
+      const save = () => HudProfile1245.write(LS, S ? JSON.stringify(S) : null);
       const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
 
       const css = () => {
@@ -167099,14 +167206,16 @@ composer: null,
           ev.preventDefault(); ev.stopPropagation();
           const r = el.getBoundingClientRect();
           const k0 = S && S.k ? S.k : 1;
-          S = { x: r.left, y: r.top, w: r.width, k: k0 };
+          const zoom = window.HudScale1245?.factor(el) || 1;
+          const fit = window.HudScale1245?.fitRatio(el) || 1;
+          S = { x: r.left, y: r.top, w: r.width / zoom, k: k0, fit, placedAt: window.HudScale1245?.get() || 100 };
           apply(el);
           const sx = ev.clientX, sy = ev.clientY, x0 = r.left, y0 = r.top, w0 = r.width, h0 = r.height;
           el.classList.add('p167-dragging');
           const onMove = (e) => {
             if (kind === 'move') { S.x = x0 + (e.clientX - sx); S.y = y0 + (e.clientY - sy); }
             else {
-              S.w = clampN(w0 + (e.clientX - sx), MIN_W, MAX_W);
+              S.w = clampN((w0 + e.clientX - sx) / zoom, MIN_W, MAX_W);
               S.k = clampN(k0 * (1 + (e.clientY - sy) / Math.max(40, h0)), 0.8, 2.4);
             }
             apply(el);
@@ -167115,16 +167224,18 @@ composer: null,
             el.classList.remove('p167-dragging');
             window.removeEventListener('pointermove', onMove, true);
             window.removeEventListener('pointerup', onUp, true);
+            window.removeEventListener('pointercancel', onUp, true);
             save();
           };
           window.addEventListener('pointermove', onMove, true);
           window.addEventListener('pointerup', onUp, true);
+          window.addEventListener('pointercancel', onUp, true);
         };
         mv.addEventListener('pointerdown', (e) => drag(e, 'move'));
         sz.addEventListener('pointerdown', (e) => drag(e, 'size'));
         // the frame's own onclick selects the boss: grips never forward their clicks to it
         [mv, sz].forEach((g) => g.addEventListener('click', (e) => e.stopPropagation()));
-        mv.addEventListener('dblclick', (e) => { e.stopPropagation(); S = null; save(); apply(el); });
+        mv.addEventListener('dblclick', (e) => { e.stopPropagation(); S = null; save(); apply(el); window.HudScale1245?.schedule(); });
         apply(el);
         return true;
       };
@@ -167132,7 +167243,7 @@ composer: null,
         const t = setInterval(() => { try { if (mount()) clearInterval(t); } catch (_e) { clearInterval(t); } }, 500);
       }
       window.addEventListener('resize', () => { try { if (S) apply(document.getElementById(ID)); } catch (_e) {} });
-      window.__PATCH_P167 = { version: 1, reset: () => { S = null; save(); apply(document.getElementById(ID)); } };
+      window.__PATCH_P167 = { version: 2, current: () => S && {...S}, restore: () => { S = load(); apply(document.getElementById(ID)); }, reset: () => { S = null; save(); apply(document.getElementById(ID)); } };
     })();
 
     /* PATCH_P168_SFX_VOLUME_SLIDER
@@ -267071,14 +267182,14 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
 #cb900-ai-notice .cb-ai-who{color:#e2e8f0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:11.5px;font-weight:600;opacity:.92}`;
   const ui = {};
   const POS_KEY = 'sl_combo900_pos_p1114';
-  let draggedPos = null;
-  try {
-    const raw = localStorage.getItem(POS_KEY);
-    if (raw) {
-      const p = JSON.parse(raw);
-      if (p && Number.isFinite(p.left) && Number.isFinite(p.top)) draggedPos = { left: Math.round(p.left), top: Math.round(p.top) };
-    }
-  } catch (_e) {}
+  const loadPos = () => {
+    try {
+      const p = JSON.parse(window.HudProfile1245?.read(POS_KEY) || 'null');
+      if (p && Number.isFinite(p.left) && Number.isFinite(p.top)) return { left: Math.round(p.left), top: Math.round(p.top) };
+    } catch (_e) {}
+    return null;
+  };
+  let draggedPos = loadPos();
 
   const dom = () => {
     const hud = document.getElementById('hud-root');
@@ -268120,15 +268231,15 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       if (!draggingCombo) return;
       draggingCombo = false;
       draggedPos = null;
-      try { localStorage.removeItem(POS_KEY); } catch (_e) {}
+      window.HudProfile1245?.write(POS_KEY, null);
     });
     window.addEventListener('resize', placePrompt);
     if (window.UI && typeof UI.resetLayout === 'function' && !UI._p1114ResetWrap) {
       UI._p1114ResetWrap = true;
       const origReset = UI.resetLayout.bind(UI);
       UI.resetLayout = function () {
-        draggedPos = null;
-        try { localStorage.removeItem(POS_KEY); } catch (_e) {}
+        draggedPos = window.HudProfile1245?.switching ? loadPos() : null;
+        if (!window.HudProfile1245?.switching) window.HudProfile1245?.write(POS_KEY, null);
         if (ui.p) { ui.p.style.left = ui.p.style.top = ui.p.style.right = ui.p.style.bottom = ui.p.style.transform = ''; }
         const r = origReset();
         placePrompt();
@@ -277018,7 +277129,7 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
     if (sp.minW === want.minW && sp.maxW === want.maxW && sp.minH === want.minH && sp.maxH === want.maxH) return;
     Object.assign(sp, want);
     const el = document.getElementById('win-class-hud');
-    if (chef && el && el.classList.contains('p94-resized')) { const b = el.getBoundingClientRect(); __PATCH_P94.applyWindowSize(el, 'win-class-hud', Math.max(b.width, want.minW), Math.max(b.height, want.minH)); }
+    if (chef && el && el.classList.contains('p94-resized')) { __PATCH_P94.applyWindowSize(el, 'win-class-hud', Math.max(el.offsetWidth, want.minW), Math.max(el.offsetHeight, want.minH)); }
   };
   // the book's default dock (the lead, 15 Dec): the right-hand side under the top bar and tracker, at its smallest size, clear of the hero,
   // the party frames and the action bar (the meters may sit underneath). Only a window still on the shared class-window default moves;
@@ -279090,6 +279201,7 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
       else if (unpauseBtn && unpauseBtn.parentNode === pauseBanner) pauseBanner.insertBefore(row, unpauseBtn);
       else pauseBanner.appendChild(row);
     }
+    window.HudScale1245?.mountPause();
     syncFpsUi();
   };
   if (window.Renderer3D) {
@@ -283541,6 +283653,286 @@ A.ready = (c, r, s, bodyBuild) => A.peek({ classId: c, raceId: r, skinId: s, bod
   // Fill taken before joining: the new party hears it once this player has a place in it
   let told = ''; P.tellFill = function () { const k = online() && roster().some((s) => s.clientId === Net.clientId) ? Net.roomCode : ''; if (k !== told) { told = k; if (k && call(() => LobbyFill78.isLocalFill())) setTimeout(() => call(() => { if (online() && LobbyFill78.isLocalFill()) LobbyFill78.setLocalFill(true, true); }), 700); } };
 })();
+// P1245. The percentage is per profile. No change to the game canvas, pointer
+// coordinates, individual window dimensions or the saved layout on scale changes.
+(function installHudScale1245() {
+  'use strict';
+  if (window.HudScale1245) return;
+  const $ = id => document.getElementById(id);
+  const KEY = 'sl_hud_scale_1245';
+  const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), Math.max(hi, lo));
+  const normalize = raw => {
+    const n = Number(raw);
+    return Number.isFinite(n) && n > 0 ? clamp(Math.round(n / 5) * 5, 50, 200) : 100;
+  };
+  const read = () => normalize(window.HudProfile1245?.read(KEY));
+  let pct = read();
+  const row = where => {
+    const id = where + '-hud-scale', menu = where === 'mm';
+    return '<div class="hud-scale-row' + (menu ? ' mm-set' : '') + '" id="' + id + '-row" title="Resize the in-game interface. Panels fit around the action bar on smaller screens.">' +
+      '<label for="' + id + '">UI scale</label>' +
+      '<button type="button" class="' + (menu ? 'mm-btn mm-tg' : 'hud-scale-default') + '" data-hud-default aria-label="Restore UI size to 100%">Default</button>' +
+      '<input type="range" id="' + id + '" min="50" max="200" step="5" value="' + pct + '" aria-valuetext="' + pct + '%">' +
+      '<output for="' + id + '">' + pct + '%</output></div>';
+  };
+  function sync() {
+    for (const id of ['mm-hud-scale','pause-hud-scale']) {
+      const el = $(id);
+      if (!el) continue;
+      el.value = String(pct);
+      el.setAttribute('aria-valuetext', pct + '%');
+      el.nextElementSibling.textContent = pct + '%';
+    }
+  }
+  function set(value, persist = true) {
+    pct = normalize(value);
+    if (persist) window.HudProfile1245?.write(KEY, String(pct));
+    sync();
+    schedule();
+  }
+  function restore() { set(read(), false); }
+  function mountPause() {
+    const anchor = $('p1105-pause-fps-row') || $('p120-pause-bright-row');
+    if (anchor && !$('pause-hud-scale')) anchor.insertAdjacentHTML('afterend', row('pause'));
+  }
+  document.addEventListener('input', e => {
+    if (e.target.id === 'mm-hud-scale' || e.target.id === 'pause-hud-scale') set(e.target.value);
+  }, true);
+  document.addEventListener('click', e => {
+    if (e.target.closest?.('[data-hud-default]')) set(100);
+  }, true);
+
+  const ids = ['win-topbar','win-party','win-player','win-target','win-meter','win-action-bar',
+    'win-class-hud','win-forest-growth','win-equinox-cycle','win-plumber-hud','win-nurse-stacks',
+    'win-status','sl-chat-wrap','win-combo900','crawl85-hud','win-entity-tooltip','boss-top-hud','dbm-warning','crawl85-par-pill'];
+  const seen = new Set();
+  let pending = 0, editing = null;
+  const factor = el => Number(el?.style.getPropertyValue('--hud-magnify')) || 1;
+  const resize = new ResizeObserver(schedule);
+  function schedule() {
+    if (!pending) pending = requestAnimationFrame(layout);
+  }
+  function unplace(el) {
+    if (!el.hasAttribute('data-hud-fit')) return;
+    el.removeAttribute('data-hud-fit');
+    el.removeAttribute('data-hud-tight');
+    for (const k of ['--hud-x','--hud-y','--hud-magnify','--hud-bar-width']) el.style.removeProperty(k);
+  }
+  const write = (el, k, v) => { if (el.style.getPropertyValue(k) !== v) el.style.setProperty(k, v); };
+  function layout() {
+    pending = 0;
+    if (editing) return;
+    const W = innerWidth, H = innerHeight;
+    const wanted = pct / 100, edge = 10, gap = 8;
+    const wins = pct===100 ? {} : (window.__PATCH_P94?.getActiveLayout().wins || {});
+    const panels = {};
+    for (const id of ids) {
+      const el = $(id);
+      if (!el) continue;
+      if (!seen.has(el)) { seen.add(el); resize.observe(el); }
+      if (pct === 100) { unplace(el); continue; }
+      const w = el.offsetWidth, h = el.offsetHeight;
+      if (!w || !h) continue;
+      let saved = wins[id];
+      if (id === 'boss-top-hud' && el.classList.contains('p167-placed')) saved = window.__PATCH_P167?.current();
+      const custom = !!saved && Number.isFinite(saved.x) && Number.isFinite(saved.y);
+      panels[id] = { id, el, w, h, saved, custom };
+    }
+    for (const el of seen) if (!el.isConnected) { seen.delete(el); resize.unobserve(el); }
+    if (pct === 100) return;
+    function place(p, z, left, top) {
+      if (!p) return null;
+      const {el,w,h} = p;
+      z = clamp(z, .25, Math.min((W - 8) / w, (H - 8) / h));
+      const width = w*z, height = h*z;
+      const x = Math.round(clamp(left(width),4,W-width-4)), y = Math.round(clamp(top(height),4,H-height-4));
+      write(el, '--hud-x', x+'px'); write(el, '--hud-y', y+'px');
+      write(el, '--hud-magnify', String(+z.toFixed(4)));
+      if (!el.hasAttribute('data-hud-fit')) el.setAttribute('data-hud-fit', '');
+      p.bounds = {x,y,width,height,right:x+width,bottom:y+height};
+      return p.bounds;
+    }
+    const auto = id => panels[id]?.custom ? null : panels[id];
+    const centre = w => (W - w)/2, right = w => W - w - edge, left = () => edge;
+    const bar = panels['win-topbar'];
+    let roof = edge;
+    if (bar) {
+      // Avoid creating a second row above the boss when the controls already fit.
+      const z = Math.min(wanted, Math.max(1, (W-2*edge)/1450));
+      const barW = Math.floor((W - edge*2) / z);
+      write(bar.el, '--hud-bar-width', barW+'px');
+      bar.el.toggleAttribute('data-hud-tight',barW<1410);
+      // Its rows can reflow as the viewport or scale changes. The observer
+      // recalculates the adjoining positions once the new width is known.
+      bar.w = Math.min(barW, bar.w);
+      const bounds = place(bar, z, ()=>bar.saved?.x ?? edge, ()=>bar.saved?.y ?? edge);
+      if (bounds.y < H*.18) roof = bounds.bottom + gap;
+    }
+    for (const p of Object.values(panels)) if (p.custom && p!==bar) {
+      const fit = Number.isFinite(p.saved.fit) && p.saved.fit>0 ? Math.min(1,p.saved.fit) : 1;
+      place(p, wanted*fit, ()=>p.saved.x, ()=>p.saved.y);
+    }
+    const boss = auto('boss-top-hud'), tracker = auto('crawl85-hud');
+    const header = boss || tracker;
+    const actions = auto('win-action-bar'), unit = auto('win-player'), target = auto('win-target');
+    const pairW = (unit?.w || 240) + (target?.w || unit?.w || 240) + 12;
+    const bars = Math.min(wanted, W*.535/pairW, H/425);
+    // At high magnification the action bar gets its own row. Reserve that space
+    // even on narrow screens, where fitting every panel to one ratio would
+    // otherwise make the upper end of the slider stop responding.
+    const keys = place(actions, wanted, centre, h=>H - edge*1.6 - h);
+    const bottom = (keys?.y || H - edge) - 12;
+    const self = place(unit, bars, w=>W/2-w-6, h=>bottom-h);
+    const foe = place(target, bars, w=>W/2+6, h=>bottom-h);
+    const inset = Math.min(W/2 - (Math.max(unit?.w || 240,target?.w || 240)*bars+6), W*.38);
+    const ownRow = keys && keys.x < inset*.88;
+    const floor = ownRow ? keys.y-gap : H-edge;
+    const gutter = Math.max(100, Math.min(inset, ownRow ? W : keys?.x || W) - edge - gap);
+    const headerSpan = W-2*(gutter+edge+gap);
+    const head = header && place(header, Math.min(wanted,headerSpan/header.w,H*.123/header.h),centre,()=>roof);
+    const party = auto('win-party'), chat = auto('sl-chat-wrap'), combo = auto('win-combo900');
+    const room = floor - roof;
+    // Keep room for health, mechanics and spells before secondary readouts.
+    // A reduced chat history on narrow screens still leaves its input usable.
+    const natural = W<=1366 && H<=800 ? (H<=680 ? .755 : .83) : 1;
+    const chatCap = chat ? Math.min(wanted, gutter/chat.w)*chat.h : 0;
+    const chatMin = Math.min(chatCap, 1.5*(chat?.h || 0), room*.23);
+    const comboZ = combo ? Math.min(wanted,gutter/combo.w,((head?.x || W)-edge-gap)/combo.w) : 0;
+    // The pet column lives just outside its owner's row. offsetWidth alone
+    // misses both pets and lets the last pet cover the player's name.
+    const petWidth = party?.el.querySelector('.p93-pet-col')?.offsetWidth || 0;
+    const partyZ = party ? Math.min(wanted*natural, gutter/(party.w+(petWidth ? petWidth+4 : 0))) : 0;
+    const fit = Math.min(1, (room-chatMin-gap*2)/Math.max(1,partyZ*(party?.h||0)+comboZ*(combo?.h||0)));
+    const chatSpace = room-gap*2-fit*(partyZ*(party?.h||0)+comboZ*(combo?.h||0));
+    const group = chat && place(chat, Math.min(chatCap,chatSpace)/chat.h, left, h=>floor-h);
+    const team = place(party, partyZ*fit, left, h=>(group?.y || floor)-gap-h);
+    const partner = place(combo, comboZ*fit, left, h=>(team?.y || group?.y || floor)-gap-h);
+    const buffs = auto('win-status'), meter = auto('win-meter'), timing = auto('crawl85-par-pill');
+    const rightSpan = Math.min(gutter, (head?.x || W)-edge-gap);
+    const recipe = auto('win-class-hud')?.el.classList.contains('p1240-book');
+    const aux = recipe ? Math.min(wanted,Math.max(.78,H/785)) : wanted;
+    const pace = timing && place(timing,Math.min(aux,rightSpan/timing.w),right,()=>roof);
+    const status = buffs && place(buffs, Math.min(aux,rightSpan/buffs.w), right, ()=>(pace?.bottom||roof)+4);
+    let next = Math.max(status?.bottom || pace?.bottom || roof, head?.bottom || 0) + gap;
+    const members = ['win-class-hud','win-plumber-hud','win-forest-growth','win-equinox-cycle','win-nurse-stacks']
+      .map(auto).filter(Boolean);
+    const column = recipe ? .38*W : Math.min(.38*W, Math.max(gutter,.31*W));
+    const panelH = members.reduce((sum,p)=>sum+p.h,0);
+    const meterMin = meter ? Math.min(meter.h * .72,room*(recipe ? .295 : .36)) : 0;
+    const budget = (floor-next-meterMin-gap*members.length)/Math.max(1,panelH);
+    const details = [];
+    let rightEdge = W-(gutter+edge+gap);
+    for (const p of members) {
+      const panel=place(p,Math.min(wanted,column/p.w,budget),right,()=>next);
+      details.push(panel);
+      next=panel.bottom+gap;
+      rightEdge=Math.min(rightEdge,panel.x-gap);
+    }
+    const scores = meter && place(meter,Math.min(wanted,gutter/meter.w,(floor-next)/meter.h),right,h=>floor-h);
+    // Keep the saved arrangement at the scale chosen by the player. When
+    // magnification would cover a control, try the nearest free position
+    // for this view only. Never rewrite the stored layout or chase alerts.
+    const stable = [keys, self, group, team, head, partner, scores, ...details].filter(Boolean);
+    for (const p of Object.values(panels)) {
+      if (!p.custom || p===bar || pct <= (p.saved.placedAt || 100)) continue;
+      const {x,y} = p.bounds;
+      const z = factor(p.el);
+      for (const fraction of [1,.9,.8]) {
+        const width=p.w*z*fraction, height=p.h*z*fraction;
+        let best;
+        const test = (l,t) => {
+          const d = (l-x)**2 + (t-y)**2;
+          if (best && d>=best.d || t<roof || t+height>H-4 || l<4 || l+width>W-4) return;
+          if (stable.some(r=>l+width>r.x && t+height>r.y && l<r.right && t<r.bottom)) return;
+          best={l,t,d};
+        };
+        test(x,y);
+        for (const r of stable) {
+          test(x,Math.floor(r.y-height-gap)); test(x,Math.ceil(r.bottom+gap));
+          test(Math.floor(r.x-width-gap),y); test(Math.ceil(r.right+gap),y);
+        }
+        if (best) {
+          if (best.d || fraction<1) place(p,z*fraction,()=>best.l,()=>best.t);
+          break;
+        }
+      }
+    }
+    const warn = auto('dbm-warning');
+    if (warn) {
+      const x0 = gutter+edge+gap;
+      const available = Math.max(1,rightEdge-x0);
+      place(warn,Math.min(wanted,available/warn.w),w=>x0+(available-w)/2,()=> (head?.bottom||roof)+gap);
+    }
+    place(auto('win-entity-tooltip'),Math.min(wanted, W/1280),right,h=>H-edge-h);
+  }
+
+  // The older drag handlers use viewport pixels. Freeze the rendered corner
+  // before they read it. Only resize deltas convert back to panel units.
+  const fitRatio = el => Math.min(1, factor(el) / (pct/100));
+  // In a custom stacked layout, hovering a visible grip brings its whole
+  // window forward so its opposite corner can still be reached.
+  let front=null;
+  function raise(e) {
+    if (editing) return;
+    const grip = e.target.closest?.('[data-drag-target],[data-resize-target],[data-p95-drag-target]');
+    if (!grip) return;
+    const el = $(grip.dataset.dragTarget || grip.dataset.resizeTarget || grip.dataset.p95DragTarget);
+    if (!el || el === front) return;
+    front?.removeAttribute('data-hud-front');
+    front=el;
+    front.setAttribute('data-hud-front','');
+  }
+  document.addEventListener('pointerover',raise,true);
+  function begin(e) {
+    if (editing || e.button!==0) return;
+    const grip = e.target.closest?.('[data-drag-target],[data-resize-target],[data-p95-drag-target],#c85-drag-handle,.p167-move,.p167-size');
+    if (!grip) return;
+    const id = grip.dataset.dragTarget || grip.dataset.resizeTarget || grip.dataset.p95DragTarget ||
+      (grip.id==='c85-drag-handle'?'crawl85-hud':'boss-top-hud');
+    const el = $(id);
+    if (!el || !el.hasAttribute('data-hud-fit')) return;
+    const rect = el.getBoundingClientRect();
+    editing = el;
+    el.style.left = rect.x+'px';
+    el.style.top = rect.y+'px';
+    el.style.bottom = el.style.right = 'auto';
+    el.style.transform = 'none';
+    el.setAttribute('data-hud-grab','');
+  }
+  function release() {
+    if (!editing) return;
+    const el=editing;
+    requestAnimationFrame(() => {
+      if (editing!==el) return;
+      el.removeAttribute('data-hud-grab');
+      editing=null;
+      schedule();
+    });
+  }
+  document.addEventListener('pointerdown',begin,true);
+  window.addEventListener('pointerup',release,true);
+  window.addEventListener('pointercancel',release,true);
+  window.addEventListener('blur',release);
+
+  window.HudScale1245 = { row, set, restore, factor, fitRatio, schedule, mountPause, get: () => pct };
+  function boot() {
+    mountPause();
+    restore();
+    const rows=$('party-frames-list');
+    if (rows) {
+      let pets = !!rows.querySelector('.p93-pet-col');
+      new MutationObserver(() => {
+        const next = !!rows.querySelector('.p93-pet-col');
+        if (pets !== next) { pets = next; schedule(); }
+      }).observe(rows, {childList:true});
+    }
+    const root=$('hud-root');
+    if (root) new MutationObserver(schedule).observe(root,{childList:true,attributes:true,attributeFilter:['class']});
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, {once:true});
+  else boot();
+  window.addEventListener('resize',schedule);
+})();
 /* PATCH_P972 - the main menu (Home, hero select, skin select), in place of the old lobby screen.
    The old lobby's elements stay in the page, hidden: other code reads and writes them. This menu keeps no saves of its own and calls the
    game's own functions (Lobby, Net, SkinSystem, RaceUnlockSystem, SoulForge, KickSys77, LobbyFill78, ChatSys, Crawl85P2, BestRunSync85).
@@ -284048,7 +284440,7 @@ A.ready = (c, r, s, bodyBuild) => A.peek({ classId: c, raceId: r, skinId: s, bod
     const sl = (l, id, tg) => { const e = $(id); return e ? `<div class="mm-set"><span>${l}</span>${tg ? `<button class="mm-btn mm-tg" data-a="old" data-o="${tg}">${off(tg) ? 'Off' : 'On'}</button>` : ''}<input type="range" data-o="${id}" min="${e.min || 0}" max="${e.max || 100}" step="${e.step || 1}" value="${e.value}" aria-label="${l}"><output>${pct(e)}</output></div>` : ''; };
     const fpsCur = (window.Renderer3D && typeof Renderer3D.getFpsCap === 'function') ? Renderer3D.getFpsCap() : 0;
     const fpsRow = `<div class="mm-set"><span>Frame rate cap</span><select class="mm-btn mm-sel" id="mm-fps-sel" aria-label="Frame rate cap">${(window.__PATCH_P1105?.capOptions || [0]).map((v) => `<option value="${v}"${fpsCur === v ? ' selected' : ''}>${v ? v + ' FPS' : 'Unlimited'}</option>`).join('')}</select></div>`;
-    modal('settings', 'Settings', btn('Graphics', 'lobby-gfx-btn', { low: 'Low', med: 'Medium', medium: 'Medium', high: 'High' }[Renderer3D.quality] || 'High') + btn('Visuals', 'lobby-vis-q-btn', oldText('lobby-vis-q-btn')) + fpsRow + btn('Nameplates', 'lobby-np-mode-btn', oldText('lobby-np-mode-btn')) + (window.FullScreen984 && FullScreen984.supported ? `<div class="mm-set"><span>Full screen</span><button class="mm-btn" data-a="fullscreen" data-fs984row="1" data-tip="Key: L">${FullScreen984.isOn() ? 'On' : 'Off'}</button></div>` : '')
+    modal('settings', 'Settings', btn('Graphics', 'lobby-gfx-btn', { low: 'Low', med: 'Medium', medium: 'Medium', high: 'High' }[Renderer3D.quality] || 'High') + btn('Visuals', 'lobby-vis-q-btn', oldText('lobby-vis-q-btn')) + fpsRow + HudScale1245.row('mm') + btn('Nameplates', 'lobby-np-mode-btn', oldText('lobby-np-mode-btn')) + (window.FullScreen984 && FullScreen984.supported ? `<div class="mm-set"><span>Full screen</span><button class="mm-btn" data-a="fullscreen" data-fs984row="1" data-tip="Key: L">${FullScreen984.isOn() ? 'On' : 'Off'}</button></div>` : '')
       + sl('Brightness', 'lobby-bright-slider') + sl('Music', 'lobby-music-vol', 'lobby-music-btn') + sl('Effects', 'lobby-sfx-vol', 'lobby-sfx-btn')
       + '<div class="mm-set"><span>Adventurer</span><button class="mm-btn" data-a="rename">Change name</button></div><div class="mm-set"><span>Saved profile</span><button class="mm-btn" data-a="import">Import</button></div>');
   }
