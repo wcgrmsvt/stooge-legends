@@ -995,7 +995,7 @@ body.mm-in #sl-chat-wrap,body.mm-in #sl-chat-pill{display:none!important}
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.17.6</small>
+      <small id="mm-version">v2026.12.17.7</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -150271,6 +150271,17 @@ composer: null,
         AL.last = performance.now(); AL.type = type; AL.pri = ALERT_PRI[type]; AL.byType[type] = (AL.byType[type] || 0) + 1;
         return play(ALERT[type], { gain: 0.9, tk: 'bc_alert', gap: 1, _alert: true }); // PATCH_P1089: centred, full level (a cue's alert was panned and up to 4 dB quieter)
       };
+      // PATCH_P1164: the guest can receive an interrupt banner first and its queued sound almost 800 ms later.
+      // Match once at request time in either order. A late timer must not replay the pair or consume the next cast.
+      let pendingInterrupt = null;
+      const pairInterrupt = (from, t) => {
+        const ticket = { from, t, paired: false };
+        if (pendingInterrupt && pendingInterrupt.from !== from && t - pendingInterrupt.t < 800) {
+          pendingInterrupt.paired = ticket.paired = true;
+          pendingInterrupt = null;
+        } else pendingInterrupt = ticket;
+        return ticket;
+      };
       P.alert = (type, from, x, z) => {
         if (!ALERT[type] || !P.ok) return false;
         const t = performance.now();
@@ -150279,11 +150290,14 @@ composer: null,
           // banner's (equal or more urgent, within 0.35 s): a mechanic cue that spoke first no longer silences the warning on screen, at the
           // cost of the two overlapping for a moment (direct alert-key calls are cues now too)
           if ((t - AL.last < 800 && AL.type === type) || (t - (AL.bannerAt || -1e9) < 350 && ALERT_PRI[type] <= (AL.bannerPri || 0))) { AL.bannerDropped++; alertLog('banner ' + type + ' dropped'); return 'dropped'; }
+          if (type === 'interrupt') pairInterrupt(from, t);
           AL.bannerAt = t; AL.bannerPri = ALERT_PRI[type];
           AL.banner++; alertLog('banner ' + type); alertPlay(type); return true;
         }
+        const ticket = type === 'interrupt' ? pairInterrupt(from, t) : null;
         setTimeout(() => { try {
-          if (performance.now() - AL.last < 800) { AL.cueDropped++; alertLog('cue ' + type + ' dropped (' + AL.type + ' spoke)'); return; }
+          if (ticket && ticket === pendingInterrupt) pendingInterrupt = null;
+          if ((ticket && ticket.paired) || performance.now() - AL.last < 800) { AL.cueDropped++; alertLog('cue ' + type + ' dropped (' + (ticket && ticket.paired ? 'interrupt' : AL.type) + ' spoke)'); return; }
           AL.cue++; alertLog('cue ' + type); alertPlay(type, x, z);
         } catch (_e) {} }, 150);
         return true;
@@ -163848,6 +163862,20 @@ composer: null,
         // it starts only on a real dive (under 42% of the zoom, 6.5u at least) and aims for a comfortable arm (62%, 9u at least):
         // milder pull-ins stay as they were, because above the roofline the arm can't see roofs from outside (P188 drops them)
         const comfy = Math.min(want, Math.max(9, want * 0.62)), trig = Math.min(want, Math.max(6.5, want * 0.42));
+        // PATCH_P1163: at the Hourglass workshop's curved wall even full lift could leave the lens
+        // inside the hero. Move the framing pivot in by the excess reach at full lift, then let the
+        // normal spring and clearance probes choose the lens. Ease out at the east doorway.
+        if (C.bossId === 'chronos_ix' && C.phase === 'crawl' && f.x < -48.5 && Math.hypot(f.x + 56, f.z - 128) <= 7.5) {
+          const reachXZ = comfy * Math.cos(ARM.LIFT_MAX);
+          const dx = f.x + 56 + yx * reachXZ, dz = f.z - 128 + yz * reachXZ;
+          const radius = Math.hypot(dx, dz);
+          if (radius > 5.8) {
+            const weight = Math.min(1, (-48.5 - f.x) / 2.5);
+            const scale = Math.min(radius - 5.8, 0.33 * comfy) * weight / radius;
+            PIV.x -= dx * scale;
+            PIV.z -= dz * scale;
+          }
+        }
         let liftWant = 0;
         if (!window.__P1011_OFF && hz > 1e-6 && p0 < ARM.LIFT_MAX - 0.01) {
           const t0 = armFor(probe(DIR, want), want);
@@ -163875,6 +163903,15 @@ composer: null,
         //   (a sunken drum fills the frame) instead of the roofs around it
         if (ARM.lift > 0) { const lk = Math.min(1, ARM.lift / 0.3); ARM.capLen = want - (want - comfy) * lk; } else ARM.capLen = want;
         let targetC = Math.min(target, ARM.capLen);
+        // PATCH_P1163: when looking across the workshop exit the corridor wall abruptly
+        // replaces the curved one. Approach its ~6u clearance over the last two units,
+        // keeping the actual ray hit and the lens checks below as hard limits.
+        if (C.bossId === 'chronos_ix' && C.phase === 'crawl' && ARM.lift > 0 && Math.abs(yx) < 0.7) {
+          const mouth = Math.hypot(f.x + 49, f.z - 128);
+          const t = Math.min(1, Math.max(0, (3.3 - mouth) / 2.3));
+          const blend = t * t * (3 - 2 * t) * Math.min(1, ARM.lift / 0.3) * (1 - yx * yx / 0.49);
+          targetC = Math.min(targetC, ARM.capLen - Math.max(0, ARM.capLen - 6) * blend);
+        }
         // PATCH_P1042: the lens keeps 0.45u clear of the wall, vault or ledge right round it. Squeezed into a slot 0.1-0.2u from them (Kitava's crypt rim under
         //   its vault), the 0.15u near plane cut through the stone and the frame's lower edge showed the black void beneath. Stepped in 0.3u at a time.
         if (!window.__P1042_OFF) {
@@ -163891,10 +163928,14 @@ composer: null,
         if (ARM.cur < 0 || targetC < ARM.cur) ARM.cur = targetC; // snap in
         else ARM.cur += (targetC - ARM.cur) * (1 - Math.exp(-4.5 * dt)); // ease out
         if (ARM.cur > want) ARM.cur = want;
-        if (ARM.cur >= want - 1e-3 && ARM.lift === 0) return;
+        const reframed = PIV.x !== f.x || PIV.z !== f.z;
+        if (ARM.cur >= want - 1e-3 && ARM.lift === 0 && !reframed) return;
         if (ARM.lift > 0) ARM.lifts++;
         R.camera.position.copy(PIV).addScaledVector(D, ARM.cur);
-        R.camera.lookAt(f.x, f.y + 1.25, f.z);
+        // Bring the hero up from the HUD edge without changing yaw or aiming past the vertical.
+        const bias = reframed ? Math.min(0.72 * ARM.cur * Math.hypot(D.x, D.z),
+          0.58 * Math.max(0, (f.x - PIV.x) * yx + (f.z - PIV.z) * yz)) : 0;
+        R.camera.lookAt(PIV.x + bias * yx, f.y + 1.25, PIV.z + bias * yz);
         if (typeof R.camera.updateMatrixWorld === 'function') R.camera.updateMatrixWorld();
       };
 
@@ -179234,6 +179275,15 @@ composer: null,
       // the sight line from the lens to a unit's chest passes through the statue (an upright cylinder) before it reaches the unit
       const hides = (st, cx, cy, cz, u, rr, r0) => {
         const ux = u.x, uz = u.z, uy = st.y + 1.0, dx = ux - cx, dz = uz - cz, L2 = dx * dx + dz * dz;
+        // PATCH_P1163: a steep lens can look through the hourglass lid even when the
+        // closest point is the hero itself. Test only the segment below the lid.
+        if (SH.boss === 'chronos_ix') {
+          const below = cy > st.y + st.top ? (cy - st.y - st.top) / (cy - uy) : 0;
+          const along = L2 > 1e-4 ? ((st.x - cx) * dx + (st.z - cz) * dz) / L2 : 1;
+          const t = Math.max(below, Math.min(1, along));
+          const x = cx + dx * t - st.x, z = cz + dz * t - st.z;
+          return x * x + z * z <= rr * rr;
+        }
         if (L2 < 1e-4) return false;
         const s = ((st.x - cx) * dx + (st.z - cz) * dz) / L2;
         if (s <= 0 || s >= 1) return false;   // the statue is not between the lens and the unit
@@ -179255,7 +179305,9 @@ composer: null,
             const ur = Math.min(0.6, u.radius || 0.5); if (hides(st, cx, cy, cz, u, rr + ur, st.r + ur)) under = true; } }
         const k = Math.max(0, dt) * RATE, p = Math.min(1, Math.max(0, st.p + (under ? k : -k)));
         if (p === st.p) return;
-        st.p = p; const a = 1 - (1 - GHOST) * p * p * (3 - 2 * p);
+        // Several layers of sand and wood overlap behind the already translucent glass.
+        const ghost = SH.boss === 'chronos_ix' ? 0.12 : GHOST;
+        st.p = p; const a = 1 - (1 - ghost) * p * p * (3 - 2 * p);
         st.parts.forEach((o, j) => { const m = o.material; if (!m) return; if (!m.transparent) m.transparent = true; m.opacity = st.base[j] * a; m.depthWrite = a > 0.98; });
       };
       const prevBW = Cr.buildWing3D;
