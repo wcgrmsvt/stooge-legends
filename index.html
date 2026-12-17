@@ -1131,7 +1131,7 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.17.25</small>
+      <small id="mm-version">v2026.12.17.26</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -271245,14 +271245,44 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   };
   const instance = (tpl) => {
     const body = tpl.root.clone(true), P = new Map(), C = CN(), mus = [];
-    const mm = new Map(); body.traverse((o) => { if (o.isMesh) { let c = mm.get(o.material); if (!c) { c = o.material.clone(); mm.set(o.material, c); } o.material = c; o.castShadow = false; o.frustumCulled = false;
+    const hands = [], mm = new Map(); body.traverse((o) => { if (o.isMesh) { let c = mm.get(o.material); if (!c) { c = o.material.clone(); mm.set(o.material, c); } o.material = c;
+      if(c.emissive && /g_flesh_/.test(o.name)) c.emissive.setHex(0x500813);
+      if(c.emissive && /:C:bone/.test(o.name)) {c.emissive.setHex(0x30242a);c.emissiveIntensity=.64;}
+      if(/^(cr:elbow[LR]|p277skin):C:bone/.test(o.name)){
+        // The shared creature has rigid, splayed claws. Bend just this instance's
+        // finger bones around the palm and broaden the knuckles for the blow.
+        const geo=o.geometry=o.geometry.clone(), p=geo.attributes.position;
+        const open=p.array.slice(), closed=open.slice(), ids=[], pt=V();
+        const joints=o.userData.p277Bones?.map((name,i)=>{
+          if(!/^cr:elbow[LR]$/.test(name))return null;
+          const local=o.skeleton.boneInverses[i];
+          return {local,rest:local.clone().invert()};
+        });
+        for(let i=0;i<p.count;i++){
+          const joint=joints?.[geo.attributes.skinIndex.getX(i)];
+          if(joints&&!joint)continue;
+          pt.fromBufferAttribute(p,i);
+          if(joint)pt.applyMatrix4(joint.local);
+          const {x,y,z}=pt;
+          if(y>-.42)continue;
+          const palm=c01((-y-.42)/.095), bend=c01((-y-.52+.44*z)/.214);
+          const a=bend*3.85, radius=.055+.009*Math.cos(6*a);
+          pt.set(x*(1+.47*palm-.83*bend),Math.max(-.52,y)-radius*Math.sin(a),
+            z*(1+.55*palm-1.4*bend)+radius*(1-Math.cos(a)));
+          if(joint)pt.applyMatrix4(joint.rest);
+          pt.toArray(closed,i*3);
+          ids.push(i*3,i*3+1,i*3+2);
+        }
+        if(ids.length) hands.push({geo,open,closed,ids});
+      }
+      o.castShadow = false; o.frustumCulled = false;
       if (/g_(silk|flesh)_/.test(o.name)) { o.geometry = o.geometry.clone(); const n = o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count; mus.push({ m: o, n }); } } });
     try { if (C && C._p277) C._p277.rebindSkins(body); } catch (_e) {}
     body.traverse((o) => { if (!o.isMesh && o.name && o.name.startsWith('cr:')) P.set(o.name.slice(3), o); });
     const rest = new Map(); P.forEach((o, k) => rest.set(k, o.rotation.clone()));
     // each muscle mesh knits in its turn: legs first, then the trunk, the arms, the neck
     body.updateMatrixWorld(true); const wp = V(); mus.forEach((q) => { q.m.getWorldPosition(wp); q.y = cl(wp.y / SK_H, 0, 1); });
-    return { body, P, rest, mats: [...mm.values()], mus };
+    return { body, P, rest, mats: [...mm.values()], mus, hands };
   };
   const knit = (cc, k) => { if (!cc) return; cc.mus.forEach((q) => { const u = c01((k - 0.55 * q.y) / 0.45); q.m.visible = u > 0.002; q.m.geometry.setDrawRange(0, Math.floor(u * q.n / 3) * 3); }); };
 
@@ -271348,10 +271378,6 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     const asp = (Renderer3D.camera && Renderer3D.camera.aspect) || 16 / 9; let tv = Math.tan(x.fov * PI / 360);
     for (const p of pts) { if (!p) continue; fD.copy(p).sub(x.pos); const z = fD.dot(fF); if (z < 0.3) continue; tv = Math.max(tv, Math.abs(fD.dot(fU) / z) / 0.76 * (1 + 0.5 * mg), Math.abs(fD.dot(fR)) / (z * asp) * (1 + mg)); }
     x.fov = Math.min(80, 2 * Math.atan(tv) * 180 / PI); };
-  // fit that first tilts the lens to the points' vertical middle (so a floor point and a skull point both fit without the widest lens)
-  const fitC = (x, pts, mg) => { if (!x.camSet) return; fF.copy(x.look).sub(x.pos); const L = fF.length(); if (L < 0.1) return; fF.multiplyScalar(1 / L); fR.crossVectors(fF, UP); if (fR.lengthSq() < 1e-6) return; fR.normalize(); fU.crossVectors(fR, fF);
-    let lo = 1e9, hi = -1e9; for (const p of pts) { if (!p) continue; fD.copy(p).sub(x.pos); const z = fD.dot(fF); if (z < 0.3) continue; const a = fD.dot(fU) / z; lo = Math.min(lo, a); hi = Math.max(hi, a); }
-    if (hi > lo) { const yc = 0.5 * (lo + hi); x.look.addScaledVector(fU, yc * L); } fit(x, pts, mg); };
   const RC = CB.ray();
   // the roof over a point (a hall's ceiling), or a high default outdoors
   const ceilAt = (x, p) => { const G = Renderer3D.arenaGroup; if (!G) return 60; RC.set(new THREE.Vector3(p.x, x.O.y + 1.5, p.z), UP); RC.far = 60; RC.camera = Renderer3D.camera;
@@ -271393,6 +271419,16 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     x.pf = x.br + 0.55 * h0;
     const pc = x.at(x.pf, 0, 0, V()), roof = ceilAt(x, pc);
     x.hc = Math.min(h0, roof - 1.2); x.pf = x.br + 0.55 * x.hc; x.pc = x.at(x.pf, 0, 0, V());
+    // Place the pool one hammer reach from the solid chest, ignoring ward shells.
+    const ey = Math.min(.76*x.bh,.42*x.hc), o=x.at(x.pf,0,ey,V());
+    const rc=CB.ray(o,x.F.clone().negate(),0,x.pf+2);
+    rc.camera=Renderer3D.camera;
+    const surface=x.bm && rc.first(x.bm,CB.solid);
+    const front=surface?stage(x,surface.point,V()).x:.32*x.br;
+    x.contactY=ey/x.hc;
+    x.reach=.45-.42*Math.max(0,.33-x.contactY);
+    x.pf=front+(x.reach+.018)*x.hc;
+    x.pc=x.at(x.pf,0,0,V());
     x.pr = 0.22 * x.hc + 1.0;
     const sA = 0.24 * x.hc + 1.4;
     x.hemP = x.at(x.pf + 0.12 * x.hc + 0.6, sA, 0, V()); x.necP = x.at(x.pf + 0.12 * x.hc + 0.6, -sA, 0, V());
@@ -271408,21 +271444,17 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       setGeo(m, tubeAlong(wobble(st, en, 20, 0.25, i * 2.1, -0.1 * x.bh), wr * (0.95 + 0.25 * (i & 1)), 0, 0, false, (u) => (0.3 + 0.7 * c01(u / 0.4)) * (1 + 0.2 * Math.max(0, Math.sin(u * 23 + i * 1.3)) + 0.07 * Math.sin(u * 61 + i)) * (u > 0.93 ? 1 + 2.2 * (u - 0.93) : 1))); m.visible = false; });
     // the tithe: from the pool, in a curve, straight to each hero's chest
     P.tithe.forEach((m, i) => { const h = i ? nec : hem, hp = i ? x.necP : x.hemP, en = V().copy(hp); en.y = fy + 0.9 * (h ? h.hH : 1.8); const st = V().copy(x.pc).addScaledVector(V().copy(hp).sub(x.pc).setY(0).normalize(), 0.6 * x.pr); st.y = fy + 0.05;
-      setGeo(m, tubeAlong(wobble(st, en, 16, 0.4, i * 3 + 1, 1.2), wr * 0.4, 0, 0, false, (u) => (1 - 0.45 * u) * (1 + 0.18 * Math.max(0, Math.sin(u * 31 + i)) + 0.06 * Math.sin(u * 67 + i)))); m.visible = false; });
+      setGeo(m, tubeAlong(wobble(st, en, 32, 0.49, i * 3 + 1, .67), wr * 0.55, 0, 0, false, (u) => (1 - 0.45 * u) * (1 + 0.18 * Math.max(0, Math.sin(u * 31 + i)) + 0.06 * Math.sin(u * 67 + i)))); m.visible = false; });
     P.pool.position.copy(x.pc).setY(fy + 0.004); P.pool.scale.set(0.001, 1, 0.001); P.pool.visible = true; x.poolH = cl(0.008 * x.hc + 0.035, 0.05, 0.11);
     P.ring.visible = false; P.drops.visible = false; P.dv.forEach((q) => { q.on = false; }); P.drip.visible = false; P.di.forEach((q) => { q.on = false; }); x.dn = 0;
     if (P.cc) { P.cc.body.visible = false; knit(P.cc, 0); }
-    // the boss's eyes: the front of its body at eye height, felt for along the line from the pool, and just outside it (stage units)
-    { const ey = 0.88 * x.bh, o = x.at(x.pf, 0, ey, V()), d = V().copy(x.F).negate(); let h = null;
-      if (x.bm) try { const rc = CB.ray(o, d, 0, x.pf + 2); rc.camera = Renderer3D.camera; h = rc.first(x.bm, CB.seen); } catch (_e) { h = null; }
-      const ef = h ? Math.max(0.2, stage(x, h.point, V()).x + 0.7) : 0.5 * x.br; x.eye = V(ef, 0, ey); }
     x.bmVis = x.bm ? x.bm.visible : false;
     x.blowTex = blowTex(); rimSave(x); x.st = null; x.hit = 0; x.fist = null;
   };
 
   // the colossus's pose. dep: how deep under the floor (in its heights); arm: 0 hauling, 1 both fists high, 2 the blow down;
   // reach: the right arm straight up out of the floor (the hand that breaks out first); lean: forward (+); fall: 0 whole .. 1 come apart
-  // (the kit body faces its own +Z: yaw x.yaw + PI turns it to the boss; a positive pitch on the body or a limb swings it forward)
+  // Torso rises along +Y but arms hang along -Y, so their forward pitches have opposite signs.
   const pose = (x, dep, arm, reach, lean, t, fall) => {
     const cc = x.P.cc; if (!cc) return; const s = x.hc / SK_H, b = cc.body, R = cc.rest;
     b.visible = true; b.scale.setScalar(s);
@@ -271438,18 +271470,50 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     const shR = ph(lerp(1.25, 2.7, up), 2.8, 0.55), elR = ph(lerp(0.7, 1.4, up), 1.3, 0.12), zR = ph(lerp(0.3, 0.45, up), -0.1, 0.08);
     set('armL', shL + cw - 1.1 * f, 0.15 * up * (1 - wd), zL + 0.5 * f); set('armR', lerp(shR - cw, 3.0, reach) + 0.1 * Math.sin(t * 11) * reach - 0.9 * f, -0.2 * up * (1 - wd), -zR - 0.6 * f);
     set('elbowL', elL + 0.06 * Math.sin(t * 5) * up + 0.6 * f, 0, 0); set('elbowR', lerp(elR, 0.25 + 0.2 * Math.sin(t * 9), reach) + 0.8 * f, 0, 0);
+    // In the load the hands stay overhead while the weight sinks into
+    // staggered legs. The elbow opens first, shoulders follow the fists.
+    const swing=c01((t-T.rear-.06)/(T.hit-T.rear-.06));
+    const drive=ease.io(swing), recoil=Math.sin(PI*c01((t-T.hit)/.27));
+    const ready=ease.io(c01((t-T.up+.17)/.26));
+    const strike=drive*drive;
+    const pitch=lerp(lean,.12-.21*wd+.44*strike+.105*recoil,ready);
+    b.rotation.x=pitch;
+    const hipY=lerp(.43, .407,wd)-(.035+.58*Math.max(0,.32-x.contactY))*strike-.022*recoil;
+    const hipF=.01-.025*wd+.093*strike+.023*recoil;
+    const dz=x.reach-hipF-.324*Math.sin(pitch)+.004;
+    const dy=hipY+.324*Math.cos(pitch)-x.contactY;
+    const elbow=Math.acos(cl((dz*dz+dy*dy-.2*.2-.252*.252)/(.4*.252),-1,1));
+    const shoulder=Math.atan2(dz,dy)-Math.atan2(.252*Math.sin(elbow),.2+.252*Math.cos(elbow));
+    for(const side of ['L','R']){
+      const a=cc.P.get('arm'+side), e=cc.P.get('elbow'+side);
+      if(!a||!e) continue;
+      const sign=side==='L'?1:-1;
+      a.rotation.x=lerp(-a.rotation.x,-pitch-lerp(2.76,shoulder,drive),wd);
+      a.rotation.z=lerp(a.rotation.z,-sign*.17,wd);
+      e.rotation.x=lerp(-e.rotation.x,-lerp(1.03,elbow,drive),wd);
+    }
     // the head pitched forward at its prey and cocked to one side, the jaw hanging
     set('head', 0.15 + 0.3 * up * (1 - wd) - 0.15 * wd + 0.45 * dn - 0.5 * f, 0.12 * up * (1 - dn) + 0.3 * f, -0.14 * up * (1 - dn) + 0.4 * f); set('jaw', 0.45 * up * (1 - wd) + 0.15 * reach + 0.5 * wd * (1 - dn) + 0.35 * dn * (1 - dn) * 4 + 0.5 * f, 0, 0);
-    // a wide braced stance, knees bent under the weight
-    const br = up * (1 - f);
-    set('legL', 0.3 * (1 - up) + 0.32 * br + 0.7 * f, 0, 0.13 * br + 0.2 * f); set('legR', 0.3 * (1 - up) + 0.08 * br - 0.4 * f, 0, -0.16 * br - 0.25 * f);
-    const ld = wd * (1 - dn);   // loaded for the blow: knees deeper, the head thrown back
-    set('kneeL', -0.62 * br - 0.9 * f - 0.35 * ld, 0, 0); set('kneeR', -0.3 * br - 0.5 * f - 0.4 * ld, 0, 0);
-    b.position.y -= (0.035 + 0.03 * ld) * s * br;
+    // Rotate at the pelvis. Solve two leg chains down to the same two
+    // ankle marks, rather than tipping the entire skeleton around its root.
+    b.position.addScaledVector(x.F,-ready*(hipF*x.hc-1.06*s*Math.sin(pitch)));
+    b.position.y+=ready*(hipY*x.hc-1.06*s*Math.cos(pitch));
+    for(const side of ['L','R']){
+      const sign=side==='L'?1:-1, fwd=sign*.063-hipF, down=hipY-.02;
+      const knee=2*Math.acos(cl(Math.hypot(fwd,down)/.44,0,1));
+      set('leg'+side,lerp(.3,-Math.atan2(fwd,down)-knee/2-pitch,ready),0,.11*sign*ready);
+      set('knee'+side,lerp(-.4,knee,ready),0,0);
+    }
+    const curl=ease.io(c01((t-T.c4+.14)/.34))*(1-f);
+    if(cc.curl!==curl){
+      cc.curl=curl;
+      for(const {geo,open,closed,ids} of cc.hands){
+        const p=geo.attributes.position;
+        for(const i of ids)p.array[i]=lerp(open[i],closed[i],curl);
+        p.needsUpdate=true;
+      }
+    }
   };
-  // the skull's crown and both claws, in the world, this frame (the camera holds them in the shot whatever the pose)
-  const bodyPts = (x) => { const cc = x.P.cc; if (!cc || !cc.body.visible) return []; cc.body.updateMatrixWorld(true); const o = []; const h = cc.P.get('head'), a = cc.P.get('elbowL'), b = cc.P.get('elbowR');
-    if (h) o.push(h.localToWorld(V(0, 0.36, 0))); if (a) o.push(a.localToWorld(V(0, -0.7, 0.08))); if (b) o.push(b.localToWorld(V(0, -0.7, 0.08))); return o; };
   const fistAt = (x, out) => { const cc = x.P.cc; if (!cc) return out.copy(x.pc); const a = cc.P.get('elbowL'), b = cc.P.get('elbowR'); if (!a || !b) return out.copy(x.pc); cc.body.updateMatrixWorld(true);
     const p = a.localToWorld(V(0, -0.6, 0.05)); return out.copy(p).lerp(b.localToWorld(V(0, -0.6, 0.05)), 0.5); };
   /* P1055 r3: the blow's own starburst (a sigil on the P152 kit's extension surface: its pools and program, no new program): a ragged
@@ -271506,35 +271570,56 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     // ---- the blow: fists down on the contact frame; the ring of blood thrown out flat along the floor, the spray out of the impact
     if (t >= T.hit && !x.hit) { x.hit = 1; x.shake(1.6); x.fist = fistAt(x, V()); const fp = x.fist; blowFx(x, fp);
       P.dv.forEach((q, i) => { const a = i * 2.399, u = (i % 9) / 9; q.on = true; q.p.copy(fp); const r1 = (i * 0.73) % 1, gout = i % 9 === 4; q.v.set(Math.cos(a) * (3 + 6 * u), 2 + 7 * ((i * 0.37) % 1), Math.sin(a) * (3 + 6 * u)).multiplyScalar((gout ? 0.035 : 0.06) * hc); q.s = (gout ? 0.016 + 0.006 * r1 : 0.003 + 0.009 * r1 * r1) * hc; }); }
-    if (t >= T.hit) { const h = t - T.hit, fp = x.fist || x.pc; x.flash(h < 0.05 ? 0.7 : Math.max(0, 0.7 * (1 - (h - 0.05) / 0.18)), '#ffd8c8', fp); x.shake(Math.max(0, 1 - h * 4));
+    if (t >= T.hit) { const h = t - T.hit, fp = x.fist || x.pc; x.flash(h < 0.05 ? 0.44 : Math.max(0, 0.44 * (1 - (h - 0.05) / 0.18)), '#ffd8c8', fp); x.shake(Math.max(0, 1 - h * 4));
       P.ring.visible = h < 0.5; if (P.ring.visible) { P.ring.position.set(fp.x, fy + 0.04, fp.z); P.ring.scale.setScalar(x.pr * (0.8 + 4.2 * ease.out3(c01(h / 0.5)))); P.ring.material.uniforms.uK.value = c01(h / 0.5); }
       let any = false; P.dv.forEach((q, i) => { if (!q.on) { M4.makeScale(0, 0, 0); P.drops.setMatrixAt(i, M4); return; } q.v.y -= 9.8 * 0.11 * hc * sdt; q.p.addScaledVector(q.v, sdt); if (q.p.y < fy) { q.p.y = fy; q.on = false; }
         any = true; const sp = q.v.length(), st = 1 + Math.min(4, sp / (0.1 * hc)), wq = q.s / Math.sqrt(st); S0.set(wq, q.s * st * 0.55, wq); Q0.setFromUnitVectors(UP, sp > 1e-4 ? v2.copy(q.v).multiplyScalar(-1 / sp) : UP); M4.compose(q.p, Q0, S0); P.drops.setMatrixAt(i, M4); });
       P.drops.visible = any && t < T.c5; P.drops.instanceMatrix.needsUpdate = true; }
-    // ---- the tithe: two streams from the pool straight to the heroes
-    P.tithe.forEach((m) => { const k = c01((t - T.c5 - 0.1) / 0.45); m.visible = t > T.c5 + 0.1 && k > 0.01; reveal(m, k); if (m.visible) tips(m, k, 0, 0.12); });
+    // Two pulses of liquid peel off the pool, gathering into beads as each tail catches up.
+    P.tithe.forEach((m,side)=>{
+      const time=(t-T.c5-.045-.026*side)/.66;
+      m.visible=time>0 && time<1;
+      if(!m.visible)return;
+      const g=m.geometry,{base,cen,rad,seg}=g.userData, pos=g.attributes.position;
+      const head=c01(time*1.58), tail=c01((time-.27)/.73);
+      reveal(m,head,tail);
+      for(let i=0;i<=seg;i++){
+        const u=i/seg, phase=u-time*1.58;
+        const taper=c01((head-u)*16)*c01((u-tail)*12);
+        const bead=Math.pow(.5+.5*Math.cos(phase*36),4);
+        const thickness=Math.sqrt(taper)*(.21+1.19*bead+.23*Math.sin(phase*12));
+        const dy=.115*Math.sin(phase*19)*Math.sin(PI*u);
+        for(let j=0;j<=rad;j++){
+          const q=i*(rad+1)+j;
+          for(let n=0;n<3;n++){
+            const c=cen[i*3+n];
+            pos.array[q*3+n]=c+(base[q*3+n]-c)*Math.max(0,thickness)*(n===1?1.35:1)+(n===1?dy:0);
+          }
+        }
+      }
+      pos.needsUpdate=true;
+    });
     // ---- the cold rim on the giant, in the shots that show it standing
-    if (P.cc && P.cc.body.visible && t >= T.c3 && t < T.c5) rimOn(x, x.pc, hc, 3.2); else rimOff(x);
+    if (P.cc && P.cc.body.visible && t >= T.c3 && t < T.c5) rimOn(x, x.pc, hc, 4.7); else rimOff(x);
     // ---- the camera (four shots: slow dread, long holds)
     if (t < T.c3) {
-      const k = ease.io(t / T.c3), f = x.pf + x.pr + 6.5 - 3.2 * k, ly = lerp(0.12, 0.3 + 0.1 * hc, ease.io(c01((t - T.hand + 0.1) / 0.4)));
-      x.cam(f, 1.4 - 0.6 * k, 0.32, x.pf, 0, ly, 44, 0.02);
-      fit(x, [x.at(x.pf, 0, 0.26 * hc, V())], 0.15);
+      const k = ease.io(t / T.c3), lift = ease.io(c01((t - T.hand + 0.1) / 0.4));
+      x.cam(x.pf + x.pr + 5.6 - 1.4*k, 1.1 - 1.7*k, .54, x.pf, 0, lerp(1.12, .2*hc, lift), 42, .012);
+      fit(x, [x.at(x.pf, 0, 0.26 * hc, V()), x.hemP, x.necP], 0.1);
     } else if (t < T.c4) {
       // through the boss's eyes: just outside its face, looking down at the pool, tilting up as the giant rises; slow, a little unsteady.
       // At the hold: the giant from the pool to the skull, the floor line and the tiny heroes in the lower third
-      const k = ease.io(c01((t - T.c3) / (T.up - T.c3 + 0.15))), e = x.eye, sw = 0.05 * Math.sin(t * 2.3), sw2 = 0.04 * Math.sin(t * 3.1 + 1);
-      x.cam(e.x - (0.3 + 0.55 * k) * hc, e.y + sw, e.z + sw2, x.pf, 0, lerp(0.1 * hc, 0.6 * hc, k), lerp(56, 50, k), 0.02 * Math.sin(t * 1.7));
-      { const bp = bodyPts(x), l0 = V().copy(x.look), f0 = x.fov, w = ease.io(c01((k - 0.35) / 0.3));
-        fitC(x, [x.at(x.pf, 0, 0, V()), x.at(x.pf - 0.5 * x.pr, 0, 0, V())].concat(bp), 0.12); const la = V().copy(x.look), fa = x.fov;
-        x.look.copy(l0); x.fov = f0; if (w > 0) { fitC(x, [x.at(x.pf, 0, 1.06 * hc, V()), x.at(x.pf + x.pr, 0, -0.32 * hc, V()), x.hemP, x.necP].concat(bp), 0.06); x.look.lerpVectors(la, x.look, w); x.fov = lerp(fa, x.fov, w); } else { x.look.copy(la); x.fov = fa; } }
+      const k = ease.io(c01((t - T.c3) / (T.up - T.c3 + 0.15))), sw = 0.05 * Math.sin(t * 2.3), sw2 = 0.04 * Math.sin(t * 3.1 + 1);
+      x.cam(x.pf - (1.05 + .15*k)*hc, .19*hc + sw, Math.min(.36*hc,.88*x.bh) + sw2,
+        x.pf, 0, lerp(.08*hc,.68*hc,k), lerp(49,56,k), .012*Math.sin(t*1.7));
     } else if (t < T.c5) {
       const k = c01((t - T.c4) / (T.c5 - T.c4));
-      x.cam(x.pf + 0.85 * hc + 2 - 0.3 * k, 0.62 * hc, 0.12 * hc, 0.35 * x.pf, -0.08 * hc, 0.6 * hc, 50, -0.04);
-      fitC(x, [x.at(x.pf, 0, 0, V()), x.at(x.pf + 0.1 * hc, 0, 1.5 * hc, V()), x.at(-0.4 * x.br, 0, x.bh, V()), x.at(-0.3 * x.br, 0, 0, V())].concat(bodyPts(x)), 0.16);
+      const drop=ease.io(c01((t-T.rear-.12)/.35)), span=Math.max(hc,x.bh);
+      x.cam(.18*x.pf-.24*hc*k, 1.68*span-.38*hc*drop, (.36+.37*drop)*hc,
+        .56*x.pf,0,lerp(.7*span,.38*span,drop), 50, -.018);
     } else {
       const k = c01((t - T.c5) / 0.75);
-      x.cam(x.pf + 0.12 * hc + 6.5 - 0.8 * k, 0, 1.3, x.pf + 0.12 * hc, 0, 1.2, 50, 0);
+      x.cam(x.pf + 0.12 * hc + 7.4 - 0.55 * k, .42, 2.05, x.pf + 0.12 * hc, 0, 1.2, 50, 0);
       fit(x, [x.hemP, x.necP, V().copy(x.hemP).addScaledVector(UP, x.A.hH * 1.1), V().copy(x.necP).addScaledVector(UP, x.B.hH * 1.1)], 0.15);
     }
   };
@@ -283512,7 +283597,16 @@ A.ready = (c, r, s) => A.peek({ classId: c, raceId: r, skinId: s });
     else if (d.a === 'ab') { const c = CLASSES[cid()], a = c.abilities[+d.i]; if (a) h = `<b>${esc(plain(a.name))}</b><p class="mm-dim">${esc(facts(a, c))}</p>` + abText(a); }
     else if (d.a === 'race') { const r = RACES[d.r], q = raceState(d.r); h = `<b>${esc(r.name)}</b>${q.owned ? '' : `<p class="mm-gd">${q.able ? N0(q.cost) + ' Soul Shards to unlock' : 'Defeat ' + esc(plain(q.boss)) + ' on a +' + q.min + ', then ' + N0(q.cost) + ' Soul Shards'}</p>`}<p>${esc(clean(r.desc))}</p>`; }
     T.classList.toggle('mm-hide', !h); if (!h) return; const under = !!(el && el.classList.contains('mm-rh')), side = !!(el && el.classList.contains('mm-cbb')), corner = !!(el && el.classList.contains('mm-fs')); T.classList.toggle('mm-tsm', under || side || corner);   // one short line: under a role tab (clear of the Fill toggle), out to the side of a party badge (clear of the party header), right-aligned under the full-screen button at the stage's edge
+    const partyAction = el.closest('#mm-room');
+    if (partyAction) T.classList.add('mm-tsm');
     T.innerHTML = h; const s = MM.scale || 1, o = $('mm-st').getBoundingClientRect(), b = el.getBoundingClientRect(), w = T.offsetWidth, x = corner ? (b.right - o.left) / s - w : (b.left - o.left + b.width / 2) / s - w / 2;
+    // Party actions sit below the open header space between Back and the title.
+    if (partyAction) {
+      const back = $('mm-back').getBoundingClientRect();
+      T.style.left = Math.max((back.right - o.left) / s + 16, x) + 'px';
+      T.style.top = ((back.top + back.height / 2 - o.top) / s - T.offsetHeight / 2) + 'px';
+      return;
+    }
     let y = (b.top - o.top) / s - T.offsetHeight - 14; if (y < 10 || under || corner) y = (b.bottom - o.top) / s + (under || corner ? 8 : 14);
     if (side) y = Math.max(12, Math.min(1068 - T.offsetHeight, (b.top - o.top + b.height / 2) / s - T.offsetHeight / 2));
     const xx = Math.max(12, Math.min(1908 - w, side ? (b.right - o.left) / s + 34 : x));
