@@ -1188,7 +1188,7 @@ html body #hud-root [data-hud-front],html body #sl-chat-wrap[data-hud-front]{z-i
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.18.3</small>
+      <small id="mm-version">v2026.12.18.4</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -165354,6 +165354,35 @@ composer: null,
         }
         return limit;
       };
+      // P1246. Frame Oriath's two courts without changing input yaw or moving any collisions.
+      const ease1246 = (v) => { const t = Math.min(1, Math.max(0, v)); return t * t * (3 - 2 * t); };
+      const forumInset = (f, yx, yz, comfy, maxPitch) => {
+        if (C.bossId !== 'kitava' || C.phase !== 'crawl') return 0;
+        // Along the garden, look past the tall hall shoulders. Ease back onto the hero
+        // on a turn or through a doorway. Only bias the shot along the long walls.
+        if (f.z > 158 && f.z < 198 && f.x > -33 && f.x < 9) {
+          const edge = Math.abs(f.x + 12);
+          const blend = ease1246((edge - 12) / 6) * ease1246((21 - edge) / 2.5) * ease1246((20 - Math.abs(f.z - 178)) / 5);
+          return Math.sign(f.x + 12) * Math.min(3.2, 0.24 * comfy) * blend * yz * yz;
+        }
+        // At the portico's side wall the steepest permitted pitch can still park the
+        // camera just over the player's head. Reserve the room needed at full lift.
+        if (f.z > 26 && f.z < 62 && Math.abs(f.x) < 10 && f.x * yx > 0) {
+          const reach = Math.abs(yx) * comfy * Math.cos(maxPitch);
+          const excess = Math.max(0, Math.abs(f.x) + reach - 9.25);
+          return Math.sign(f.x) * Math.min(0.3 * comfy, excess) * ease1246(Math.abs(yx) / 0.7) * ease1246((18 - Math.abs(f.z - 44)) / 5);
+        }
+        return 0;
+      };
+      // Keep an oblique lens inside the portico before (and while) the spring lifts.
+      // Otherwise the ray from a shifted pivot could clear the top while the one from
+      // the player still hit the wall, or fall back under the lip in a single frame.
+      const porticoClearance = (D, limit) => {
+        if (C.bossId !== 'kitava' || C.phase !== 'crawl' || Math.abs(D.x) < 1e-4 || Math.abs(PIV.z - 44) >= 18) return limit;
+        const room = Math.max(0.8, (9.35 - Math.sign(D.x) * PIV.x) / Math.abs(D.x));
+        const weight = ease1246((18 - Math.abs(PIV.z - 44)) / 5);
+        return limit - Math.max(0, limit - room) * weight;
+      };
       const srcVisible = (si) => {
         if (G.visFrame[si] === G.frame) return G.visVal[si] === 1;
         let o = G.sources[si], v = openPane(G.sources[si]) ? 0 : 1;
@@ -165537,6 +165566,7 @@ composer: null,
             PIV.z -= dz * scale;
           }
         }
+        PIV.x -= forumInset(f, yx, yz, comfy, ARM.LIFT_MAX);
         let liftWant = 0;
         if (!window.__P1011_OFF && hz > 1e-6 && p0 < ARM.LIFT_MAX - 0.01) {
           const t0 = armFor(probe(DIR, want), want);
@@ -165564,7 +165594,7 @@ composer: null,
         //   (a sunken drum fills the frame) instead of the roofs around it
         if (ARM.lift > 0) { const lk = Math.min(1, ARM.lift / 0.3); ARM.capLen = want - (want - comfy) * lk; } else ARM.capLen = want;
         let targetC = Math.min(target, ARM.capLen);
-        if (C.phase === 'crawl') targetC = approachRoof(D, want, targetC);
+        if (C.phase === 'crawl') targetC = porticoClearance(D, approachRoof(D, want, targetC));
         // PATCH_P1163: when looking across the workshop exit the corridor wall abruptly
         // replaces the curved one. Approach its ~6u clearance over the last two units,
         // keeping the actual ray hit and the lens checks below as hard limits.
@@ -173237,6 +173267,7 @@ composer: null,
       const cutV730 = (m, o730) => {
         if (!m || !CUT || m.userData.p730cut) return m;
         m.userData.p730cut = true;
+        const forum1246 = !!(o730 && o730.forum);
         const cover1042 = !!(o730 && o730.cover); // PATCH_P1042: P762's generic copies in the wings it newly covers open only over the hero (see below)
         const prevOBC = m.onBeforeCompile;
         // PATCH_P1042: three's default key is the source of onBeforeCompile, which is this wrapper once it is set, so every material with its own
@@ -173261,7 +173292,48 @@ composer: null,
               'if (uP155On > 0.5 && vP730W.y > uP155Foc.y + 0.35) {',
               '  vec3 sg = uP155Foc - uP155Cam; float sl = max(dot(sg, sg), 1e-4);',
               '  float tt = dot(vP730W - uP155Cam, sg) / sl;',
+              // P1246. Keep a colonnade together. If the camera looks through it, only
+              // the solid plinths remain to mark the obstacles under the missing row.
+              forum1246 ? [
+                '  if (abs(uP155Foc.z - 44.0) < 18.0 && abs(uP155Foc.x) < 10.0 &&',
+                '      abs(abs(vP730W.x) - 5.8) < 0.97 && abs(vP730W.z - 44.0) < 12.1 && vP730W.y <= 11.0) {',
+                '    float side = sign(vP730W.x);',
+                '    float focusSide = uP155Foc.x * side - 5.8;',
+                '    float eyeSide = uP155Cam.x * side - 5.8;',
+                '    float f = abs(focusSide) / max(abs(focusSide) + abs(eyeSide), 0.0001);',
+                '    float crossZ = mix(uP155Foc.z, uP155Cam.z, f);',
+                '    if (vP730W.y > 0.5 && abs(crossZ - 44.0) < 12.4 && (eyeSide * focusSide <= 0.0 || abs(focusSide) < 1.0)) discard;',
+                '  } else'
+              ].join('\n') : '',
               '  if (tt > 0.0 && tt < 0.93) {',
+              // P1246. A cone punched round holes in side walls, but only a notch in the
+              // gold beam over the party. In the two flat courts, follow the ray to the
+              // playable side of the wall. Open the foreground only over the court itself.
+              forum1246 ? [
+                '    bool p1246Garden = abs(uP155Foc.x + 12.0) < 20.0 && abs(uP155Foc.z - 178.0) < 20.0;',
+                '    bool p1246Porch = vP730W.y > 8.5 && abs(uP155Foc.x) < 10.0 && abs(uP155Foc.z - 44.0) < 18.0;',
+                '    if (p1246Garden || p1246Porch) {',
+                // The lintel and its tile cap share one decision at the column axis.
+                // Slicing at the surface instead leaves a thin tile suspended above the party.
+                '      vec2 col = vP730W.xz - vec2(-12.0, 178.0);',
+                '      if (p1246Garden && abs(vP730W.y + 7.0) < 0.52 && abs(max(abs(col.x), abs(col.y)) - 9.5) < 0.61) {',
+                '        vec2 axis = abs(col.y) >= 8.89 ? vec2(0.0, sign(col.y)) : vec2(sign(col.x), 0.0);',
+                '        float focusSide = dot(uP155Foc.xz - vec2(-12.0, 178.0), axis) - 9.5;',
+                '        float eyeSide = dot(uP155Cam.xz - vec2(-12.0, 178.0), axis) - 9.5;',
+                '        float f = abs(focusSide) / max(abs(focusSide) + abs(eyeSide), 0.0001);',
+                '        vec2 crossAt = mix(uP155Foc.xz, uP155Cam.xz, f) - vec2(-12.0, 178.0);',
+                '        float along = dot(crossAt, vec2(axis.y, -axis.x));',
+                '        if (abs(along) < 10.1 && (eyeSide * focusSide <= 0.0 || abs(focusSide) < 1.0)) discard;',
+                '      } else {',
+                '        vec3 d = vP730W - uP155Cam;',
+                '        float h = min(uP155Foc.y + 1.25, vP730W.y - 0.1);',
+                '        vec2 q = uP155Cam.xz + d.xz * ((uP155Cam.y - h) / max(-d.y, 0.001));',
+                '        vec2 edge = p1246Garden ? abs(q - vec2(-12.0, 178.0)) - vec2(20.0) : abs(q - vec2(0.0, 44.0)) - vec2(10.0, 18.0);',
+                '        if (d.y < -0.001 && max(edge.x, edge.y) < -0.02) discard;',
+                '      }',
+                '    } else'
+              ].join('\n') : '',
+              '    {',
               '    float rr = mix(1.2, 3.0, clamp(tt / 0.93, 0.0, 1.0));',
               /* PATCH_P1042: the same for the free-standing cut-out: a floor or tread near the party's height opens only where the sight line through it
                  goes on to meet the hero (the brood's steps opened into black wedges) */
@@ -173276,10 +173348,11 @@ composer: null,
               '    float p1042Ts = p1042DD > 1e-4 ? dot(uP155Foc.xz - uP155Cam.xz, p1042D) / p1042DD : 1.0;',
               '    bool p1042Cover = ' + (cover1042 ? 'p1042DD <= 1e-4 || p1042Ts > 1.0' : 'true') + ';',
               '    if (length(vP730W - (uP155Cam + sg * tt)) < rr && (!p1042Flat ? p1042Cover : (p1042Low ? p1042Hide : vP730W.y > uP155Cam.y + sg.y * tt - 0.35))) discard;', /* PATCH_P1018: a floor or ramp (slope under 45 degrees) lying under the line from the lens to the party's feet stays drawn (cut, the uphill floor behind the party opened onto the void); everything upright still opens, and so does whatever rises over that line */
+              '    }',
               '  }',
               '}'].join('\n'));
         };
-        m.customProgramCacheKey = function () { return 'p730cutV|' + (cover1042 ? 'c|' : '') + (typeof prevKey === 'function' ? prevKey.call(this) : ''); };
+        m.customProgramCacheKey = function () { return 'p730cutV|' + (forum1246 ? 'forum|' : '') + (cover1042 ? 'c|' : '') + (typeof prevKey === 'function' ? prevKey.call(this) : ''); };
         m.needsUpdate = true;
         return m;
       };
@@ -173886,11 +173959,15 @@ composer: null,
         const N = L.p155, hi = hiQ(), dens = isLow ? 0.4 : (hi ? 1 : 0.7);
         const rng = mulberry((L.seed | 0) + 88);
         hideStockArena(Cr, wingG, (li) => { const a = (li * 90 + 45) * D2R; return [Math.sin(a) * 16, 12, Math.cos(a) * 16]; });
-        const marbleW = mkMat('p180marbleW', { tex: 'p180_marbleW', metal: 0.04, env: 0.4, envHi: 0.8, clearcoat: 0.2, ns: 0.5 }); // PATCH_P1081: a thin polish (0.7 clearcoat glared white)
+        const forumMarble = (id) => mkMat(id, { tex: 'p180_marbleW', metal: 0.04, env: 0.4, envHi: 0.8, clearcoat: 0.2, ns: 0.5 });
+        const marbleW = forumMarble('p180marbleW'); // PATCH_P1081: a thin polish (0.7 clearcoat glared white)
         // PATCH_P1132: this wing's walls and roofs take P730's camera cut-out in P1042's over-the-hero form (an upright face opens only where
         // the sight line runs on to the hero). Materials of their own, so no other wing changes; stone lies under the roofs behind every wall
         // (see "under" below), so a hole never opens onto the sky.
-        const cutW = (m) => cutV730(m, { cover: true });
+        const cutW = (m) => cutV730(m, { cover: true, forum: true });
+        // The trims share the cut of their parent wall. Leave shared metals and marble alone.
+        const rimMarble = cutW(forumMarble('p1246marble'));
+        const rimGold = cutW(mkMetal('p1246gold', 0xc9a24a, 0.3, 0.5));
         const trav = cutW(mkMat('p1132trav', { tex: 'p180_travertine', color: 0xc6b8a3, metal: 0.03, env: 0.25, envHi: 0.6, ns: 1.0 }));
         const stoneM = cutW(mkMat('p1132stone', { tex: 'p180_travertine', color: 0xa89a86, metal: 0.03, env: 0.16, envHi: 0.32, ns: 0.6 }));
         const trimM = cutW(mkMat('p1132trim', { tex: 'p180_marbleW', color: 0xb3a895, metal: 0.03, env: 0.18, envHi: 0.36, ns: 0.4 }));
@@ -173903,7 +173980,9 @@ composer: null,
         const mosaic = mkMat('p180mosaic', { tex: 'p180_mosaic', metal: 0.03, env: 0.35, envHi: 0.8, clearcoat: 0.4, ns: 0.8 });
         const fresco = cutW(mkMat('p1132fresco', { tex: 'p180_fresco', metal: 0.02, env: 0.2, envHi: 0.45, ns: 0.5 }));
         const dado = cutW(mkMat('p1132dado', { tex: 'p180_dado', metal: 0.03, env: 0.35, envHi: 0.8, clearcoat: 0.4, ns: 0.4 }));
-        const flute = mkMat('p180flute', { tex: 'p180_flute', metal: 0.04, env: 0.45, envHi: 1.0, clearcoat: 0.5, ns: 0.9 });
+        const forumFlute = (id) => mkMat(id, { tex: 'p180_flute', metal: 0.04, env: 0.45, envHi: 1.0, clearcoat: 0.5, ns: 0.9 });
+        const flute = forumFlute('p180flute');
+        const porticoFlute = cutW(forumFlute('p1246flute'));
         const tegula = cutW(mkMat('p1132tegula', { tex: 'p180_tegula', metal: 0.02, env: 0.15, envHi: 0.35, ns: 1.1 }));
         const bronze = mkMetal('p180bronze', 0x6b4a2a, 0.36, 0.5);
         const gold = goldM();
@@ -174086,12 +174165,12 @@ composer: null,
         MOULS.forEach((m) => moul(m[0], m[1], m[2]));
         pilasters(wingG, tallChs, 7.4, 21.95, 0.95, trimM, trimM, 7.4);
         ledge(bt.gb(trimM), fresChs, 2.25, 0.14, 0.12);
-        ledge(bt.gb(gold), fresChs, 9.6, 0.1, 0.1);
+        ledge(bt.gb(rimGold), fresChs, 9.6, 0.1, 0.1);
         band(bt.gb(trav), stoneChs, -1.2, (p) => hOf(p), { tile: 4 });
         ledge(bt.gb(marbleW), stoneChs, 0.5, 0.5, 0.22);
-        ledge(bt.gb(marbleW), stoneChs, (p) => hOf(p) - 0.5, 0.5, 0.45); ledge(bt.gb(trimM), doorChs, (p) => hOf(p) - 0.5, 0.5, 0.45);
+        ledge(bt.gb(rimMarble), stoneChs, (p) => hOf(p) - 0.5, 0.5, 0.45); ledge(bt.gb(trimM), doorChs, (p) => hOf(p) - 0.5, 0.5, 0.45);
         coping(bt.gb(tegula), stoneChs, (p) => hOf(p), 1.4, 0.6); // P1132: the halls have roofs of their own
-        pilasters(wingG, stoneChs, 7, 7.2, 0.8, marbleW, marbleW);
+        pilasters(wingG, stoneChs, 7, 7.2, 0.8, rimMarble, rimMarble);
         // PATCH_P268: one continuous villa roofscape. P188 hung a separate lean-to slab off each 1.5u wall segment, each
         // with its own width and fall, so the roofs broke into stepped slabs with open slots between them, open corners,
         // and only ~10u of terracotta before the void: from the camera you saw through the roofs and out of the map, and
@@ -174232,7 +174311,7 @@ composer: null,
             if (Math.abs(o) < 9) { romanColumn(T, -12 - 9.5, -14, 178 + o, 6.6, flute, marbleW, 0.85); romanColumn(T, -12 + 9.5, -14, 178 + o, 6.6, flute, marbleW, 0.85); }
           });
           [[-12, 168.5, 20.2, 1.0], [-12, 187.5, 20.2, 1.0], [-21.5, 178, 1.0, 18.2], [-2.5, 178, 1.0, 18.2]].forEach(([x, z, w, d]) => {
-            part(T, UNIT(), marbleW, x, -14 + 6.95, z, w, 0.7, d);
+            part(T, UNIT(), rimMarble, x, -14 + 6.95, z, w, 0.7, d);
             part(T, UNIT(), tegula, x, -14 + 7.38, z, w + 0.2, 0.16, d + 0.2);
           });
           [[-30, 160], [6, 160], [-30, 196], [6, 196]].forEach(([x, z]) => {
@@ -174571,8 +174650,16 @@ composer: null,
 
         // --- Steps and portico: monumental flight with bronze tripods, the villa portico onto the balcony
         [[-8.6, 59.5], [8.6, 59.5]].forEach(([x, z]) => { part(T, UNIT(), marbleW, x, 0.6, z, 1.4, 1.2, 1.4); roman(T, x, 1.2, z, 1.05, 0, marbleW); });
-        [34, 44, 54].forEach((z) => [-5.8, 5.8].forEach((x) => romanColumn(T, x, 0, z, 10, flute, marbleW)));
-        [-5.8, 5.8].forEach((x) => { part(T, UNIT(), marbleW, x, 10.4, 44, 1.8, 0.8, 24); part(T, UNIT(), gold, x, 10.85, 44, 1.9, 0.1, 24.1); });
+        [34, 44, 54].forEach((z) => [-5.8, 5.8].forEach((x) => romanColumn(T, x, 0, z, 10, porticoFlute, rimMarble)));
+        // P1246. Treat the two narrow beams and their gold caps as one pass-through
+        // assembly. The 1.8u strip exceeded the general 1.7u ceiling threshold, so the
+        // camera dived under the beam in one frame. Walls and pillars remain in the grid.
+        const lintels1246 = new THREE.Group();
+        [-5.8, 5.8].forEach((x) => {
+          part(lintels1246, UNIT(), rimMarble, x, 10.4, 44, 1.8, 0.8, 24);
+          part(lintels1246, UNIT(), rimGold, x, 10.85, 44, 1.9, 0.1, 24.1);
+        });
+        bakeInstances(wingG, lintels1246, true, { noCamCollide: true });
 
         // --- THE CLIFF BALCONY (boss room): opus sectile terrace, balustrade on three sides, the villa facade behind
         const Hh = 19.4;
