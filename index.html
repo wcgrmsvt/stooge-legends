@@ -1131,7 +1131,7 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.17.22</small>
+      <small id="mm-version">v2026.12.17.23</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -34014,7 +34014,7 @@ composer: null,
         const ab = cls.abilities[slotIdx];
         if (!ab) return { ok: false, reason: 'Invalid' };
         // PATCH_P139_FENCER_WALTZ_LEASH: Blade Waltz needs an enemy within reach
-        if (unit.classId === 'fencer' && slotIdx === 4 && !this.fencerWaltzPool139(unit.x, unit.z).length) return { ok: false, reason: 'No enemy in reach' };
+        if (unit.classId === 'fencer' && slotIdx === 4 && !this.fencerWaltzPool139(unit.x, unit.z, this.bountyAssist(unit)).length) return { ok: false, reason: 'No enemy in reach' };
         const isPanzerExit = (unit.classId === 'machinegunner' && (unit.panzerTimer || 0) > 0 && slotIdx === 4);
         if (unit.classId === 'machinegunner' && (unit.panzerTimer || 0) > 0 && slotIdx !== 0 && slotIdx !== 4) {
           return { ok: false, reason: 'Only [1] Cannon & [R] Exit inside Panzer IV!' };
@@ -34144,6 +34144,12 @@ composer: null,
         castTime = castTime > 0 ? castTime / (1 + haste) : 0;
 
         if (castTime > 0.05) {
+          // Aim during the wind-up too. Execution still resolves and validates the cast normally.
+          if (unit.isAI && unit.team === 'ally') {
+            const aim = groundPos || (targetId && ab.targetType !== 'self' && Game.findEntityById(targetId));
+            if (aim && aim.alive !== false && Math.hypot(aim.x - unit.x, aim.z - unit.z) > 0.15)
+              unit.facing = Math.atan2(aim.x - unit.x, aim.z - unit.z);
+          }
           unit.casting = {
             slotIdx, name: ab.name, total: castTime, remaining: castTime,
             targetId, groundPos: groundPos ? { x: groundPos.x, z: groundPos.z } : null
@@ -34290,7 +34296,9 @@ composer: null,
         const gx = groundPos ? groundPos.x : (tgt ? tgt.x : unit.x);
         const gz = groundPos ? groundPos.z : (tgt ? tgt.z : unit.z);
         /* PATCH_P46_DEEP_BUG_SWEEP */
-        const livingEnemies = Game.enemies.filter(e => e.alive && !e.sarumanInvisible && !e.tagReserve);
+        const bountyAssist = this.bountyAssist(unit);
+        const livingEnemies = Game.enemies.filter(e => e.alive && !e.sarumanInvisible && !e.tagReserve &&
+          (!bountyAssist || !e.packId || e.aggroed));
         const livingAllies = Game.getHealableAllies();
         const allAlliesAndMinions = [...Game.players.filter(p => p.alive), ...Game.minions.filter(m => m.alive)];
 
@@ -35010,7 +35018,9 @@ composer: null,
               } else {
                 this.dealDamage(unit, tgt, 145 * rankMult);
                 if (mega) {
-                  livingEnemies.filter(e => e.id !== tgt.id).slice(0, 2).forEach(e => this.dealDamage(unit, e, 110 * rankMult));
+                  // Riptide's extra targets are automatic, even when the player chose the bounty.
+                  livingEnemies.filter(e => e.id !== tgt.id && (!tgt.isRiftBounty85 || !e.packId || e.aggroed))
+                    .slice(0, 2).forEach(e => this.dealDamage(unit, e, 110 * rankMult));
                 }
               }
               VFX.spawn({ kind: 'beam', x1: unit.x, z1: unit.z, x2: tgt.x, z2: tgt.z, color: 0x38bdf8 });
@@ -36367,7 +36377,7 @@ composer: null,
               const totalStrikes = mega ? 7 : 5;
               unit.untargetable = true;
               unit.bladeWaltz = {
-                anchorX: unit.x, anchorZ: unit.z,
+                anchorX: unit.x, anchorZ: unit.z, bountyAssist,
                 strikesLeft: totalStrikes, timer: 0.05,
                 rankMult, mega
               };
@@ -36972,9 +36982,15 @@ composer: null,
       },
 
       /* PATCH_P139_FENCER_WALTZ_LEASH: enemies Blade Waltz may strike from this anchor */
-      fencerWaltzPool139(ax, az) {
+      bountyAssist(unit) {
+        return !!(unit && unit.isAI && window.Crawl85 && Crawl85.active && Crawl85.phase === 'crawl' &&
+          Game.enemies.some(e => e && e.isRiftBounty85 && e.alive && e.aggroed));
+      },
+
+      fencerWaltzPool139(ax, az, engagedOnly) {
         const inCrawl = !!(window.Crawl85 && Crawl85.active && Crawl85.phase === 'crawl' && typeof Crawl85.hasLineOfSight === 'function');
         const ok = (e, lockedOk) => e && e.alive && (lockedOk || !e.phaseLocked) && !e.untargetable && !e.sarumanInvisible && !e.tagReserve
+          && (!engagedOnly || !e.packId || e.aggroed)
           && Math.hypot(e.x - ax, e.z - az) <= 16.5
           && (!inCrawl || Crawl85.hasLineOfSight(ax, az, e.x, e.z));
         const open = Game.enemies.filter(e => ok(e, false));
@@ -36997,7 +37013,9 @@ composer: null,
         // PATCH_P139_FENCER_WALTZ_LEASH: strikes stay on enemies within reach of where she cast it
         // (in line of sight inside the crawl). It used to fall back to ANY living enemy, which
         // teleported her to packs on the far side of the dungeon wing.
-        const pool = this.fencerWaltzPool139(bw.anchorX, bw.anchorZ);
+        // Remember the restriction if the Stalker dies between two strikes.
+        if (!bw.bountyAssist && this.bountyAssist(unit)) bw.bountyAssist = true;
+        const pool = this.fencerWaltzPool139(bw.anchorX, bw.anchorZ, bw.bountyAssist);
         if (!pool.length) {
           unit.bladeWaltz = null;
           unit.untargetable = false;
@@ -38210,7 +38228,8 @@ composer: null,
                 Game.broadcastDbm('Get in! (4.2s)', `Rush inside the green ring around ${e.name}!`, 'soak', 3.8);
               } else {
                 const aps = Game.players.filter(p => p.alive).slice(0, 3);
-                const radius = sk === 'circles' && e.bossDef?.id === 'pegasus' ? 4.5 : 4.0;
+                // Blue-Eyes follow-up. A 16m diameter covers 35% of the 46m duel field.
+                const radius = sk === 'circles' && e.bossDef?.id === 'pegasus' ? 8 : 4.0;
                 aps.forEach(p => Game.telegraphs.push({ id: 'tg_' + (this.nextTgId++), kind: 'circle', x: p.x, z: p.z, radius, duration: 3.8, remaining: 3.8, dmg: 380 * tier.dmgMult, sourceId: e.id }));
                 Game.broadcastDbm('Dodge circles! (3.8s)', 'Follow-up impact zones incoming!', 'move', 3.4);
               }
@@ -39964,6 +39983,7 @@ composer: null,
             }
             // Swap real Land with one of the new clones so players must spot his glasses!
             if (spawnedPositions.length > 0) {
+              Game.landProjection1225(caster, (caster.landSplit || 0) + 1);
               const sw = spawnedPositions[Math.floor(Math.random() * spawnedPositions.length)];
               const ox = caster.x, oz = caster.z;
               caster.x = sw.x; caster.z = sw.z; caster.renderX = caster.x; caster.renderZ = caster.z;
@@ -40555,6 +40575,11 @@ composer: null,
         // Only lost targets come here. A cast that outlives its pack cannot start the next pull.
         if (this.tankDown1190(p)) return Game.findPriorityEnemy(p);
         const nearest = Game.findNearestEnemy(p.x, p.z);
+        // P1225: a player must pick a Land explicitly while his projection is active.
+        if (!p.isAI && !p.isMinion && nearest && (nearest.shape === 'land' || nearest.isLandClone)) {
+          const owner = nearest.isLandClone ? Game.findEntityById(nearest.landOwnerId) : nearest;
+          if (owner && owner.landSplit && Game.enemies.some(e => e.alive && e.landOwnerId === owner.id)) return null;
+        }
         if (p.isAI && window.Crawl85 && Crawl85.active && Crawl85.phase === 'crawl' && nearest && !nearest.aggroed) return null;
         return nearest;
       },
@@ -40582,6 +40607,8 @@ composer: null,
       update(dt) {
         for (const p of Game.players) {
           if (!p.alive || !p.isAI) continue;
+          p._aiBlockedStep = false;
+          p._aiRangeYaw = null;
           if (p.stunTimer > 0 && p.raceId === 'hyuran' && Combat.canCastRacial && Combat.canCastRacial(p).ok) Combat.executeRacial(p);
           if (p.stunTimer > 0 || p.bladeWaltz || p.syringeDash || (p.untargetable && !(p.bloodPoolTimer > 0))) continue;
           if (p.casting) {
@@ -40617,8 +40644,10 @@ composer: null,
                 // Hold safely outside the AoE instead of stepping into fire!
               } else {
                 const mvX = cl.x - p.x, mvZ = cl.z - p.z;
+                // A failed step is different from choosing to hold, being rooted or respecting a warning.
+                p._aiBlockedStep = step > 0 && mvX * mvX + mvZ * mvZ < step * step * 0.16;
                 p.x = cl.x; p.z = cl.z;
-                if (d > 0.55) {
+                if (d > 0.55 && p._aiRangeYaw === null) {
                   const wantYaw = (Math.hypot(mvX, mvZ) > 0.01) ? Math.atan2(mvX, mvZ) : Math.atan2(dx, dz);
                   let dYaw = wantYaw - (p.facing || 0);
                   while (dYaw > Math.PI) dYaw -= Math.PI * 2;
@@ -40630,6 +40659,11 @@ composer: null,
             }
           }
 
+          // Ranged companions can backpedal. Keep facing the chosen enemy between casts.
+          if (p._aiRangeYaw !== null) {
+            const yaw = p.facing || 0, diff = p._aiRangeYaw - yaw;
+            p.facing = yaw + Math.atan2(Math.sin(diff), Math.cos(diff)) * Math.min(1, dt * 11.5);
+          }
           /* PATCH_V2_18_APPLIED -> PATCH_P88_AI_GCD_PARITY */
           // 2) Human-parity tactical reaction cadence (strictly respects unified GCD across all 28 classes!)
           p.aiThinkTimer = (p.aiThinkTimer || 0.25) - dt;
@@ -41209,11 +41243,15 @@ composer: null,
         // PATCH_P1130: an enemy chasing this hero is led to the tank or fought where they stand, never run from; an Artificer keeps behind its golem
         if (window.AiParty1130) {
           const g1130 = AiParty1130.rangedGoal(p, enemy, artGolemAlive ? artGolem : null);
-          if (g1130 !== undefined) return g1130;
+          if (g1130 !== undefined) {
+            if (!g1130 && dist > 0.15) p._aiRangeYaw = Math.atan2(-dx, -dz);
+            return g1130;
+          }
         }
         if (dist > desired + 3.0) {
           return Renderer3D.clampToArena(enemy.x + (dx / dist) * desired, enemy.z + (dz / dist) * desired, 1.8);
         }
+        if (dist > 0.15) p._aiRangeYaw = Math.atan2(-dx, -dz);
         if (dist < desired - 3.8) {
           return Renderer3D.clampToArena(enemy.x + (dx / dist) * desired, enemy.z + (dz / dist) * desired, 2.0);
         }
@@ -42950,6 +42988,14 @@ composer: null,
       tethers: [],
       localPlayerId: null,
       selectedTargetId: null,
+      // PATCH_P1225: release this Land and his copies once per successful shuffle on each client.
+      landProjection1225(land, split) {
+        if (split <= (land.landSplit || 0)) return;
+        land.landSplit = split;
+        const belongs = id => id === land.id || this.enemies.some(e => e.id === id && e.landOwnerId === land.id);
+        if (this.selectedTargetId && belongs(this.selectedTargetId)) this.selectedTargetId = null;
+        if (this.mouseoverId && belongs(this.mouseoverId)) this.mouseoverId = null;
+      },
       mouseoverId: null,
       aimingSlot: null,
       aimWorldPos: { x: 0, z: 0 },
@@ -43053,6 +43099,29 @@ composer: null,
           ...this.players.filter(p => p.alive),
           ...this.minions.filter(m => m.alive && m.healable)
         ];
+      },
+      // Move existing HP without generating healing credit. A tank's 1% can be
+      // worth more points than a caster's 1%, so use the pooled HP fraction.
+      shareSpiritLinkHp(list) {
+        const total = list.reduce((sum, u) => sum + u.hp, 0);
+        const goal = total / list.reduce((sum, u) => sum + u.maxHp, 0);
+        const shares = list.map(u => {
+          const ideal = u.hp + (goal * u.maxHp - u.hp) * 0.55;
+          const hp = Math.max(1, Math.floor(ideal));
+          return { u, hp, fraction: ideal - hp };
+        });
+        // Preserve exact points after rounding, including allies at one HP.
+        let left = total - shares.reduce((sum, s) => sum + s.hp, 0);
+        shares.sort((a, b) => b.fraction - a.fraction);
+        for (const s of shares) {
+          if (left <= 0) break;
+          if (s.hp < s.u.maxHp) { s.hp++; left--; }
+        }
+        for (const s of shares) {
+          const excess = Math.min(Math.max(0, -left), s.hp - 1);
+          s.u.hp = s.hp - excess;
+          left += excess;
+        }
       },
       getPartyAvgHpPct() {
         const list = this.players.filter(p => p.alive);
@@ -44888,13 +44957,8 @@ composer: null,
                 // Continually blend every party member's HP% toward the group average every 1.0s (true WoW Spirit Link!)
                 const list = this.getHealableAllies();
                 if (list.length > 1) {
-                  const avg = list.reduce((a, u) => a + (u.hp / u.maxHp), 0) / list.length;
+                  this.shareSpiritLinkHp(list);
                   list.forEach(u => {
-                    const curPct = u.hp / u.maxHp;
-                    const blendedPct = curPct + (avg - curPct) * 0.55;
-                    const nextHp = Math.max(1, Math.min(u.maxHp, Math.round(u.maxHp * blendedPct)));
-                    if (nextHp > u.hp) Meters.addHeal(d.ownerId, nextHp - u.hp);
-                    u.hp = nextHp;
                     Combat.applyHeal(owner, u, Math.round(u.maxHp * 0.03));
                   });
                   VFX.spawn({ kind: 'ring', x: d.x, z: d.z, radius: 11.0, color: 0x2dd4bf, dur: 0.45 });
@@ -45779,6 +45843,7 @@ composer: null,
             obj.col = u.color || 0x450a0a; obj.acc = u.accent || 0xef4444;
             if (u.isBoss) obj.ib = 1;
               if (u.isLandClone) obj.landOwner = u.landOwnerId;
+              if (u.landSplit) obj.landSplit = u.landSplit;
               if (u.isB1Droid) obj.b1 = 1;
             if (u.isPokeSwarm) obj.ps = 1;
           }
@@ -46039,6 +46104,7 @@ composer: null,
             Renderer3D.createEnemyMesh(e);
           }
           if (se.n) e.name = se.n;
+          if (se.landSplit) this.landProjection1225(e, se.landSplit);
           if (se.b1 !== undefined) e.isB1Droid = !!se.b1;
           if (se.ps !== undefined) e.isPokeSwarm = !!se.ps;
           const dx = se.x - e.x, dz = se.z - e.z;
@@ -47601,6 +47667,14 @@ composer: null,
         emp_vuln: { name: 'EMP Vulnerability', desc: 'Systems disrupted — enemy takes +15% MORE damage.' }
       },
 
+      // P1228. Two seconds is the refresh lease for these portal bonuses.
+      isWingBonus(item) {
+        return ['arcane_overdrive', 'executioners_fury', 'aegis_bastion', 'sovereign_treasury'].includes(item.id);
+      },
+      statusDuration(item) {
+        if (this.isWingBonus(item)) return 'Wing bonus';
+        return item.passive ? 'Passive / Active' : `${Math.max(0, Number(item.remaining) || 0).toFixed(1)}s remaining`;
+      },
       describeStatusEffect(item, isDebuff) {
         const meta = this.STATUS_META[item.id];
         const parts = [];
@@ -47623,7 +47697,7 @@ composer: null,
         if (item.dmgDown) parts.push(`-${Math.round(item.dmgDown * 100)}% Outgoing Damage Dealt`);
         const name = item.customName || (meta ? meta.name : item.id.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()));
         const desc = item.customDesc || (meta ? meta.desc : (parts.length ? parts.join(' • ') : (isDebuff ? 'Harmful combat affliction.' : 'Beneficial combat effect.')));
-        return { name, desc, statsLine: parts.join(' • ') };
+        return { name, desc, statsLine: desc === parts.join(' • ') ? '' : parts.join(' • ') };
       },
 
       updateStatusWindow() {
@@ -47705,7 +47779,7 @@ composer: null,
         const renderPills = (arr, isDebuff) => {
           if (!arr.length) return '<span class="text-[10px] text-slate-500 italic">None</span>';
           return arr.map((it, idx) => {
-            const tLabel = it.passive ? '∞' : `${Math.max(1, Math.ceil(it.remaining || 0))}s`;
+            const tLabel = UI.isWingBonus(it) ? '' : it.passive ? '∞' : `${Math.max(1, Math.ceil(it.remaining || 0))}s`;
             const cls = isDebuff
               ? 'bg-red-950/90 hover:bg-red-900 border-red-500/80 text-red-100'
               : (it.passive ? 'bg-cyan-950/85 hover:bg-cyan-900 border-cyan-400/75 text-cyan-100' : 'bg-emerald-950/85 hover:bg-emerald-900 border-emerald-500/75 text-emerald-100');
@@ -47736,7 +47810,7 @@ composer: null,
         const tip = document.getElementById('game-tooltip');
         this._tooltipKind = 'status';
         this._hoveredStatusId = item.id;
-        const timeStr = item.passive ? 'Passive / Active' : `${Math.max(0, item.remaining || 0).toFixed(1)}s remaining`;
+        const timeStr = UI.statusDuration(item);
         const effIco = (typeof window.getEffectIconSvg === 'function') ? window.getEffectIconSvg(item.id || 'aura', 20, !!isDebuff) : '';
         tip.innerHTML = `
           <div class="flex items-center justify-between gap-2">
@@ -113413,7 +113487,7 @@ composer: null,
                 }
                 const moved = (p._p85AiX != null) ? Math.hypot(p.x - p._p85AiX, p.z - p._p85AiZ) : 1.0;
                 p._p85AiX = p.x; p._p85AiZ = p.z;
-                if (moved < 0.04 * (dt * 60)) {
+                if (p._aiBlockedStep && moved < 0.04 * (dt * 60)) {
                   p._p85StuckT = (p._p85StuckT || 0) + dt;
                   if (p._p85StuckT > 0.75 && wps.length) {
                     // Steer along the BFS path toward our real anchor (human leader or active pull) to cleanly clear wall corners/dividers!
@@ -120448,9 +120522,7 @@ composer: null,
               desc: item.desc || (isDebuff ? 'Negative status effect.' : 'Beneficial status effect.'),
               statsLine: ''
             };
-        const timeStr = item.passive
-          ? 'Passive / Active'
-          : `${Math.max(0, Number(item.remaining) || 0).toFixed(1)}s remaining`;
+        const timeStr = UI.statusDuration(item);
         const stacksBadge = (item.stacks && item.stacks > 1)
           ? `<span class="ml-1.5 px-1 py-0.5 rounded bg-amber-900/80 border border-amber-500/70 text-[9.5px] font-extrabold text-amber-200">x${item.stacks}</span>`
           : '';
@@ -120553,7 +120625,7 @@ composer: null,
       };
 
       const renderAuraBadge93 = (uid, item, idx, isDebuff) => {
-        const rem = item.passive ? '' : Math.max(1, Math.ceil(Number(item.remaining) || 0));
+        const rem = item.passive || UI.isWingBonus(item) ? '' : Math.max(1, Math.ceil(Number(item.remaining) || 0));
         const stacks = (item.stacks && item.stacks > 1) ? `<span class="p93-aura-stacks">x${item.stacks}</span>` : '';
         const timer = rem !== '' ? `<span class="p93-aura-timer">${rem}</span>` : '';
         const icon = escHtml93(item.icon || (isDebuff ? '☠️' : '✨'));
@@ -123244,7 +123316,7 @@ composer: null,
         const info = (window.UI && typeof UI.describeStatusEffect === 'function')
           ? UI.describeStatusEffect(item, isDebuff)
           : { name: item.customName || item.id || 'Effect', desc: item.customDesc || '', statsLine: '' };
-        const timeStr = item.passive ? 'Passive / Active' : `${Math.max(0, Number(item.remaining) || 0).toFixed(1)}s remaining`;
+        const timeStr = UI.statusDuration(item);
         const stacksBadge = (item.stacks && item.stacks > 1)
           ? `<span class="ml-1.5 px-1 py-0.5 rounded bg-amber-900/80 border border-amber-500/70 text-[9.5px] font-extrabold text-amber-200">x${item.stacks}</span>`
           : '';
@@ -123344,13 +123416,13 @@ composer: null,
             } else {
               const tiles = entries.map((e, idx) => {
                 const it = e.item;
-                const tLabel = it.passive ? '∞' : `${Math.max(1, Math.ceil(Number(it.remaining) || 0))}`;
+                const tLabel = UI.isWingBonus(it) ? '' : it.passive ? '∞' : `${Math.max(1, Math.ceil(Number(it.remaining) || 0))}`;
                 const stBadge = (it.stacks && it.stacks > 1) ? `<span class="p96-fx-stacks">x${it.stacks}</span>` : '';
                 return (
                   `<div class="p96-fx-tile ${e.isDebuff ? 'p96-fx-debuff' : 'p96-fx-buff'}" data-sidx="${idx}">` +
                     `<span class="p96-fx-icon">${escHtml96(it.icon || (e.isDebuff ? '☠️' : '✨'))}</span>` +
                     stBadge +
-                    `<span class="p96-fx-timer">${escHtml96(tLabel)}</span>` +
+                    (tLabel ? `<span class="p96-fx-timer">${escHtml96(tLabel)}</span>` : '') +
                   `</div>`
                 );
               }).join('');
@@ -123370,7 +123442,7 @@ composer: null,
               const hdrEl = tip.firstElementChild;
               const timeEl = tip.querySelector ? tip.querySelector('.p96-tip-time') : null;
               if (hdrEl && hdrEl.getAttribute('data-p96-tip-key') === curKey && timeEl) {
-                const nextTime = match.item.passive ? 'Passive / Active' : `${Math.max(0, Number(match.item.remaining) || 0).toFixed(1)}s remaining`;
+                const nextTime = UI.statusDuration(match.item);
                 if (timeEl.textContent !== nextTime) timeEl.textContent = nextTime;
               } else {
                 const nextHtml = buildStatusTooltipHtml96(match);
@@ -250977,7 +251049,7 @@ window.EnemyKit206 = (function () {
     capHero: 0.45, capTank: 0.60                           // no unavoidable hit takes more than this
   };
   (function () {
-    const RAD = 3.2, N = 6, FIRE = 4.4, LANES = 8, STEP = 0.17, OUT = 1.6, END = FIRE + LANES * STEP;
+    const RAD = 3.2, N = 6, FIRE = 3.6, LANES = 8, STEP = 0.17, OUT = 1.6, END = FIRE + LANES * STEP;
     const ease = (v) => { const k = clamp01(v); return k * k * (3 - 2 * k); };
     const sfx = (k, x, z) => { try { AudioSys.playFrierenSfx(k, x, z); } catch (_e) {} }; // P1091: a spot or 'wide', else at the caster
     // lane i runs along pub.a, offset o across it; (px, pz) is the lane's middle, len its half length
@@ -265642,7 +265714,8 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     try { r = Combat.canCast(u, 4, boss && boss.id, boss ? { x: boss.x, z: boss.z } : null); } catch (e) { warn(e); } finally { u.gcd = g; u.casting = k; probing = false; }
     return !!r && (r.ok || /range|reach|target/i.test(r.reason || ''));
   };
-  const pairOpen = (p) => !S.used[p.id] && (S.cd[p.id] || 0) <= S.clock;
+  // P1226. Used is cast history. Only the 90s shared timer gates a repeat.
+  const pairOpen = (p) => (S.cd[p.id] || 0) <= S.clock;
   const d2 = (a, b) => (a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z);
   const ultCd = (u) => (u && u.cds && u.cds[4] > 0) ? u.cds[4] : 0;
   /* the ultimate's second press (a Woodland Queen's recast, the gunner in the Panzer): no new spend, and never held back */
@@ -265654,7 +265727,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     if (!u || !u.alive || !boss || !CB.enabled || secondPress(u)) return null;
     let best = null;
     for (const p of CB.pairs) {
-      if ((p.a !== u.classId && p.b !== u.classId) || !pairOpen(p)) continue;
+      if (p.a !== u.classId && p.b !== u.classId) continue;
       const want = CB.other(p, u.classId);
       Game.players.forEach((q) => {
         if (!q || q === u || !q.alive || q.classId !== want || inPend(q)) return;
@@ -265695,10 +265768,10 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     }
     if (m.op === 'avail') {
       S.avail = m.v || {};
-      const t = now();
+      // Guests display host combat seconds. Pauses and cinematics freeze both clocks.
       S.pairCd = {};
       S.pairUsed = m.used || {};
-      if (m.cd) Object.keys(m.cd).forEach((pid) => { const rem = +m.cd[pid]; if (rem > 0) S.pairCd[pid] = t + rem; });
+      if (m.cd) Object.keys(m.cd).forEach((pid) => { const rem = +m.cd[pid]; if (rem > 0) S.pairCd[pid] = rem; });
       return;
     }
     if (m.op === 'pend') {
@@ -265708,7 +265781,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     if (m.op === 'out') { setOutcome(m.p, m.res); return; }
     if (m.op === 'go') {
       if (!m.ai) { S.pend = []; S.avail = {}; S.outcome = null; }
-      S.pairCd[m.p] = now() + T.CD;
+      S.pairCd[m.p] = T.CD;
       S.pairUsed[m.p] = true;
       startScene(m);
     }
@@ -265917,7 +265990,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       if (S.pend.length) { S.pend = []; say(); }
       S.aiWait = null;
       const cdOut = {}; let hasCd = false;
-      Object.keys(S.cd).forEach((pid) => { const rem = S.cd[pid] - S.clock; if (rem > 0.2) { cdOut[pid] = Math.ceil(rem); hasCd = true; } });
+      Object.keys(S.cd).forEach((pid) => { const rem = S.cd[pid] - S.clock; if (rem > 0) { cdOut[pid] = Math.ceil(rem); hasCd = true; } });
       if (Object.keys(S.avail).length || (S.avT = (S.avT || 0) - dt) <= 0) {
         S.avT = 0.25; S.avail = {};
         const pkt = { v: {}, cd: hasCd ? cdOut : {}, used: S.used };
@@ -265932,12 +266005,17 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       const a = unit(k.a), b = unit(k.b), p = CB.byId[k.p];
       if (!a || !b) { drop(k, 'cancelled'); continue; }
       if (!a.alive || !b.alive) { drop(k, 'down'); continue; }
-      if (!p || !pairOpen(p) || a.isAI || !!b.isAI !== k.bAI) { drop(k, 'cancelled'); continue; }   /* the pair was used, or a player left and an AI took over */
+      if (!p || a.isAI || !!b.isAI !== k.bAI) { drop(k, 'cancelled'); continue; }
       const sa = spent(k, 'a', a), sb = spent(k, 'b', b);
       if (sa) { drop(k, 'cancelled'); continue; }
       if (sb && !b.isAI) { drop(k, 'declined'); continue; }
       /* PATCH_P1114: human partners ALWAYS consent for themselves; only AI partners auto-agree after human has asked */
       if (!k.ready && b.isAI && (k.ai -= dt) <= 0) { k.ready = true; say(); }
+      if (!pairOpen(p)) {
+        k.due = false;
+        if (k.hold) { k.hold = 0; say(); }
+        continue;
+      }
       const both = ultReady(a, boss) && ultReady(b, boss);
       k.due = both && (k.ready || b.isAI);
       if (!k.ready) continue;
@@ -265953,7 +266031,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     if ((S.avT = (S.avT || 0) - dt) <= 0) {
       S.avT = 0.12; const v = {};
       Game.players.forEach((u) => { if (u && u.alive && !u.isAI) { const o = optionFor(u, boss); if (o) v[u.id] = o; } });
-      const cdOut = {}; Object.keys(S.cd).forEach((pid) => { const rem = S.cd[pid] - S.clock; if (rem > 0.2) cdOut[pid] = Math.ceil(rem); });
+      const cdOut = {}; Object.keys(S.cd).forEach((pid) => { const rem = S.cd[pid] - S.clock; if (rem > 0) cdOut[pid] = Math.ceil(rem); });
       const pkt = { v, cd: cdOut, used: S.used };
       const j = JSON.stringify(pkt); S.avail = v; S.avN = (S.avN || 0) + 1;
       if (j !== S.avJ || S.avN % 10 === 0) { S.avJ = j; if (netOn()) send(Object.assign({ op: 'avail' }, pkt)); }
@@ -266200,6 +266278,14 @@ html body #hud-root #win-combo900.on,html body #win-combo900.draggable-win.on{di
 #win-combo900 .cb-pips i{width:calc(8*var(--u));height:calc(8*var(--u));transform:rotate(45deg);border:1px solid rgba(148,163,184,.65);background:rgba(15,23,42,.8)}
 #win-combo900 .cb-pips i.on{background:var(--cb,#f5c451);border-color:#fff3cf;box-shadow:0 0 calc(5*var(--u)) var(--cb,#f5c451)}
 #win-combo900 .cb-gain{--fs:12;flex:1;font-weight:700;line-height:1.3;color:color-mix(in srgb,var(--cb,#f5c451) 45%,#f8fafc)}
+#win-combo900 .cb-recharge{display:none;height:calc(17*var(--u));align-items:center;gap:calc(8*var(--u));padding:0 calc(3*var(--u));font-size:calc(12.5*var(--u));font-weight:700;line-height:1;color:#e7edf7;white-space:nowrap}
+#win-combo900.cooling .cb-recharge{display:flex}
+#win-combo900.cooling .cb-pow{display:none}
+#win-combo900 .cb-recharge i{flex:1;min-width:0;overflow:hidden;height:calc(7*var(--u));background:#01040a;border-radius:calc(3*var(--u));box-shadow:0 0 0 1px #445067}
+#win-combo900 .cb-recharge i::before{content:'';display:block;height:100%;background:linear-gradient(#fff1c1,#f6bf51 50%,#ce822a);transform:scaleX(var(--left));transform-origin:left}
+#win-combo900 .cb-recharge b{width:calc(38*var(--u));font-size:calc(16*var(--u));font-weight:800;font-variant-numeric:tabular-nums;text-align:right;color:#ffe3a1}
+#win-combo900 .cb-uitem.slowest{border-color:#ce9a4b;background:linear-gradient(90deg,#432b16,#15151c)}
+#win-combo900 .cb-uitem.slowest .cb-uname{color:#ffedcf}
 #game-tooltip .cb-tip{min-width:300px}
 #game-tooltip .cb-tip-t{display:flex;align-items:center;gap:7px;color:var(--cb);font:800 15px 'Cinzel',Georgia,serif}
 #game-tooltip .cb-tip-s{margin:4px 0 6px;font-size:12px;color:#cbd5e1}
@@ -266276,6 +266362,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
         '<div class="cb-uitem cb-r2"><span class="cb-ult cb-u2"></span><div class="cb-utxt"><span class="cb-uname cb-fit cb-p2"></span><span class="cb-cd cb-fit cb-s2"></span></div></div>' +
       '</div>' +
       '<div class="cb-pow"><span class="cb-pips"><i></i><i></i></span><span class="cb-gain cb-fit"></span></div>' +
+      '<div class="cb-recharge"><span>Combo cooldown</span><i aria-hidden="true"></i><b role="timer"></b></div>' +
       '<div class="cb-foot">' +
         '<div class="cb-keywrap"><svg class="cb-ring" viewBox="0 0 24 24"><circle class="cb-ring-bg" cx="12" cy="12" r="10"/><circle class="cb-ring-fg" cx="12" cy="12" r="10"/></svg><span class="cb-key">R</span></div>' +
         '<span class="cb-hint cb-fit"></span>' +
@@ -266346,7 +266433,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   };
   const pairCdLeft = (p) => {
     if (isHost()) return Math.max(0, (S.cd[p.id] || 0) - S.clock);
-    return Math.max(0, (S.pairCd[p.id] || 0) - now());
+    return Math.max(0, S.pairCd[p.id] || 0);
   };
   const pairUsedNow = (p) => isHost() ? !!S.used[p.id] : !!S.pairUsed[p.id];
 
@@ -266422,6 +266509,26 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
               }
             }
             ty = Math.max(minTop, Math.min(vh - h - 6, ty));
+            // A tall default panel below the pets can cover chat or player health.
+            // Only in that case, dock beside the pets at the top of the party instead.
+            const overlaps = (id, x, y) => {
+              const el = document.getElementById(id);
+              if (!el || !el.offsetWidth) return false;
+              const r = el.getBoundingClientRect();
+              return x < r.right + 4 && x + w > r.left - 4 && y < r.bottom + 4 && y + h > r.top - 4;
+            };
+            if (ty > pr.top && (overlaps('sl-chat-panel', lx, ty) || overlaps('win-player', lx, ty))) {
+              let x = lx, y = Math.max(minTop, Math.round(pr.top));
+              const boss = document.getElementById('boss-top-hud');
+              if (boss && boss.offsetWidth) y = Math.max(y, Math.ceil(boss.getBoundingClientRect().bottom + 6));
+              for (const pet of pets) {
+                const r = pet.getBoundingClientRect();
+                if (r.width && y < r.bottom + 4 && y + h > r.top - 4) x = Math.max(x, Math.ceil(r.right + 6));
+              }
+              if (x + w <= vw - 6 && y + h <= vh - 6 && !overlaps('sl-chat-panel', x, y) && !overlaps('win-player', x, y)) {
+                lx = x; ty = y;
+              }
+            }
           }
           placed = true;
         }
@@ -266476,9 +266583,10 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     if (S.outcome && (now() - S.outcome.at > T.OUTCOME_S || k)) S.outcome = null;
     const boss = bossNow();
     const s1 = ultUi(m), s2 = ultUi(mate);
-    const pcd = pairCdLeft(p), pUsed = pairUsedNow(p);
-    const opt = boss && !k && !pUsed && pcd <= 0.1 ? (isHost() ? optionFor(m, boss) : S.avail[m.id]) : null;
-    const comboReady = !!(opt && !opt.w && s1.ok && s2.ok);
+    const pcd = pairCdLeft(p), cooling = pcd > 0, cd1 = ultCd(m), cd2 = ultCd(mate);
+    const slow = Math.max(cd1, cd2) > Math.max(0.08, pcd) ? (cd1 >= cd2 ? 1 : 2) : 0;
+    const opt = boss && !k ? (isHost() ? optionFor(m, boss) : S.avail[m.id]) : null;
+    const comboReady = !!(!cooling && opt && !opt.w && s1.ok && s2.ok);
     const mateName = (mate.name || '').replace(/ \(AI\)$/, '');
     const myName = (m.name || '').replace(/ \(AI\)$/, '');
     const n = megas(m, mate);
@@ -266494,14 +266602,15 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     setAbAskPulse(pulsing, p.color);
 
     let stateCls = '', stateTxt = 'Standby', hintTxt = '', gainTxt = gainLine(p, n);
-    const left = k && k.ready ? (isGuest() ? (k.c > 0 ? Math.max(0.06, k.c - (now() - k.at)) : 0) : (k.hold > 0 ? Math.max(0.06, T.HOLD - k.hold) : 0)) : 0;
+    const left = !cooling && k && k.ready ? (isGuest() ? (k.c > 0 ? Math.max(0.06, k.c - (now() - k.at)) : 0) : (k.hold > 0 ? Math.max(0.06, T.HOLD - k.hold) : 0)) : 0;
     if (k) {
       /* the line above the R key says what it waits for, the line beside the key what R does */
-      const mineAsk = k.a === m.id, in1 = (u, q) => { const cd = ultCd(u); return cd > 0.08 ? 'ready in ' + Math.ceil(cd) + 's' : q.text; };
-      const wait = !s2.ok ? (mineAsk ? '' : mateName + ' ') + in1(mate, s2) : !s1.ok ? (mineAsk ? 'yours ' : '') + in1(m, s1) : '';
+      const mineAsk = k.a === m.id;
+      const wait = slow ? 'Waiting for ' + (slow === 1 ? myName : mateName)
+        : !s1.ok ? myName + ' · ' + s1.text : !s2.ok ? mateName + ' · ' + s2.text : '';
       stateCls = 'pend ' + (k.ready ? 'ready' : mineAsk ? 'wait' : 'ask') + (left ? ' count' : '');
       stateTxt = k.ready ? 'Queued' : mineAsk ? 'Asked' : 'Asking';
-      gainTxt = k.ready && !wait ? 'Waiting for a safe moment' : (mineAsk ? (k.ready ? mateName + ' agreed' : 'Asked ' + mateName) : k.ready ? 'You agreed' : mateName + ' asks') + (wait ? ' · ' + wait : '');
+      gainTxt = k.ready ? wait || 'Waiting for a safe moment' : (mineAsk ? 'Asked ' + mateName : mateName + ' asks') + (wait ? ' · ' + wait : '');
       hintTxt = mineAsk || k.ready ? (s1.ok ? 'Hold R: unqueue · Tap: solo' : 'Hold R to unqueue') : 'Hold R: join · Tap: decline';
     } else if (outRes) {
       stateCls = 'out';
@@ -266513,27 +266622,32 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       hintTxt = 'Keep holding R';
     } else if (!boss) {
       stateTxt = 'At Boss';
-      hintTxt = (s1.ok && s2.ok) ? 'Ready for the boss' : 'Ultimates recharging';
-    } else if (pUsed || pcd > 0.1) {
-      stateTxt = pcd > 0.1 ? (Math.ceil(pcd) + 's CD') : 'Used';
-      hintTxt = pcd > 0.1 ? ('Ready in ' + Math.ceil(pcd) + 's') : 'Used this fight';
+      hintTxt = cooling ? 'Available only at a boss' : (s1.ok && s2.ok) ? 'Ready for the boss' : 'Check both ultimates';
     } else if (comboReady) {
       stateCls = 'avail';
       stateTxt = 'Ready';
       hintTxt = 'Hold R: combo · Tap: solo';
     } else if (opt) {
       stateCls = 'can';   /* P1140: the partner can be asked while theirs recharges */
-      stateTxt = 'Can ask';
-      hintTxt = s1.ok ? 'Hold R: ask · Tap: solo' : 'Hold R to queue';
+      stateTxt = 'Can queue';
+      hintTxt = s1.ok ? 'Hold R: queue · Tap: solo' : 'Hold R to queue';
     } else {
       stateTxt = 'Not Ready';
-      hintTxt = !s1.ok ? ('Your ult: ' + s1.text) : (mateName + ': ' + s2.text);
+      hintTxt = !s1.ok ? 'Your ult: ' + s1.text : !s2.ok ? mateName + ': ' + s2.text : 'Combo unavailable';
     }
 
     if (S.hold.active && S.hold.done && k) hintTxt = 'Release R to stay queued';
     const holdCls = S.hold.active ? ' holding' : '';
+    // The pair timer and each ultimate count down independently. The bar shows time remaining.
+    if (cooling) {
+      const row = u.p.querySelector('.cb-recharge'), timer = row.querySelector('b');
+      const seconds = Math.ceil(pcd) + 's';
+      if (timer.textContent !== seconds) timer.textContent = seconds;
+      row.style.setProperty('--left', c01(pcd / T.CD).toFixed(4));
+      stateCls += ' cooling';
+    }
     const star = '<span class="cb-star"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 1.8l3 7 7.6.6-5.8 4.9 1.8 7.4L12 17.7l-6.6 4 1.8-7.4L1.4 9.4 9 8.8z"/></svg></span>';
-    const sig = [n, megaUlt(m) ? 1 : 0, p.id, m.id, mate.id, m.classId, mate.classId, s1.text, s2.text, stateCls, stateTxt, hintTxt, gainTxt, myName, mateName].join('|');
+    const sig = [slow, n, megaUlt(m) ? 1 : 0, p.id, m.id, mate.id, m.classId, mate.classId, s1.text, s2.text, stateCls, stateTxt, hintTxt, gainTxt, myName, mateName].join('|');
     const pendSig = left ? [k.id, k.a, k.b].join(':') : '';
 
     if (sig !== shown) {
@@ -266547,6 +266661,8 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       q('.cb-u1').innerHTML = ultIcon(m.classId) + star;
       q('.cb-u2').innerHTML = ultIcon(mate.classId) + star;
       q('.cb-r1').classList.toggle('mega', megaUlt(m)); q('.cb-r2').classList.toggle('mega', megaUlt(mate)); q('.cb-r1').classList.toggle('lit', s1.ok); q('.cb-r2').classList.toggle('lit', s2.ok);
+      q('.cb-r1').classList.toggle('slowest', slow === 1);
+      q('.cb-r2').classList.toggle('slowest', slow === 2);
       u.p.querySelectorAll('.cb-pips i').forEach((e, i) => e.classList.toggle('on', i < n));
       fitText(q('.cb-gain'), gainTxt);
       if (tipFor) tipDraw();
@@ -267109,22 +267225,24 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     for (const e of Game.enemies || []) if (e && e.debuffs) {
       for (let i = e.debuffs.length - 1; i >= 0; --i) if (e.debuffs[i]?.comboExposure) e.debuffs.splice(i, 1);
     }
+    // P1230. Credit the supporting spell to its caster. Each partner already
+    // delivers half of the direct strike above. Never post the same hit twice.
+    const provider = (p.land.healer === 'A' || p.land.provider === 'A') ? A || B : B || A;
     if (d.bossVuln) {
       const id = buffOf(p, n);
-      Combat.addDebuff(boss, { id, comboExposure: true, vuln: d.bossVuln, sourceId: B.id, remaining: d.dur, icon: p.emoji || '✦' });
+      Combat.addDebuff(boss, { id, comboExposure: true, vuln: d.bossVuln, sourceId: provider.id, remaining: d.dur, icon: p.emoji || '✦' });
       // Enemy snapshots only include six effects. Keep the active combo visible to guests.
       const at = boss.debuffs.findIndex(b => b.id === id);
       if (at >= 6) boss.debuffs.unshift(boss.debuffs.splice(at, 1)[0]);
     }
-    const healer = p.land.healer === 'A' ? A || B : B || A;
     const bless = (u) => {
       if (!d.buff) return;
       u.buffs = (u.buffs || []).filter((b) => !/^combo900_/.test(b.id)); // combos don't stack: the newest takes the place of the last
       const f = Object.assign({}, d.buff); if (f.hot) { f.hotTick = Math.round(u.maxHp * f.hot); f._p88HotScaled = true; delete f.hot; }
-      Combat.addBuff(u, Object.assign(f, { id: buffOf(p, n), icon: p.emoji || '✨', remaining: d.dur, sourceId: (healer || u).id }));
+      Combat.addBuff(u, Object.assign(f, { id: buffOf(p, n), icon: p.emoji || '✨', remaining: d.dur, sourceId: (provider || u).id }));
     };
     heroes.forEach((u) => {
-      if (d.heal) Combat.applyHeal(healer, u, u.maxHp * d.heal);
+      if (d.heal) Combat.applyHeal(provider, u, u.maxHp * d.heal);
       if (d.shield) Combat.applyShield(B || A || u, u, Math.round(u.maxHp * d.shield), !!p.land.aegis);
       bless(u);
     });
@@ -270188,7 +270306,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     line: 'The Commander signals the barrage; the Machine Gunner leads the tanks through the smoke and the cavalry rides the boss down.',
     effect: 'Blitzkrieg: faster movement and attacks.',
     dur: unwarp(T.dur), hitAt: unwarp(T.hit),
-    land: { lv: [{ buff: { haste: 0.15, speed: 0.15 } }, { buff: { haste: 0.18, speed: 0.18 } }, { buff: { haste: 0.2, speed: 0.2, crit: 0.08 } }] },
+    land: { provider: 'A',  lv: [{ buff: { haste: 0.15, speed: 0.15 } }, { buff: { haste: 0.18, speed: 0.18 } }, { buff: { haste: 0.2, speed: 0.2, crit: 0.08 } }] },
     build: (kit, g) => build(kit, g), scene: { start, tick, end }
   });
 })();
@@ -270782,7 +270900,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     line: 'The Cartomancer deals five giant cards round the boss; the Rogue strikes out of each as it turns, and the last one goes off.',
     effect: "Dead Man's Hand: more critical hits.",
     dur: unwarp(T.dur), hitAt: unwarp(T.hit),
-    land: { lv: [{ buff: { crit: 0.15 } }, { buff: { crit: 0.18 } }, { buff: { crit: 0.2, dmg: 0.08 } }] },
+    land: { provider: 'A',  lv: [{ buff: { crit: 0.15 } }, { buff: { crit: 0.18 } }, { buff: { crit: 0.2, dmg: 0.08 } }] },
     build, scene: { start, tick, end }
   });
 })();
@@ -271158,7 +271276,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     line: 'The Hemomancer pulls the blood out of the boss and the floor; the Necromancer raises a giant of bone in it, and both its fists come down.',
     effect: 'Crimson Colossus: healing from the damage you deal.',
     dur: unwarp(T.dur), hitAt: unwarp(T.hit),
-    land: { lv: [{ buff: { leech: 0.15 } }, { buff: { leech: 0.18 } }, { heal: 0.15, buff: { leech: 0.2 } }] },
+    land: { healer: 'A',  lv: [{ buff: { leech: 0.15 } }, { buff: { leech: 0.18 } }, { heal: 0.15, buff: { leech: 0.2 } }] },
     build, scene: { start, tick, end }
   });
 })();
@@ -271791,9 +271909,13 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     icon: '<path d="M4 9l3-5 2 4h6l2-4 3 5v3c0 4-3.6 8-8 8s-8-4-8-8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="9" cy="12" r="1.2" fill="currentColor"/><circle cx="15" cy="12" r="1.2" fill="currentColor"/>',
     short: 'The drum calls two giant spirit beasts to maul the boss.',
     line: "The Shaman's drum calls Fenrir and Nyx back as giant storm and earth spirits; they run the boss down and tear across its face.",
-    effect: "Ancestors' Hunt: healing over time and faster attacks.",
+    effect: "Ancestors' Hunt heals the party on impact, then restores health over time and speeds up attacks.",
     dur: unwarp(T.dur), hitAt: unwarp(T.hit),
-    land: { lv: [{ buff: { haste: 0.12, hot: 0.012 } }, { buff: { haste: 0.15, hot: 0.015 } }, { buff: { haste: 0.18, hot: 0.018, dmg: 0.06 } }] },
+    land: { healer: 'A', lv: [
+      { heal: 0.16, buff: { haste: 0.12, hot: 0.021 } },
+      { heal: 0.17, buff: { haste: 0.15, hot: 0.026 } },
+      { heal: 0.18, buff: { haste: 0.18, hot: 0.028, dmg: 0.06 } }
+    ] },
     build, scene: { start, tick, end }
   });
 })();
@@ -272766,7 +272888,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     line: 'The Druid brings spring and summer and the Woodland Queen autumn and winter, all round the boss in one turn; she snaps her fingers and it shatters into petals.',
     effect: 'Four Seasons: healing over time as the petals fall.',
     dur: T.dur, hitAt: T.hit,
-    land: { lv: [{ heal: 0.1, buff: { hot: 0.015 } }, { heal: 0.14, buff: { hot: 0.02 } }, { heal: 0.18, buff: { hot: 0.025, dr: 0.08 } }] },
+    land: { healer: 'A',  lv: [{ heal: 0.1, buff: { hot: 0.015 } }, { heal: 0.14, buff: { hot: 0.02 } }, { heal: 0.18, buff: { hot: 0.025, dr: 0.08 } }] },
     build, scene: { start, tick, end }
   });
 })();
@@ -273244,6 +273366,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   const CB = window.Combo900;
   if (!CB) return;
   CB.meatballLand1196 = {
+    healer: 'A',
     lv: [0.30, 0.40, 0.50].map(heal => ({ heal, buff: { hot: 0.01 } })),
     extra(x, heroes, boss) {
       const chef = x.A.u, kitchen = window.__P1059;
@@ -274534,7 +274657,7 @@ function react(x,t,grab){
   }
   C.def({id:'chain_reaction',icon:'<path d="M2 22 16 8M12 6l10-4-4 10zM3 15l5 1 1 5" stroke="currentColor" fill="none" stroke-width="2"/>',a:'chemist',b:'hunter',name:'Chain Reaction',theme:'chemist',color:'#9ddd44',
     short:'Make the boss vulnerable with explosive arrows.',line:'Three brews. One spark.',effect:'A volatile mixture makes the boss vulnerable.',
-    dur:END,hitAt:HIT,land:{lv:[.15,.18,.20].map(bossVuln=>({bossVuln,buff:{}}))},build,scene:{start,tick,end}});
+    dur:END,hitAt:HIT,land: { provider: 'A', lv:[.15,.18,.20].map(bossVuln=>({bossVuln,buff:{}}))},build,scene:{start,tick,end}});
   const R=Renderer3D,render=R.render;
   R.render=function(){fizz();return render.apply(this,arguments)};
 })();
@@ -274931,7 +275054,7 @@ function react(x,t,grab){
     short:'Strike on every chord. The party deals more damage.',
     line:'The Fencer strikes on each chord until the boss’s armour shatters.',
     effect:'The party deals more damage.',
-    dur:E,hitAt:H,land:{lv:[.15,.18,.20].map(dmg=>({buff:{dmg}}))},build,scene:{start,tick,end}});
+    dur:E,hitAt:H,land: { provider: 'A', lv:[.15,.18,.20].map(dmg=>({buff:{dmg}}))},build,scene:{start,tick,end}});
 })();
 /* PATCH_P900_COMBOS_END */
 
@@ -276846,7 +276969,9 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
       + '#p1023-title .t{font-family:Cinzel,Georgia,serif;font-weight:800;font-size:clamp(34px,4.1vw,74px);letter-spacing:.08em;margin-top:6px;padding:2px 110px 10px;white-space:nowrap;background:linear-gradient(90deg,rgba(5,3,12,0),rgba(5,3,12,.55) 20%,rgba(5,3,12,.55) 80%,rgba(5,3,12,0))}'
       + '#p1023-title.toon .t{color:#fff;-webkit-text-stroke:2px #db2777;text-shadow:4px 4px 0 #60a5fa,8px 8px 0 #facc15}'
       + '#p1023-title.shadow .t{color:#f1ecff;text-shadow:0 2px 2px #000,0 0 18px #7c3aed,0 0 46px #4c1d95}'
-      + '#p1023-title .k,#p1023-title .t{opacity:0}\n' + lockCss();
+      + '#p1023-title .k,#p1023-title .t{opacity:0}\n' + lockCss()
+      // Leave chat available on hover or focus, but keep the card landing and caption clear.
+      + 'body.p1023-cine-on #sl-chat-wrap:not(:hover):not(:focus-within){opacity:0!important}';
     document.head.appendChild(st);
     const root = document.createElement('div'); root.id = 'p1023-cine';
     root.innerHTML = '<div id="p1023-vig"></div><div id="p1023-top"></div><div id="p1023-bot"><div id="p1023-sub"></div></div><div id="p1023-title"><div class="k">Field Spell Activated</div><div class="t"></div></div>';
@@ -276989,7 +277114,13 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
   // Realm's void, abyss and eye over the whole board
   // PATCH_P1023b (the lead's review): the Eye glyph peaks warm gold-white on a hairline core only (no white line); the end framings
   // keep the castle's own sign and the old eye ring out from under the top bar; the swing to the board goes round his side, not overhead
-  const PATH = { toon: { p: [[-26, 20, -36], [-35, 24, 2], [-16, 38, 80]], l: [[8, 7, -6], [6, 11, -22], [0, 40, -70]] }, shadow: { p: [[-26, 20, -36], [-34, 22, 4], [14, 19, 36]], l: [[8, 7, -6], [5, 5, -12], [0, -4, -24]] } };
+  // P1222. Ease into a steady pan and coast to rest without a mid-shot speed spike.
+  const glide = (t, ramp) => {
+    const x = Math.min(t, 1 - t);
+    const d = (x < ramp ? x * x * (1 - x / (3 * ramp)) / ramp : x - ramp / 3) / (1 - 2 * ramp / 3);
+    return t < 0.5 ? d : 1 - d;
+  };
+  const PATH = { toon: { p: [[-23, 20, -33], [-36, 24, 4], [-12, 34, 64]], l: [[7, 6, -5], [5, 10, -22], [0, 37, -70]] }, shadow: { p: [[-23, 20, -33], [-35, 22, 4], [12, 19, 35]], l: [[8, 7, -6], [5, 5, -12], [0, -2, -24]] } };
   const camPose = (t, pos, look) => {
     const b = S.boss, fa = S.fa, f = V().set(Math.sin(fa), 0, Math.cos(fa)), sv = V().set(Math.cos(fa), 0, -Math.sin(fa)).multiplyScalar(S.side);
     const B = V().set(b.renderX != null ? b.renderX : b.x, 0, b.renderZ != null ? b.renderZ : b.z);
@@ -276997,25 +277128,30 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
     const aPos = V().copy(B).addScaledVector(f, 4.4).addScaledVector(sv, 1.3); aPos.y = 3.3;
     const aLook = V().copy(B).addScaledVector(f, 0.2); aLook.y = 3.95;
     const face = V().copy(B).addScaledVector(f, 0.25); face.y = 4.35;
-    const cm = V().lerpVectors(face, SET.card.position, 0.6);
-    const cPos = V().copy(cm).addScaledVector(f, 2.7).addScaledVector(sv, 0.75); cPos.y = cm.y - 0.3;
-    const k1 = eInOut(span(t, 0.55, 1.05));
-    const p1 = V().lerpVectors(aPos, cPos, k1).addScaledVector(f, -0.3 * span(t, 1.05, 1.8)), l1 = V().lerpVectors(aLook, cm, k1);
+    // Release the tracking weight before the throw so the lens never chases a moving card.
+    const cm = V().lerpVectors(face, SET.card.position, 0.6 * (1 - sstep(span(t, 1.44, 1.8))));
+    const cPos = V().copy(cm).addScaledVector(f, 2.85).addScaledVector(sv, 0.75); cPos.y = cm.y - 0.3;
+    const k1 = sstep(span(t, 0.5, 1.14));
+    const p1 = V().lerpVectors(aPos, cPos, k1).addScaledVector(f, -0.21 * sstep(span(t, 1.04, 1.36))), l1 = V().lerpVectors(aLook, cm, k1);
     // B: from his own end of the board, so the FIELD ZONE label reads the right way up (it is printed for his seat), Pegasus at one
     // side of the frame and the lit slot at the other, for the throw
     const Z = S.zone, bk = V().set(-Math.sin(S.zoneRot), 0, -Math.cos(S.zoneRot));
-    const mid = V().lerpVectors(B, Z, 0.5), bPos = V().copy(mid).addScaledVector(bk, 14); bPos.y = S.zoneY + 8.6;
-    const bLook = V().lerpVectors(mid, B, 0.18).addScaledVector(bk, -1.0); bLook.y = S.zoneY + 0.9;
-    const k2 = eInOut(span(t, 1.8, 2.1));
-    const p2 = V().lerpVectors(p1, bPos, k2), l2 = V().lerpVectors(l1, bLook, k2);
-    // the move arcs up and out, never through him
-    const arc = Math.sin(k2 * Math.PI); p2.addScaledVector(f, 3.2 * arc).addScaledVector(sv, 2.6 * arc); p2.y += 1.4 * arc;   // PATCH_P1023b: flatter, round the side
+    const mid = V().lerpVectors(B, Z, 0.61), bPos = V().copy(mid).addScaledVector(bk, 17.5); bPos.y = S.zoneY + 11.5;
+    const bLook = V().lerpVectors(mid, Z, 0.06).addScaledVector(bk, -0.5); bLook.y = S.zoneY + 0.76;
+    // Turn about the point of interest. Interpolating the two camera positions directly
+    // used to run the lens almost through the aim point as it crossed the table.
+    const k2 = glide(span(t, 1.37, 2.31), 0.27);
+    const l2 = V().lerpVectors(l1, bLook, sstep(k2));
+    const ax = p1.x - l1.x, az = p1.z - l1.z, bx = bPos.x - bLook.x, bz = bPos.z - bLook.z;
+    const turn = Math.atan2(ax, az) + k2 * Math.atan2(bx * az - bz * ax, ax * bx + az * bz);
+    const radius = lerp(Math.hypot(ax, az), Math.hypot(bx, bz), k2);
+    const p2 = V().set(l2.x + Math.sin(turn) * radius, lerp(p1.y, bPos.y, k2) + 1.2 * Math.sin(Math.PI * k2), l2.z + Math.cos(turn) * radius);
     // C: one continuous move on a smooth path: up and back over his end of the hall to take in the whole duel hall, board in front, as
     // the front starts; round the side while it eats the hall (the old world going and the new one arriving both in frame); out to the
     // new realm, held there before the hand-back
-    if (t < 2.75) { pos.copy(p2); look.copy(l2); return; }
+    if (t < 2.57) { pos.copy(p2); look.copy(l2); return; }
     if (!S.path) { const P = PATH[S.mode]; S.path = new THREE.CatmullRomCurve3([p2.clone()].concat(P.p.map((q) => V().fromArray(q))), false, 'centripetal'); S.lpath = new THREE.CatmullRomCurve3([l2.clone()].concat(P.l.map((q) => V().fromArray(q))), false, 'centripetal'); }
-    const kl = span(t, 2.75, CAM_END), k3 = 0.5 * kl + 0.5 * eInOut(kl); S.path.getPointAt(k3, pos); S.lpath.getPoint(k3, look);
+    const k3 = glide(span(t, 2.57, CAM_END), 0.28); S.path.getPointAt(k3, pos); S.lpath.getPoint(k3, look);
   };
   const hookCam = () => {
     const R = R3(); if (!R || typeof R.updateCamera !== 'function' || R.updateCamera._p1023) return;
@@ -277055,7 +277191,7 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
     }
     // camera: in fast, held, out with the bars (the gameplay pose underneath is recomputed every frame, so the hand-back is seamless)
     camPose(t, vA, vB);
-    const cw = Math.min(sstep(t / 0.22), 1 - sstep(span(t, BARS_OUT, D)));
+    const cw = Math.min(glide(span(t, 0, 0.48), 0.45), 1 - glide(span(t, 5.43, D), 0.42));
     vC.copy(cam.position); cam.position.lerpVectors(vC, vA, cw);
     qA.copy(cam.quaternion); mA.lookAt(vA, vB, UP); qB.setFromRotationMatrix(mA); cam.quaternion.slerpQuaternions(qA, qB, cw);
     if (typeof cam.updateMatrixWorld === 'function') cam.updateMatrixWorld();
