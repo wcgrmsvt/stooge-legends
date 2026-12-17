@@ -1109,7 +1109,7 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.17.11</small>
+      <small id="mm-version">v2026.12.17.12</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -131032,6 +131032,17 @@ composer: null,
       // element's own volume (capped at 1, so it cannot exceed the file's own peaks). A file not listed here plays untrimmed.
       const TARGET_LUFS = -14;
       const MUSIC_LEVELS = { // file: [integrated LUFS, true peak dBTP]
+        'biome_dooku.mp3': [-14.2, -3],
+        'biome_morvath.mp3': [-14.1, -3.2],
+        'biome_chess_king.mp3': [-14, -3.1],
+        'biome_valkorath.mp3': [-14.1, -3.2],
+        'biome_chronos_ix.mp3': [-14.2, -3.2],
+        'biome_kaelthyr.mp3': [-14, -3.2],
+        'biome_malakor.mp3': [-14.2, -3.2],
+        'biome_kitava.mp3': [-13.9, -2.9],
+        'biome_nyxara.mp3': [-14.1, -3.1],
+        'biome_solarius.mp3': [-14, -3.2],
+        'biome_aurelia.mp3': [-14.2, -3.2],
         'biome_orthanc.mp3': [-14.3, -4.6], // PATCH_P1172 The Iron Stair
         'biome_ash_1.mp3': [-13.0, 0.7], 'biome_ash_2.mp3': [-12.9, 0.5], 'biome_ash_3.mp3': [-12.8, 0.6], 'biome_ash_4.mp3': [-11.7, 0.6],
         'biome_frieren_1.mp3': [-19.6, -0.2], 'biome_pegasus.mp3': [-18.0, -4.7], 'frieren_shared.mp3': [-12.1, 1.1], 'lobby.mp3': [-17.7, -4.5],
@@ -131156,6 +131167,17 @@ composer: null,
       };
 
       const BIOME_TRACKS = {
+        dooku:        { title: "The Count's Measure", tracks: ['music/biome_dooku.mp3'] },
+        morvath:      { title: "Prayer Beneath Silk", tracks: ['music/biome_morvath.mp3'] },
+        chess_king:   { title: "The Unplayed Move", tracks: ['music/biome_chess_king.mp3'] },
+        valkorath:    { title: "Weight of the Throne", tracks: ['music/biome_valkorath.mp3'] },
+        chronos_ix:   { title: "The Missing Tooth", tracks: ['music/biome_chronos_ix.mp3'] },
+        kaelthyr:     { title: "Below the Last Window", tracks: ['music/biome_kaelthyr.mp3'] },
+        malakor:      { title: "The Bellows Breathe", tracks: ['music/biome_malakor.mp3'] },
+        kitava:       { title: "Procession of Stone", tracks: ['music/biome_kitava.mp3'] },
+        nyxara:       { title: "Court of the Inward Tide", tracks: ['music/biome_nyxara.mp3'] },
+        solarius:     { title: "Meridian Guard", tracks: ['music/biome_solarius.mp3'] },
+        aurelia:      { title: "A Litany Unmade", tracks: ['music/biome_aurelia.mp3'] },
         saruman:      { title: 'The Iron Stair', tracks: ['music/biome_orthanc.mp3'] },
         pegasus:      { title: 'Maximillion Pegasus Wing',             tracks: ['music/biome_pegasus.mp3'] },
         ash:          { title: 'Ash Ketchum Biome',                    tracks: ['music/biome_ash_1.mp3', 'music/biome_ash_2.mp3', 'music/biome_ash_3.mp3', 'music/biome_ash_4.mp3'] },
@@ -150032,14 +150054,35 @@ composer: null,
       def('bc_enrage_siren', 0.96, 3.2, 'hall', b => { brass(b, 0, ['C2', 'G2', 'Eb3'], 1.2, 0.7, 4); brass(b, 1.0, ['Db2', 'Ab2', 'F3'], 1.6, 0.8, 5); for (let k = 0; k < 6; k++) taiko(b, k * 0.22, 0.4 + k * 0.08); });
       def('bc_phase_stinger', 0.92, 2.6, 'hall', b => { brass(b, 0, ['D2', 'A2', 'D3', 'F3'], 1.4, 0.7, 5); timpani(b, 0, 'D2', 0.8); cymbal(b, 0.02, 0.4, 2.0); strings(b, 0, ['D3', 'A3', 'D4', 'F4'], 1.3, 0.35, 0.01); });
       def('bc_danger_dodge', 0.8, 0.8, 'small', b => { noise(b, { t: 0, d: 0.03, color: 'white', f: [3000, 7000], q: 0.8, mode: 'hp', amp: 0.3, a: 0.001, tau: 0.012 }); [['A5', 0], ['E5', 0.1], ['A5', 0.2], ['E5', 0.3]].forEach(([n, t], i) => osc(b, { t, d: 0.11, f: hz(n), w: 'sq', amp: 0.2, lp: [3200, 2600], a: 0.004, h: 0.07, tau: 0.03, vib: [7, 15, 0] })); });
+      // Dry attacks 165 ms apart. One wooden clack with a split echo, then a much lower one.
+      // Two pressure fronts peel apart beneath it, even on mono speakers.
       def('bc_spread_call', 0.82, 1.0, 'room', b => {
-        const notes = ['F#5', 'A#5', 'C#6', 'F#6'];
-        notes.forEach((n, i) => pluck(b, { t: i * 0.055, f: n, d: 0.5, bright: 0.8, damp: 0.35, fb: 0.993, amp: 0.45 }));
-        noise(b, { t: 0, d: 0.28, color: 'white', f: [1500, 6000], q: 1.2, mode: 'bp', amp: 0.14, a: 0.02, tau: 0.07 });
-        // PATCH_P1156: sustain the original four pitches through the party's attacks. Render after the
-        // plucks and hiss so their seeded attacks stay intact, all in the same peak-normalised buffer.
-        notes.forEach((n, i) => osc(b, { t: i * 0.055, d: 0.33, f: hz(n), w: 'tri', amp: 0.36, a: 0.008, h: 0.05, tau: 0.08 }));
+        for (const [t,f,body,amp] of [[0,1210,515,.84],[.165,714,323,1]]) {
+          modal(b,{t,f,p:[[1,.072,.9],[1.54,.043,.45],[2.39,.024,.23],[3.79,.014,.085]],bend:.87,amp,det:.014});
+          wood(b,t+.005,body,.56*amp,.86);
+          slap(b,t,3130,.68*amp,.012);
+          tick(b,t+.012,2320,.55*amp,.005);
+          modal(b,{t:t+.015,f:f*.965,p:[[1,.047,.38],[1.68,.036,.23]],bend:.81,amp});
+        }
+        whoosh(b,.008,.19,4200,1430,.79,1.35,'white');
+        whoosh(b,.149,.34,2680,465,1.12,1.3,'white');
+        whoosh(b,.174,.235,2560,4140,.31,.78,'white');
+        for(let i=0;i<b.length;i++) b[i]=Math.tanh(b[i]*0.65);
       });
+
+      // Two damped rim strokes, then a full membrane with a hammered bronze edge.
+      def('bc_target_change', 1, .57, null, b => {
+        for (const [t,f,amp] of [[0,406,.81],[.11,442,.89]]) {
+          drum(b,{t,f0:f*.91,f1:f*.57,pt:.012,tau:.045,amp:amp*.84,over:.95,slap:.6,slapF:1950});
+          modal(b,{t,f,p:[[1,.047,.7],[1.61,.033,.45],[2.7,.036,.38],[4.1,.031,.32],[5.66,.028,.13]],amp,det:.015});
+          slap(b,t+.003,2600,.61,.016);
+        }
+        drum(b,{t:.22,f0:275,f1:143,pt:.02,tau:.111,amp:.96,over:1,slap:.85,slapF:1830});
+        modal(b,{t:.221,f:357,p:[[1,.107,.63],[1.57,.124,.48],[2.31,.09,.42],[3.45,.081,.31],[4.71,.069,.24],[6.2,.051,.12]],amp:1,bend:.98,det:.024});
+        modal(b,{t:.225,f:568,p:[[1,.09,.28],[2.26,.063,.23],[3.3,.045,.19]],amp:.9,bend:.93});
+        noise(b,{t:.22,d:.33,color:'white',a:.003,tau:.066,f:[3250,1290],q:.88,mode:'bp',amp:.61});
+        for(let i=0;i<b.length;i++) b[i]=Math.tanh(b[i]*0.36);
+      },true);
 
       // ---- BOSS SIGNATURES (one per pattern; replace the generic dodge cue) ----
       // PATCH_P1001: Malak's lightsaber and Force set (the user: his steel cues become sabers and the Force). A hum is two detuned low saws
@@ -150669,8 +150712,11 @@ composer: null,
         } else pendingInterrupt = ticket;
         return ticket;
       };
+      const alertMuted1194 = () => A.muted || (Number.isFinite(A.sfxMasterVolume) && A.sfxMasterVolume <= 0.001);
       P.alert = (type, from, x, z) => {
         if (!ALERT[type] || !P.ok) return false;
+        // Consume the cue here so the old synth cannot replay it at the bus minimum.
+        if (alertMuted1194()) return 'dropped';
         const t = performance.now();
         if (from === 'banner') {
           // PATCH_P1089: a banner is held back by any alert of its own type within 0.8 s, but by a different type only if that was another
@@ -150684,6 +150730,7 @@ composer: null,
         const ticket = type === 'interrupt' ? pairInterrupt(from, t) : null;
         setTimeout(() => { try {
           if (ticket && ticket === pendingInterrupt) pendingInterrupt = null;
+          if (alertMuted1194()) return;
           if ((ticket && ticket.paired) || performance.now() - AL.last < 800) { AL.cueDropped++; alertLog('cue ' + type + ' dropped (' + (ticket && ticket.paired ? 'interrupt' : AL.type) + ' spoke)'); return; }
           AL.cue++; alertLog('cue ' + type); alertPlay(type, x, z);
         } catch (_e) {} }, 150);
@@ -150886,6 +150933,22 @@ composer: null,
         alertAge: () => performance.now() - Math.max(P.alerts.last, P.wideAt || -1e9), // PATCH_P1139: ms since the last shared boss alert or phase / enrage siren started
         alertStats: () => ({ banner: P.alerts.banner, cue: P.alerts.cue, bannerDropped: P.alerts.bannerDropped, cueDropped: P.alerts.cueDropped, byType: Object.assign({}, P.alerts.byType), log: P.alerts.log.slice() }),
         keys: () => SYN.keys(),
+        // P1194. Keep target changes on the banner bank so urgent calls can fade them out.
+        targetChange: (bank, at) => {
+          const key = 'bc_target_change', ent = P.bufs.get(key);
+          if (!ent) { request(key, true); return false; }
+          const raw = P.ctx;
+          if (!raw || raw.state !== 'running') return false;
+          const src = raw.createBufferSource(), gain = raw.createGain();
+          src.buffer = ent.buf;
+          gain.gain.value = 0.66;
+          src.connect(gain);
+          Tone.connect(gain, bank);
+          src.onended = () => { src.disconnect(); gain.disconnect(); };
+          src.start(at);
+          ent.used = performance.now();
+          return true;
+        },
         render: (k) => SYN.render(k),
         klog: (on) => { if (on) { P.klog = P.klog || []; P.slog = P.slog || []; } return P.klog ? P.klog.slice() : null; },
         slog: () => (P.slog ? P.slog.slice() : null), // PATCH_P1089: where each boss sound and alert was placed (distance, fall, pan), while klog is on
@@ -179592,9 +179655,9 @@ composer: null,
         const C = { top: D.top(), rim: D.rim() };
         const r = D.r, sg = D.seg || 32;
         // the dais: flush (its skirt runs under the floor), a rim band of the second material, 0.12u proud
-        // P1187: the Palantir plinth's top must face up. The reversed winding
-        // left only thin edges visible through the balcony paving.
-        const profile = points => id === 'saruman' ? points.reverse() : points;
+        // P1193. All shrine bases use the same top-first profiles. Reverse
+        // both so the raised surface and rim face up, as on Orthanc.
+        const profile = points => points.reverse();
         part(G, LG('dais' + id, profile([[0.01, 0.11], [r - 0.38, 0.11], [r - 0.38, -0.4], [0.01, -0.4]]), Math.max(sg, 4)), C.top, 0, 0, 0);
         part(G, LG('daisRim' + id, profile([[r - 0.4, 0.12], [r - 0.02, 0.12], [r + 0.05, 0.05], [r + 0.05, -0.4], [r - 0.4, -0.4]]), Math.max(sg, 4)), C.rim, 0, 0, 0);
         const sig = new THREE.Mesh(SG('sigDisc' + Math.round(r * 10), () => new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2)), sigilMat(id, D.acc, D.glyph));
@@ -180303,6 +180366,23 @@ composer: null,
           const T15 = window.__P1015; if (T15 && T15.take(this, geometry || this.geometry, material)) return; // PATCH_P1015: draped per vertex instead
           const x = e[12], y = e[13], z = e[14], f0 = F(x, z);
           if (Math.abs(y - f0) > 0.8) return;
+          // P1193. No height map (e.g. WebGL1). Preserve layer spacing when a
+          // flat warning or ally marker crosses the raised shrine floor.
+          if (!T15?.ready()) {
+            const shrine = window.__PATCH_P184?.shrineState, p = shrine?.G?.position;
+            if (p && shrine.G.parent && shrine.boss === Crawl85.layout?.bossId && Math.abs(f0 - p.y) < 0.2 && y < p.y + 0.14) {
+              const b = (geometry || this.geometry).boundingBox;
+              const rx = Math.max(Math.abs(b.min.x), Math.abs(b.max.x));
+              const ry = Math.max(Math.abs(b.min.y), Math.abs(b.max.y));
+              const rz = Math.max(Math.abs(b.min.z), Math.abs(b.max.z));
+              const dx = Math.abs(x - p.x) - Math.abs(e[0])*rx - Math.abs(e[4])*ry - Math.abs(e[8])*rz;
+              const dz = Math.abs(z - p.z) - Math.abs(e[2])*rx - Math.abs(e[6])*ry - Math.abs(e[10])*rz;
+              if (Math.hypot(Math.max(0,dx),Math.max(0,dz)) <= __PATCH_P184.shrines[shrine.boss].r + 0.05) {
+                e[13] += 0.12;
+                (u._p189done || (u._p189done = new THREE.Matrix4())).copy(mw);
+              }
+            }
+          }
           floorNormal(x, z, f0, NRM);
           if (NRM.y > MINC) return;
           QT.setFromUnitVectors(UP, NRM);
@@ -180822,6 +180902,26 @@ composer: null,
             if (wk) walks++;
             const o = (j * W + i) * 4;
             data[o] = sn ? sy / sn : f; data[o + 1] = sv * 0.25; data[o + 2] = sn ? lo : f; data[o + 3] = sn ? hi : f; cnt[j * W + i] = sn;
+          }
+        }
+        // P1193. A roof can hide the shrine base in the overhead depth pass.
+        // Restore its footprint only where the measured surface sits below it.
+        const shrine = window.__PATCH_P184?.shrineState, dais = shrine?.G;
+        if (dais?.parent && shrine.boss === L.bossId) {
+          const {r, seg} = window.__PATCH_P184.shrines[shrine.boss];
+          const p = dais.position, step = Math.PI * 2 / seg, half = step / 2;
+          const a = Math.floor((p.x - x0) / cell), b = Math.floor((p.z - z0) / cell), pad = Math.ceil(r / cell) + 1;
+          for (let j = Math.max(0, b - pad); j <= Math.min(H - 1, b + pad); j++) {
+            for (let i = Math.max(0, a - pad); i <= Math.min(W - 1, a + pad); i++) {
+              const x = x0 + (i + 0.5) * cell - p.x, z = z0 + (j + 0.5) * cell - p.z;
+              const k = j * W + i, o = k * 4;
+              if (data[o + 1] >= 0.5 || Math.abs(FW[k] - p.y) > 0.2) continue;
+              const t = (Math.atan2(x,z) - dais.rotation.y) / step;
+              const d = Math.hypot(x,z) * Math.cos((t - Math.floor(t)) * step - half) / Math.cos(half);
+              if (d > r + 0.05) continue;
+              const y = p.y + (d > r - 0.4 ? 0.12 : 0.11);
+              if (data[o] < y - 0.01) data[o] = data[o + 2] = data[o + 3] = y;
+            }
           }
         }
         // the wing isn't built yet (the layout is set a few frames before its geometry and nav): try again shortly
@@ -246242,6 +246342,15 @@ window.EnemyKit206 = (function () {
       P.lastSoundAt = t0ms; P.lastTypeAt[type] = t0ms; P.lastPri = pri;
       P.banks.forEach((ob) => { if (ob !== nb && ob.until > t0 - 0.03) { ob.out.gain.cancelScheduledValues(t0 - 0.02); ob.out.gain.setTargetAtTime(0, t0 - 0.02, 0.008); } });
       nb.out.gain.cancelScheduledValues(t0 - 0.01); nb.out.gain.setValueAtTime(1, t0 - 0.005);
+      if (type === 'kill' && S151?.targetChange) {
+        try {
+          if (S151.targetChange(nb.out, t0)) {
+            nb.until = t0 + 0.57;
+            P.stats.sounds++;
+            return true;
+          }
+        } catch (_e) { /* Keep the original three notes if the buffer is unavailable. */ }
+      }
       let last = t0;
       (STINGS[type] || STINGS.info).forEach(([v, n, len, off, vel]) => {
         nb.v[v].triggerAttackRelease(n, len, t0 + off, vel);
