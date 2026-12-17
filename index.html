@@ -866,19 +866,31 @@ body.mm-in #sl-chat-wrap,body.mm-in #sl-chat-pill{display:none!important}
 /* P1185. Keep the practice action in the panel flow below the normal run details. */
 #mm #mm-pdun #mm-train-link{display:block;width:calc(100% - 40px);height:46px;margin:10px auto 0;padding:0 8px;font:700 19px var(--mm-font-title)}
 #mm #mm-pdun #mm-train-link:before{border-width:18px;border-image-width:18px}
-#mm #mm-pdun.mm-can-train #mm-ksw{height:144px}
+/* Two rows for all twelve levels. Reserve space for the entire anomaly and unlock descriptions. */
+#mm #mm-pdun #mm-kt{white-space:normal;text-align:right;line-height:1.1;max-width:125px}
+#mm #mm-pdun #mm-ksw{height:138px}
+#mm #mm-pdun #mm-ksw :is(img,svg){width:110px;height:122px;margin-left:-55px;top:6px}
+#mm #mm-pdun #mm-ksw b{top:46px;font-size:35px}
+#mm #mm-pdun #mm-kst div{padding:6px 0;line-height:20px}
+#mm #mm-pdun #mm-notes .mm-note span{height:auto;white-space:pre-line;overflow:visible;display:block;-webkit-line-clamp:unset}
+#mm #mm-pdun.mm-can-train #mm-ksw{height:132px}
 #mm #mm-pdun.mm-can-train #mm-ksw :is(img,svg){width:112px;height:124px;margin-left:-56px;top:8px}
 #mm #mm-pdun.mm-can-train #mm-ksw b{top:48px;font-size:36px}
-#mm #mm-pdun.mm-can-train #mm-kst div{padding:8px 0}
-#mm.mm-a #mm-pdun.mm-can-train #mm-ksw{height:110px}
-#mm.mm-a #mm-pdun.mm-can-train #mm-ksw :is(img,svg){width:90px;height:100px;margin-left:-45px;top:3px}
-#mm.mm-a #mm-pdun.mm-can-train #mm-ksw b{top:37px;font-size:30px}
-#mm.mm-a #mm-pdun.mm-can-train #mm-kst div{padding:6px 0}
+#mm #mm-pdun.mm-can-train #mm-kst div{padding:5px 0}
+#mm.mm-a #mm-pdun #mm-ksw{height:116px}
+#mm.mm-a #mm-pdun #mm-ksw :is(img,svg){width:92px;height:102px;margin-left:-46px;top:6px}
+#mm.mm-a #mm-pdun #mm-ksw b{top:40px;font-size:30px}
+#mm.mm-a #mm-pdun.mm-can-train #mm-ksw{height:84px}
+#mm.mm-a #mm-pdun.mm-can-train #mm-ksw :is(img,svg){width:72px;height:80px;margin-left:-36px;top:1px}
+#mm.mm-a #mm-pdun.mm-can-train #mm-ksw b{top:27px;font-size:24px}
+#mm.mm-a #mm-pdun.mm-can-train #mm-kst div{padding:3px 0}
 body.practice1177 #end-modal:not(.hidden){z-index:2147483600!important}
 #mm .mm-practice b{color:var(--mm-bright)}
-#mm .mm-practice aside{display:flex;flex-direction:column;gap:20px}
+#mm .mm-practice aside{display:flex;flex-direction:column;gap:16px}
 #mm #mm-choice{font-size:25px;line-height:1.3;min-height:96px}
 #mm .mm-options{display:flex;gap:9px}
+#mm .mm-options.mm-levels{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+#mm .mm-options.mm-levels button{height:44px}
 #mm .mm-options button{flex:1;padding:0;height:56px;font-size:20px}
 #mm .mm-options button[aria-pressed=true]{background:linear-gradient(#863625,#451b12);border-color:var(--mm-gold);color:white}
 #mm .mm-practice p{background:#0005;border-left:3px solid #ae874c;padding:14px 20px;color:var(--mm-ink);line-height:1.45;font-size:19px}
@@ -976,7 +988,8 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
 /* on the hero screen the dungeon is only its keystones */
 #mm.mm-a #mm-pdun{height:348px}#mm.mm-a #mm-kst div:nth-child(-n+3),#mm.mm-a #mm-notes{display:none}#mm.mm-a #mm-kst{padding-top:4px}#mm.mm-a #mm-ksw{height:142px}#mm.mm-a #mm-ksw img,#mm.mm-a #mm-ksw svg{width:112px;height:124px;margin-left:-56px;top:8px}#mm.mm-a #mm-ksw b{top:48px;font-size:36px}
 #mm #mm-ksw{position:relative;height:186px}#mm #mm-ksw img{position:absolute;left:50%;top:4px;width:158px;height:174px;margin-left:-79px}#mm #mm-ksw svg{position:absolute;left:50%;top:4px;width:152px;height:172px;margin-left:-76px}#mm #mm-ksw b{position:absolute;left:0;right:0;top:64px;text-align:center;font:800 48px/1 var(--mm-font-title);color:var(--mm-bright);text-shadow:0 2px 4px #000,0 0 18px #000}
-#mm #mm-ks{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;padding:0 14px}#mm .mm-k{height:42px;text-align:center!important;font:700 17px/42px var(--mm-font-body)!important;padding:0!important}#mm .mm-k.on{background:linear-gradient(#8f231d,#561210);color:#fff}#mm .mm-k:disabled:not(.on){opacity:.4}#mm .mm-k.on:disabled{opacity:1}
+#mm #mm-ks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;padding:0 14px}
+#mm .mm-k{height:38px;text-align:center!important;font:700 17px/38px var(--mm-font-body)!important;padding:0!important}#mm .mm-k.on{background:linear-gradient(#8f231d,#561210);color:#fff}#mm .mm-k:disabled:not(.on){opacity:.4}#mm .mm-k.on:disabled{opacity:1}
 #mm #mm-kst{padding:12px 18px 0}#mm #mm-kst div{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #ffffff0d;font-size:17px;color:var(--mm-dim)}#mm #mm-kst div:last-child{border:0}#mm #mm-kst b{font-variant-numeric:tabular-nums;color:var(--mm-bright)}
 #mm #mm-notes{position:absolute;left:16px;right:16px;bottom:18px;display:grid;gap:8px}#mm .mm-note{padding:7px 12px;font-size:15px;line-height:20px;border-left:3px solid var(--mm-accent);background:#0006}#mm .mm-note b{display:block;color:var(--mm-gold);font-size:16px;line-height:19px}#mm .mm-note span{display:block;height:20px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#mm .mm-note.mm-nx span{height:40px;white-space:pre-line}#mm .mm-note.mm-an span{height:100px;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5}/* PATCH_P991: fixed heights, so the notes never climb into the stats. PATCH_P992d: five lines, the room the longest anomaly takes with its portal line (measured at 1080 and 720); still one fixed height. PATCH_P999d: Next unlock takes two lines (the look, then what it takes), 20 px of the 36 px gap above the notes */
 #mm #mm-lock{position:absolute;left:1606px;top:960px;width:290px;height:96px;font-size:25px;letter-spacing:.01em}
@@ -1118,7 +1131,7 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.17.13</small>
+      <small id="mm-version">v2026.12.17.14</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -1167,7 +1180,7 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
     <div id="mm-toast"></div>
   </div>
 </div>
-<i hidden class="on mm-a mm-ab mm-abd mm-abs mm-abx mm-accent mm-acts mm-alive mm-an mm-arr mm-art mm-back mm-bar mm-bg mm-big mm-bright mm-bst mm-btn mm-busy mm-c mm-can-train mm-car mm-card mm-cb mm-cbb mm-cbi mm-cbl mm-cblk mm-cbm mm-cbx mm-chip mm-choice mm-code mm-codew mm-codex mm-copied mm-cpy mm-danger mm-dark mm-destination mm-dim mm-dng mm-done mm-dots mm-dps mm-dressed mm-edge mm-edge2 mm-em mm-ember mm-emblem mm-err mm-f mm-faint mm-field mm-fig mm-fill mm-filt mm-find mm-fl mm-font-body mm-font-title mm-fps-sel mm-fradv mm-fradvb mm-frb mm-frdev mm-frgo mm-frl mm-frm mm-frpre mm-frpv mm-frpvw mm-frr mm-frs mm-frsay mm-frsub mm-frtest mm-frveil mm-fs mm-gd mm-gh mm-gold mm-grid mm-hascb mm-hc mm-head mm-healer mm-hglow mm-hhead mm-hide mm-hn mm-home mm-home-actions mm-host mm-hot mm-hr mm-hub mm-in mm-info mm-ink mm-irace mm-iskin mm-join mm-k mm-kk mm-ks mm-kst mm-ksw mm-kt mm-lb mm-lb-hdr mm-lb-ks mm-lb-list mm-lb-me mm-lb-nm mm-lb-note mm-lb-rc mm-lb-rk mm-lb-row mm-lb-sep mm-lb-state mm-lb-sub mm-lb-tm mm-lb-top mm-lb-top1 mm-lb-you mm-lc mm-ld mm-ldin mm-ldp mm-link mm-lit mm-live mm-lk mm-lkd mm-lock mm-log mm-logo mm-long mm-mb mm-mbox mm-me mm-med mm-mem mm-mhead mm-modal mm-mode mm-mt mm-mx mm-n mm-n5 mm-n6 mm-n7 mm-n8 mm-n9 mm-name mm-nameback mm-namebox mm-namego mm-namehint mm-new mm-nm mm-nm2 mm-nml mm-note mm-notes mm-nx mm-off mm-ok mm-old mm-on mm-open mm-opening mm-options mm-ours mm-pabs mm-pan mm-panel mm-panel2 mm-party mm-pchat mm-pdun mm-pgrid mm-ph mm-ph2 mm-pick mm-picking mm-pinfo mm-place-find mm-places mm-plate mm-play mm-playb mm-por mm-pparty mm-pr-actions mm-pr-name mm-practice mm-predressed mm-pv mm-r mm-r-dps mm-r-healer mm-r-support mm-r-tank mm-races mm-rc mm-rh mm-rl mm-room mm-roomcode mm-row2 mm-rw mm-s1 mm-s2 mm-s3 mm-saved mm-say mm-scene mm-scr mm-seg mm-sel mm-set mm-setup mm-shards mm-shd mm-side mm-sil mm-sk mm-st mm-st2 mm-stage mm-stagecard mm-step mm-steps mm-stl mm-support mm-sync mm-sys mm-t1 mm-t2 mm-t3 mm-t4 mm-tab mm-tank mm-tck mm-tg mm-tiers mm-tip mm-title mm-toast mm-tools mm-torches mm-train mm-train-link mm-training mm-tsm mm-u mm-u-frame mm-u-hide mm-u-home mm-u-plate mm-u-red mm-version mm-wait mm-well mm-who mm-whoname mm-why mm-wide mm-wn mm-worn"></i>
+<i hidden class="on mm-a mm-ab mm-abd mm-abs mm-abx mm-accent mm-acts mm-alive mm-an mm-arr mm-art mm-back mm-bar mm-bg mm-big mm-bright mm-bst mm-btn mm-busy mm-c mm-can-train mm-car mm-card mm-cb mm-cbb mm-cbi mm-cbl mm-cblk mm-cbm mm-cbx mm-chip mm-choice mm-code mm-codew mm-codex mm-copied mm-cpy mm-danger mm-dark mm-destination mm-dim mm-dng mm-done mm-dots mm-dps mm-dressed mm-edge mm-edge2 mm-em mm-ember mm-emblem mm-err mm-f mm-faint mm-field mm-fig mm-fill mm-filt mm-find mm-fl mm-font-body mm-font-title mm-fps-sel mm-fradv mm-fradvb mm-frb mm-frdev mm-frgo mm-frl mm-frm mm-frpre mm-frpv mm-frpvw mm-frr mm-frs mm-frsay mm-frsub mm-frtest mm-frveil mm-fs mm-gd mm-gh mm-gold mm-grid mm-hascb mm-hc mm-head mm-healer mm-hglow mm-hhead mm-hide mm-hn mm-home mm-home-actions mm-host mm-hot mm-hr mm-hub mm-in mm-info mm-ink mm-irace mm-iskin mm-join mm-k mm-kk mm-ks mm-kst mm-ksw mm-kt mm-lb mm-lb-hdr mm-lb-ks mm-lb-list mm-lb-me mm-lb-nm mm-lb-note mm-lb-rc mm-lb-rk mm-lb-row mm-lb-sep mm-lb-state mm-lb-sub mm-lb-tm mm-lb-top mm-lb-top1 mm-lb-you mm-lc mm-ld mm-ldin mm-ldp mm-levels mm-link mm-lit mm-live mm-lk mm-lkd mm-lock mm-log mm-logo mm-long mm-mb mm-mbox mm-me mm-med mm-mem mm-mhead mm-modal mm-mode mm-mt mm-mx mm-n mm-n5 mm-n6 mm-n7 mm-n8 mm-n9 mm-name mm-nameback mm-namebox mm-namego mm-namehint mm-new mm-nm mm-nm2 mm-nml mm-note mm-notes mm-nx mm-off mm-ok mm-old mm-on mm-open mm-opening mm-options mm-ours mm-pabs mm-pan mm-panel mm-panel2 mm-party mm-pchat mm-pdun mm-pgrid mm-ph mm-ph2 mm-pick mm-picking mm-pinfo mm-place-find mm-places mm-plate mm-play mm-playb mm-por mm-pparty mm-pr-actions mm-pr-name mm-practice mm-predressed mm-pv mm-r mm-r-dps mm-r-healer mm-r-support mm-r-tank mm-races mm-rc mm-rh mm-rl mm-room mm-roomcode mm-row2 mm-rw mm-s1 mm-s2 mm-s3 mm-saved mm-say mm-scene mm-scr mm-seg mm-sel mm-set mm-setup mm-shards mm-shd mm-side mm-sil mm-sk mm-st mm-st2 mm-stage mm-stagecard mm-step mm-steps mm-stl mm-support mm-sync mm-sys mm-t1 mm-t2 mm-t3 mm-t4 mm-tab mm-tank mm-tck mm-tg mm-tiers mm-tip mm-title mm-toast mm-tools mm-torches mm-train mm-train-link mm-training mm-tsm mm-u mm-u-frame mm-u-hide mm-u-home mm-u-plate mm-u-red mm-version mm-wait mm-well mm-who mm-whoname mm-why mm-wide mm-wn mm-worn"></i>
 <script id="mm-early">
 /* PATCH_P971 (early part): runs before the game has loaded. Scales the stage, starts the Home scene, shows the name screen
    (with the last name filled in) and keeps the player's click or typed name until the game is ready (menu.js takes over). */
@@ -1359,6 +1372,11 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
               <option value="10">Mythic +10 — Warlord</option>
               <option value="12">Mythic +12 — Mythic</option>
               <option value="15">Mythic +15 — Nightmare</option>
+              <option value="16">Mythic +16 — Nightmare II</option>
+              <option value="17">Mythic +17 — Nightmare III</option>
+              <option value="18">Mythic +18 — Nightmare IV</option>
+              <option value="19">Mythic +19 — Nightmare V</option>
+              <option value="20">Mythic +20 — Nightmare VI</option>
             </select>
           </div>
           <div id="lobby-ready-status" class="hidden px-2.5 py-1.5 rounded bg-slate-950/85 border border-slate-700/80 text-[11px] text-slate-300 flex items-center justify-between gap-2"></div>
@@ -1890,6 +1908,7 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
       14: { level: 14, label: "M+14", hpMult: 6.68, dmgMult: 3.22, aoeMult: 2.28, shardMult: 6.38 },
       15: { hpMult: 7.4, dmgMult: 3.45, shardMult: 7.1, label: "M+15", level: 15, aoeMult: 2.4 }
     };
+    for (let k = 16; k <= 20; k++) MYTHIC_TIERS[k] = { level: k, label: 'M+' + k };
     window.MYTHIC_TIERS = MYTHIC_TIERS;
 
     /* PATCH_P891_MYTHIC_CRUNCH_AND_SHARDS (P891, then P892 one step further)
@@ -1912,29 +1931,38 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
        new 15 is ~4% more enemy HP and damage than new 12). Soul Shard rewards, unlock levels,
        and prices are untouched. All keystone-gated rules shift down one step to match. */
     const KEYSTONE891 = (() => {
+      const keys = Object.freeze([1, 3, 5, 8, 10, 12, 15, 16, 17, 18, 19, 20]);
       const TABLE = {
         //     hp    dmg   aoe   timer shards old
-        1:  [  3.64, 3.39, 2.62, 1040, 160,  8 ],
+        1:  [  3.64, 3.39, 2.62, 1800, 160,  8 ],
         2:  [  3.90, 3.53, 2.71, 1060, 185,  9 ],
-        3:  [  4.15, 3.66, 2.80, 1080, 210, 10 ],
+        3:  [  4.15, 3.66, 2.80, 1680, 210, 10 ],
         4:  [  4.75, 3.97, 3.00, 1125, 235, 11 ],
-        5:  [  5.34, 4.28, 3.20, 1170, 260, 12 ],
+        5:  [  5.34, 4.28, 3.20, 1560, 260, 12 ],
         6:  [  5.71, 4.72, 3.47, 1200, 285, 13 ],
         7:  [  6.08, 5.16, 3.73, 1230, 310, 15 ],
-        8:  [  6.45, 5.60, 4.00, 1260, 335, 16 ],
+        8:  [  6.45, 5.60, 4.00, 1440, 335, 16 ],
         9:  [  7.10, 5.90, 4.15, 1305, 365, 17 ],
-        10: [  7.74, 6.20, 4.30, 1350, 400, 17 ],
+        10: [  7.74, 6.20, 4.30, 1380, 400, 17 ],
         11: [  7.90, 7.00, 4.60, 1395, 465, 18 ],
-        12: [  8.05, 7.80, 4.90, 1440, 540, 18 ],
+        12: [  8.05, 7.80, 4.90, 1290, 540, 18 ],
         13: [  8.16, 7.90, 4.97, 1450, 615, 18 ],
         14: [  8.26, 8.01, 5.03, 1460, 695, 19 ],
-        15: [  8.37, 8.11, 5.10, 1470, 780, 19 ]  // PATCH_P1115: ~4% above new +12 (old +15)
+        15: [  8.37, 8.11, 5.10, 1200, 780, 19 ]  // PATCH_P1115: ~4% above new +12 (old +15)
       };
+      // P1201. Only health, direct damage and rewards scale beyond +15.
+      // Keep the same AoE scale, par and legacy encounter mechanics.
+      for (let k = 16; k <= 20; k++) {
+        const n = k - 15, [hp, damage, aoe, par, shards, old] = TABLE[15];
+        TABLE[k] = [hp * 1.04 ** n, damage * 1.02 ** n, aoe, par, shards + 100 * n, old];
+      }
       const FULL_CLEAR = 104;   // computeShardReward's units for all 16 chambers and 4 bosses: 48 + 32 + 24
       const TIMER_CHEST = 1.25; // the timed-run chest
-      const num = (k) => Math.max(1, Math.min(15, Math.round(Number(k) || 1)));
+      const num = (k) => Math.max(1, Math.min(20, Math.round(Number(k) || 1)));
       const cur = () => num(typeof window.Game !== 'undefined' && window.Game && window.Game.keystone);
       const K = {
+        keys,
+        allowed: k => keys.includes(k),
         TABLE,
         // the original keystone this one is worth (8 .. 19)
         old: (k) => TABLE[num(k == null ? cur() : k)][5],
@@ -1943,14 +1971,14 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
         // the party-pressure surge (from +3): 0.17 at +3, 0.50 at +5, 1.06 at +8, 1.12 at +10, 1.18 at +12, 1.24 at +15
         surge: (k) => Math.max(0, Math.min(1, (K.old(k) - 9) / 6)) + Math.max(0, K.old(k) - 15) * 0.06,
         // a boss's unavoidable hits (P868: one every 10 s) come this much sooner at +10 and +12..15 (PATCH_P1115: shifted down 1 step)
-        pace: (k) => ({ 10: 0.8, 11: 0.8, 12: 0.7, 13: 0.7, 14: 0.7, 15: 0.7 }[num(k == null ? cur() : k)] || 1),
+        pace: (k) => ({ 10: 0.8, 11: 0.8, 12: 0.7, 13: 0.7, 14: 0.7, 15: 0.7 }[Math.min(15, num(k == null ? cur() : k))] || 1),
         // a boss's share of the health multiplier (PATCH_P1115: shifted down 1 step: 0.92 at +8, 0.891 at +10..14; PATCH_P1129: 1.025 at +15, 15% more boss health there)
         bossHp: (k) => { k = num(k == null ? cur() : k); return k >= 15 ? 1.025 : k >= 10 ? 0.891 : (k >= 8 ? 0.92 : (k >= 6 ? 0.96 : 1)); },
         // PATCH_P1115: boss-room adds trim 3.2% from +10 (shifted down 1 step from +12)
         addHp: (k) => (num(k == null ? cur() : k) >= 10 ? 0.92 / 0.95 : 1),
         timer: (k) => TABLE[num(k)][3],
         apply: () => {
-          for (let k = 1; k <= 15; k++) {
+          for (let k = 1; k <= 20; k++) {
             const t = MYTHIC_TIERS[k], r = TABLE[k];
             if (!t) continue;
             t.hpMult = r[0]; t.dmgMult = r[1]; t.aoeMult = r[2]; t.shardMult = r[4] / (FULL_CLEAR * TIMER_CHEST);
@@ -1961,6 +1989,32 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
       return K;
     })();
     window.KEYSTONE891 = KEYSTONE891;
+    // PATCH_P1201: timed records track every key. Collection credit stops at +15.
+    window.MythicProgress1201 = (() => {
+      const previous = { 1:1040, 3:1080, 5:1170, 8:1260, 10:1350, 12:1440, 15:1470 };
+      // P381, P891 and P892 limits on the selectable keys, in release order.
+      const priorLimits = {
+        1:[900,940,980], 3:[940,980,1040], 5:[980,1040,1080], 8:[1040,1080,1170],
+        10:[1080,1170,1260], 12:[1170,1260,1350], 15:[1260,1350,1440]
+      };
+      const unlock = (key) => {
+        const k = Number(key), g = window.Game;
+        return KEYSTONE891.allowed(k) && k <= 15 && !(g && (g.practice1177 || Number(g.keystone) > 15));
+      };
+      // A missing par on an older key must not turn a late run into a timed one.
+      const best = (b) => {
+        if (!b) return null;
+        const tier = Number(b.tier), timeSec = Number(b.timeSec);
+        if (!KEYSTONE891.allowed(tier) || !Number.isInteger(timeSec) || timeSec < 1) return null;
+        const current = KEYSTONE891.timer(tier), old = previous[tier];
+        const parSec = b.parSec == null ? (old || current) : Number(b.parSec);
+        const historical = old && (parSec === old || priorLimits[tier].includes(parSec) || parSec === 900 + 15 * (tier - 1) ||
+          parSec === (tier <= 10 ? 1080 : tier === 12 ? 1380 : 1800));
+        if ((!historical && parSec !== current) || timeSec > parSec) return null;
+        return { tier, timeSec, parSec };
+      };
+      return { unlock, best };
+    })();
 
     const ROLE_ORDER = ['tank', 'healer', 'support', 'dps', 'dps'];
 
@@ -5758,6 +5812,37 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
     /* =========================================================================
        3. SUPABASE LOW-LATENCY MULTIPLAYER (public.rooms + Realtime Broadcast)
        ========================================================================= */
+    // New timers and playable tiers require the same rules on both peers.
+    const RunRules = {
+      version: 2,
+      message: 'Different dungeon rules. Update the game and rejoin.',
+      practice(p) {
+        return p === null || (!!p && typeof p === 'object' && !Array.isArray(p)
+          && KEYSTONE891.allowed(p.key) && typeof p.bossOnly === 'boolean'
+          && BOSS_ROSTER.some(b => b.id === p.bossId));
+      },
+      valid(k, p) {
+        return KEYSTONE891.allowed(k) && this.practice(p);
+      },
+      stamp(data) {
+        return { ...data, runRules: this.version, runMode: data.practice1177 === null ? 'normal' : 'practice' };
+      },
+      start(data, p) {
+        return !!data && this.valid(data.keystone, p) && (!p || (data.keystone === p.key
+          && Array.isArray(data.wingBossIds) && data.wingBossIds[0] === p.bossId));
+      },
+      accepts(data, room = false) {
+        return !!data && data.runRules === this.version
+          && data.runMode === (data.practice1177 === null ? 'normal' : 'practice')
+          && (room ? this.valid(data.keystone, data.practice1177) : this.start(data, data.practice1177));
+      },
+      reject() {
+        window.__PATCH_P630?.cancelPending?.();
+        if (Net.connected && !Net.isHost) Net.leaveRoom(this.message);
+        else Net.showError(this.message);
+      }
+    };
+
     const Net = {
       clientId: 'p_' + Math.random().toString(36).slice(2, 10),
       roomCode: null,
@@ -5946,6 +6031,7 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
           this.showError('Room not found');
           return;
         }
+        if (!RunRules.accepts(data.payload, true)) return this.showError(RunRules.message);
         this.roomCode = raw;
         this.isHost = (data.host_id === this.clientId);
         this._ljDone = null; // PATCH_P870
@@ -6015,6 +6101,9 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
         }, 2500);
       },
       send(type, data) {
+        if (type === 'LOBBY_JOIN' || type === 'LATE_JOIN_REQ' || type === 'END_STATE')
+          data = { ...data, runRules: RunRules.version };
+        if (type === 'START_RUN' || type === 'LATE_JOIN_ACK') data = RunRules.stamp(data);
         if (!this.channel || !this.connected) return;
         this.channel.send({
           type: 'broadcast',
@@ -6025,6 +6114,13 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
       onMessage(msg) {
         if (!msg || !msg.type) return;
         const { type, sender, data } = msg;
+        if (this.isHost && (type === 'LOBBY_JOIN' || type === 'LATE_JOIN_REQ') && data?.runRules !== RunRules.version) {
+          this.send('LOBBY_REJECT', { targetClientId: sender, incompatible: true, reason: RunRules.message });
+          return;
+        }
+        if (!this.isHost && (type === 'START_RUN' || (type === 'LATE_JOIN_ACK' && data?.targetClientId === this.clientId))) {
+          if (!RunRules.accepts(data) || (type === 'LATE_JOIN_ACK' && data.practice1177 && data.wing !== 1)) return RunRules.reject();
+        }
 
         if (type === 'PING' && this.isHost && data) {
           this.send('PONG', { to: data.from, t: data.t });
@@ -6130,8 +6226,8 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
         } else if (type === 'METER_SYNC' && !this.isHost) {
           if (window.Meters) Meters.applyNetSync(data);
         } else if (type === 'END_STATE' && !this.isHost) {
+          if (data?.runRules !== RunRules.version || !KEYSTONE891.allowed(data.keystone) || data.keystone !== Game.keystone) return;
           if (data.elapsedSec != null && Number.isFinite(Number(data.elapsedSec))) Game.elapsedSec = Number(data.elapsedSec);
-          if (data.keystone != null && Number(data.keystone) > 0) Game.keystone = Number(data.keystone);
           Game.showEndState(data.victory, data.chambersCleared, data.reason);
         }
       },
@@ -42407,25 +42503,26 @@ composer: null,
       },
 
       onKeystoneChange(val) {
-        this.keystone = Number(val) || 1;
+        const k = Number(val);
+        if (!KEYSTONE891.allowed(k)) return;
+        this.keystone = k;
         this.syncLobbyChange();
       },
 
       buildRoomPayload() {
-        return {
-          practice1177: this.practice1177 || null,
+        return RunRules.stamp({
+          practice1177: this.practice1177 ?? null,
           keystone: this.keystone,
           inRun: !!(window.Game && Game.inRun),
           hostId: Net.isHost ? Net.clientId : (this.hostId || null),
           roster: this.roster
-        };
+        });
       },
 
       applyRoomPayload(payload) {
-        if (!payload) return;
+        if (!RunRules.accepts(payload, true)) return RunRules.reject();
         const previous1177 = this.practice1177, p1177 = payload.practice1177;
-        this.practice1177 = p1177 && BOSS_ROSTER.some(b=>b.id===p1177.bossId) && [1,3,5,8,10,12,15].includes(p1177.key)
-          ? {bossId:p1177.bossId,key:p1177.key,bossOnly:!!p1177.bossOnly} : null;
+        this.practice1177 = p1177 && { bossId: p1177.bossId, key: p1177.key, bossOnly: p1177.bossOnly };
         if (payload.hostId) this.hostId = payload.hostId;
         if (payload.keystone) {
           this.keystone = payload.keystone;
@@ -42753,6 +42850,7 @@ composer: null,
       },
 
       startRun() {
+        if (!RunRules.valid(this.keystone, this.practice1177 ?? null)) return Net.showError(RunRules.message);
         if (Net.connected && !Net.isHost) return;
         if (Net.connected && Net.isHost) {
           const unready = (this.roster || []).filter(s => s && !s.isAI && s.clientId && s.clientId !== Net.clientId && !s.ready);
@@ -42804,8 +42902,9 @@ composer: null,
           // Secretly roll ANY skin (including M+15 Legendaries!) for this AI right as the run begins!
           s.skinId = (typeof this.pickRandomAiSkinForClass === 'function') ? this.pickRandomAiSkinForClass(s.classId) : 'default';
         });
-        const practice1177 = this._startPractice1177 === undefined ? (this.practice1177 || null) : this._startPractice1177;
+        const practice1177 = this._startPractice1177 === undefined ? (this.practice1177 ?? null) : this._startPractice1177;
         delete this._startPractice1177;
+        if (!RunRules.practice(practice1177)) return Net.showError(RunRules.message);
         if (practice1177) {
           const id = practice1177.bossId;
           const j = shuffledBosses.indexOf(id);
@@ -42814,7 +42913,7 @@ composer: null,
         }
         const runConfig = {
           practice1177,
-          keystone: practice1177 ? Number(practice1177.key) : this.keystone,
+          keystone: practice1177 ? practice1177.key : this.keystone,
           roster: runRoster,
           wingBossIds: shuffledBosses,
           wingThemeIdxs: shuffledThemes
@@ -43098,7 +43197,7 @@ composer: null,
         this.wing = 1;
         this.chamber = 1;
         this.chambersCleared = 0;
-        this.keystone = config.keystone || 1;
+        this.keystone = config.keystone;
         const rawBosses = Array.isArray(config.wingBossIds) ? config.wingBossIds : BOSS_ROSTER.slice(0, 4).map(b => b.id);
         const uniqueBosses = [];
         for (const id of rawBosses) { if (id && !uniqueBosses.includes(id)) uniqueBosses.push(id); }
@@ -45556,7 +45655,7 @@ composer: null,
       handleLateJoinClient(data) {
         const config = {
           keystone: data.keystone,
-          practice1177: data.practice1177 || null,
+          practice1177: data.practice1177,
           wingBossIds: data.wingBossIds,
           wingThemeIdxs: data.wingThemeIdxs,
           roster: data.players
@@ -56427,6 +56526,7 @@ composer: null,
         },
 
         recordBossKill(bossId, keystone) {
+          if (!window.MythicProgress1201.unlock(keystone)) return [];
           if (!bossId) return [];
           const ks = Math.max(1, Number(keystone) || 1);
           const d = ensureP43Profile();
@@ -56582,6 +56682,7 @@ composer: null,
 
       // Completing M+X or higher on a class makes all skins up to M+X ELIGIBLE to forge!
       SkinSystem.unlockForMythicVictory = function(classId, keystone) {
+        if (!window.MythicProgress1201.unlock(keystone)) return [];
         const list = this.getClassSkins(classId);
         if (!list.length) return [];
         const ks = Math.max(1, Number(keystone) || 1);
@@ -57833,6 +57934,8 @@ composer: null,
           const k = parseInt(opt.value, 10);
           const t = MYTHIC_TIERS[k];
           if (!t) return;
+          // Keep the new tier titles supplied by the selector itself.
+          if (k > 15) return;
           const title = tierTitles[k] || ('Tier ' + k);
           const tag = k >= 10 ? ' • Near-Lethal AoEs' : ''; // PATCH_P1115: was 12
           opt.textContent = 'Mythic +' + k + ' — ' + title + ' (' + t.hpMult.toFixed(2) + '× HP • ' + t.dmgMult.toFixed(2) + '× Dmg' + tag + ')';
@@ -62838,6 +62941,7 @@ composer: null,
         const origRecordBossKill53 = RaceUnlockSystem.recordBossKill.bind(RaceUnlockSystem);
 
         RaceUnlockSystem.recordBossKill = function(bossId, keystone, opts) {
+          if (!window.MythicProgress1201.unlock(keystone)) return [];
           if (!bossId) return [];
           const ks = Math.max(1, Number(keystone) || 1);
           // Only commit permanently once the full 4/4 run has been completed in victory!
@@ -62853,6 +62957,7 @@ composer: null,
         };
 
         RaceUnlockSystem.commitFullRunBossKills = function(bossIds, keystone) {
+          if (!window.MythicProgress1201.unlock(keystone)) return [];
           const ks = Math.max(1, Number(keystone) || 1);
           const newlyEligible = [];
           const seenRaces = new Set();
@@ -79758,8 +79863,8 @@ composer: null,
         });
 
         // 7) Best Mythic+ Clear & Timer: always keep highest tier, then fastest time on tie!
-        const bmcA = a.bestMythicClear && Number(a.bestMythicClear.tier) > 0 ? a.bestMythicClear : null;
-        const bmcB = b.bestMythicClear && Number(b.bestMythicClear.tier) > 0 ? b.bestMythicClear : null;
+        const bmcA = window.MythicProgress1201.best(a.bestMythicClear);
+        const bmcB = window.MythicProgress1201.best(b.bestMythicClear);
         if (bmcA && bmcB) {
           const tA = Number(bmcA.tier), tB = Number(bmcB.tier);
           const pickB = (tB > tA) || (tB === tA && Number(bmcB.timeSec || 999999) < Number(bmcA.timeSec || 999999));
@@ -89196,6 +89301,13 @@ composer: null,
         out.skins = mergedSkins;
         out.nonRefundableSpent = Math.max(Number(a.nonRefundableSpent || 0), Number(b.nonRefundableSpent || 0));
         out._p43Migrated = !!(a._p43Migrated || b._p43Migrated);
+        // A newer save can carry an older or slower clear.
+        const local = window.MythicProgress1201.best(a.bestMythicClear);
+        const remote = window.MythicProgress1201.best(b.bestMythicClear);
+        if (local || remote) {
+          out.bestMythicClear = !local || (remote && (remote.tier > local.tier ||
+            (remote.tier === local.tier && remote.timeSec < local.timeSec))) ? remote : local;
+        }
         return out;
       };
 
@@ -90487,7 +90599,9 @@ composer: null,
       // Calculates how much real progression a profile holds so a blank new-patch object NEVER wipes an existing account!
       const calcProfileRichness74 = (d) => {
         if (!d || typeof d !== 'object') return 0;
-        let score = 0;
+        // A PB can be the only new progress in an otherwise identical backup.
+        const pb = window.MythicProgress1201.best(d.bestMythicClear);
+        let score = pb ? pb.tier + 1 - pb.timeSec / 3600 : 0;
         ['shards', 'essence', 'echoes', 'souls', 'points', 'currency', 'totalEarned', 'totalShards', 'lifetimeShards', 'earnedTotal', 'nonRefundableSpent'].forEach(k => {
           const v = Number(d[k] || 0);
           if (Number.isFinite(v) && v > 0) score += v;
@@ -90627,8 +90741,8 @@ composer: null,
         });
 
         // 5b) Best Mythic+ Clear & Timer: always keep highest tier, then fastest time on tie!
-        const bmc74A = a.bestMythicClear && Number(a.bestMythicClear.tier) > 0 ? a.bestMythicClear : null;
-        const bmc74B = b.bestMythicClear && Number(b.bestMythicClear.tier) > 0 ? b.bestMythicClear : null;
+        const bmc74A = window.MythicProgress1201.best(a.bestMythicClear);
+        const bmc74B = window.MythicProgress1201.best(b.bestMythicClear);
         if (bmc74A && bmc74B) {
           const tA = Number(bmc74A.tier), tB = Number(bmc74B.tier);
           const pickB = (tB > tA) || (tB === tA && Number(bmc74B.timeSec || 999999) < Number(bmc74A.timeSec || 999999));
@@ -99826,13 +99940,13 @@ composer: null,
           changed = true;
         }
         // 6) Best Mythic+ Clear & Timer (Patch 85!)
-        const inBmc = meta.bmc || meta.bestMythicClear || null;
-        if (inBmc && Number(inBmc.tier) > 0) {
-          const cur = dst.bestMythicClear;
+        const inBmc = window.MythicProgress1201.best(meta.bmc || meta.bestMythicClear);
+        if (inBmc) {
+          const cur = window.MythicProgress1201.best(dst.bestMythicClear);
           const better = !cur || (Number(inBmc.tier) > Number(cur.tier || 0)) ||
             (Number(inBmc.tier) === Number(cur.tier || 0) && Number(inBmc.timeSec) > 0 && (Number(inBmc.timeSec) < Number(cur.timeSec || 999999)));
           if (better) {
-            dst.bestMythicClear = { tier: Number(inBmc.tier), timeSec: Math.round(Number(inBmc.timeSec) || 0), parSec: Math.round(Number(inBmc.parSec) || 1080) };
+            dst.bestMythicClear = inBmc;
             changed = true;
           }
         }
@@ -112197,7 +112311,7 @@ composer: null,
           const kit = BIOME_KITS_85[this.bossId] || { name: 'Dungeon Wing' };
           const p2 = window.Crawl85P2;
           const parSec = (p2 && p2.getParSeconds) ? p2.getParSeconds(Game.keystone) : 1080;
-          const elSec = Math.floor(Game.elapsedSec || 0);
+          const elSec = Math.round(Game.elapsedSec || 0);
           const fmtT = (s) => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
           const onPace = elSec <= parSec;
           const anomsKey = p2 ? (p2.activeAnomalyIds || []).join(',') : '';
@@ -114569,7 +114683,7 @@ composer: null,
           el.classList.remove('hidden');
 
           const parSec = this.getParSeconds(Game.keystone);
-          const elapsed = Game.elapsedSec || 0;
+          const elapsed = Math.round(Game.elapsedSec || 0);
           const rem = parSec - elapsed;
           const onPace = rem >= 0;
           const colorCls = !onPace ? 'border-rose-500/70 text-rose-300' : (rem < 120 ? 'border-amber-400/70 text-amber-200' : 'border-emerald-500/70 text-emerald-300');
@@ -114907,11 +115021,12 @@ composer: null,
         Game.showEndState = function(victory, cleared, reason) {
           // Record Personal Best Mythic+ Tier & Clear Timer on full 4/4 Victory!
           // PATCH_P190: only a timed clear (at or under the par time) counts as a best or raises the best keystone
-          if (victory && window.SoulForge && SoulForge.data && Math.round(this.elapsedSec || 0) <= Crawl85P2.getParSeconds(Number(this.keystone) || 1)) {
+          if (victory && !this.practice1177 && window.SoulForge && SoulForge.data && window.KEYSTONE891.allowed(Number(this.keystone)) &&
+              Math.round(this.elapsedSec || 0) > 0 && Math.round(this.elapsedSec) <= Crawl85P2.getParSeconds(Number(this.keystone))) {
             const ks = Number(this.keystone) || 1;
             const elSec = Math.max(1, Math.round(this.elapsedSec || 0));
             const parSec = Crawl85P2.getParSeconds(ks);
-            const cur = SoulForge.data.bestMythicClear;
+            const cur = window.MythicProgress1201.best(SoulForge.data.bestMythicClear);
             const isBetter = !cur || (ks > Number(cur.tier || 0)) || (ks === Number(cur.tier || 0) && elSec < Number(cur.timeSec || 999999));
             if (ks > (Number(SoulForge.data.bestKeystone) || 0)) {
               SoulForge.data.bestKeystone = ks;
@@ -114982,13 +115097,7 @@ composer: null,
         byName: new Map(),     // (deprecated for remote lookup to avoid cross-player leaks)
 
         getLocalBest() {
-          const b = (window.SoulForge && SoulForge.data && SoulForge.data.bestMythicClear) || null;
-          if (!b || !(Number(b.tier) > 0)) return null;
-          return {
-            tier: Number(b.tier),
-            timeSec: Math.round(Number(b.timeSec) || 0),
-            parSec: Math.round(Number(b.parSec) || Crawl85P2.getParSeconds(b.tier))
-          };
+          return window.MythicProgress1201.best(window.SoulForge && SoulForge.data && SoulForge.data.bestMythicClear);
         },
 
         getForSlot(slot) {
@@ -115006,13 +115115,7 @@ composer: null,
 
         record(clientId, name, bestRun) {
           if (!clientId) return false;
-          const clean = (bestRun && Number(bestRun.tier) > 0)
-            ? {
-                tier: Number(bestRun.tier),
-                timeSec: Math.round(Number(bestRun.timeSec) || 0),
-                parSec: Math.round(Number(bestRun.parSec) || Crawl85P2.getParSeconds(bestRun.tier))
-              }
-            : null;
+          const clean = window.MythicProgress1201.best(bestRun);
           const prev = this.byClientId.get(clientId);
           const same = (!prev && !clean) || (prev && clean && prev.tier === clean.tier && prev.timeSec === clean.timeSec && prev.parSec === clean.parSec);
           if (!same || !this.byClientId.has(clientId)) {
@@ -180162,8 +180265,7 @@ composer: null,
        timer, the keystone bar next to the Rift Anomalies, the roster's best-run line) were 18:00 flat for +1..+10 and
        grew to 30:00 at +15 - generous everywhere and very loose at the top. They now climb 15 s per level from 15:00 at
        +1 to 18:30 at +15: 3:00 tighter at +1, 0:45 tighter at +10, 11:30 tighter at +15.
-       Saved best runs keep their clear time, but the roster now shows the current timer for that tier, not the one
-       stored when the run was set, so every card compares against the same number. */
+       P1201: preserve the verified time limit used when the best was earned. */
     (function applyPatchP186() {
       'use strict';
       if (window.__PATCH_P186) return;
@@ -180179,11 +180281,7 @@ composer: null,
       if (B && typeof B.getForSlot === 'function') {
         const prevGet = B.getForSlot;
         B.getForSlot = function (slot) {
-          const b = prevGet.apply(this, arguments);
-          if (!b || !(Number(b.tier) > 0)) return b;
-          const par = P2.getParSeconds(b.tier);
-          if (Number(b.timeSec) > par) return null; // PATCH_P190: an over-time clear (incl. ones set under the older, looser par) is not a timed best
-          return Object.assign({}, b, { parSec: par });
+          return window.MythicProgress1201.best(prevGet.apply(this, arguments));
         };
       }
       window.__PATCH_P186 = { version: 1, PAR };
@@ -239064,7 +239162,7 @@ window.EnemyKit206 = (function () {
   'use strict';
   if (window.__PATCH_P381) return;
   const P2 = window.Crawl85P2;
-  const PAR = Array.from({ length: 15 }, (_, i) => KEYSTONE891.timer(i + 1)); // PATCH_P891: one table for every keystone number
+  const PAR = Array.from({ length: 20 }, (_, i) => KEYSTONE891.timer(i + 1)); // PATCH_P891: one table for every keystone number
   const api = window.__PATCH_P381 = { version: 1, PAR };
   if (P2) {
     P2.getParSeconds = function (ks) {
@@ -239224,10 +239322,10 @@ window.EnemyKit206 = (function () {
 
   const recordBest = (ks, sec) => {
     const S = window.SoulForge;
-    if (!S || !S.data || !(ks > 0) || !(sec > 0)) return false;
+    if (!S || !S.data || (window.Game && Game.practice1177) || !window.KEYSTONE891.allowed(ks) || !Number.isInteger(sec) || sec < 1) return false;
     const parSec = par(ks);
     if (sec > parSec) return false;
-    const cur = S.data.bestMythicClear;
+    const cur = window.MythicProgress1201.best(S.data.bestMythicClear);
     const better = !cur || !(Number(cur.tier) > 0) || ks > Number(cur.tier) || (ks === Number(cur.tier) && sec < Number(cur.timeSec || 1e9));
     if (ks > (Number(S.data.bestKeystone) || 0)) S.data.bestKeystone = ks;
     if (!better) return false;
@@ -239351,11 +239449,11 @@ window.EnemyKit206 = (function () {
 })();
 
 /* PATCH_P1117_LEADERBOARD
-   Global Mythic+ leaderboard (Season 1, post-P1115 crunch):
+   Global Mythic+ leaderboard (Season 2, with the original season available for viewing):
    - Reads top 10 + caller's own row/rank via Supabase RPC get_leaderboard_board (falls back cleanly
      to offline / unconfigured / error states; never blocks the menu or end screen).
    - Submits ONLY finished timed runs recorded by this patch (never migrates old bestMythicClear),
-     via RPC submit_leaderboard_run. Both solo/host and co-op guests submit their own run under
+     via RPC submit_leaderboard_run_v2. Both solo/host and co-op guests submit their own run under
      their own adventurer name; AI companions never submit; default name "Hero" is refused with
      a prompt to choose a name.
    - Failed sends are persisted locally per (season, nameKey) keeping only the best run and retried
@@ -239363,9 +239461,10 @@ window.EnemyKit206 = (function () {
 (function () {
   'use strict';
   if (window.__PATCH_P1117) return;
-  const SEASON = 1;
+  const SEASON = 2;
   const MIN_VALID_SEC = 120;
-  const VALID_KEYS = new Set([1, 3, 5, 8, 10, 12, 15]);
+  const legacyPar = Object.freeze({ 1: 1040, 3: 1080, 5: 1170, 8: 1260, 10: 1350, 12: 1440, 15: 1470 });
+  const retry = Object.freeze({ queueOnFail: false });
   const QUEUE_KEY = 'sl_p1117_lb_pending_v1';
 
   const normalizeName = (raw) => {
@@ -239376,12 +239475,11 @@ window.EnemyKit206 = (function () {
     const key = clean.toUpperCase().replace(/[^A-Z0-9_-]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '') || 'HERO';
     return { clean, key };
   };
-  const parFor = (ks) => {
-    try {
-      if (typeof KEYSTONE891 !== 'undefined' && KEYSTONE891 && typeof KEYSTONE891.timer === 'function') return KEYSTONE891.timer(ks);
-      if (window.Crawl85P2 && typeof Crawl85P2.getParSeconds === 'function') return Crawl85P2.getParSeconds(ks);
-    } catch (_e) {}
-    return ({ 1: 1040, 3: 1080, 5: 1170, 8: 1260, 10: 1350, 12: 1440, 15: 1470 }[ks]) || 1080;
+  const parFor = (ks, season = SEASON) => {
+    if (!Number.isInteger(ks)) return 0;
+    if (season === 1) return legacyPar[ks] || 0;
+    if (season !== SEASON || !KEYSTONE891.allowed(ks)) return 0;
+    return KEYSTONE891.timer(ks);
   };
   const isBetter = (a, b) => {
     if (!b) return true;
@@ -239450,11 +239548,12 @@ window.EnemyKit206 = (function () {
 
   const validateEntry = (entry) => {
     if (!entry || typeof entry !== 'object') return { ok: false, reason: 'invalid_entry' };
-    const ks = Math.round(Number(entry.keystone) || 0);
-    const sec = Math.round(Number(entry.time_sec) || 0);
-    if (!VALID_KEYS.has(ks)) return { ok: false, reason: 'invalid_keystone' };
-    const parSec = parFor(ks);
-    if (sec < MIN_VALID_SEC || sec > parSec) return { ok: false, reason: 'invalid_time' };
+    const { keystone: ks, time_sec: sec, season = SEASON } = entry;
+    if (season !== SEASON && season !== 1) return { ok: false, reason: 'invalid_season' };
+    const parSec = parFor(ks, season);
+    if (!parSec) return { ok: false, reason: 'invalid_keystone' };
+    if ((season === SEASON || entry.par_sec != null) && entry.par_sec !== parSec) return { ok: false, reason: 'invalid_par' };
+    if (!Number.isInteger(sec) || sec < MIN_VALID_SEC || sec > parSec) return { ok: false, reason: 'invalid_time' };
     const { clean, key } = normalizeName(entry.player_name);
     if (clean.length < 2 || key.length < 2 || key === 'HERO') return { ok: false, reason: 'default_or_bad_name' };
     const raceId = String(entry.race_id || '');
@@ -239464,7 +239563,7 @@ window.EnemyKit206 = (function () {
     return {
       ok: true,
       entry: {
-        season: Number(entry.season) || SEASON,
+        season,
         name_key: key,
         player_name: clean,
         race_id: raceId,
@@ -239481,19 +239580,22 @@ window.EnemyKit206 = (function () {
     const v = validateEntry(entry);
     if (!v.ok) return { ok: false, status: 'invalid', reason: v.reason };
     const e = v.entry;
+    // Only retry a season 1 record that was already queued by an older build.
+    if (e.season === 1 && opts !== retry) return { ok: false, status: 'invalid', reason: 'invalid_season' };
     const client = getClient();
     if (!client || typeof client.rpc !== 'function' || (typeof navigator !== 'undefined' && navigator.onLine === false && api._client === undefined)) {
       if (!opts || opts.queueOnFail !== false) enqueuePending(e);
       return { ok: false, status: 'offline' };
     }
     try {
-      const res = await withTimeout(client.rpc('submit_leaderboard_run', {
+      const res = await withTimeout(client.rpc(e.season === 1 ? 'submit_leaderboard_run' : 'submit_leaderboard_run_v2', {
         p_season: e.season,
         p_player_name: e.player_name,
         p_race_id: e.race_id,
         p_class_id: e.class_id,
         p_keystone: e.keystone,
-        p_time_sec: e.time_sec
+        p_time_sec: e.time_sec,
+        ...(e.season === 1 ? {} : { p_par_sec: e.par_sec })
       }), 8000);
       if (res && res.error) {
         const st = classifyError(res.error);
@@ -239501,9 +239603,9 @@ window.EnemyKit206 = (function () {
         return { ok: false, status: st, error: res.error };
       }
       const data = res && res.data;
-      if (data && data.ok === false) {
-        removePending(e.season, e.name_key, e.keystone, e.time_sec);
-        return { ok: false, status: 'rejected', reason: data.reason || 'rejected' };
+      if (!data || data.ok !== true) {
+        if (!opts || opts.queueOnFail !== false) enqueuePending(e);
+        return { ok: false, status: 'rejected', reason: (data && data.reason) || 'rejected' };
       }
       removePending(e.season, e.name_key, e.keystone, e.time_sec);
       return { ok: true, status: 'ok', improved: !!(data && data.improved), rank: data && data.rank, entry: (data && data.entry) || e };
@@ -239518,41 +239620,43 @@ window.EnemyKit206 = (function () {
   const flushPending = async () => {
     if (flushing) return flushing;
     flushing = (async () => {
-      const q = readQueue().filter((x) => x && x.season === SEASON);
+      const q = readQueue().filter((x) => x && (x.season === SEASON || x.season === 1));
       const results = [];
       for (let i = 0; i < q.length; i++) {
-        const r = await sendOne(q[i], { queueOnFail: false });
+        const r = await sendOne(q[i], retry);
         results.push(r);
-        if (r.status === 'offline' || r.status === 'unconfigured') break;
+        if (r.status === 'offline') break;
       }
       return results;
     })().finally(() => { flushing = null; });
     return flushing;
   };
 
-  const fetchBoard = async (nameOverride) => {
+  const fetchBoard = async (nameOverride, requestedSeason = SEASON) => {
+    const season = requestedSeason === 1 ? 1 : SEASON;
     const client = getClient();
     const meInfo = normalizeName(nameOverride != null ? nameOverride : getLocalNameInfo().clean);
     if (!client || typeof client.rpc !== 'function' || (typeof navigator !== 'undefined' && navigator.onLine === false && api._client === undefined)) {
-      return { status: 'offline', season: SEASON, top10: [], me: null, myKey: meInfo.key };
+      return { status: 'offline', season, top10: [], me: null, myKey: meInfo.key };
     }
     try {
-      await flushPending();
+      if (season === SEASON) await flushPending();
     } catch (_e) {}
     try {
       const res = await withTimeout(client.rpc('get_leaderboard_board', {
-        p_season: SEASON,
+        p_season: season,
         p_name_key: meInfo.key === 'HERO' ? null : meInfo.key
       }), 8000);
       if (res && res.error) {
-        return { status: classifyError(res.error), season: SEASON, top10: [], me: null, myKey: meInfo.key };
+        return { status: classifyError(res.error), season, top10: [], me: null, myKey: meInfo.key };
       }
       const data = (res && res.data) || {};
+      if (data.season !== season) return { status: 'error', season, top10: [], me: null, myKey: meInfo.key };
       const top10 = Array.isArray(data.top10) ? data.top10.slice(0, 10) : [];
       const me = data.me || null;
-      return { status: top10.length ? 'ok' : 'empty', season: data.season || SEASON, top10, me, myKey: meInfo.key };
+      return { status: top10.length ? 'ok' : 'empty', season, top10, me, myKey: meInfo.key };
     } catch (err) {
-      return { status: classifyError(err), season: SEASON, top10: [], me: null, myKey: meInfo.key };
+      return { status: classifyError(err), season, top10: [], me: null, myKey: meInfo.key };
     }
   };
 
@@ -239561,9 +239665,9 @@ window.EnemyKit206 = (function () {
   const onRunEnd = (victory, ksIn, secIn) => {
     if (window.Game && Game.practice1177) return { skipped: 'practice' };
     if (!victory) return { skipped: 'defeat' };
-    const ks = Math.round(Number(ksIn != null ? ksIn : (window.Game && Game.keystone)) || 0);
+    const ks = ksIn != null ? ksIn : (window.Game && Game.keystone);
     const sec = Math.round(Number(secIn != null ? secIn : (window.Game && Game.elapsedSec)) || 0);
-    if (!VALID_KEYS.has(ks)) return { skipped: 'invalid_keystone' };
+    if (!KEYSTONE891.allowed(ks)) return { skipped: 'invalid_keystone' };
     const parSec = parFor(ks);
     if (sec < MIN_VALID_SEC || sec > parSec) return { skipped: 'untimed_or_too_fast' };
     const me = window.Game && typeof Game.getLocalUnit === 'function' ? Game.getLocalUnit() : null;
@@ -239612,7 +239716,7 @@ window.EnemyKit206 = (function () {
       if (this.practice1177) return prev.apply(this, arguments);
       if (depth > 0) return prev.apply(this, arguments);
       depth++;
-      const ks = Number(this.keystone) || 0;
+      const ks = this.keystone;
       const sec = Math.round(Number(this.elapsedSec) || 0);
       let out;
       try {
@@ -239633,7 +239737,7 @@ window.EnemyKit206 = (function () {
   };
 
   const api = window.Leaderboard1117 = window.__PATCH_P1117 = {
-    version: 1,
+    version: 2,
     SEASON,
     MIN_VALID_SEC,
     _client: undefined,
@@ -242640,6 +242744,7 @@ window.EnemyKit206 = (function () {
 
   const inner = Lb.startRun;
   Lb.startRun = function () {
+    if (!RunRules.valid(this.keystone, this.practice1177 ?? null)) return Net.showError(RunRules.message);
     if (T) return;
     if (isGuest() || G.inRun) return inner.apply(this, arguments);
     // the original refuses (and explains) an unready party or a blocked roster fill: no loading screen for those
@@ -242915,7 +243020,7 @@ window.EnemyKit206 = (function () {
       const a = sl.isAI ? rolls[i] : null; if (sl.isAI && !a) return null;
       return a ? { classId: a.classId, raceId: a.raceId, skinId: a.skinId, isAI: true } : { classId: sl.classId, raceId: sl.raceId || 'hyuran', skinId: sl.skinId || 'default', isAI: false, clientId: sl.clientId || null };
     }).filter(Boolean);
-    send('P630_PREP', { b: bossId, k: ks, r });
+    send('P630_PREP', { b: bossId, k: ks, r, runRules: RunRules.version });
     S.sentPrep = (S.sentPrep || 0) + 1;
   };
   S.hostStop = function () { H = null; if (isHostMP()) send('P630_STOP', { w: 1 }); };   // PATCH_P974: the start was called off
@@ -243035,6 +243140,7 @@ window.EnemyKit206 = (function () {
   }
   S.active = () => (T ? { stage: T.started ? (T.ready ? 'wait' : 'links') : 'prep', boss: T.bossId, ms: Math.round(now() - T.t0), left: T.items.filter((x) => !x.done).length } : (H ? { stage: 'hostwait', ms: Math.round(now() - H.t0) } : null));
 
+  S.cancelPending = () => { if (T && !T.started) end('incompatible room'); };
   // ------------------------------------------------------------------ hooks
   const origFromHost = G.startRunFromHost;
   G.startRunFromHost = function (config) {
@@ -243086,6 +243192,7 @@ window.EnemyKit206 = (function () {
     const b = bus(); if (!b || b.__p630) return !!b; b.__p630 = true;
     b.on('P630_PREP', (p) => {
       if (!p || !p.b || !isGuest() || G.inRun) return;
+      if (p.runRules !== RunRules.version || !KEYSTONE891.allowed(p.k)) return;
       if (T) { T.viaPrep = true; return; }
       begin({ bossId: p.b, k: p.k, roster: Array.isArray(p.r) ? p.r : null, viaPrep: true });
     });
@@ -277082,7 +277189,12 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
 (function (G) {
   const start = G.startRun;
   G.startRun = Object.assign(function (config) {
-    this.practice1177 = config && config.practice1177 ? { ...config.practice1177 } : null;
+    // Network starts always carry an explicit mode. Direct local test starts
+    // may omit the selection only outside of practice.
+    const p = config?.practice1177;
+    const selection = p === undefined && !Net.connected && Lobby.practice1177 == null ? null : p;
+    if (!RunRules.start(config, selection)) return RunRules.reject();
+    this.practice1177 = selection && { ...selection };
     document.body.classList.toggle('practice1177',!!this.practice1177);
     return start.apply(this, arguments);
   },start);
@@ -280360,7 +280472,7 @@ A.ready = (c, r, s) => A.peek({ classId: c, raceId: r, skinId: s });
       if (msg && Net.isHost && msg.type === 'LOBBY_JOIN' && inRun()) { msg = Object.assign({}, msg, { type: 'LATE_JOIN_REQ' }); }   // asked just as the run began
       // someone new sits down not ready, whatever their last room left behind
       if (msg && Net.isHost && msg.type === 'LOBBY_JOIN' && msg.data && msg.data.profile && !roster().some((s) => s.clientId === msg.data.clientId)) msg.data.profile.ready = false;
-      if (msg && msg.type === 'LOBBY_REJECT' && msg.data && msg.data.targetClientId === Net.clientId) return out('That party is full.');
+      if (msg && msg.type === 'LOBBY_REJECT' && msg.data && msg.data.targetClientId === Net.clientId) return out(msg.data.incompatible ? RunRules.message : 'That party is full.');
       return om.call(this, msg);
     };
     // the one way into a run: the leader, once, with everyone ready
@@ -280412,7 +280524,7 @@ A.ready = (c, r, s) => A.peek({ classId: c, raceId: r, skinId: s });
   const $ = (id) => document.getElementById(id), mm = $('mm'), MM = window.MM; if (!mm || !MM) return;
   const ROLEF = { tank: '#3d6fb8', healer: '#3f9440', support: '#c0701a', dps: '#b8352a' };   // the field each role's emblems are struck on: blue, green, amber, red
   const ORD = ['tank', 'healer', 'support', 'dps'], RN = { tank: 'Tank', healer: 'Healer', support: 'Support', dps: 'Damage' }, RP = { tank: 'Tanks', healer: 'Healers', support: 'Supports', dps: 'Damage' };
-  const KEYS = [1, 3, 5, 8, 10, 12, 15], SHORT = { machinegunner: 'Gunner' };
+  const KEYS = KEYSTONE891.keys, SHORT = { machinegunner: 'Gunner' };
   const S = { view: 'home', step: 'A', pf: -1, ab: -1, q: '', ask: null, modal: '', role: '' };
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (m) => '&#' + m.charCodeAt(0) + ';');
   const plain = (t) => String(t == null ? '' : t).replace(/<[^>]*>/g, '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, '').replace(/\s+/g, ' ').trim();
@@ -280684,7 +280796,7 @@ A.ready = (c, r, s) => A.peek({ classId: c, raceId: r, skinId: s });
       x.innerHTML = `<b>${esc(named ? t.slice(0, k) : 'How to play')}</b><em>Uses ${esc(c.resName || 'Mana')}</em><p>${esc(body)}</p>` + (c.id === 'chef' ? '<button class="mm-link" data-a="codex">See all the recipes</button>' : c.id === 'cartomancer' ? '<button class="mm-link" data-a="codex">See all the cards</button>' : '');
     });
   }
-  // PATCH_P991: the keystone plaque. All seven are drawn up front (dress()); a level whose plaque isn't ready yet keeps the one on
+  // PATCH_P991: the keystone plaque. All levels are drawn up front (dress()); a level whose plaque isn't ready yet keeps the one on
   // screen until it is, so the flat shield never flashes in between. The flat shield shows only if the art can't be drawn at all
   // (an error, or nothing after 20 s, as with the emblems), and never once a plaque has been on screen.
   // PATCH_P992: each plaque is decoded once and kept as its own picture, so a level change swaps it in the same frame as the pills
@@ -280703,7 +280815,7 @@ A.ready = (c, r, s) => A.peek({ classId: c, raceId: r, skinId: s });
   const dungeonName = id => plain(wingDisplayName601(id));
   const opponent = b => plain(b.name).toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase()).replace(/ (Of|The|And) /g,s=>s.toLowerCase());
   function setPractice(p) {
-    if (guest() || Game.inRun || PT.loading()) return;
+    if (guest() || Game.inRun || PT.loading() || (p && !KEYSTONE891.allowed(p.key))) return;
     Lobby.practice1177 = p;
     if (online()) {
       roster().forEach(u=>{ if(u && !u.isAI && !mine(u)) u.ready=false; });
@@ -280721,7 +280833,7 @@ A.ready = (c, r, s) => A.peek({ classId: c, raceId: r, skinId: s });
       </div><aside>
         <div class="mm-destination"><div id="mm-emblem" aria-hidden="true"></div><div id="mm-choice"></div></div>
         <div><h3>Start at</h3><div class="mm-options"><button class="mm-btn mm-plate" data-stage="full">Full dungeon</button><button class="mm-btn mm-plate" data-stage="boss">Boss only</button></div></div>
-        <div><h3>Mythic difficulty</h3><div class="mm-options">${KEYS.map(k=>`<button class="mm-btn" data-level="${k}">+${k}</button>`).join('')}</div></div>
+        <div><h3>Mythic difficulty</h3><div class="mm-options mm-levels">${KEYS.map(k=>`<button class="mm-btn" data-level="${k}">+${k}</button>`).join('')}</div></div>
         <p><b>Untimed practice</b><br>Train with your party or AI companions. No rewards, unlocks, records or key changes.</p>
         <button class="mm-big" id="mm-train">${S.view==='home'?'Choose hero':'Use these settings'}</button>
         ${Lobby.practice1177?'<button class="mm-btn" data-a="normal">Return to normal runs</button>':''}
@@ -280756,7 +280868,7 @@ A.ready = (c, r, s) => A.peek({ classId: c, raceId: r, skinId: s });
       const d=b.dataset;
       if(d.boss) draft.bossId=d.boss;
       else if(d.stage) draft.bossOnly=d.stage==='boss';
-      else if(d.level) draft.key=+d.level;
+      else if(d.level && KEYSTONE891.allowed(+d.level)) draft.key=+d.level;
       else if(b.id==='mm-train'){
         closeModal(); setPractice(draft);
         if(S.view==='home') go('pick','A');
@@ -280781,7 +280893,7 @@ A.ready = (c, r, s) => A.peek({ classId: c, raceId: r, skinId: s });
       $('mm-pdun').classList.toggle('mm-can-train',!p&&!g);
       const o = document.querySelector('#keystone-select option[value="' + k + '"]'); $('mm-kt').textContent = o ? plain(o.textContent).split(' \u2014 ')[1] || '' : '';
       plaqueOn(k);
-      $('mm-ks').innerHTML = KEYS.map((n) => `<button class="mm-btn mm-k${n === k ? ' on' : ''}" data-a="key" data-k="${n}" ${g ? 'disabled' : ''} aria-label="Keystone ${n}">${n}</button>`).join('');
+      $('mm-ks').innerHTML = KEYS.map((n) => `<button class="mm-btn mm-k${n === k ? ' on' : ''}" data-a="key" data-k="${n}" ${g ? 'disabled' : ''} aria-pressed="${n === k}" aria-label="Keystone +${n}">${n}</button>`).join('');
       if(p){
         $('mm-kst').innerHTML='<b class="mm-pr-name">'+esc(dungeonName(p.bossId))+'</b><small>'+(p.bossOnly?'Boss only':'Full dungeon')+' · Untimed</small>'+(g?'':'<section class="mm-pr-actions"><button class="mm-btn mm-plate" data-a="practice">Edit practice</button><button class="mm-btn mm-plate" data-a="normal">Normal run</button></section>');
         $('mm-notes').innerHTML=note('','Practice only','No timer or rewards')+note('mm-nx','Progress stays unchanged','No records or unlocks');
@@ -280912,12 +281024,12 @@ A.ready = (c, r, s) => A.peek({ classId: c, raceId: r, skinId: s });
     else if (cid() === 'cartomancer') modal('codex', 'The deck', '<div class="mm-codex">' + ARCANA_DECK.map((c) => `<div><i>${call(() => getArcanaCardArt(c, false)) || ''}</i><div><h3>${esc(plain(c.name))}</h3><p>In hand: ${esc(clean(c.baseDesc))}</p><p>Banked: ${esc(clean(c.bankDesc))}</p>${four(c)}</div></div>`).join('') + '</div>', true);
   }
   /* PATCH_P1117: Leaderboard modal in the menu's own style (top 10 + caller's own row/rank, clean states) */
-  let lbReqId = 0;
-  function lbRowHtml(r, myKey) {
+  let lbReqId = 0, lbSeason = 2;
+  function lbRowHtml(r, myKey, season) {
     const isMe = !!(myKey && myKey !== 'HERO' && r.name_key === myKey);
     const raceName = (window.RACES && RACES[r.race_id] && plain(RACES[r.race_id].name)) || String(r.race_id || '');
     const className = (window.CLASSES && CLASSES[r.class_id] && plain(CLASSES[r.class_id].name)) || String(r.class_id || '');
-    const par = r.par_sec || (window.Leaderboard1117 && Leaderboard1117.parFor(r.keystone)) || 0;
+    const par = r.par_sec || (window.Leaderboard1117 && Leaderboard1117.parFor(r.keystone, season)) || 0;
     const cls = 'mm-lb-row' + (isMe ? ' mm-lb-me' : '') + (r.rank === 1 ? ' mm-lb-top1' : '');
     return `<div class="${cls}"><span class="mm-lb-rk">${r.rank}.</span><span class="mm-lb-nm" title="${esc(r.player_name)}"><span>${esc(r.player_name)}</span>${isMe ? '<em class="mm-lb-you">You</em>' : ''}</span><span class="mm-lb-rc" title="${esc(raceName + ' ' + className)}">${esc(raceName)} ${esc(className)}</span><span class="mm-lb-ks">+${Number(r.keystone) || 1}</span><span class="mm-lb-tm">${mmss(r.time_sec)} <small>/ ${mmss(par)}</small></span></div>`;
   }
@@ -280926,12 +281038,12 @@ A.ready = (c, r, s) => A.peek({ classId: c, raceId: r, skinId: s });
     const LB = window.Leaderboard1117;
     const season = (res && res.season) || (LB && LB.SEASON) || 1;
     const onHome = !!($('mm-home') && $('mm-home').classList.contains('mm-on'));
-    const heroWarn = LB && LB.isHeroName && LB.isHeroName()
+    const heroWarn = season !== 1 && LB && LB.isHeroName && LB.isHeroName()
       ? (onHome
         ? '<div class="mm-lb-note"><span>Choose an adventurer name to appear on the leaderboard.</span><button class="mm-btn" data-a="rename">Change name</button></div>'
         : '<div class="mm-lb-note"><span>Choose an adventurer name on the home screen to appear on the leaderboard.</span></div>')
       : '';
-    const top = `<div class="mm-lb-top"><span class="mm-lb-sub">Season ${season} &middot; Top 10 Timed Runs</span><button class="mm-btn" data-a="lb-refresh">Refresh</button></div>`;
+    const top = `<div class="mm-lb-top"><span class="mm-lb-sub">Season ${season} &middot; Top 10</span><button class="mm-btn" data-a="lb-switch">${season === 1 ? "Season 2" : "Season 1 archive"}</button><button class="mm-btn" data-a="lb-refresh">Refresh</button></div>`;
     let body = '';
     if (!res || res.status === 'loading') {
       body = '<div class="mm-lb-state"><b>Loading leaderboard...</b><span>Fetching the fastest Mythic+ clears.</span></div>';
@@ -280941,24 +281053,27 @@ A.ready = (c, r, s) => A.peek({ classId: c, raceId: r, skinId: s });
       body = '<div class="mm-lb-state"><b>Leaderboard not set up yet</b><span>The leaderboard table has not been created on the server yet.</span></div>';
     } else if (res.status === 'error') {
       body = '<div class="mm-lb-state"><b>Could not load leaderboard</b><span>Try refreshing in a moment.</span></div>';
+    } else if (season === 1 && (!res.top10 || !res.top10.length)) {
+      body = '<div class="mm-lb-state"><b>No Season 1 runs recorded</b></div>';
     } else if (!res.top10 || !res.top10.length) {
       body = '<div class="mm-lb-state"><b>No runs recorded yet</b><span>Finish a Mythic+ dungeon inside the timer to claim the first spot in Season ' + season + '.</span></div>';
     } else {
       const hdr = '<div class="mm-lb-row mm-lb-hdr"><span>#</span><span>Adventurer</span><span>Lineage &amp; Class</span><span style="text-align:right">Key</span><span style="text-align:right">Time / Limit</span></div>';
-      const rows = res.top10.map((r) => lbRowHtml(r, res.myKey)).join('');
+      const rows = res.top10.map((r) => lbRowHtml(r, res.myKey, season)).join('');
       const inTop = !!(res.me && res.top10.some((r) => r.name_key === res.me.name_key));
-      const mine = (res.me && !inTop) ? '<div class="mm-lb-sep">Your Best Run</div>' + lbRowHtml(res.me, res.myKey) : '';
+      const mine = (res.me && !inTop) ? '<div class="mm-lb-sep">Your Best Run</div>' + lbRowHtml(res.me, res.myKey, season) : '';
       body = '<div class="mm-lb-list">' + hdr + rows + '</div>' + mine;
     }
     $('mm-mb').innerHTML = top + body + heroWarn;
   }
-  function openLeaderboard() {
+  function openLeaderboard(season = 2) {
+    lbSeason = season;
     const req = ++lbReqId;
     modal('leaderboard', 'Leaderboard', '', 'lb');
-    renderLeaderboard({ status: 'loading' });
+    renderLeaderboard({ season, status: 'loading' });
     const LB = window.Leaderboard1117;
-    if (!LB || typeof LB.fetchBoard !== 'function') return renderLeaderboard({ status: 'unconfigured' });
-    LB.fetchBoard().then((res) => { if (req === lbReqId && S.modal === 'leaderboard') renderLeaderboard(res); }).catch(() => { if (req === lbReqId && S.modal === 'leaderboard') renderLeaderboard({ status: 'error' }); });
+    if (!LB || typeof LB.fetchBoard !== 'function') return renderLeaderboard({ season, status: 'unconfigured' });
+    LB.fetchBoard(undefined, season).then((res) => { if (req === lbReqId && S.modal === 'leaderboard') renderLeaderboard(res); }).catch(() => { if (req === lbReqId && S.modal === 'leaderboard') renderLeaderboard({ season, status: 'error' }); });
   }
   function tip(el) {
     const T = $('mm-tip'), d = el ? el.dataset : {}; let h = '';
@@ -281005,7 +281120,7 @@ A.ready = (c, r, s) => A.peek({ classId: c, raceId: r, skinId: s });
       click(true); $('join-code-input').value = v; connect(() => Net.joinRoom(), 'Joining ' + v + '...', () => { $('mm-code').value = ''; if (!(window.Game && Game.inRun)) go('pick', 'A'); });
     },
     leave: () => { click(false); call(() => Net.leaveRoom()); MM.say(''); toast('You left the party'); draw(); },
-    copy, leaderboard: () => { click(true); openLeaderboard(); }, 'lb-refresh': () => { click(true); openLeaderboard(); }, forge: () => { click(true); openSoulForge(); }, settings: () => { click(true); settings(); }, fullscreen: () => { click(true); if (window.FullScreen984) FullScreen984.toggle(); }, close: () => { click(false); closeModal(); },
+    copy, leaderboard: () => { click(true); openLeaderboard(); }, 'lb-refresh': () => { click(true); openLeaderboard(lbSeason); }, 'lb-switch': () => { click(true); openLeaderboard(lbSeason === 1 ? 2 : 1); }, forge: () => { click(true); openSoulForge(); }, settings: () => { click(true); settings(); }, fullscreen: () => { click(true); if (window.FullScreen984) FullScreen984.toggle(); }, close: () => { click(false); closeModal(); },
     old: (d) => { const e = $(d.o); if (e) e.click(); setTimeout(() => { if (S.modal === 'settings') settings(); }, 30); },
     rename: () => { closeModal(); click(true); go('home'); const n = plain($('player-name-input').value); $('mm-name').value = MM.okName(n) ? n : ''; $('mm-nameback').classList.remove('mm-hide'); savedNames(); MM.homeView('name'); },
     'name-back': () => { click(false); MM.homeView('hub'); }, 'name-go': () => setName($('mm-name').value), saved: (d) => setName(d.n),
@@ -281024,7 +281139,7 @@ A.ready = (c, r, s) => A.peek({ classId: c, raceId: r, skinId: s });
     'ai-random': (d) => { const s = roster()[+d.i]; if (s && s.isAI && !s.aiRandomClass) call(() => Lobby.toggleAiRandom(+d.i)); S.pf = -1; draw(); },
     kick: (d) => { const s = roster()[+d.i]; if (s) call(() => KickSys77.requestKickFromLobby(s.clientId, s.name)); draw(); },
     ab: (d) => { S.ab = +d.i; tip(null); draw(); }, codex,
-    key: (d) => { if (guest()) return; if(Lobby.practice1177) return setPractice({...Lobby.practice1177,key:+d.k}); const e = $('keystone-select'); if (e) e.value = d.k; click(true); call(() => Lobby.onKeystoneChange(d.k)); draw(); },
+    key: (d) => { if (guest() || !KEYSTONE891.allowed(+d.k)) return; if(Lobby.practice1177) return setPractice({...Lobby.practice1177,key:+d.k}); const e = $('keystone-select'); if (e) e.value = d.k; click(true); call(() => Lobby.onKeystoneChange(d.k)); draw(); },
     lock: () => { S.lockAt = performance.now(); click(true); RaceUnlockSystem.previewRaceId = race(); delete SkinSystem.previewSkinByClass[cid()]; cardFor = ''; go('pick', 'B'); },   // start from what is worn
     // the same button locks in, then readies or launches: a double click must not do both
     ready: () => { if (performance.now() - (S.lockAt || 0) < 700) return; call(() => Lobby.toggleReady()); draw(); },
@@ -281119,7 +281234,7 @@ A.ready = (c, r, s) => A.peek({ classId: c, raceId: r, skinId: s });
     }, no);
     // PATCH_P992: the logo and the scene next: the veil lifts when they are up (menu_early.js)
     M.logo(1100).then((u) => { MM.painted = true; MM.paint('logo', u); }, no);
-    const sig = () => { if (MM.sig) MM.sig('plaques'); }; Promise.all(KEYS.map((n) => plaqueUrl(n))).then(sig, sig);   // the veil waits for all seven, so the first click is already plaque to plaque
+    const sig = () => { if (MM.sig) MM.sig('plaques'); }; Promise.all(KEYS.map((n) => plaqueUrl(n))).then(sig, sig);   // the veil waits for every level, so the first click is already plaque to plaque
     M.home(1920, 1080).then((u) => { MM.painted = true; MM.paint('home', u); }, no); setTimeout(() => { if (!plqShown) { plqBad = true; plaqueOn(Lobby.keystone || 1); } }, 20000); // PATCH_P991: every keystone plaque, right after the frames, before anyone clicks one
     // PATCH_P975: until the metal emblems are drawn the tiles stay bare, rather than flash the game's flat colour icons
     mm.classList.add('mm-wait'); setTimeout(() => mm.classList.remove('mm-wait'), 20000);
