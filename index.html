@@ -1109,7 +1109,7 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.17.10</small>
+      <small id="mm-version">v2026.12.17.11</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -33981,10 +33981,13 @@ composer: null,
         }
 
         // Strict Range Enforcement
-        // P1190. Choose a single-target spell instead of placing a new rain or anomaly over a sleeping pack.
-        if (slotIdx === 3 && groundPos && (unit.classId === 'hunter' || unit.classId === 'mage') && CompanionAI.tankDown1190(unit)) {
+        // P1190. Choose a single-target spell instead of placing a damaging zone over a sleeping pack.
+        if (groundPos && CompanionAI.tankDown1190(unit) &&
+            ((slotIdx === 3 && ['hunter','mage','priest'].includes(unit.classId)) || (slotIdx === 4 && unit.classId === 'mage'))) {
           const mega = (unit.abilityRanks?.[slotIdx] || 0) >= 4;
-          const radius = unit.classId === 'hunter' ? (mega ? 8 : 6.5) + 0.45 : (mega ? 7.5 : 6) + 0.4;
+          const radius = unit.classId === 'priest' ? (mega ? 8 : 6)
+            : unit.classId === 'hunter' ? (mega ? 8 : 6.5) + 0.45
+            : slotIdx === 4 ? (mega ? 9 : 7.5) + 0.6 : (mega ? 7.5 + 0.8 : 6 + 0.4);
           if (Game.enemies.some(e => e.alive && !e.aggroed && e.packId && Math.hypot(e.x - groundPos.x, e.z - groundPos.z) <= radius)) return { ok: false, reason: 'Unengaged pack' };
         }
         if (ab.range > 0) {
@@ -40445,12 +40448,16 @@ composer: null,
           && !Game.players.some(a => a && a.role === 'tank' && a.alive));
       },
       retarget1190(p) {
-        return this.tankDown1190(p) ? Game.findPriorityEnemy(p) : Game.findNearestEnemy(p.x, p.z);
+        // Only lost targets come here. A cast that outlives its pack cannot start the next pull.
+        if (this.tankDown1190(p)) return Game.findPriorityEnemy(p);
+        const nearest = Game.findNearestEnemy(p.x, p.z);
+        if (p.isAI && window.Crawl85 && Crawl85.active && Crawl85.phase === 'crawl' && nearest && !nearest.aggroed) return null;
+        return nearest;
       },
       // Limit repeated spacing moves around the closest live human, or the fallen tank in an all-AI recovery.
       // A dodge or a fixate still takes priority. Apply this after waypoint selection.
       regroup1190(p, goal) {
-        if (!goal || !this.tankDown1190(p) || !Crawl85.inPullCombat ||
+        if (!this.tankDown1190(p) || !Crawl85.inPullCombat ||
             Game.enemies.some(e => e.alive && e.fixateTargetId === p.id && e.fixateTimer > 0)) return goal;
         const dist = (a,b) => Math.hypot(a.x - b.x, a.z - b.z);
         let anchor = null;
@@ -40459,16 +40466,14 @@ composer: null,
         }
         anchor = anchor || Game.players.find(a => a && a.role === 'tank');
         const away = dist(p, anchor);
-        if (away < 12 || dist(goal, anchor) < away) return goal;
+        if (away < 12 || (goal && dist(goal, anchor) < away)) return goal;
         // Let melee close on a live pull, and let casters regain range or line of sight.
         const enemy = Game.findPriorityEnemy(p);
-        if (enemy && enemy.aggroed && dist(goal, enemy) < dist(p, enemy) &&
+        if (goal && enemy && enemy.aggroed && dist(goal, enemy) < dist(p, enemy) &&
             (dist(p, enemy) > (CLASSES[p.classId].abilities[0].range || 4) || !Crawl85.hasLineOfSight(p.x, p.z, enemy.x, enemy.z))) return goal;
         if (away > 13) return Crawl85.steerTowards(p.x, p.z, anchor.x, anchor.z);
-        if (away >= 12) {
-          p._p85StuckT = 0; // deliberately holding formation, not stuck at a wall
-          return null;
-        }
+        p._p85StuckT = 0; // deliberately holding formation, not stuck at a wall
+        return null;
       },
       update(dt) {
         for (const p of Game.players) {
@@ -240200,7 +240205,13 @@ window.EnemyKit206 = (function () {
     });
     CA.registerHazard('crowned_van', (put) => {
       const a = A(); if (!a || typeof a.hasAnomaly !== 'function' || !a.hasAnomaly('crowned_van') || !window.Game) return;
-      const E = Game.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e && e.alive && e.isCrowned85 && !e.dormant85 && e.aggroed) put({ x: e.x, z: e.z, r: 10.0, pad: 0.6, reach: 13.5 }); }
+      // Without a tank the crown chases the party. Evade before the six-second pulse, then regroup and cast.
+      const regroup = Game.players.some(p => p && p.alive && CA.tankDown1190(p));
+      for (const e of Game.enemies) {
+        if (!e || !e.alive || !e.isCrowned85 || e.dormant85 || !e.aggroed) continue;
+        if (regroup && (e.stunTimer > 0 || (e.crownPulseTimer ?? 6) > 2)) continue;
+        put({ x: e.x, z: e.z, r: 10.0, pad: 0.6, reach: 13.5 });
+      }
     });
     CA.registerHazard('chrono_violet', (put) => { const a = A(), L = a && a.chronoBubbles; if (!L || !L.length) return; for (let i = 0; i < L.length; i++) { const b = L[i]; if (b && b.kind === 'violet' && b.rem > 0) put({ x: b.x, z: b.z, r: b.r || 4.2, pad: 0.3, soft: true }); } });
     return true;
