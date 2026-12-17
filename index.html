@@ -1131,7 +1131,7 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.17.24</small>
+      <small id="mm-version">v2026.12.17.25</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -35056,7 +35056,7 @@ composer: null,
                 allAlliesAndMinions.forEach(a => {
                   this.addBuff(a, { id: 'bloodlust', icon: '🩸', haste: 0.40, speed: 0.15, remaining: 12.0, sourceId: unit.id });
                 });
-                VFX.spawn({ kind: 'ffxiv_sanctum_sigil', style: 'blood', x: unit.x, z: unit.z, radius: 12.0, color: 0xf97316, accent: 0xfacc15, dur: 1.85 });
+                VFX.spawn({ kind: 'ffxiv_sanctum_sigil', style: 'blood', spiritLinkPulse: unit.skinId === 'm15_avatar', x: unit.x, z: unit.z, radius: 12.0, color: 0xf97316, accent: 0xfacc15, dur: 1.85 });
               }
               Game.spawnDeployable({ kind: 'totem', ownerId: unit.id, x: unit.x + 1.2, z: unit.z, dur, tickCd: 1.0, rankMult, mega });
               VFX.spawn({ kind: 'zone', x: unit.x + 1.2, z: unit.z, radius: 12.0, color: 0x2dd4bf, dur });
@@ -44961,7 +44961,16 @@ composer: null,
                   list.forEach(u => {
                     Combat.applyHeal(owner, u, Math.round(u.maxHp * 0.03));
                   });
-                  VFX.spawn({ kind: 'ring', x: d.x, z: d.z, radius: 11.0, color: 0x2dd4bf, dur: 0.45 });
+                }
+                // P1237. Let the pulse follow its own totem even when the caster moves away.
+                // Eleven metres is the visual footprint. HP sharing remains party-wide.
+                if (owner?.classId === 'shaman' && owner.skinId === 'm15_avatar') {
+                  const beat = d.elementBeat || 0;
+                  d.elementBeat = (beat + 1) % 4;
+                  VFX.spawn({ kind: 'ring', p152: 's:m15_avatar', spiritLinkPulse: true, beat,
+                    x: d.x, z: d.z, radius: 11.0, color: 0x2dd4bf, dur: 0.45 });
+                } else if (list.length > 1) {
+                  VFX.spawn({ kind: 'ring', ownerId: d.ownerId, x: d.x, z: d.z, radius: 11.0, color: 0x2dd4bf, dur: 0.45 });
                 }
               }
             }
@@ -152601,6 +152610,9 @@ composer: null,
         setTiming(s, o, 0.12, 0.16, 0.45);
         s.active = true;
         s.mesh.geometry = GEO[o.geo] || GEO[M.vol] || GEO.pillar;
+        s.element = o.element || null;
+        s.mesh.material = s.mat;
+        if (s.element) s.mesh.geometry = s.waveGeometry || (s.waveGeometry = s.element.buildFront());
         s.x = num(o.x, 0); s.z = num(o.z, 0); s.castFloor = o.abs ? null : floorY(s.x, s.z);
         s.y0 = num(o.y, 0) + (s.castFloor || 0);
         s.sx = num(o.sx, 1); s.sy = num(o.sy, 3); s.motion = o.motion | 0; s.spin = num(o.spin, 0); s.yaw = num(o.yaw, rnd() * TAU);
@@ -152632,6 +152644,7 @@ composer: null,
         m.rotation.set(0, s.yaw + s.spin * s.age, 0);
         m.scale.set(Math.max(0.01, sx), Math.max(0.01, sy), Math.max(0.01, sx));
         u.uFade.value = s.fade; u.uHeat.value = s.heat; u.uErode.value = s.erode;
+        if (s.element) s.element.surge(s, floorY);
         m.visible = true;
       };
 
@@ -153476,7 +153489,7 @@ composer: null,
           const n = dens(4);
           for (let i = 0; i < n; i++) { const p = ringPts(n, i + 0.5, r * 0.62); VL(M, { geo: 'pillar', x: x + p[0], z: z + p[1], sx: 0.5, sy: 3.6, motion: 1, scroll: 0.9, bands: 3, a: 0.6, w: 0.2, p: Math.max(0.1, life - 0.7), d: 0.45, delay: i * 0.05 }); }
           emit(M, life, 10 + r * 2, G_MOTES, { x, z, r: r * 0.8, rise: 1.4, cells: T.cells || M.cells, size: 0.3, life: 1.3 });
-          runSx(T, x, z, Math.min(1.6, r / 4), null);
+          if (!evt?.spiritLinkPulse) runSx(T, x, z, Math.min(1.6, r / 4), null);
         },
         phase(T, x, z, r) {
           const M = T.M;
@@ -153692,7 +153705,15 @@ composer: null,
         if (!T && kind !== 'zone') T = themeOf(keyForUnit(nearestUnit(num(evt.x1, num(evt.x, 0)), num(evt.z1, num(evt.z, 0)), 8, false)));
         if (!T) return false;
         const c = ctReset();
-        if (kind === 'ring') { H.hit(T, num(evt.x, 0), num(evt.z, 0), num(evt.radius, 4), c); return true; }
+        if (kind === 'ring') {
+          if (evt.spiritLinkPulse && T.M?.spiritWave) {
+            T.M.spiritWave(evt.x, evt.z, evt.radius, evt.beat | 0);
+            return true;
+          }
+          if (evt.spiritLinkPulse) c.mode = 'spiritLinkPulse';
+          H.hit(T, num(evt.x, 0), num(evt.z, 0), num(evt.radius, 4), c);
+          return true;
+        }
         if (kind === 'beam') {
           c.style = evt.style || ''; c.width = num(evt.width, 0); c.dur = num(evt.dur, 0.3); c.y1 = Number.isFinite(evt.y1) ? evt.y1 : undefined; // PATCH_P219
           H.link(T, num(evt.x1, 0), num(evt.z1, 0), num(evt.x2, 0), num(evt.z2, 0), c);
@@ -155210,7 +155231,9 @@ composer: null,
           motif: 'four-element cycle: air spiral, water splash, fire puff and earth chunks in sequence, blue arrow glyph',
           c1: 0x38bdf8, c2: 0xf97316, core: 0xf0f9ff, cells: CL('k_airGlyph', 'k_wave', 'flame', 'rock'), smoke: 0xe0f2fe, motion: 1, spin: 1.4,
           beam: { w: 0.5, pat: 1, amp: 0.5 }, slash: { span: 2.6, thick: 0.25, trail: 3 }, vol: 'funnel', solid: 'chunk', solidCol: 0x65a30d,
-          sx: (M, x, z, s) => {
+          sx: (M, x, z, s, ctx) => {
+            // PATCH_P1236: leave the recurring Spirit Link pulse clear of the skin's extra impact burst.
+            if (ctx?.mode === 'spiritLinkPulse') return;
             VL(M, { geo: 'funnel', x, z, sx: 1.4 * s, sy: 2.0, motion: 1, fres: 1.6, a: 0.5, spin: 4, scroll: 2 });
             BU(M, x, 0.4, z, 10, { cells: CL('k_wave'), spread: 'up', spd: 5 * s, grav: 14, c1: 0x38bdf8, delay: 0.12 });
             BU(M, x, 1.0, z, 10, { cells: CL('flame'), spread: 'sphere', spd: 4 * s, grav: -1, c1: 0xf97316, c2: 0xfde047, delay: 0.24 });
@@ -248906,12 +248929,12 @@ window.EnemyKit206 = (function () {
   window.__PATCH_P1149={stats};
 })();
 /* PATCH_P1149_WOODLAND_END */
-/* PATCH_P1231_ELEMENTS — Healing Rain and Spirit Link, spell geometry only. */
+/* PATCH_P1231_ELEMENTS — P1237 • Healing Rain and Spirit Link, spell geometry only. */
 (function elements1231(){
   const X=window.__PATCH_P152?.ext, M=X?.MOT.s_m15_avatar, U=window.__PATCH_P154?._int.ULT;
   if(!M || !U || !M.fieldFx) return;
-  const {L,H,C}=X, low=()=>Renderer3D.visualQuality==='performance'||Renderer3D.quality==='low';
-  const {sin,cos,PI}=Math, sea=0x004fb5, foam=0x8efafa, hot=0xff7813, gold=0xffd662;
+  const {L,H,C,G}=X, low=()=>Renderer3D.visualQuality==='performance'||Renderer3D.quality==='low';
+  const {sin,cos,PI}=Math, tau=PI*2,ice=0x83edff,deep=0x007aff;
 
   // Shared indexed surfaces. Each strip follows a bent spine, tapering into points.
   function shape(id,draw){
@@ -248932,136 +248955,215 @@ window.EnemyKit206 = (function () {
       g.setIndex(ix);g.computeVertexNormals();return g;
     });
   }
-  // Folded lip over a steep run-up. Foam splits into irregular fingers above it.
-  function crest(a,b){
-    const w=sin(PI*a),t=b*2.73;
-    const h=.16+.75*w+.09*sin(8*a)+.037*sin(32*a)+.023*sin(54*a);
-    return [(a-.5)*3+.82*b*b,h*(sin(t)*.83+.27*b),.76*(1-cos(t))-.62*b-.46*w+.04*sin(27*a+4*b)];
-  }
-  shape('swell',strip=>strip(52,16,crest));
-  shape('froth',strip=>{
-    for(let j=0;j<31;j++){
-      const center=(j+.5)/31;
-      strip(3,8,(a,b)=>{
-        const f=center+(a-.5)*(.061-.057*b),p=crest(f,.54+.39*b);
-        p[1]+=b*(.13+.14*sin(j*41))+.018*sin(PI*a);p[0]+=.22*b*b;p[2]+=.049+.1*b*b;
-        return [...p,.04+b*.91];
-      });
+  // Rain braids split as they climb, turning just over a quarter turn.
+  shape('spring',strip=>{
+    for(let j=0;j<4;j++)strip(6,38,(a,b)=>{
+      const q=sin(PI*b),t=b*2.39+.39*j+.14*sin(7*b+j),r=.84-.27*q+.08*sin(10*b+j);
+      const d=(a-.5)*(.025+q*(j?.09:.26));
+      return [r*sin(t)+d*cos(t),b+.024*sin(PI*a)*q,(r-d)*cos(t)+d*sin(t),.04+b*.82];
+    });
+  });
+  shape('gather',strip=>{
+    for(let i=0;i<3;i++)strip(3,18,(a,b)=>{
+      const t=(i-1)*.29+.67*sin(b*PI),r=(1-b)*(1.02-.3*sin(b*PI)),v=sin(b*PI);
+      return [r*sin(t)+(a-.5)*v*.16,b*b+.08*v+.09*v*a,r*cos(t),.15+.55*b];
+    });
+  });
+  // Broken strata kick up in successive ranks, always planted on the floor.
+  shape('scree',strip=>{
+    for(let i=0;i<3;i++)for(let j=0;j<6;j++)strip(1,4,(a,b)=>{
+      const t=(j+a)*PI/3,r=(.27+.05*cos(3*t))*(b===1?.01:1-.19*b);
+      return [(i-1)*.46+cos(t)*r+.15*b,b*(.69+.13*sin(i*4)+.13*cos(t)),sin(t)*r+.37*b+.18*cos(i*5)];
+    });
+  });
+  function rain(x,z,mega){
+    const r=mega?4.6:3.68;
+    for(let i=0;i<3;i++){
+      const yaw=tau*i/3+.39,delay=.15*i;
+      L.VL(M,{geo:'el_spring',x,z,sx:r,sy:7.28,yaw,motion:1,w:.91,p:.32,d:.68,a:1.08,
+        c1:deep,core:0x18ddff,scroll:1.35,fres:.66,delay});
+      L.BU(M,x+r*.79*sin(yaw),.08,z+r*.79*cos(yaw),low()?12:23,{cells:[C.splash,C.droplet],
+        size:.23,c1:ice,c2:deep,spread:'up',spd:6.3,grav:7,life:1.1,delay});
+      L.node(M,x+r*.78*sin(yaw+2.39),6.33,z+r*.78*cos(yaw+2.39),1.06,
+        {w:.19,p:.19,d:.46,delay:.62+delay,c1:deep,core:ice});
     }
-  });
-  // A current with open sky between the jets, including in profile.
-  shape('jets',strip=>{
-    for(let j=0;j<7;j++)strip(3,16,(a,b)=>{
-      const k=j/6,t=b*2.1,side=(a-.5)*(.28-.24*b);
-      return [(k-.5)*2.32+.49*b*b+side,.13+(sin(t)*.8+.21*b)*(.76+.23*sin(7*j))+side*.31,
-        .48*cos(k*5+b*3)+.58*b*b+side*.7,.02+.85*b];
+  }
+  // Keep the existing field boundary and zone lifetime. Only this motif
+  // changes its raincloud. Both ranks use water without a lightning proc.
+  const field=M.fieldFx;
+  M.fieldFx=function(m,x,z,fx,life,e){
+    if(!e?.rain)return field.apply(this,arguments);
+    const r=Math.min(8.5,e.radius||fx),n=r>7?1.2:1,h=6.46;
+    const cloud={x,z,y:h,r:r*.76,h:.82,size:3.73*n,rise:.18,out:.21,life:2.94,a:.44,
+      rotv:.09,tint:0x577b9a,glow:0x73dfff,glowK:.22,drag:1.56,delay:.28};
+    L.emit(M,Math.max(.15,life-1.49),low()?18:22,G.CLOUD,cloud);
+    L.emit(M,Math.max(.15,life-1.02),low()?187:249,G.RAIN,{x,z,r:r*.97,h,spd:22,vx:-.86,
+      size:.097,str:.076,cells:[C.droplet],c1:ice,a:.76,hot:.1,delay:.71});
+    L.emit(M,Math.max(.15,life-1.07),low()?33:56,G.MOTES,{x,z,r:r*.93,y0:.04,h:0,
+      rise:.81,jit:1.45,cells:[C.splash,C.droplet],c1:ice,c2:deep,size:.17,life:.36,a:.72,hot:.12,delay:.79});
+    L.SG(M,{x,z,r:r*.98,tex:X.getSigilTex('p173_wet'),a:.62,spin:0,c1:0x086fa5,c2:ice,
+      core:0x079ace,w:.59,p:Math.max(.12,life-.97),d:.63});
+  };
+  const hues=[0x69381c,0xec1202,0xe6ebff,deep],cores=[0xad7040,0xff2602,0xc9ddff,0x20acff];
+  function link(x,z,mega){
+    const k=mega?1.15:1;
+    for(let j=0;j<4;j++)L.VL(M,{geo:'el_gather',x,z,sx:4.37*k,sy:3.55,yaw:PI*j/2+.19,
+      motion:4,w:.47,p:.24,d:.58,a:.71,c1:hues[j],core:cores[j],fres:.49,scroll:1.32,delay:j*.078});
+    L.node(M,x,3.54,z,1.24*k,{c1:ice,core:0xfff2be,w:.15,p:.24,d:.49,delay:.58});
+    for(const u of Game.players){
+      if(!u.alive||Math.hypot(x-u.x,z-u.z)>30)continue;
+      L.BM(M,{ax:x,ay:3.54,az:z,bx:u.x,by:1.26,bz:u.z,pat:4,amp:.24,width:.18,c1:ice,
+        core:0xffdfae,w:.14,p:.24,d:.41,delay:.74});
+    }
+  }
+  // One welded front. The final angular column joins the first by index, including
+  // at low quality. Animate the profile instead of spacing props around a circle.
+  const bands=8, columns=112;
+  function buildFront(){
+    const g=new THREE.BufferGeometry(), ix=[],uv=[];
+    for(let i=0;i<columns;i++)for(let j=0;j<=bands;j++){
+      uv.push(.5-.38*cos(tau*i/columns),.035+.86*j/bands);
+      const k=i*(bands+1)+j,n=((i+1)%columns)*(bands+1)+j;
+      if(j<bands)ix.push(k,k+1,n,n,k+1,n+1);
+    }
+    g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(uv.length*1.5),3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);
+    g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),16);
+    g.userData.shared=true;
+    return g;
+  }
+  const smooth=k=>{k=Math.min(1,Math.max(0,k));return k*k*(3-2*k)};
+  // Keep the facets readable even on pale floors.
+  function bedrock(){
+    return new THREE.ShaderMaterial({
+      transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{fade:{value:0}},
+      vertexShader:`varying vec3 rock; varying vec2 st;
+        void main(){rock=position;st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader:`varying vec3 rock; varying vec2 st; uniform float fade;
+        void main(){
+          vec3 n=normalize(cross(dFdx(rock),dFdy(rock)));
+          float light=.5+.5*dot(n,normalize(vec3(-.6,.85,.3)));
+          float grain=fract(sin(dot(floor(rock.xz*16.),vec2(41.31,72.93)))*327.71);
+          vec3 clay=mix(vec3(.19,.085,.04),vec3(.66,.39,.21),light*light);
+          clay*=.88+.16*grain+.09*sin(rock.y*22.);
+          float opacity=smoothstep(.035,.18,st.y)*(1.-smoothstep(.5,.88,st.y));
+          gl_FragColor=vec4(clay,opacity*fade);
+        }`
     });
-  });
-  shape('wind',strip=>{
-    for(let i=0;i<4;i++)strip(37,3,(a,b)=>{
-      const k=sin(PI*a),d=(b-.5)*k*(i===0?.061:.023);
-      return [2*a-1+i*.055,.17+.63*a+.13*sin(5.7*a+i*.32)+d+i*.061,
-        .46*sin(3.95*a-.89)+.11*i+d*.8,.13+.25*b+.38*(1-k)];
+  }
+  function firefront(){
+    return new THREE.ShaderMaterial({
+      transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{fade:{value:0},age:{value:0}},
+      vertexShader:`varying vec3 p; varying float h;
+        void main(){p=position;h=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader:`varying vec3 p; varying float h; uniform float fade,age;
+        void main(){
+          float a=atan(p.x,p.z);
+          float flow=sin(a*22.+3.*sin(a*5.+h*6.-age*14.)-h*5.);
+          float flicker=sin(a*54.+flow*3.+age*9.)*.08;
+          float heat=clamp(1.-h+.19*flow+flicker,0.,1.);
+          vec3 c=mix(vec3(.91,.07,.012),vec3(1.,.48,.035),smoothstep(.25,.8,heat));
+          c=mix(c,vec3(1.,.91,.49),smoothstep(.77,1.,heat));
+          gl_FragColor=vec4(c,fade*smoothstep(.04,.48,heat)*(1.-smoothstep(.65,.9,h)));
+        }`
     });
-  });
-  shape('basalt',strip=>{
-    for(let j=0;j<7;j++)strip(1,4,(a,b)=>{
-      const t=(j+a)*2*PI/7,r=(.55+.12*sin(3*t))*(b===1?.01:b===.75?.77:1-.12*b);
-      const y=b===1?.92:b*(1.06+.14*cos(t)+.11*sin(3*t));
-      return [cos(t)*r+.27*b,y,sin(t)*r-.18*b+.13*sin(PI*b)];
-    });
-  });
-  // Split lava fans with a bright interior and ragged, diverging edges.
-  shape('cinder',strip=>{
-    for(let j=0;j<9;j++)strip(4,12,(a,b)=>{
-      const t=j*2.4+b*.72,w=(a-.5)*(.48-.45*b)*(.8+.19*sin(b*21+j));
-      const r=.39+.37*b*b+.07*sin(j+b*6);
-      return [cos(t)*r-w*sin(t),b*(.76+.24*sin(15*j+1))+.04*sin(PI*a),sin(t)*r+w*cos(t),.05+.71*b];
-    });
-  });
-  // Painted channels on the shared solid shader. Stone seams fork across
-  // the cut, water thins into long tapering brushstrokes under the foam.
-  for(const lava of [false,true]) X.SIGILS[lava?'el_fault':'el_tide']=K=>{
-    const c=K.ctx;
-    c.fillStyle='#0000c8';c.fillRect(0,0,512,512);
-    for(let i=0;i<71;i++){
-      const x=256+251*sin(i*36),y=256+246*cos(i*19),d=12+(1+sin(45*i))*60;
-      c.fillStyle=lava?'#008400':'#00561f';
-      c.beginPath();c.moveTo(x,y);
-      if(lava){c.lineTo(x+24,y-d*.39);c.lineTo(x-6,y-d*.63);c.lineTo(x+12,y-d);c.lineTo(x-11,y-d*.63);c.lineTo(x+17,y-d*.4)}
-      else{c.quadraticCurveTo(x+14,y-44,x-2,y-d);c.quadraticCurveTo(x+33,y-42,x,y)}
-      c.fill();
+  }
+  function surge(s,floor){
+    const {b,r}=s.element, t=Math.min(1,s.age/.98), d=r*(1-(1-t)*(1-.19*t));
+    const sea=b===3&&window.__PATCH_P1016?.elementWater;
+    const decay=1-smooth((d/r-.68)/.32),lift=smooth(t*7)*decay;
+    const g=s.mesh.geometry,pos=g.attributes.position;
+    s.mesh.scale.setScalar(1);s.mesh.rotation.set(0,0,0);
+    s.mat.uniforms.uFade.value*=decay;
+    for(let i=0;i<columns;i++){
+      const a=i*tau/columns,dx=sin(a),dz=cos(a),w=sin(7*a-6*t)+.58*cos(13*a+7*t);
+      const jag=sin(37*a+2*t)*cos(15*a-6*t),curl=sin(4*a+7*t);
+      const fault=Math.floor(i/3),slip=sin(fault*53.72)+.47*cos(fault*14.32);
+      const gust=3*a-10*t, tongue=.5+.5*sin(a*26+3*w+8*t);
+      const offset=b===0?.31*slip:b===1?.27*sin(11*a+6*t)+.2*tongue:
+        b===2?.68*sin(gust)+.2*sin(2*gust):.12*w;
+      const rim=d+offset*lift,y=floor(s.x+rim*dx,s.z+rim*dz)-s.castFloor+.055;
+      for(let j=0;j<=bands;j++){
+        const v=j/bands,arch=sin(v*PI);
+        let h,z;
+        if(b===0){
+          // A steep leading face, tilted slab tops and a rubble slope behind.
+          z=-2.55*v+.15*jag*arch;
+          const ledge=.69+.30*cos(fault*27.12)+.12*jag;
+          h=j===2?ledge:j===3?ledge*(.85+.18*slip):j===4?.36*ledge:
+            j===5?.21*(1+jag):.04*arch;
+        }else if(b===1){
+          z=-.08-1.34*v*v+.24*arch+.39*jag*v;
+          h=.83*(v*(.49+.19*w+2.23*tongue*tongue)+.12*arch);
+        }else if(b===2){
+          // Three travelling gusts twist the silk-thin sheet back on itself.
+          z=-v*(1.55+.88*cos(gust))+.51*sin(gust+v*PI)*arch;
+          h=.16+.52*(1+cos(gust+v*PI))+.63*arch*(1+sin(gust));
+        }else{
+          // Bend the Hydromancer's profile around the totem. A different
+          // part of the breaker pitches forward as the swell travels.
+          const q=j*9/bands,n=Math.min(8,Math.floor(q)),f=q-n;
+          const lip=.52+.3*curl+.1*w, A=sea?.keys[1],B=sea?.keys[2];
+          if(A&&B){
+            z=(A[n][0]*(1-f)+A[n+1][0]*f)*(1-lip)+(B[n][0]*(1-f)+B[n+1][0]*f)*lip;
+            h=((A[n][1]*(1-f)+A[n+1][1]*f)*(1-lip)+(B[n][1]*(1-f)+B[n+1][1]*f)*lip)*(.62+.09*w+.08*curl);
+          }else{z=v-1;h=arch;}
+        }
+        const rr=Math.max(.01,rim+z*Math.min(1,d*.49));
+        const ground=b===0?floor(s.x+rr*dx,s.z+rr*dz)-s.castFloor+.065:y;
+        pos.setXYZ(i*(bands+1)+j,dx*rr,ground+Math.max(0,h)*lift,dz*rr);
+      }
+    }
+    pos.needsUpdate=true;g.computeVertexNormals();
+    if(b===0){
+      if(!s.rockMat)s.rockMat=bedrock();
+      s.mesh.material=s.rockMat;
+      s.rockMat.uniforms.fade.value=.96*lift;
+    }else if(b===1){
+      if(!s.fireMat)s.fireMat=firefront();
+      s.mesh.material=s.fireMat;
+      s.fireMat.uniforms.fade.value=.9*lift;
+      s.fireMat.uniforms.age.value=t;
+    }else if(sea){
+      if(!s.waterMat){
+        s.waterMat=sea.material(0);
+        for(const name of ['aB','aC','aD'])g.setAttribute(name,pos);
+        for(const name of ['nB','nC','nD'])g.setAttribute(name,g.attributes.normal);
+      }
+      s.mesh.material=s.waterMat;
+      const u=s.waterMat.uniforms;
+      u.uT.value=s.age;u.uStyle.value=1;u.uLip.value=.44;
+      u.uCurl.value=.8;u.uWob.value=.045;u.uHot.value=.23;
+      u.uFoam.value=.22+.58*t;u.uCrash.value=1-decay;
+      u.uOp.value=.87*lift;u.uErode.value=.58*(1-decay);
+    }
+  }
+  M.spiritWave=function(x,z,r,beat){
+    if(!(Number.isFinite(x+z+r+beat)&&r>0))return;
+    const b=beat&3;
+    L.VL(M,{x,z,element:{b,r,buildFront,surge},yaw:0,gt:true,w:.08,p:.83,d:.3,
+      c1:hues[b],core:cores[b],a:[.49,.86,.58,.71][b],fres:.68,scroll:1.61,bands:b===2?3:0});
+    if(b===0){
+      // Small slabs heave up from the floor behind the moving ridge.
+      for(let j=0;j<9;j++){
+        const yaw=j*tau/9+.084*sin(j*3);
+        for(let i=0;i<3;i++){
+          const u=(i+.61+.19*sin(j*23+i*5))/3,angle=yaw+.09*cos(i*7+j);
+          const d=u*r,delay=u*(.79+.17*u);
+          L.SO(M,{geo:'el_scree',x:x+d*sin(angle),z:z+d*cos(angle),scale:.7+.42*u,
+            sy:(.68+.52*sin(j*7+i)**2)*(1-.65*u),mode:1,ry:angle+.27*cos(j),
+            w:.17,p:.09,d:.38,delay:delay*2,heatK:.05,gloss:.06,c1:0x644632,edge:0xeb8536});
+        }
+      }
+    }else if(b!==2){
+      // A thin irregular spray peels away from the continuous surface.
+      for(let j=0;j<9;j++){
+        const a=tau*j/9+.09*cos(j*7),d=r*(.65+.08*sin(j*3));
+        L.BU(M,x+d*sin(a),.91,z+d*cos(a),low()?3:7,{cells:b===1?[C.ember,C.spark4]:[C.splash,C.droplet],
+          spd:2.4,grav:5.3,spread:'up',size:.15,life:.52,c1:b===1?0xff590e:ice,c2:hues[b],delay:d/r*1.72});
+      }
     }
   };
-  // Short P152 layers advance at twice game time.
-  function draw(fn,...args){
-    const o=args[args.length-1];
-    for(const key of ['delay','w','p','d'])if(o[key]!=null)o[key]*=1.8;
-    return fn(M,...args);
-  }
-  function wind(x,z,k,h,yaw,delay){
-    draw(L.VL,{geo:'el_wind',x,z,sx:k,sy:h,yaw,motion:1,rise:.76,a:.64,c1:0x53dda1,
-      core:0x98ffef,fres:.47,scroll:1.3,w:.29,p:.14,d:.43,delay});
-  }
-  function tide(x,z,k,h,yaw,delay,open=false){
-    if(!open){
-      draw(L.SO,{geo:'el_swell',x,z,mode:1,scale:k,sy:h/k,ry:yaw,w:.41,p:.17,d:.42,delay,
-        tex:X.getSigilTex('el_tide'),c1:sea,edge:0x16e0e9,heatK:.32,gloss:.15});
-    }
-    draw(L.VL,{geo:open?'el_jets':'el_swell',x,z,sx:k*1.03,sy:h*1.03,yaw,motion:3,a:open?1.58:.77,
-      c1:0x008fff,core:0x24d4ff,fres:.54,scroll:.97,w:.42,p:.15,d:.38,delay});
-    if(!open)draw(L.VL,{geo:'el_froth',x,z,sx:k,sy:h,yaw,motion:1,a:1.21,c1:foam,core:0xb9fffe,
-      fres:.58,scroll:1.39,w:.4,p:.16,d:.44,delay});
-    for(let j=-1;j<=1;j++){
-      draw(L.BU,x+j*k*.68*cos(yaw),h*(j===0?.91:.68),z-j*k*.68*sin(yaw),low()?9:17,
-        {cells:[C.droplet,C.splash],spread:'up',r0:k*.51,spd:4.2,grav:13,life:.88,size:.28,
-          c1:foam,c2:0xf4ffff,delay:delay+.27+.052*j});
-    }
-  }
-  function fissure(x,z,k,h,yaw,delay){
-    draw(L.SO,{geo:'el_basalt',tex:X.getSigilTex('el_fault'),x,z,mode:1,scale:k,sy:h/k,ry:yaw,w:.26,p:.26,d:.66,delay,
-      c1:0x292536,edge:0xff5005,heatK:.05,gloss:.09});
-    draw(L.VL,{geo:'el_cinder',x,z,sx:k*1.13,sy:h*1.34,yaw,motion:1,c1:0xff2500,core:0xff4200,
-      fres:.6,scroll:1.65,a:1.37,w:.21,p:.14,d:.39,delay:delay+.13});
-    draw(L.BU,x,.3,z,low()?8:17,{cells:[C.ember,C.spark4],spread:'up',spd:h*2.45,grav:18,
-      size:.21,str:.041,life:.66,c1:hot,c2:gold,delay:delay+.21});
-  }
-  function rain(x,z,mega){
-    const s=mega?1.2:1;
-    wind(x-.4,z-.2,3.8*s,2.14,-.34,0);
-    tide(x-.97*s,z-2.83*s,2.39*s,3.75*s,-.32,.08);
-    wind(x+.48,z-2.32,4.05*s,4.64,.29,.26);
-    if(!low())wind(x+.8,z+1.2,2.77*s,1.28,-.53,.45);
-    tide(x+2.91*s,z-2.21*s,1.05*s,2.05*s,-1.03,.31);
-    for(let j=0;j<3;j++)fissure(x-3.98*s+j*.5,z-1.42-j*.63,.71,1.86-j*.19,2.64,.06*j);
-    draw(L.node,x-1.15,2.38*s,z-2.1,1.26,{c1:foam,core:0xf0ffff,w:.11,p:.12,d:.24,delay:.31});
-    L.light(M,x,z,.84,.27,9);
-  }
-  function link(x,z,mega){
-    const s=mega?1.19:1;
-    // Ground split, magma thrust, counter-current and the last rising squall.
-    for(let j=0;j<5;j++){
-      const a=(j-2)*.61,d=(2.92+.47*cos(j*3))*s;
-      const px=x+d*sin(a),pz=z-d*cos(a),h=[1.8,3.9,2.48,3.39,1.56][j]*s;
-      fissure(px,pz,1.39*s,h,PI/2-a,.06*Math.abs(j-2));
-      if(!low()||j%2) draw(L.SO,{geo:'chunk',x:px,z:pz,y:.36,vx:1.35*sin(a),vz:-1.61*cos(a),vy:8+j*.57,grav:19,
-        scale:.37,c1:0x452923,edge:hot,wx:5,wy:-4,heatK:.1,w:.04,p:.33,d:.51,delay:.16});
-    }
-    draw(L.node,x,1.09,z,1.01,{c1:hot,core:0xff840d,w:.16,p:.12,d:.28,delay:.08});
-    L.light(M,x,z,1.1,.32,11);
-    tide(x-3.5*s,z-1.22,1.15*s,3.91*s,1.17,.27,true);
-    tide(x+3.54*s,z-1.28,1.09*s,3.43*s,-1.27,.35,true);
-    wind(x-.48,z-2.19,3.84*s,5.77*s,-.22,.45);
-    wind(x+.59,z-1.85,3.06*s,6.96*s,2.53,.57);
-    draw(L.BU,x,3,z,low()?17:41,{cells:[C.spark4,C.droplet],spread:'up',spd:9,grav:14,size:.25,str:.038,life:.6,c1:foam,c2:gold,delay:.65});
-    let i=0;
-    for(const u of Game.players){
-      if(!u.alive||Math.hypot(x-u.x,z-u.z)>30) continue;
-      const delay=.62+.035*i++;
-      draw(L.BM,{ax:x,ay:3.35,az:z,bx:u.x,by:1.34,bz:u.z,pat:4,amp:.37,width:.24,c1:foam,core:0xffffed,w:.1,p:.22,d:.42,delay});
-      draw(L.node,u.x,1.29,u.z,.72,{c1:foam,core:0xfff4ba,w:.11,p:.13,d:.33,delay:delay+.04});
-    }
-  }
   const cast=H.cast,ult=U.shaman;
   M.customUlt1231=true;
   H.cast=function(T,x,z,ctx){
@@ -257555,14 +257657,8 @@ window.EnemyKit206 = (function () {
       const u = ECL.u; if (!u || !cam) return;
       const C0 = cam.position, cin = !!window._slCinematicActive;
       if (cin) ECL.S.set(C0.x, 0, C0.z); else if (f) ECL.S.set(f.x, f.y, f.z); else return;   // where P181/P899 centre the sky dome this frame
-      // in the intro the eclipse slides, within the opening, toward the line from the lens through his head: a halo whenever the
-      // sweep brings the arch behind him, never out of the arch
-      const T = ECL.T.copy(ECL.P), fr = cin && window.__PATCH_P111 && window.__PATCH_P111.BossCinematic111 && window.__PATCH_P111.BossCinematic111.framing;
-      if (fr && fr.center && fr.bossHeight > 0) {
-        const hx = fr.center.x, hy = fr.minY + fr.bossHeight * 0.86, hz = fr.center.z, k = (ECL.P.z - C0.z) / ((hz - C0.z) || -1e-3);
-        if (k > 1) { T.x = Math.max(-1.0, Math.min(1.0, C0.x + (hx - C0.x) * k)); T.y = Math.max(5.0, Math.min(17.5, C0.y + (hy - C0.y) * k)); }
-      }
-      const d = ECL.d.copy(T).sub(C0), dist = d.length(); d.multiplyScalar(1 / dist);
+      // P1235: fixed point in the apse. Panning past Solarius should reveal the same sky through the same opening.
+      const d = ECL.d.copy(ECL.P).sub(C0), dist = d.length(); d.multiplyScalar(1 / dist);
       const o = ECL.o.copy(C0).sub(ECL.S), b = o.dot(d), c = o.lengthSq() - 200 * 200, t = -b + Math.sqrt(Math.max(0, b * b - c));
       const qx = C0.x + d.x * t - ECL.S.x, qy = C0.y + d.y * t - ECL.S.y, qz = C0.z + d.z * t - ECL.S.z, ql = Math.hypot(qx, qy, qz) || 1;
       // the opening's half-width as the lens sees it: 3.4u (the inner order, P1056), foreshortened, less the wall's depth when seen at a slant;
@@ -266484,6 +266580,7 @@ html body #hud-root #win-combo900.on,html body #win-combo900.draggable-win.on{di
 #win-combo900.pend .cb-gain{color:#fff}
 #win-combo900.count .cb-bar{opacity:1}
 body.sl-cinematic-active #win-combo900,body.mm-in #win-combo900{display:none!important}
+body.cb900-scene #sl-chat-wrap:not(:hover):not(:focus-within){opacity:0!important}
 body.cb900-scene #win-topbar{display:none!important} /* PATCH_P1118: hide top bar during combo cutscenes only; keep chat visible and boss intros unchanged */
 body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{cursor:crosshair!important}
 #p1114-ab-ring{position:absolute;inset:-2px;width:calc(100% + 4px);height:calc(100% + 4px);transform:rotate(-90deg);pointer-events:none;z-index:8;display:none}
@@ -273177,35 +273274,58 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     }
     const rig=b.finish(), head=rig.body; g.add(head);
     // Parallel-transport spine from the deep tail up to the base of the skull.
-    const tail=Builder(), cv=new THREE.CatmullRomCurve3([V(-8,-13,3),V(-5,-8,0),V(1,-7,-2),V(4.5,-4.8,-3.3),V(3.5,-2.5,-3.9),V(0.9,-1.45,-2),V(0,0,-0.7)]);
-    const radius=u=>0.35+0.96*Math.sin(2.38*u);
-    tail.add('body',coat,taper(cv.points,radius,{n:64,rad:seg}),null,0x0c415a);
-    const rows=[42,37,28][lod], cols=[18,16,14][lod], normal=V(0,1,0);
-    for(let i=0;i<rows;i++) {
-      const u=(i+0.25)/rows, v=cv.getPointAt(u), T=cv.getTangentAt(u), r=radius(u);
-      normal.addScaledVector(T,-normal.dot(T)).normalize();
-      for (let j=0;j<cols;j++) {
-        const a=(j+(i%2)*0.5)*PI*2/cols, N=normal.clone().applyAxisAngle(T,a), p=v.clone().addScaledVector(N,r*0.953);
-        // Tegular scales overlap toward the tail. Curl each plate over its neighbour,
-        // tip the lower edge and paint a chalky rim over a dark root.
-        const geo=new THREE.SphereGeometry(1,lod?6:8,4), pos=geo.attributes.position;
-        for(let v=0;v<pos.count;v++) {
-          const z=pos.getZ(v), a=pos.getX(v);
-          pos.setXYZ(v,a*r*4.32/cols*(1+0.37*z),r*(0.062*pos.getY(v)+.106-.06*z-.036*a*a),z*19.6/rows);
+    function spinePose(rising){
+      const tail=Builder(), cv=new THREE.CatmullRomCurve3(rising?
+        [V(-2,-20,0),V(1,-17,0),V(1.5,-13,-1),V(-1.3,-9,0),V(-1,-5,1),V(0,-2,0),V(0,-.55,0)]:
+        [V(-8,-13,3),V(-5,-8,0),V(1,-7,-2),V(4.5,-4.8,-3.3),V(3.5,-2.5,-3.9),V(0.9,-1.45,-2),V(0,0,-0.7)]);
+      const radius=u=>rising ? .035+1.28*Math.sin(2.3*u):0.35+0.96*Math.sin(2.38*u);
+      tail.add('body',coat,taper(cv.points,radius,{n:64,rad:seg}),null,0x0c415a);
+      const rows=[42,37,28][lod], cols=[18,16,14][lod], normal=rising?V(0,0,1):V(0,1,0);
+      for(let i=0;i<rows;i++) {
+        const u=(i+0.25)/rows, v=cv.getPointAt(u), T=cv.getTangentAt(u), r=radius(u);
+        normal.addScaledVector(T,-normal.dot(T)).normalize();
+        for (let j=0;j<cols;j++) {
+          const a=(j+(i%2)*0.5)*PI*2/cols, N=normal.clone().applyAxisAngle(T,a), p=v.clone().addScaledVector(N,r*0.953);
+          // Tegular scales overlap toward the tail. Curl each plate over its neighbour,
+          // tip the lower edge and paint a chalky rim over a dark root.
+          const geo=new THREE.SphereGeometry(1,lod?6:8,4), pos=geo.attributes.position;
+          for(let v=0;v<pos.count;v++) {
+            const z=pos.getZ(v), a=pos.getX(v);
+            pos.setXYZ(v,a*r*4.32/cols*(1+0.37*z),r*(0.062*pos.getY(v)+.106-.06*z-.036*a*a),z*19.6/rows);
+          }
+          geo.computeVertexNormals();
+          geo.applyMatrix4(new THREE.Matrix4().makeBasis(V().crossVectors(N,T),N,T).setPosition(p));
+          const back=Math.cos(a)>-0.62, paint=back?[0x1c7d82,0x206677,0x278c87,0x184b65][(i*7+j)%4]:0xc6b77f;
+          tail.add('body',coat,geo,null,(x,y,z)=>{
+            const f=(x-p.x)*T.x+(y-p.y)*T.y+(z-p.z)*T.z;
+            return K.cr.lerpHex(paint,f<0?(back?0x68c7ab:0xfef1bf):0x071832,Math.min(0.81,Math.abs(f)*rows*.036));
+          });
         }
-        geo.computeVertexNormals();
-        geo.applyMatrix4(new THREE.Matrix4().makeBasis(V().crossVectors(N,T),N,T).setPosition(p));
-        const back=Math.cos(a)>-0.62, paint=back?[0x1c7d82,0x206677,0x278c87,0x184b65][(i*7+j)%4]:0xc6b77f;
-        tail.add('body',coat,geo,null,(x,y,z)=>{
-          const f=(x-p.x)*T.x+(y-p.y)*T.y+(z-p.z)*T.z;
-          return K.cr.lerpHex(paint,f<0?(back?0x68c7ab:0xfef1bf):0x071832,Math.min(0.81,Math.abs(f)*rows*.036));
-        });
+        const a=v.clone().addScaledVector(normal,r*0.88), c=a.clone().addScaledVector(normal,0.93*r).addScaledVector(T,-0.93);
+        tail.add('body',i%3?coat:ridge,taper([a,a.clone().lerp(c,0.46).addScaledVector(T,0.19),c],v=>0.207*(1-v)+0.002,{n:5,rad:6,sy:1.56}),null,0x2aa6a0);
       }
-      const a=v.clone().addScaledVector(normal,r*0.88), c=a.clone().addScaledVector(normal,0.93*r).addScaledVector(T,-0.93);
-      tail.add('body',i%3?coat:ridge,taper([a,a.clone().lerp(c,0.46).addScaledVector(T,0.19),c],v=>0.207*(1-v)+0.002,{n:5,rad:6,sy:1.56}),null,0x2aa6a0);
+      const body=tail.finish().body; g.add(body); return body;
     }
-    const body=tail.finish().body; g.add(body);
-    return {head,body,jaw:rig.jaw};
+    const body=spinePose(false), rising=spinePose(true);
+    // Only the creature crosses the threshold. Keep the common kit materials intact.
+    const ceiling={value:1e4}, copies=new Map();
+    for(const part of [head,rising]) part.traverse(o=>{
+      if(!o.isMesh)return;
+      const src=o.material;
+      if(!copies.has(src)){
+        const m=src.clone();
+        m.onBeforeCompile=shader=>{
+          shader.uniforms.gateY=ceiling;
+          shader.vertexShader='varying float aboveGate; uniform float gateY;\n'+shader.vertexShader.replace('#include <project_vertex>',
+            '#include <project_vertex>\n aboveGate=(modelMatrix*vec4(transformed,1.)).y-gateY;');
+          shader.fragmentShader='varying float aboveGate;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',
+            '#include <clipping_planes_fragment>\n if(aboveGate>0.)discard;');
+        };
+        copies.set(src,m);
+      }
+      o.material=copies.get(src);
+    });
+    return {head,body,rising,ceiling,jaw:rig.jaw};
   }
   // A drawn star chart on the lip of the tear. Only the water within it flows.
   function chart() {
@@ -273282,15 +273402,15 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     // the passage sealed even when the arena pushes the physical camera forward.
     const passage=sheet(new THREE.PlaneGeometry(2,2),`
       vec2 v=uv*vec2(1.778,1.); float d=length(v); float th=atan(v.y,v.x);
-      float rush=t-2.45; float w=foam(v*4.+rush);
+      float rush=(t-3.22)*4.35; float w=foam(v*4.+rush);
       float z=1./(.19+d)+rush*5.+w*.17;
       float flutes=sin(th*17.+sin(z*3.)*.55);
       float folds=pow(.5+.5*cos(z*12.+flutes*.64+w*1.1),4.);
       float foamLine=pow(.5+.5*sin(th*54.+w*8.+rush*3.),12.)*smoothstep(.15,.86,foam(vec2(cos(th)*11.,sin(th)*4.+rush*5.)));
       vec3 throat=vec3(.01,.014,.043)+vec3(.01,.19,.23)*(folds*.81+.16)*(w+.6)+vec3(.28,.78,.94)*foamLine*w*.52;
-      float radius=.25+.19*rush+pow(smoothstep(2.96,3.36,t),4.)*3.3;
+      float radius=.25+.19*rush+pow(smoothstep(3.22,3.43,t),4.)*3.3;
       vec2 p=v/radius; float g=length(p);
-      float flash=exp(-abs(t-3.28)*27.);
+      float flash=exp(-abs(t-3.39)*27.);
       vec3 sky=mix(vec3(.029,.25,.57),vec3(.49,.87,1.2),.5-.47*uv.y);
       vec2 cl=v*vec2(1.6,4.)/(.6+abs(v.y))*(1.4+0.64*rush)+vec2(t*.74,-t);
       sky=mix(sky,vec3(1.56,1.49,1.39),smoothstep(.46,.71,foam(cl)));
@@ -273376,9 +273496,9 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     const {P}=x, k=ramp(4.25,5.04,t), low=Renderer3D.quality==='low';
     P.clock.value=t; P.height.value=ramp(0,0.32,t)*(1-ramp(4.32,4.96,t));
     P.lens.visible=x.myCam && t<1.25 && t>0.5;
-    P.passage.visible=x.myCam && t>=2.45 && t<3.45;
-    P.jet.visible=t>3.52&&t<4.31;
-    const y=py-size*1.15, fall=1.2+(y-1.2)*(1-ramp(3.52,4.23,t));
+    P.passage.visible=x.myCam && t>=3.22 && t<3.45;
+    P.jet.visible=t>3.69&&t<4.31;
+    const y=py-size*1.15, fall=1.2+(y-1.2)*(1-ramp(3.69,4.23,t));
     x.at(-0.6,0,0.5*(y+fall),P.jet.position);
     P.jet.scale.set(size*.67,Math.max(0.01,y-fall),size*.67);
     P.jet.rotation.y=t*1.91;
@@ -273426,12 +273546,12 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     const watching=!x.myCam&&!x.live;
     const size=watching?x.size*.57:x.size, H=watching?3.02:x.H, py=watching?5.45:x.py;
     const inside=t>=2.45&&t<3.45, spit=t>=3.45, close=ramp(4.45,4.86,t);
-    const up=ramp(1.08,1.76,t), bite=ramp(2.06,2.56,t), fall=Math.pow(ramp(3.56,4.25,t),1.45);
+    const up=ramp(1.08,1.76,t), bite=ramp(2.06,2.56,t), fall=Math.pow(ramp(3.72,4.25,t),1.45);
     if (x.A) { x.A.place(x.at(D,-1.7,0),x.faceBoss+0.27); x.A.pose(tide,t); }
     if (x.B) { x.B.place(x.at(D,1.7,0),x.faceBoss-0.27); x.B.pose(gate,t); }
     x.title(ramp(0,0.2,t)*(1-ramp(0.85,1.2,t)));
     if (x.bm && x.bossBase && !x.live) {
-      x.bm.visible=x.wasVisible && (t<2.45 || t>=3.64);
+      x.bm.visible=x.wasVisible && (t<2.45 || t>=3.72);
       if (x.giant) {
         const k=spit?ramp(3.67,4.23,t):1;
         x.bm.scale.copy(x.savedScale).multiplyScalar(.21+.79*k);
@@ -273445,43 +273565,62 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     }
     water.visible=(watching||!inside) && t<4.95;
     x.at(0,0,0.24+0.39*ramp(0.15,1.17,t)*(1-ramp(1.2,1.7,t))+0.11*(1-ramp(4.26,4.95,t)),water.position);
-    // A client opting out of a camera cut sees the same event from above.
-    // Keep the tear just behind the collar as it crosses from the breach to the descent.
-    const transit=ramp(2.45,3.45,t), retreat=ramp(2.45,2.96,t), emerge=ramp(3.18,3.57,t);
-    const front=watching&&x.giant ? Math.max(0,x.br-2.0)*(1-ramp(2.28,3.31,t)) : 0;
-    const pitch=watching ? .04+.14*bite+.07*transit : spit?1.03:inside?0:.23+.76*bite;
-    const turn=watching ? -.7*(1-bite)+1.36*transit : spit||inside?0:x.giant?-1.49:-.72*(1-bite);
-    head.visible=t>.94&&t<4.37&&(watching?retreat<1||emerge>0:!inside||t<2.83);
-    head.rotation.set(pitch,x.yaw+turn,0,'YXZ');
-    head.scale.setScalar(size*(1-ramp(4.04,4.37,t))*(watching?1-retreat+emerge:1));
-    if(watching) {
-      x.at(front+2.4+.6*bite-1.7*retreat+.31*emerge,-5.7*(1-bite)+5.05*transit-1.75*emerge,
-        -5+(H+5)*up-.18*bite+.08*transit,head.position);
-    } else if(spit) x.at(-1.7,0,py-size*.77,head.position);
-    else if(inside) x.at(-size*1.86+5*ramp(2.48,2.98,t),0,5,head.position);
-    else x.at((x.giant?6:-3)+3.3*bite,(x.giant?-10:-2.6)*(1-bite),
-      -5+(H+5)*up-(H-x.bh*.66)*bite+(x.giant?3.9*up-2.65*bite:0),head.position);
+    // The uncut gameplay view approaches the same fixed threshold along the water.
+    if (watching) {
+      const swing=ramp(2.06,2.45,t);
+      const front=x.giant?Math.max(0,x.br-2)*(1-swing):0;
+      x.at(front+2.4+.6*swing,-5.7+2.9*swing,-5+(H+5)*up+.18*swing,head.position);
+      head.rotation.set(.04-1.61*swing,x.yaw-.7+2.86*swing,0,'YXZ');
+    } else {
+      x.at((x.giant?6:-3)+3.3*bite,(x.giant?-10:-2.6)*(1-bite),
+        -5+(H+5)*up-(H-x.bh*.66)*bite+(x.giant?3.9*up-2.65*bite:0),head.position);
+      head.rotation.set(.23+.76*bite,x.yaw+(x.giant?-1.49:-.72*(1-bite)),0,'YXZ');
+    }
+    head.visible=t>.94&&!inside&&!spit;
+    head.scale.setScalar(size);
     P.jaw.rotation.x=0.25*ramp(1.11,1.8,t)-0.48*ramp(2.15,2.5,t)+0.48*ramp(2.5,2.76,t)-0.57*ramp(3.84,4.27,t);
-    body.visible=(!inside||watching&&retreat<1)&&!spit&&t>0.9;
-    body.position.copy(head.position); body.rotation.y=x.yaw; body.scale.setScalar(size/1.78*(watching?1-retreat:1));
-    const seal=ramp(4.28,4.76,t);
-    portal.visible=t>1.52&&t<4.86&&(!inside||watching);
-    portal.material.depthTest=true;
-    portal.rotation.set(watching?-.32-.12*transit:!x.full?1.05:spit?1.03:.55+.43*bite,x.yaw+(watching ? .76*transit : 0),0,'YXZ');
-    portal.scale.setScalar((x.full||watching?2.07:1.95)*size*ramp(1.52,1.98,t)*(1-close));
-    // Offset opposite the jaw axis so the crest projects in front of the rim.
-    if(watching) x.at(front+.7+.6*bite,-5.7*(1-bite)+5.05*transit,H-.18*bite+.08*transit,portal.position);
-    else if(!x.full) x.at(-1.7,0,py-1,portal.position);
-    else portal.position.set(0,0,-size*.67).applyQuaternion(head.quaternion).add(head.position);
+    body.visible=!inside&&!spit&&t>.9;
+    body.position.copy(head.position); body.rotation.y=x.yaw; body.scale.setScalar(size/1.78);
+    portal.visible=spit && t<4.86;
+    portal.rotation.set(PI/2,x.yaw,0,'YXZ');
     const hand=P.link.material.uniforms.caster.value;
     if(x.B) x.B.joint('hand_l',hand);
-    if (seal>0 && !x.live && x.B) portal.position.lerp(hand,seal*.9);
-    if (seal>0 && x.giant && x.myCam) portal.position.addScaledVector(x.F,Math.sin(PI*seal)*6);
+    const rise=inside&&t<3.22;
+    P.rising.visible=rise;
+    P.ceiling.value=1e4;
+    if(!spit){
+      const gateH=watching?5.65:H+2, side=watching?-2.8:-3, f=watching?3:0;
+      x.at(f,side,gateH,portal.position);
+
+      portal.visible=t>1.62&&t<3.22;
+      portal.scale.setScalar(2.61*size*ramp(1.62,2.18,t)*(1-ramp(3.16,3.22,t)));
+      if(rise){
+        const k=(t-2.45)/.77;
+        head.visible=true;body.visible=false;
+        head.rotation.set(-PI/2,x.yaw+2.16+.45*k,0,'YXZ');
+        head.scale.setScalar(size*.77);
+        x.at(f,side,(watching?3.2:gateH-size*2.95)*(1-k)+(gateH+size*10.15)*k,head.position);
+        P.rising.position.copy(head.position);
+        P.rising.rotation.y=head.rotation.y;
+        P.rising.scale.setScalar(size*.77/1.78);
+        P.ceiling.value=portal.position.y;
+      }
+    }else{
+      x.at(-1.7,0,py,portal.position);
+
+      portal.scale.setScalar(2.55*size*(1-close));
+      const dive=ramp(3.45,3.83,t);
+      head.visible=t<4.37;
+      head.rotation.set(1.28,x.yaw,0,'YXZ');
+      head.scale.setScalar(size*(1-ramp(4.04,4.37,t)));
+      x.at(-1.7,0,py+size*(2.55-3.34*dive),head.position);
+      P.ceiling.value=portal.position.y;
+    }
     P.link.visible=!!x.B && ((t>1.52 && t<2.24) || (t>4.29 && t<4.78));
     P.link.material.uniforms.gateAt.value.copy(portal.position);
     if(!spit) P.link.material.uniforms.gateAt.value.addScaledVector(x.Sd,.72*portal.scale.x);
     const breach=t<2.45;
-    P.surf.visible=(t>1.13 && t<2.41) || (spit && t<4.36);
+    P.surf.visible=(t>1.13 && t<2.41) || (spit && t>3.72&&t<4.36);
     P.surf.material.uniforms.giantVeil.value=x.giant&&x.myCam?1:0;
     if (breach) {
       x.at(x.giant?2:-3,x.giant?-11:-6,.22,P.surf.position);
@@ -273498,8 +273637,9 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     effects(x,t,dt,py,size);
     if (t<1.25) x.cam(D+(x.giant?7:4.4),-0.7+t,1.53-0.35*t,0,0,x.giant?6.7:2.2,x.giant?65:52);
     else if (t<2.45) x.cam(Math.max(17,D+9),x.giant?4:-7,x.giant?1.6:1.65,0,x.giant?-4:1.8,py*(x.giant ? .52 : .51),x.giant?79:72);
-    else if (inside) x.cam(1.2-9*ramp(2.6,3.45,t),0,5,-13,0,5,68);
-    else { const k=ramp(3.91,4.31,t); if(x.giant) x.cam(D+8,-6,7+5*k,0,0,16-7*k,68-6*k);
+    else if (rise) x.cam(17,-10,2.1,0,-3,H*.85,62);
+    else if (inside) x.cam(1.2-9*ramp(3.22,3.45,t),0,5,-13,0,5,68);
+    else { const k=ramp(3.91,4.31,t); if(x.giant) x.cam(D+8+2*k,-6,7+k,5*k,0,16-12.5*k,68+12*k);
       else x.cam(D+7.2,1.25,3.3,0,0,py*0.63*(1-k)+Math.max(2.8,x.bh*0.49)*k,69-13*k); }
     x.flash(0.99*Math.max(0,1-Math.abs(t-4.28)/0.13),null,x.at(x.br*.96,0,x.giant?3.8:1.8));
   };
@@ -278142,7 +278282,8 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
   try { if (window.VFX && typeof VFX.update === 'function' && !VFX.update._p1016) { const ou = VFX.update; const w = function (dt) { const o = ou.apply(this, arguments); try { if (!VFX._create._p1016) installRings(); const rn = performance.now() * 0.001, rd = clkR ? rn - clkR : 0; clkR = rn; if (typeof dt === 'number' && dt >= 0 && dt < 1) { CLK += Math.max(0, Math.min(rd, dt, 0.1)); clkOn = true; } const R3 = window.Renderer3D; if (poolWash && R3 && R3.vfxGroup && poolWash.parent !== R3.vfxGroup) R3.vfxGroup.add(poolWash); } catch (_e) {} return o; }; w._p1016 = true; VFX.update = w; } } catch (e) { warn('update', e); }
   try { if (window.Renderer3D && typeof Renderer3D.render === 'function' && !Renderer3D.render._p1110) { const or = Renderer3D.render; const w = function () { tsuFrame++; return or.apply(this, arguments); }; w._p1110 = true; Renderer3D.render = w; } } catch (e) { warn('render', e); } /* PATCH_P1110 */
   try { if (window.Game && typeof Game.startRun === 'function' && !Game.startRun._p1016) { const os = Game.startRun; const w = function () { const o = os.apply(this, arguments); setTimeout(() => { try { warm(true); } catch (_e) {} }, 1200); return o; }; w._p1016 = true; Game.startRun = w; } } catch (e) { warn('startRun', e); }
-  window.__PATCH_P1016 = { version: 1, warm, geos, POOL, start: startTsunami };
+  window.__PATCH_P1016 = { version: 1, warm, geos, POOL, start: startTsunami,
+    elementWater: {material:matOf,keys:TK} };
 })();
 /* PATCH_P1016_HYDRO_WATER_END */
 /* PATCH_P1060_UNIT_FRAMES - the hero frame and the target frame as one mirrored pair on the HUD's 40px grid (the user: "it's
