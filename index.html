@@ -1131,7 +1131,7 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.17.26</small>
+      <small id="mm-version">v2026.12.17.27</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -256293,6 +256293,9 @@ window.EnemyKit206 = (function () {
     // marking drawn on it (markings are their own meshes on top), and off on low
     const SH = { a: { value: 1 } };
     const shadowed = (m) => {
+      // P1241: mkMat reuses the material across runs. Install each shader hook once.
+      if (m.userData.p1241Shadows) return m;
+      m.userData.p1241Shadows = true;
       const o0 = m.onBeforeCompile, k0 = m.customProgramCacheKey;
       m.onBeforeCompile = function (sh, r) {
         if (o0) o0.call(this, sh, r); sh.uniforms.uShA899 = SH.a;
@@ -256554,7 +256557,10 @@ window.EnemyKit206 = (function () {
       const rng = mulberry((L.seed | 0) + 899), hold = new THREE.Group(); hold.name = 'p899_vault';
       const add = (g, m, o) => { const x = addMesh(hold, g, m, o); if (x) x.castShadow = false; return x; };
       // ---- materials
-      const coralGrain = (m) => { const o0 = m.onBeforeCompile, k0 = m.customProgramCacheKey;   // the coral had no surface at all: a two-scale grain in world space (its geometry carries no uv)
+      const coralGrain = (m) => {
+        if (m.userData.p1241Coral) return m;
+        m.userData.p1241Coral = true;
+        const o0 = m.onBeforeCompile, k0 = m.customProgramCacheKey;   // the coral had no surface at all: a two-scale grain in world space (its geometry carries no uv)
         m.onBeforeCompile = function (sh, r) { if (o0) o0.call(this, sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nfloat h899c(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }\nfloat n899c(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h899c(i), h899c(i + vec3(1.0, 0.0, 0.0)), f.x), mix(h899c(i + vec3(0.0, 1.0, 0.0)), h899c(i + vec3(1.0, 1.0, 0.0)), f.x), f.y), mix(mix(h899c(i + vec3(0.0, 0.0, 1.0)), h899c(i + vec3(1.0, 0.0, 1.0)), f.x), mix(h899c(i + vec3(0.0, 1.0, 1.0)), h899c(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z); }').replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= (0.72 + 0.42 * n899c(vP730W * 6.5)) * (0.84 + 0.26 * n899c(vP730W * 29.0));'); };
         m.customProgramCacheKey = function () { return 'p899coralG|' + (k0 ? k0.call(this) : ''); }; m.needsUpdate = true; return m; };
       const floorM = mkMat('p899floor', { color: 0x687474, rough: 1, metal: 0, env: 0.06, envHi: 0.12 }); floorM.map = floorTex(); sunlit(floorM, 0.4); shadowed(floorM); floorM.needsUpdate = true;
