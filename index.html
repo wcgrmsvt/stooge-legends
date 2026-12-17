@@ -830,7 +830,11 @@ body.mm-in #sl-chat-wrap,body.mm-in #sl-chat-pill{display:none!important}
 #mm .mm-shards{margin-left:10px;color:var(--mm-gold);font-variant-numeric:tabular-nums}#mm .mm-shards:empty{display:none}
 /* home */
 #mm #mm-version{position:absolute;right:34px;bottom:24px;font:500 19px/1.3 var(--mm-font-body);font-variant-numeric:tabular-nums;color:var(--mm-ink);text-shadow:0 1px 3px #000,0 0 6px #000;pointer-events:none}
-#mm #mm-logo{position:absolute;left:530px;top:4px;width:860px;height:258px;display:flex;align-items:center;justify-content:center;pointer-events:none}#mm #mm-logo img{max-width:100%;max-height:100%}
+/* P1185: reserve the center for the crest, even with long names and shard counts. */
+#mm #mm-logo{position:absolute;left:50%;transform:translateX(-50%);top:16px;width:726px;height:218px;display:flex;align-items:center;justify-content:center;pointer-events:none}#mm #mm-logo img{max-width:100%;max-height:100%}
+#mm #mm-home .mm-tools{max-width:534px;flex-wrap:wrap;justify-content:flex-end}
+#mm #mm-home .mm-tools .mm-btn:not(.mm-fs){padding:0 15px}
+#mm #mm-home #mm-logo>b{font-size:150px;letter-spacing:.015em}
 #mm #mm-logo b{font:800 130px/1 var(--mm-font-title);color:var(--mm-ink);text-align:center;text-shadow:0 4px 10px #000}#mm #mm-logo small{display:block;font-size:50px;color:var(--mm-gold);letter-spacing:.16em}
 #mm #mm-namebox{left:630px;top:430px;width:660px;padding:38px 56px 30px;text-align:center}
 #mm #mm-namebox h2{font-size:38px}#mm #mm-namebox p{margin:10px 0 22px}
@@ -840,10 +844,11 @@ body.mm-in #sl-chat-wrap,body.mm-in #sl-chat-pill{display:none!important}
 #mm #mm-saved .mm-btn{height:40px;padding:0 16px}
 #mm #mm-namego{width:100%;height:72px}
 #mm .mm-row2{display:flex;justify-content:center;gap:34px;margin-top:18px}
-#mm #mm-who{position:absolute;left:36px;top:24px;text-shadow:0 2px 5px #000;display:grid;gap:1px;justify-items:start}
+#mm #mm-who{position:absolute;left:36px;top:24px;max-width:528px;overflow-wrap:anywhere;text-shadow:0 2px 5px #000;display:grid;gap:1px;justify-items:start}
 #mm #mm-whoname{font:700 27px var(--mm-font-title);color:var(--mm-bright)}#mm #mm-sync{font-size:15px;color:var(--mm-dim)}
-#mm #mm-play{position:absolute;left:0;right:0;bottom:34px;display:flex;justify-content:center;align-items:center;gap:30px}
-#mm #mm-practice{font-size:22px;color:var(--mm-gold)}
+#mm #mm-play{position:absolute;left:0;right:0;bottom:34px;display:flex;flex-direction:column;align-items:center;gap:20px}
+#mm .mm-home-actions{display:flex;justify-content:center;gap:24px}
+#mm #mm-host[data-a="leave"]~.mm-join{display:none}
 #mm .mm-practice{display:grid;grid-template-columns:1.22fr 1fr;gap:36px;font-size:21px;color:var(--mm-ink);margin-top:14px}
 #mm .mm-practice h3{color:var(--mm-gold);font:700 19px var(--mm-font-body);margin:0 0 10px;text-transform:uppercase;letter-spacing:1px}
 #mm .mm-practice .mm-field{width:100%;height:54px;padding:0 16px;font-size:21px}
@@ -858,7 +863,17 @@ body.mm-in #sl-chat-wrap,body.mm-in #sl-chat-pill{display:none!important}
 #mm #mm-pdun.mm-training .mm-pr-actions{display:flex;padding:0;gap:6px}
 #mm #mm-pdun.mm-training .mm-pr-actions button{padding:0 5px;font-size:16px}
 #mm #mm-pdun.mm-training small{display:block;font-size:16px;text-align:center;color:#e3dbc9;margin:8px 0}
-#mm #mm-pdun #mm-train-link{position:absolute;right:15px;top:58px;font-size:16px;padding:4px;z-index:3}
+/* P1185. Keep the practice action in the panel flow below the normal run details. */
+#mm #mm-pdun #mm-train-link{display:block;width:calc(100% - 40px);height:46px;margin:10px auto 0;padding:0 8px;font:700 19px var(--mm-font-title)}
+#mm #mm-pdun #mm-train-link:before{border-width:18px;border-image-width:18px}
+#mm #mm-pdun.mm-can-train #mm-ksw{height:144px}
+#mm #mm-pdun.mm-can-train #mm-ksw :is(img,svg){width:112px;height:124px;margin-left:-56px;top:8px}
+#mm #mm-pdun.mm-can-train #mm-ksw b{top:48px;font-size:36px}
+#mm #mm-pdun.mm-can-train #mm-kst div{padding:8px 0}
+#mm.mm-a #mm-pdun.mm-can-train #mm-ksw{height:110px}
+#mm.mm-a #mm-pdun.mm-can-train #mm-ksw :is(img,svg){width:90px;height:100px;margin-left:-45px;top:3px}
+#mm.mm-a #mm-pdun.mm-can-train #mm-ksw b{top:37px;font-size:30px}
+#mm.mm-a #mm-pdun.mm-can-train #mm-kst div{padding:6px 0}
 body.practice1177 #end-modal:not(.hidden){z-index:2147483600!important}
 #mm .mm-practice b{color:var(--mm-bright)}
 #mm .mm-practice aside{display:flex;flex-direction:column;gap:20px}
@@ -886,10 +901,10 @@ body.practice1177 #end-modal:not(.hidden){z-index:2147483600!important}
 #mm #mm-kst .mm-btn{width:100%;font-size:17px;height:42px;margin-top:8px}
 #mm #mm-kst .mm-pr-name{display:block;text-align:center;color:var(--mm-gold);line-height:1.3;padding:8px 0}
 body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first-child{display:none!important}
-#mm .mm-side{width:330px;height:70px}#mm #mm-host{font-size:21px}#mm #mm-playb{width:410px;height:108px;font-size:50px}
+#mm .mm-side{width:330px;height:70px}#mm #mm-host,#mm #mm-practice{font-size:21px}#mm #mm-playb{width:410px;height:108px;font-size:50px}
 #mm .mm-join{display:flex}#mm #mm-code{flex:1;height:70px;font:700 23px var(--mm-font-body);letter-spacing:.12em;text-transform:uppercase}#mm #mm-code::placeholder{letter-spacing:0;text-transform:none;font-weight:500;font-size:19px}
-#mm .mm-join .mm-btn{height:70px;width:106px;font-size:20px;padding:0}
-#mm #mm-err{position:absolute;left:0;right:0;bottom:164px;height:30px;text-align:center;font-weight:600;font-size:18px;color:var(--mm-danger);text-shadow:0 2px 4px #000}#mm #mm-err.mm-info{color:var(--mm-ink)}
+#mm .mm-join .mm-btn{height:70px;width:106px;font-size:21px;padding:0}
+#mm #mm-err{position:absolute;left:0;right:0;bottom:254px;height:30px;text-align:center;font-weight:600;font-size:18px;color:var(--mm-danger);text-shadow:0 2px 4px #000}#mm #mm-err.mm-info{color:var(--mm-ink)}
 
 /* hero select frame */
 #mm #mm-bar{position:absolute;left:-2000px;right:-2000px;top:0;height:74px;padding:0 2000px;background:linear-gradient(#1a1612f2,#0c0a08f2);border-bottom:1px solid #000;box-shadow:0 1px 0 var(--mm-edge),0 8px 26px #0009}
@@ -1094,7 +1109,7 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.17.9</small>
+      <small id="mm-version">v2026.12.17.10</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -1109,10 +1124,12 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
         <div id="mm-who"><b id="mm-whoname"></b><button class="mm-link" data-a="rename">Change name</button><span id="mm-sync"></span></div>
         <div class="mm-tools"><button class="mm-btn mm-plate" data-a="leaderboard">Leaderboard</button><button class="mm-btn mm-plate" data-a="forge">Soul Forge<span class="mm-shards"></span></button><button class="mm-btn mm-plate" data-a="settings">Settings</button><button class="mm-btn mm-plate mm-fs" data-a="fullscreen" data-fs984="1" data-tip="Full screen (L)" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
         <div id="mm-play">
-          <button class="mm-btn mm-plate mm-side" data-a="host" id="mm-host">Host a party</button>
           <button class="mm-big" data-a="play" id="mm-playb">Play</button>
-          <button class="mm-btn mm-plate mm-side" data-a="practice" id="mm-practice">Dungeon Practice</button>
-          <div class="mm-join mm-side"><label class="mm-codew"><input id="mm-code" class="mm-field" maxlength="5" autocomplete="off" spellcheck="false" placeholder="Room code" aria-label="Room code"></label><button class="mm-btn mm-plate" data-a="join">Join</button></div>
+          <div class="mm-home-actions">
+            <button class="mm-btn mm-plate mm-side" data-a="host" id="mm-host">Host a party</button>
+            <button class="mm-btn mm-plate mm-side" data-a="practice" id="mm-practice">Dungeon Practice</button>
+            <div class="mm-join mm-side"><label class="mm-codew"><input id="mm-code" class="mm-field" maxlength="5" autocomplete="off" spellcheck="false" placeholder="Room code" aria-label="Room code"></label><button class="mm-btn mm-plate" data-a="join">Join</button></div>
+          </div>
         </div>
         <div id="mm-err" role="status"></div>
       </div>
@@ -1141,7 +1158,7 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
     <div id="mm-toast"></div>
   </div>
 </div>
-<i hidden class="on mm-a mm-ab mm-abd mm-abs mm-abx mm-accent mm-acts mm-alive mm-an mm-arr mm-art mm-back mm-bar mm-bg mm-big mm-bright mm-bst mm-btn mm-busy mm-c mm-car mm-card mm-cb mm-cbb mm-cbi mm-cbl mm-cblk mm-cbm mm-cbx mm-chip mm-choice mm-code mm-codew mm-codex mm-copied mm-cpy mm-danger mm-dark mm-destination mm-dim mm-dng mm-done mm-dots mm-dps mm-dressed mm-edge mm-edge2 mm-em mm-ember mm-emblem mm-err mm-f mm-faint mm-field mm-fig mm-fill mm-filt mm-find mm-fl mm-font-body mm-font-title mm-fps-sel mm-fradv mm-fradvb mm-frb mm-frdev mm-frgo mm-frl mm-frm mm-frpre mm-frpv mm-frpvw mm-frr mm-frs mm-frsay mm-frsub mm-frtest mm-frveil mm-fs mm-gd mm-gh mm-gold mm-grid mm-hascb mm-hc mm-head mm-healer mm-hglow mm-hhead mm-hide mm-hn mm-home mm-host mm-hot mm-hr mm-hub mm-in mm-info mm-ink mm-irace mm-iskin mm-join mm-k mm-kk mm-ks mm-kst mm-ksw mm-kt mm-lb mm-lb-hdr mm-lb-ks mm-lb-list mm-lb-me mm-lb-nm mm-lb-note mm-lb-rc mm-lb-rk mm-lb-row mm-lb-sep mm-lb-state mm-lb-sub mm-lb-tm mm-lb-top mm-lb-top1 mm-lb-you mm-lc mm-ld mm-ldin mm-ldp mm-link mm-lit mm-live mm-lk mm-lkd mm-lock mm-log mm-logo mm-long mm-mb mm-mbox mm-me mm-med mm-mem mm-mhead mm-modal mm-mode mm-mt mm-mx mm-n mm-n5 mm-n6 mm-n7 mm-n8 mm-n9 mm-name mm-nameback mm-namebox mm-namego mm-namehint mm-new mm-nm mm-nm2 mm-nml mm-note mm-notes mm-nx mm-off mm-ok mm-old mm-on mm-open mm-opening mm-options mm-ours mm-pabs mm-pan mm-panel mm-panel2 mm-party mm-pchat mm-pdun mm-pgrid mm-ph mm-ph2 mm-pick mm-picking mm-pinfo mm-place-find mm-places mm-plate mm-play mm-playb mm-por mm-pparty mm-pr-actions mm-pr-name mm-practice mm-predressed mm-pv mm-r mm-r-dps mm-r-healer mm-r-support mm-r-tank mm-races mm-rc mm-rh mm-rl mm-room mm-roomcode mm-row2 mm-rw mm-s1 mm-s2 mm-s3 mm-saved mm-say mm-scene mm-scr mm-seg mm-sel mm-set mm-setup mm-shards mm-shd mm-side mm-sil mm-sk mm-st mm-st2 mm-stage mm-stagecard mm-step mm-steps mm-stl mm-support mm-sync mm-sys mm-t1 mm-t2 mm-t3 mm-t4 mm-tab mm-tank mm-tck mm-tg mm-tiers mm-tip mm-title mm-toast mm-tools mm-torches mm-train mm-train-link mm-training mm-tsm mm-u mm-u-frame mm-u-hide mm-u-home mm-u-plate mm-u-red mm-version mm-wait mm-well mm-who mm-whoname mm-why mm-wide mm-wn mm-worn"></i>
+<i hidden class="on mm-a mm-ab mm-abd mm-abs mm-abx mm-accent mm-acts mm-alive mm-an mm-arr mm-art mm-back mm-bar mm-bg mm-big mm-bright mm-bst mm-btn mm-busy mm-c mm-can-train mm-car mm-card mm-cb mm-cbb mm-cbi mm-cbl mm-cblk mm-cbm mm-cbx mm-chip mm-choice mm-code mm-codew mm-codex mm-copied mm-cpy mm-danger mm-dark mm-destination mm-dim mm-dng mm-done mm-dots mm-dps mm-dressed mm-edge mm-edge2 mm-em mm-ember mm-emblem mm-err mm-f mm-faint mm-field mm-fig mm-fill mm-filt mm-find mm-fl mm-font-body mm-font-title mm-fps-sel mm-fradv mm-fradvb mm-frb mm-frdev mm-frgo mm-frl mm-frm mm-frpre mm-frpv mm-frpvw mm-frr mm-frs mm-frsay mm-frsub mm-frtest mm-frveil mm-fs mm-gd mm-gh mm-gold mm-grid mm-hascb mm-hc mm-head mm-healer mm-hglow mm-hhead mm-hide mm-hn mm-home mm-home-actions mm-host mm-hot mm-hr mm-hub mm-in mm-info mm-ink mm-irace mm-iskin mm-join mm-k mm-kk mm-ks mm-kst mm-ksw mm-kt mm-lb mm-lb-hdr mm-lb-ks mm-lb-list mm-lb-me mm-lb-nm mm-lb-note mm-lb-rc mm-lb-rk mm-lb-row mm-lb-sep mm-lb-state mm-lb-sub mm-lb-tm mm-lb-top mm-lb-top1 mm-lb-you mm-lc mm-ld mm-ldin mm-ldp mm-link mm-lit mm-live mm-lk mm-lkd mm-lock mm-log mm-logo mm-long mm-mb mm-mbox mm-me mm-med mm-mem mm-mhead mm-modal mm-mode mm-mt mm-mx mm-n mm-n5 mm-n6 mm-n7 mm-n8 mm-n9 mm-name mm-nameback mm-namebox mm-namego mm-namehint mm-new mm-nm mm-nm2 mm-nml mm-note mm-notes mm-nx mm-off mm-ok mm-old mm-on mm-open mm-opening mm-options mm-ours mm-pabs mm-pan mm-panel mm-panel2 mm-party mm-pchat mm-pdun mm-pgrid mm-ph mm-ph2 mm-pick mm-picking mm-pinfo mm-place-find mm-places mm-plate mm-play mm-playb mm-por mm-pparty mm-pr-actions mm-pr-name mm-practice mm-predressed mm-pv mm-r mm-r-dps mm-r-healer mm-r-support mm-r-tank mm-races mm-rc mm-rh mm-rl mm-room mm-roomcode mm-row2 mm-rw mm-s1 mm-s2 mm-s3 mm-saved mm-say mm-scene mm-scr mm-seg mm-sel mm-set mm-setup mm-shards mm-shd mm-side mm-sil mm-sk mm-st mm-st2 mm-stage mm-stagecard mm-step mm-steps mm-stl mm-support mm-sync mm-sys mm-t1 mm-t2 mm-t3 mm-t4 mm-tab mm-tank mm-tck mm-tg mm-tiers mm-tip mm-title mm-toast mm-tools mm-torches mm-train mm-train-link mm-training mm-tsm mm-u mm-u-frame mm-u-hide mm-u-home mm-u-plate mm-u-red mm-version mm-wait mm-well mm-who mm-whoname mm-why mm-wide mm-wn mm-worn"></i>
 <script id="mm-early">
 /* PATCH_P971 (early part): runs before the game has loaded. Scales the stage, starts the Home scene, shows the name screen
    (with the last name filled in) and keeps the player's click or typed name until the game is ready (menu.js takes over). */
@@ -33729,9 +33746,11 @@ composer: null,
       resolveTargetForCast(unit, ab, explicitTargetId) {
         if (ab.targetType === 'self' || ab.targetType === 'ground') return null;
         const explicit = explicitTargetId ? Game.findEntityById(explicitTargetId) : null;
+        // P1190. A dying cast target must not turn a companion's next shot into a new pull.
+        if (explicit && explicit.alive && explicit.team === 'enemy' && !explicit.aggroed && CompanionAI.tankDown1190(unit)) return null;
         if (ab.targetType === 'enemy') {
           if (explicit && explicit.alive && explicit.team === 'enemy' && !explicit.sarumanInvisible && !explicit.tagReserve) return explicit;
-          return Game.findNearestEnemy(unit.x, unit.z);
+          return CompanionAI.retarget1190(unit);
         }
         if (ab.targetType === 'ally') {
           if (explicit && explicit.alive && explicit.team === 'ally' && (!explicit.isMinion || explicit.healable)) return explicit;
@@ -33739,13 +33758,13 @@ composer: null,
         }
         if (ab.targetType === 'dual') {
           if (explicit && explicit.alive && !explicit.sarumanInvisible && !explicit.tagReserve) {
-            if (explicit.isMinion && !explicit.healable) return Game.findNearestEnemy(unit.x, unit.z);
+            if (explicit.isMinion && !explicit.healable) return CompanionAI.retarget1190(unit);
             return explicit;
           }
           // Default dual-target: heal lowest injured ally < 85%, otherwise damage nearest enemy
           const low = Game.findLowestHealableAlly();
           if (low && (low.hp / low.maxHp) < 0.85) return low;
-          return Game.findNearestEnemy(unit.x, unit.z);
+          return CompanionAI.retarget1190(unit);
         }
         return null;
       },
@@ -33962,6 +33981,12 @@ composer: null,
         }
 
         // Strict Range Enforcement
+        // P1190. Choose a single-target spell instead of placing a new rain or anomaly over a sleeping pack.
+        if (slotIdx === 3 && groundPos && (unit.classId === 'hunter' || unit.classId === 'mage') && CompanionAI.tankDown1190(unit)) {
+          const mega = (unit.abilityRanks?.[slotIdx] || 0) >= 4;
+          const radius = unit.classId === 'hunter' ? (mega ? 8 : 6.5) + 0.45 : (mega ? 7.5 : 6) + 0.4;
+          if (Game.enemies.some(e => e.alive && !e.aggroed && e.packId && Math.hypot(e.x - groundPos.x, e.z - groundPos.z) <= radius)) return { ok: false, reason: 'Unengaged pack' };
+        }
         if (ab.range > 0) {
           if (ab.targetType === 'ground') {
             if (!groundPos) return { ok: false, reason: 'Select Ground Location' };
@@ -40413,6 +40438,38 @@ composer: null,
        15. SMART AI COMPANIONS (RESOURCE PARITY, 5s MANA RULE & MECHANIC DODGE)
        ========================================================================= */
     const CompanionAI = {
+      // P1190. Only companions in a crawl which actually lost its last tank.
+      tankDown1190(p) {
+        return !!(p && p.isAI && window.Crawl85 && Crawl85.active && Crawl85.phase === 'crawl'
+          && Game.players.some(a => a && a.role === 'tank' && !a.alive)
+          && !Game.players.some(a => a && a.role === 'tank' && a.alive));
+      },
+      retarget1190(p) {
+        return this.tankDown1190(p) ? Game.findPriorityEnemy(p) : Game.findNearestEnemy(p.x, p.z);
+      },
+      // Limit repeated spacing moves around the closest live human, or the fallen tank in an all-AI recovery.
+      // A dodge or a fixate still takes priority. Apply this after waypoint selection.
+      regroup1190(p, goal) {
+        if (!goal || !this.tankDown1190(p) || !Crawl85.inPullCombat ||
+            Game.enemies.some(e => e.alive && e.fixateTargetId === p.id && e.fixateTimer > 0)) return goal;
+        const dist = (a,b) => Math.hypot(a.x - b.x, a.z - b.z);
+        let anchor = null;
+        for (const a of Game.players) {
+          if (a && a.alive && !a.isAI && !a.isBot && (!anchor || dist(p,a) < dist(p,anchor))) anchor = a;
+        }
+        anchor = anchor || Game.players.find(a => a && a.role === 'tank');
+        const away = dist(p, anchor);
+        if (away < 12 || dist(goal, anchor) < away) return goal;
+        // Let melee close on a live pull, and let casters regain range or line of sight.
+        const enemy = Game.findPriorityEnemy(p);
+        if (enemy && enemy.aggroed && dist(goal, enemy) < dist(p, enemy) &&
+            (dist(p, enemy) > (CLASSES[p.classId].abilities[0].range || 4) || !Crawl85.hasLineOfSight(p.x, p.z, enemy.x, enemy.z))) return goal;
+        if (away > 13) return Crawl85.steerTowards(p.x, p.z, anchor.x, anchor.z);
+        if (away >= 12) {
+          p._p85StuckT = 0; // deliberately holding formation, not stuck at a wall
+          return null;
+        }
+      },
       update(dt) {
         for (const p of Game.players) {
           if (!p.alive || !p.isAI) continue;
@@ -40429,7 +40486,8 @@ composer: null,
 
           // 1) Compute tactical movement target (mechanic avoidance + soak + tether + role spacing)
           const wasSafe = !this.isInTelegraphDanger(p);
-          const moveGoal = this.computeMoveGoal(p);
+          const goal = this.computeMoveGoal(p);
+          const moveGoal = wasSafe ? this.regroup1190(p, goal) : goal;
           let moved = false;
           if (moveGoal) {
             const dx = moveGoal.x - p.x;
@@ -66004,7 +66062,7 @@ composer: null,
                 if (!owner || !owner.alive) continue;
                 let tgt = this.findEntityById(mv.targetId);
                 if (!tgt || !tgt.alive || tgt.sarumanInvisible || tgt.tagReserve) {
-                  tgt = this.findNearestEnemy(owner.x, owner.z);
+                  tgt = CompanionAI.retarget1190(owner);
                 }
                 if (tgt && tgt.alive) {
                   Combat.dealDamage(owner, tgt, mv.dmg);
@@ -66890,7 +66948,7 @@ composer: null,
             for (let bi = 0; bi < boltCount; bi++) {
               let targetForBolt = tgt;
               if (mega && bi >= 3 && livingEnemies.length > 1) {
-                const alt = livingEnemies.find(e => e.id !== tgt.id && Math.hypot(e.x - tgt.x, e.z - tgt.z) <= 8.5);
+                const alt = livingEnemies.find(e => e.id !== tgt.id && (e.aggroed || !CompanionAI.tankDown1190(unit)) && Math.hypot(e.x - tgt.x, e.z - tgt.z) <= 8.5);
                 if (alt) {
                   targetForBolt = alt;
                   ricochets.push({ x: +alt.x.toFixed(1), z: +alt.z.toFixed(1) });
@@ -66943,7 +67001,7 @@ composer: null,
 
             const chains = [];
             const chainTargets = livingEnemies
-              .filter(e => e.id !== tgt.id && Math.hypot(e.x - tgt.x, e.z - tgt.z) <= 8.5)
+              .filter(e => e.id !== tgt.id && (e.aggroed || !CompanionAI.tankDown1190(unit)) && Math.hypot(e.x - tgt.x, e.z - tgt.z) <= 8.5)
               .sort((a, b) => Math.hypot(a.x - tgt.x, a.z - tgt.z) - Math.hypot(b.x - tgt.x, b.z - tgt.z))
               .slice(0, Math.max(1, ch));
             chainTargets.forEach(e => {
@@ -78755,7 +78813,7 @@ composer: null,
               if (!owner || !owner.alive) { this.hunterSentinels64.splice(i, 1); continue; }
               let tgt = this.findEntityById(s.targetId);
               if (!tgt || !tgt.alive || tgt.sarumanInvisible || tgt.tagReserve) {
-                tgt = this.findNearestEnemy(owner.x, owner.z);
+                tgt = CompanionAI.retarget1190(owner);
                 if (tgt) { s.targetId = tgt.id; owner.hunterVerdictTargetId = tgt.id; }
               }
               const haste = Combat.getUnitHaste ? Combat.getUnitHaste(owner) : 0;
@@ -112757,6 +112815,8 @@ composer: null,
           const bossOnly1177 = this.practice1177 && this.practice1177.bossOnly;
           const sp = bossOnly1177 ? { x: 0, z: 11.5 } : Crawl85.layout.spawnPos;
           const edSp = Crawl85.layout.entryDir || 1;
+          // P1186. Look along the first hall, away from the closed postern.
+          const entryYaw1186 = !bossOnly1177 && Crawl85.layout.archetype === 'p155_orthanc' ? Math.atan2(21, 17) : 0;
           if (!bossOnly1177) this.players.forEach((p, idx) => {
             if (!p) return;
             const rawX = (p.role === 'tank') ? (sp.x - edSp * 3.0) : (sp.x + (idx - 2) * 1.8);
@@ -112764,7 +112824,7 @@ composer: null,
             const cl = Renderer3D.clampToArena(rawX, rawZ, 1.3);
             p.x = cl.x; p.z = cl.z;
             p.renderX = p.x; p.renderZ = p.z;
-            p.facing = edSp > 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
+            p.facing = entryYaw1186 ? entryYaw1186 - Math.PI : (edSp > 0 ? -Math.PI * .5 : Math.PI * .5);
             if (p.chefGrillActive && p.chefGrillX != null) {
               const gCl = Renderer3D.clampToArena(p.x - edSp * 1.5, p.z - 1.5, 1.2);
               p.chefGrillX = gCl.x; p.chefGrillZ = gCl.z;
@@ -112777,7 +112837,7 @@ composer: null,
             m.renderX = m.x; m.renderZ = m.z;
             m._p85PrevX = m.x; m._p85PrevZ = m.z;
           });
-          this.camYaw = 0;
+          this.camYaw = entryYaw1186;
           if (Renderer3D._smoothCamFocus) Renderer3D._smoothCamFocus.set(sp.x, Crawl85.getFloorY(sp.x, sp.z), sp.z);
 
           const bossStage = this.resolveWingStage(wingBossId, 4, wing);
@@ -130973,7 +131033,8 @@ composer: null,
         'boss_ash.mp3': [-15.5, -0.5], 'boss_aurelia.mp3': [-13.3, 0.4], 'boss_chronos.mp3': [-10.8, 2.3], 'boss_dooku.mp3': [-16.4, 0.6],
         'boss_frieren_1.mp3': [-10.2, 1.5], 'boss_kaelthyr.mp3': [-13.5, 0.5], 'boss_kitava.mp3': [-15.7, -0.3], 'boss_malakor.mp3': [-13.2, 0.3],
         'boss_morvath.mp3': [-13.5, -0.6], 'boss_nyxara.mp3': [-16.3, 0.3], 'boss_pegasus.mp3': [-13.6, 0.1], 'boss_rex.mp3': [-9.5, 0.6],
-        'boss_saruman.mp3': [-14.4, 0.1], 'boss_solarius.mp3': [-17.4, -1.5], 'boss_valkorath.mp3': [-12.0, 1.4]
+        'boss_saruman.mp3': [-14.4, 0.1], 'boss_solarius.mp3': [-17.4, -1.5],
+        'boss_valkorath_1.mp3': [-16.2, -0.8], 'boss_valkorath_2.mp3': [-15.8, -0.9]
       };
 
       // PATCH_P264: CUE POINTS, in seconds, detected from each file's energy envelope and spectral flux (1 s loudness,
@@ -130997,7 +131058,8 @@ composer: null,
         'boss_rex.mp3':       { introStart: 1.3,  dropAt: 5.9,  loopStart: 0 },
         'boss_saruman.mp3':   { introStart: 0,    dropAt: 29.7, loopStart: 0 },
         'boss_solarius.mp3':  { introStart: 0,    dropAt: 21.8, loopStart: 0 },
-        'boss_valkorath.mp3': { introStart: 0,    dropAt: 16.8, loopStart: 0 },
+        // P1184: land the orchestral crash on the handoff to combat. Subsequent cycles play in full.
+        'boss_valkorath_1.mp3': { introStart: 0,  dropAt: 33.3, loopStart: 0 },
         'biome_pegasus.mp3':  { introStart: 0,    dropAt: 2.0,  loopStart: 0 },
         'biome_frieren_1.mp3':{ introStart: 0,    dropAt: 22.5, loopStart: 0 },
         'lobby.mp3':          { introStart: 0,    dropAt: 0,    loopStart: 0 }
@@ -131082,7 +131144,7 @@ composer: null,
         solarius:     { title: 'Solarius — Archon of the Eclipse',     tracks: ['music/boss_solarius.mp3'] },
         nyxara:       { title: 'Nyxara — Matriarch of the Void',       tracks: ['music/boss_nyxara.mp3'] },
         aurelia:      { title: 'Aurelia — Astral Empress',             tracks: ['music/boss_aurelia.mp3'] },
-        valkorath:    { title: 'Valkorath — The Saber Sovereign',      tracks: ['music/boss_valkorath.mp3'] },
+        valkorath:    { title: 'Valkorath — The Saber Sovereign',      tracks: ['music/boss_valkorath_1.mp3', 'music/boss_valkorath_2.mp3'] },
         morvath:      { title: 'Morvath — Blightlord of the Ossuary',  tracks: ['music/boss_morvath.mp3'] },
         frieren_fern: { title: 'Frieren & Fern — Boss Encounter',      tracks: ['music/boss_frieren_1.mp3', 'music/frieren_shared.mp3'] },
         frieren:      { title: 'Frieren & Fern — Boss Encounter',      tracks: ['music/boss_frieren_1.mp3', 'music/frieren_shared.mp3'] }
@@ -149571,7 +149633,44 @@ composer: null,
         choir(b, { t: 0.55, d: 2.4, notes: ['D4', 'F#4', 'A4', 'D5'], v: ['a', 'o'], amp: 0.36 });
         lyre(b, 0.6, ['D4', 'F#4', 'A4', 'D5', 'F#5', 'A5', 'D6'], 0.05, 0.4, 1.6);
       };
-      def('bd_finale_epic', 0.92, 4.2, 'hall', b => { bdCore(b); bell(b, 1.0, 'D6', 0.16); bell(b, 1.12, 'A6', 0.12); }, true);
+      // PATCH_P1191: Original D major answer to the Valor lyre, in three rising phrases.
+      def('bd_finale_epic', 0.92, 4.2, 'hall', b => {
+        // Staggered natural horn attacks, rounded by the bell and a little air.
+        const call=(t,notes,d,a)=>{
+          for(const n of notes) {
+            const f=hz(n), at=t+rr(0,.018), start=Math.floor(at*SR), v=rr(4.7,5.5)
+            let p=rr(0,TAU)
+            for(let i=0;i<d*SR;i++){
+              const s=i/SR, env=Math.min(1,s/.03)*Math.min(1,(d-s)/.12)
+              const bloom=Math.exp(-s*.93)*(1-.55*Math.exp(-s*40))
+              p+=TAU*f/SR*(1-.024*Math.exp(-s*37)+.0037*Math.sin(TAU*v*s)*Math.min(s*4,1))
+              const wave=Math.sin(p)+.68*Math.sin(2*p)+.49*Math.sin(3*p)+bloom*(.65*Math.sin(4*p)+.32*Math.sin(5*p)+.19*Math.sin(6*p))
+              b[start+i]+=a/notes.length*env*(.4+.6*bloom)*wave
+            }
+            noise(b,{t:at,d:.12,color:'pink',f:[1200,540],mode:'bp',q:1.5,tau:.038,amp:a*.06})
+          }
+        }
+        const bow=(t,n,d,g)=>strings(b,t,n,d,g,.044)
+        timpani(b,0,'D2',.35); taiko(b,.008,.28)
+        call(.005,['D3','A3','D4'],.33,.6)
+        lyre(b,0,['D4','F#4','A4','D5'],.056,.19,.84)
+        bow(.02,['D4','F#4'],.35,.37)
+        call(.274,['D3','A3','F#4'],.27,.62)
+        bow(.25,['F#4','A4'],.37,.31)
+        revSwell(b,.07,.46,.22,840)
+        timpani(b,.534,'A2',.32); cymbal(b,.538,.12,1.25)
+        call(.52,['E3','A3','E4','A4'],.54,.78)
+        bow(.55,['A3','C#4','E4','A4'],.52,.53)
+        lyre(b,.646,['E4','A4','B4','C#5'],.062,.12,.84)
+        call(.935,['G3','D4','B4'],.38,.68)
+        bow(.922,['G3','D4','G4','B4'],.41,.5)
+        timpani(b,1.18,'D2',.38); taiko(b,1.2,.24); cymbal(b,1.2,.14,1.47)
+        call(1.175,['D3','A3','F#4','D5'],1.24,.79)
+        bow(1.18,['D3','A3','F#4','A4','D5'],1.83,.52)
+        choir(b,{t:1.135,d:1.96,notes:['A3','D4','F#4','A4'],v:['a','o'],amp:.29,a:.19})
+        lyre(b,1.19,['D4','F#4','A4','D5','F#5','A5'],.046,.125,1.37)
+        for(let j=0;j<b.length;j++) b[j]=Math.tanh(b[j]*1.5)
+      }, true);
       def('bd_finale_overture', 0.94, 4.6, 'hall', b => {
         [0, 0.14, 0.28, 0.42].forEach((t, i) => taiko(b, t, 0.45 + i * 0.12));
         bdCore(b);
@@ -157292,6 +157391,7 @@ composer: null,
         const spurC=polar(-116,52.2),ac=polar(-116,59.6);
         addBox(N,spurC.x,spurC.z,3.6,5.1,-116*D2R,-36,-36,{id:'palantirDoor',tag:'door'});
         addDisc(N,ac.x,ac.z,7.4,-36,{id:'palantir',tag:'alcove'});
+        addBox(N,-11.1,35.5,3.05,7.1,0,-40,-40,{id:'postern1186',tag:'door'});
         addBox(N,0,31.8,5.95,3.6,0,0,0,{id:'wardLanding',tag:'door'});
         addBox(N,0,24.6,6,4.2,0,0,0,{id:'gateBox',gate:true});
         addDisc(N,0,0,20.6,0,{id:'arena',gate:true,arena:true});
@@ -158073,11 +158173,13 @@ composer: null,
           const ya = st ? (P.y[i] + P.y[i + 1]) * 0.5 : P.y[i], yb = st ? ya : P.y[i + 1];
           const s0 = P.s[i] / tile, s1 = P.s[i + 1] / tile, wv = (P.w[i] + widen) * 2 / tile;
           gb.quad(L[k], ya, L[k + 1], Rr[k], ya, Rr[k + 1], Rr[k2], yb, Rr[k2 + 1], L[k2], yb, L[k2 + 1], 0, 1, 0, 0, s0, o && o.fitWidth ? 1 : wv, s1);
-          if (prevEndY != null && Math.abs(prevEndY - ya) > 0.02) {
+          if (prevEndY != null && Math.abs(prevEndY - ya) > (o && o.fitWidth ? 1e-5 : 0.02)) {
             const up = ya > prevEndY;
             const tx = P.x[i + 1] - P.x[i], tz = P.z[i + 1] - P.z[i];
             const lo = Math.min(prevEndY, ya), hi2 = Math.max(prevEndY, ya);
-            gb.quad(L[k], lo, L[k + 1], Rr[k], lo, Rr[k + 1], Rr[k], hi2, Rr[k + 1], L[k], hi2, L[k + 1], up ? -tx : tx, 0, up ? -tz : tz, 0, lo / tile, wv, hi2 / tile);
+            // P1187: continue the flight's fitted inlay over the riser, including the short first and last steps.
+            const fit = o && o.fitWidth;
+            gb.quad(L[k], lo, L[k + 1], Rr[k], lo, Rr[k + 1], Rr[k], hi2, Rr[k + 1], L[k], hi2, L[k + 1], up ? -tx : tx, 0, up ? -tz : tz, 0, fit ? s0 : lo / tile, fit ? 1 : wv, fit ? s0 + (hi2 - lo) / tile : hi2 / tile);
           }
           prevEndY = yb;
           if (skirt > 0) {
@@ -158995,18 +159097,61 @@ composer: null,
 
         // --- Climb slab (polished obsidian; stepped flights), palantir door + balcony, summit landing
         const main = N.prims[L.vis.main];
-        const gbF = GB();
-        routeFloor(gbF, sinkUnderRooms(N, main), { tile: 11, fitWidth: true, skirt: 1.7 }); // P1172 fit the inlay to the flared landings
-        N.prims.forEach((P) => {
-          if (P.gate || P.arena || P === main) return;
-          if (P.k === 1) { discTop(gbF, P.x, P.z, P.r + 0.25, P.y, 4); ringSkirt(gbF, P.x, P.z, P.r + 0.25, P.y, 1.7, 4); }
-          else if (P.k === 2) boxTop(gbF, P, 4, 0.25);
-          else routeFloor(gbF, sinkUnderRooms(N, P), { tile: 4, skirt: 1.7 }); // PATCH_P175
-        });
-        // summit landing beyond the stock summit floor (only the band outside r 24.5, slightly under the climb)
-        // P1183: the octagon's south face sits at 24.5*cos(pi/8) = 22.635.
-        // Tuck the landing under it, below the slab. Both triangle centres stay past 24.4 for P990.
-        gbF.quad(-6, -0.04, 22.5, 6, -0.04, 22.5, 6, -0.04, 28.8, -6, -0.04, 28.8, 0, 1, 0, -1.5, 5.625, 1.5, 7.2);
+        // P1187. The walkable boxes deliberately overlap the path. Draw only
+        // their exposed paving, clipped against the actual climb and balcony edges.
+        const gbF = GB(), decks = [];
+        routeFloor({quad(...q) {
+          gbF.quad(...q);
+          if (q[13] === 1 && (q[1] === -40 || q[1] === -36 || q[1] === 0) && q[1] === q[7])
+            decks.push({y:q[1], edge:[0,9,6,3].map(i=>[q[i],q[i+2]])});
+        }}, main, { tile: 11, fitWidth: true, skirt: 1.7 });
+        const balcony = N.prims.find(p=>p.id==='palantir'), radius = balcony.r+.25, seg = 24;
+        discTop(gbF, balcony.x, balcony.z, radius, balcony.y, 4, seg);
+        ringSkirt(gbF, balcony.x, balcony.z, radius, balcony.y, 1.7, 4, seg);
+        decks.push({y:balcony.y, edge:Array.from({length:seg},(_,i)=>{
+          const t=i/seg*TAU;
+          return [balcony.x+radius*Math.sin(t),balcony.z+radius*Math.cos(t)];
+        })});
+        // Subtract a convex deck from a convex piece. Keep outside pieces
+        // as each edge is crossed. A miss leaves the original face intact.
+        const subtract = (poly,edge) => {
+          let inside=poly;
+          const rest=[];
+          for(let i=0;i<edge.length;i++){
+            const [x,z]=edge[i], [X,Z]=edge[(i+1)%edge.length];
+            const side=p=>(X-x)*(p[1]-z)-(Z-z)*(p[0]-x);
+            const left=[],right=[];
+            for(let j=0;j<inside.length;j++){
+              const a=inside[j],b=inside[(j+1)%inside.length],d=side(a),e=side(b);
+              if(d>=0)left.push(a);
+              if(d<=0)right.push(a);
+              if(d*e<0){
+                const t=d/(d-e),v=[lerp(a[0],b[0],t),lerp(a[1],b[1],t)];
+                left.push(v);right.push(v);
+              }
+            }
+            if(right.length<3)return [poly];
+            if(left.length>=3)rest.push(left);
+            inside=right;
+          }
+          return rest;
+        };
+        for(const p of N.prims){
+          if(p.k!==2||p.gate)continue;
+          const w=p.hw+.25,d=p.hd+.25;
+          const at=(u,v)=>[p.cx+u*p.c+v*p.s,p.cz-u*p.s+v*p.c];
+          const a=at(-w,-d);
+          let pieces=[[a,at(-w,d),at(w,d),at(w,-d)]];
+          for(const {y,edge} of decks)if(y===p.y0)
+            pieces=pieces.flatMap(poly=>subtract(poly,edge));
+          for(const poly of pieces){
+            const ids=poly.map(([x,z])=>gbF.v(x,p.y0,z,0,1,0,
+              (a[0]+(x-a[0])*p.c-(z-a[1])*p.s)/4,(a[1]+(x-a[0])*p.s+(z-a[1])*p.c)/4));
+            for(let i=2;i<ids.length;i++)gbF.tri(ids[0],ids[i-1],ids[i]);
+          }
+        }
+        // Tuck under the octagon's south face (22.635) and meet the ward flush.
+        gbF.quad(-6,-.04,22.5,6,-.04,22.5,6,0,27.95,-6,0,27.95,0,1,0,-1.5,5.625,1.5,6.9875);
         addMesh(wingG, gbF.build(), floorM, { floor: true, name: 'p155_orth_floor' });
         // Balcony corbel cone under the palantir balcony
         {
@@ -159022,6 +159167,72 @@ composer: null,
         [2.2, 5.0].forEach((x) => beams.push([x, -2.34, 26.4, 0, 0, 0, 1, 1.2, 1.1, 6.6]));
         instanced(wingG, boxG, trimM, beams);
 
+        // P1186. The lower postern faces out from the core onto the level entry bridge.
+        {
+          const stone = [], ribs = [], iron = [], gilt = [], heat = [];
+          const put = (batch, x, h, z, w, height, depth, roll = 0) => {
+            batch.push([-11.1 - 1.26*x, -40.55 + h, 32.58-z, Math.PI, 0, roll, 1, 1.26*w, height, depth]);
+          };
+          const bar = (batch, x0, h0, x1, h1, z, width, depth) =>
+            put(batch, (x0+x1)/2, (h0+h1)/2, z, Math.hypot(x1-x0, h1-h0), width, depth, Math.atan2(h1-h0, x1-x0));
+
+          put(stone, 0, -16.9, 10.84, 9.64, 53.7, 11.34);
+          put(ribs, 0, 10.04, 9.24, 9.77, .46, 14.77);
+          put(stone, 0, -.56, -1.4, 5.44, 1.94, 11.82);
+          for (const side of [-1,1]) {
+            put(ribs, 2.3*side, -1.79, -1.3, .78, 1.04, 12.01);
+            put(iron, 2.3*side, -2.3, -1.3, .84, .23, 12.02);
+          }
+          // Two iron leaves, recessed under a pair of stepped lancet arches.
+          put(iron, 0, 4.61, 4.97, 5.46, 8.43, .36);
+          put(heat, 0, 3.71, 4.761, .057, 6.34, .08);
+          for (const k of [-1, 1]) {
+            put(stone, k*3.71, 4.47, 4.59, 2.12, 10.05, 2.83);
+            for (const [x, w, z, h] of [[4.33,.76,2.99,11.4],[3.73,.49,3.04,10.5],[3.1,.92,3.56,7.3],[2.64,.36,4.02,6.85]]) {
+              put(ribs, k*x, h/2, z, w, h, 1.3);
+              put(iron, k*x, h/2, z-.675, w*.49, h-.3, .105);
+              for (const y of [1.48, 1.89, h-.22]) put(ribs, k*x, y, z-.06, w+.17, .21, 1.47);
+            }
+            for (const [x,h,z,w] of [[3.25,6.38,3.48,.87],[2.68,6.09,3.99,.41],[2.46,5.89,4.35,.16]]) {
+              bar(w < .2 ? gilt : ribs, k*x, h, 0, h+x*.91, z, w, w+.26);
+            }
+            // The only warm light is in the lock, deep slit lamps and hinges.
+            put(iron, k*3.72, 3.95, 2.26, .55, 3.8, .46);
+            put(gilt, k*3.72, 3.83, 2.01, .30, 2.35, .11);
+            put(heat, k*3.72, 3.8, 1.946, .142, 2.04, .046);
+            for (const y of [2.67,3,4.65,4.98]) put(iron, k*3.72, y, 1.976, .45, .105, .22);
+            for (let i = 0; i < 5; i++) {
+              const x = .28+i*.49, h = 7.67-x*.89;
+              put(stone, k*x, .58+h/2, 4.72, .461, h, .15);
+            }
+            put(gilt, k*.117, 3.59, 4.59, .062, 5.76, .13);
+            for (const h of [1.05, 3.1, 5.23]) {
+              put(iron, k*1.34, h, 4.53, 2.47, .235, .21);
+              for (const x of [.38,1.79,2.23]) put(gilt,k*x,h,4.38,.102,.102,.103,Math.PI/4);
+            }
+            bar(iron, k*.12, 1.12, k*2.46, 3.12, 4.53, .21, .18);
+            bar(iron, k*2.46, 3.12, k*.12, 5.25, 4.53, .21, .18);
+            bar(gilt, 0, 1.75, k*1, 3.1, 4.36, .094, .113);
+            bar(gilt, k*1, 3.1, 0, 4.45, 4.36, .094, .113);
+          }
+          put(iron, 0, 3.10, 4.25, 1.03, 1.03, .24, Math.PI/4);
+          put(gilt, 0, 3.10, 4.108, .76, .76, .12, Math.PI/4);
+          put(iron, 0, 3.10, 4.03, .57, .57, .11, Math.PI/4);
+          put(heat, 0, 3.10, 3.944, .24, .24, .085, Math.PI/4);
+
+          // Short buttresses carry the two outside pier heads back to the drum.
+          for (const a of [-Math.PI/8, 0, Math.PI/8]) {
+            stone.push([Math.sin(a)*49.48,-47.44,Math.cos(a)*49.48,a,0,0,1,3.65,13.86,4.29]);
+            ribs.push([Math.sin(a)*48.65,-40.64,Math.cos(a)*48.65,a,0,0,1,3.86,.48,6.11]);
+          }
+          const metal = mkMat('orthBolt1186', {color:0x292c38, rough:.76, metal:.42, env:.24, cut:true});
+          const gold = mkMat('orthBand1186', {color:0xb27d45, rough:.63, metal:.49, env:.27, emissive:0xa35724, em:.23, cut:true});
+          const coal = mkMat('orthSlot1186', {color:0xed7526, emissive:0xff8e24, em:.58, rough:.74, cut:true});
+          for (const [parts, mat] of [[stone,wallM],[ribs,rootM],[iron,metal],[gilt,gold],[heat,coal]]) {
+            instanced(wingG,boxG,mat,parts).name = 'p1186_postern';
+          }
+        }
+
         // --- Tower wall: inward-facing fluted obsidian drum with a door to the palantir balcony
         const RW = 51, Y0 = -84, Y1 = 5, doorTh = -116 * D2R, doorHalf = 5.8 * D2R;
         const gbW = GB(), gbO = GB();
@@ -159033,7 +159244,7 @@ composer: null,
           const hx = -Math.sin((a0 + a1) / 2), hz = -Math.cos((a0 + a1) / 2);
           const u0 = a0 * RW / 5, u1 = a1 * RW / 5;
           const am = (a0 + a1) / 2;
-          const bay = Math.abs(am/D2R+158)<9 || Math.abs(am/D2R-57)<9;
+          const bay = inStormBay(am/D2R);
           const sill = am < 0 ? -32 : -8, lintel = sill + 16;
           let dd = am - doorTh; dd = Math.atan2(Math.sin(dd), Math.cos(dd));
           if (Math.abs(dd) < doorHalf) {
@@ -159075,6 +159286,11 @@ composer: null,
         const merl = [];
         for (let a = 0; a < 360; a += isLow ? 9 : 6) { const t = a * D2R; merl.push([Math.sin(t) * 52.1, Y1 + 0.9, Math.cos(t) * 52.1, t, 0, 0, 1, 1.7, 1.8, 1.5]); }
         instanced(wingG, boxG, trimM, merl);
+        // P1189: the storm slits need a wall behind them. Keep the entire
+        // sightline clear through both cut bays, including the Low mesh edges.
+        function inStormBay(deg, margin=0) {
+          return Math.abs(deg+158)<9+margin || Math.abs(deg-57)<9+margin;
+        }
         // Storm windows (lightning flickers them)
         const win = [];
         [-31, -14, -1].forEach((wy) => {
@@ -159082,7 +159298,7 @@ composer: null,
             const t = (a + 7.5) * D2R;
             let dd = t - doorTh; dd = Math.atan2(Math.sin(dd), Math.cos(dd));
             if (Math.abs(dd) < 9 * D2R) continue;
-            if(wy===-31 || Math.abs(Math.abs(a+7.5)-30)<10)continue;
+            if(wy===-31 || Math.abs(Math.abs(a+7.5)-30)<10 || inStormBay(a+7.5,2.2))continue;
             win.push([Math.sin(t)*50.9,wy,Math.cos(t)*50.9,t+Math.PI,0,0,1,.38,4.65,1]);
           }
         });
@@ -159119,7 +159335,11 @@ composer: null,
         });
 
         // --- Balustrades on every open edge (none against the tower wall)
-        const chs = chains(N, { skip: (x, z) => { const r = Math.hypot(x, z); return r > 49.6 && r < 51.6; } });
+        const chs = chains(N, { skip: (x, z) => {
+          if (Math.abs(x+11.1)<3.2 && Math.abs(z-28.4)<.1) return true; // P1186: abut the sealed door
+          const r = Math.hypot(x, z);
+          return r > 49.6 && r < 51.6;
+        } });
         // PATCH_P1075_ENTRY_LANDING: the gate box's edges get no chain, so the landing's open right side and back corner had no rail: the
         // same balustrade (and its posts) now runs from the summit rim up the right edge and back along the rear edge to where the climb begins
         { const lc = [], open = (x, z) => !rawWalk(N, x, z, true);
@@ -159153,7 +159373,7 @@ composer: null,
           const t = (-160 + k * (360 / nBan)) * D2R;
           let dd = t - doorTh; dd = Math.atan2(Math.sin(dd), Math.cos(dd));
           if (Math.abs(dd) < 12 * D2R || Math.abs(t/D2R-57)<12 || Math.abs(t/D2R+158)<12) continue;
-          banner(wingG, Math.sin(t) * 50.7, 3.4, Math.cos(t) * 50.7, t + Math.PI, 3.4, 15, ironM, clothM, null);
+          banner(wingG, Math.sin(t) * 50.7, 3.4, Math.cos(t) * 50.7, t + Math.PI, 3.4, 15, ironM, clothM, null).userData.p1188Standard=true;
         }
         // Hand-painted standards flank the balcony approach. One pooled
         // cut silhouette for the heel, palm and five staggered fingers.
@@ -159165,14 +159385,10 @@ composer: null,
         });
         for(const [deg,y] of [[-145,-40],[-127,-36],[-104,-36],[-88,-32],[-48,-32],[0,-28]]){
           const t=deg*D2R,g=banner(wingG,Math.sin(t)*50.38,y+10.3,Math.cos(t)*50.38,t+Math.PI,3.7,9.6,ironM,clothM,null);
+          g.userData.p1188Standard=true;
           const palm=new THREE.Mesh(print,sigilM);palm.position.set(.08,-5.65,.055);palm.rotation.z=-.1;g.add(palm);
         }
-        for (let i = 4; i < main.n; i += isLow ? 26 : 13) {
-          const r = Math.hypot(main.x[i], main.z[i]);
-          if (r < 40) continue;
-          const t = Math.atan2(main.x[i], main.z[i]);
-          brazier(wingG, Math.sin(t) * 50.3, main.y[i], Math.cos(t) * 50.3, 0.62, ironM, emberM);
-        }
+        // P1188: only place freestanding braziers on the solid balcony.
         {
           const ac = L.alcoveCenter, out = Math.atan2(ac.x, ac.z);
           [-0.95, 0.95].forEach((o) => brazier(wingG, ac.x + Math.sin(out + o) * 6.6, -36, ac.z + Math.cos(out + o) * 6.6, 0.85, ironM, emberM));
@@ -179371,8 +179587,11 @@ composer: null,
         const C = { top: D.top(), rim: D.rim() };
         const r = D.r, sg = D.seg || 32;
         // the dais: flush (its skirt runs under the floor), a rim band of the second material, 0.12u proud
-        part(G, LG('dais' + id, [[0.01, 0.11], [r - 0.38, 0.11], [r - 0.38, -0.4], [0.01, -0.4]], Math.max(sg, 4)), C.top, 0, 0, 0);
-        part(G, LG('daisRim' + id, [[r - 0.4, 0.12], [r - 0.02, 0.12], [r + 0.05, 0.05], [r + 0.05, -0.4], [r - 0.4, -0.4]], Math.max(sg, 4)), C.rim, 0, 0, 0);
+        // P1187: the Palantir plinth's top must face up. The reversed winding
+        // left only thin edges visible through the balcony paving.
+        const profile = points => id === 'saruman' ? points.reverse() : points;
+        part(G, LG('dais' + id, profile([[0.01, 0.11], [r - 0.38, 0.11], [r - 0.38, -0.4], [0.01, -0.4]]), Math.max(sg, 4)), C.top, 0, 0, 0);
+        part(G, LG('daisRim' + id, profile([[r - 0.4, 0.12], [r - 0.02, 0.12], [r + 0.05, 0.05], [r + 0.05, -0.4], [r - 0.4, -0.4]]), Math.max(sg, 4)), C.rim, 0, 0, 0);
         const sig = new THREE.Mesh(SG('sigDisc' + Math.round(r * 10), () => new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2)), sigilMat(id, D.acc, D.glyph));
         sig.scale.set(r - 0.5, 1, r - 0.5); sig.position.y = 0.125; sig.renderOrder = 2; sig.userData.noCamCollide = true;
         G.add(sig);
@@ -258945,6 +259164,11 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
         gr.addColorStop(0, 'rgba(255,255,255,' + (0.25 + q() * 0.3) + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.save(); g.translate(x, y); g.scale(rw, rh); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.fill(); g.restore();
         [-2 * h, 2 * h].forEach((dx) => { g.save(); g.translate(x + dx, y); g.scale(rw, rh); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.fill(); g.restore(); }); } // wrapped round the column
       g.globalCompositeOperation = 'destination-in'; const v = g.createLinearGradient(0, h, 0, -h); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(0.08, 'rgba(0,0,0,1)'); v.addColorStop(0.45, 'rgba(0,0,0,0.7)'); v.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = v; g.fillRect(-h, -h, 2 * h, 2 * h); g.globalCompositeOperation = 'source-over';
+      // Taper across each crossed wisp as well as along its length.
+      g.globalCompositeOperation='destination-in';
+      const edge=g.createLinearGradient(-h,0,h,0);
+      for(const [p,a] of [[0,0],[.12,.08],[.33,.87],[.53,1],[.72,.69],[.94,.03],[1,0]])edge.addColorStop(p,'rgba(0,0,0,'+a+')');
+      g.fillStyle=edge;g.fillRect(-h,-h,h*2,h*2);
       g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#000'; g.fillRect(-h, -h, 2 * h, 2 * h); g.globalCompositeOperation = 'source-over'; });
     // the pier under each horn: a chamfered rib down the tower to the valley
     const pierGeo = () => { const s = new THREE.Shape(); s.moveTo(-3.0, -4.2); s.lineTo(3.0, -4.2); s.lineTo(3.6, -1.6); s.lineTo(3.0, 1.0); s.lineTo(1.2, 2.4); s.lineTo(-1.2, 2.4); s.lineTo(-3.0, 1.0); s.lineTo(-3.6, -1.6); s.closePath(); // its inner face buried in the tower's ribs
@@ -259002,34 +259226,124 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t;
     };
 
-    // ---------------------------------------------------------------- Isengard below (boss phase only): the ring, the pits, the mountains, the storm
+    // P1189. One repeatable crag texture across the ring, cinders and mountains.
+    // The diffuse copy is linear so the same stone grain can shade the ash roads.
+    const crags=()=>{
+      const t=canvasTex('orthCrag1189',256,(g,h)=>{
+        const n=2*h,p=g.createImageData(n,n),r=rng(2918);
+        for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+          const u=x/n,v=y/n,i=4*(y*n+x),c=K.fbm(u,v,5,5,9918);
+          const ridge=Math.abs(K.fbm(u+.09*c,v,11,3,9919)-.5);
+          const val=72+177*c+136*ridge+56*r();
+          p.data.set([val,val,val,255],i);
+        }
+        g.putImageData(p,0,0);
+      });
+      t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t;
+    };
+    const coalBed=()=>mat('orthCoals1189',()=>{
+      const map=canvasTex('orthBed1189',256,(g,h)=>{
+        const n=2*h,p=g.createImageData(n,n),r=rng(3918);
+        for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+          const u=x/n,v=y/n,i=4*(y*n+x),d=Math.hypot(2*u-1,2*v-1);
+          const c=K.fbm(u,v,7,4,140),seam=Math.abs(K.fbm(u,v,16,3,181)-.49);
+          const heat=sst(1,.29,d+.42*(c-.5))*(.15+.67*c+.45*sst(.13,.01,seam)+r()*.12);
+          p.data.set([36+345*heat,16+163*heat*heat,17+42*heat**4,255],i);
+        }
+        g.putImageData(p,0,0);
+      });
+      map.encoding=THREE.sRGBEncoding;
+      return new THREE.MeshBasicMaterial({map});
+    });
+    // The same valley is visible from the climb and the crown. A single
+    // ring of basalt encloses eight roads converging on Orthanc and open pits.
     const valley = (G, isLow, mats) => {
-      const q = rng(4242), RW = 238; // the ring wall's radius
-      // the floor of the ring: scorched grey-brown inside, dark green-grey beyond the wall; eight straight roads to the tower
-      const floor = grid(isLow ? 72 : 144, isLow ? 14 : 28, (u, v) => {
-        const a = u * TAU, r = 18 + v * v * 300, inside = r < RW - 6, rd = Math.abs((((a * 8 / TAU) % 1) + 1) % 1 - 0.5) * 2, road = inside && rd > 0.96 && r > 28;
-        const n = K.fbm(u, v, 12, 3, 4421), y = VY + (n - 0.5) * 2.4 + (r > RW ? (r - RW) * 0.05 : 0);
-        const c = road ? L3(0.34, 0.32, 0.3) : inside ? L3(0.2 + n * 0.1, 0.18 + n * 0.08, 0.17 + n * 0.06) : L3(0.16 + n * 0.06, 0.21 + n * 0.07, 0.16 + n * 0.04);
-        return [Math.sin(a) * r, y, Math.cos(a) * r, 0, 0, c[0], c[1], c[2]];
-      }, true);
-      const fl = new THREE.Mesh(flat(floor), mats.ground); fl.name = 'p990_valley'; G.add(noCam(fl));
-      // the ring wall: a thick sheer wall with a gate gap on the road south
-      const gap = 0.05, wall = grid(isLow ? 96 : 192, 3, (u, v) => { const a = gap + u * (TAU - 2 * gap), j = Math.round(v * 3), PR = [[RW - 4, VY - 1], [RW - 4, VY + 20], [RW + 4, VY + 20], [RW + 4, VY - 1]][j]; const c = L3(0.27, 0.26, 0.25); return [Math.sin(a) * PR[0], PR[1], Math.cos(a) * PR[0], 0, 0, c[0], c[1], c[2]]; }, false);
+      const q=rng(4242),RW=164,extent=231;
+      const plan=new THREE.Shape();plan.absarc(0,0,extent,0,TAU,false);
+      const pits=Array.from({length:16},(_,i)=>{
+        const a=(i%8+.31+.37*q())*TAU/8,r=i<8?74+q()*14:114+q()*17;
+        const x=Math.sin(a)*r,z=Math.cos(a)*r,pr=6.8+q()*4;
+        const hole=new THREE.Path();hole.absarc(x,-z,pr,0,TAU,true);plan.holes.push(hole);
+        return {x,z,pr,a};
+      });
+      const earth=mat('orthYard1189',()=>{
+        const map=canvasTex('orthAsh1189',1024,(g,h)=>{
+          const r=rng(3095);
+          g.scale(h/extent,h/extent);
+          g.fillStyle='#4c5950';g.fillRect(-extent,-extent,2*extent,2*extent);
+          g.fillStyle='#625e59';g.beginPath();g.arc(0,0,RW,0,TAU);g.fill();
+          for(let i=0;i<2100;i++){
+            const x=(r()-.5)*2*extent,y=(r()-.5)*2*extent;
+            g.fillStyle=r()<.5?'#16192328':'#a1a4941f';g.beginPath();g.ellipse(x,y,2+r()*12,1+r()*4,r()*Math.PI,0,TAU);g.fill();
+          }
+          for(const {x,z,pr} of pits){
+            const dust=g.createRadialGradient(x,z,pr,x,z,pr*2.4);
+            dust.addColorStop(0,'#15151c');dust.addColorStop(1,'#24263200');g.fillStyle=dust;
+            g.fillRect(x-27,z-27,54,54);
+          }
+          for(let k=0;k<8;k++){
+            g.save();g.rotate(-k*TAU/8);
+            const len=k?RW:extent;
+            g.fillStyle='#372f2b9c';g.fillRect(-5,0,10,len);
+            const trail=g.createLinearGradient(-5,0,5,0);
+            for(const [u,c] of [[0,'#413c3600'],[.2,'#968878'],[.32,'#766b60'],[.5,'#998c7b'],[.68,'#766b60'],[.8,'#968878'],[1,'#413c3600']])trail.addColorStop(u,c);
+            g.fillStyle=trail;g.fillRect(-5,0,10,len);
+            g.restore();
+          }
+          for(const radius of [49,RW-14]){
+            g.lineWidth=4;g.strokeStyle='#817c75';g.beginPath();g.arc(0,0,radius,0,TAU);g.stroke();
+          }
+          for(let i=0;i<31000;i++){
+            g.fillStyle=r()<.52?'#26252a36':'#bcb39832';
+            g.fillRect((r()-.5)*420,(r()-.5)*420,.18+.8*r(),.15+.45*r());
+          }
+        });
+        map.encoding=THREE.sRGBEncoding;map.anisotropy=4;
+        return new THREE.MeshBasicMaterial({map,aoMap:crags(),aoMapIntensity:1.32});
+      });
+      const floor=new THREE.ShapeGeometry(plan,12),uv=floor.attributes.uv;
+      for(let i=0;i<uv.count;i++)uv.setXY(i,.5+uv.getX(i)/(2*extent),.5+uv.getY(i)/(2*extent));
+      floor.setAttribute('uv2',uv.clone());
+      for(let i=0;i<uv.count;i++)floor.attributes.uv2.setXY(i,uv.getX(i)*28,uv.getY(i)*28);
+      floor.rotateX(-Math.PI/2);floor.translate(0,VY,0);
+      const fl = new THREE.Mesh(floor, earth); fl.name = 'p990_valley'; G.add(noCam(fl));
+      // Projecting triangular buttresses, raised lips and a recessed wall walk.
+      const profile=[[RW-6,-1],[RW-4,13],[RW-4.4,13.4],[RW-4.4,15],[RW-3,15],[RW-3,14],[RW+3,14],[RW+3,15],[RW+4,15],[RW+4,13],[RW+6,-1]];
+      const gap=.036,wall=grid(192,profile.length-1,(u,v)=>{
+        const a=gap+u*(TAU-2*gap),j=Math.round(v*(profile.length-1));
+        const [r,y]=profile[j],pier=Math.pow(Math.max(0,Math.cos(u*TAU*32)),8);
+        const radius=r+(j<6?-1:1)*pier*(j===0?5:2);
+        const value=[.14,.35,.43,.45,.42,.26,.31,.4,.38,.3,.16][j]+pier*.035+.027*Math.sin(a*57);
+        return [Math.sin(a)*radius,VY+y,Math.cos(a)*radius,u*74,[0,1,1.04,1.2,1.31,1.4,1.85,1.94,2,2.2,3.2][j],...L3(value*.94,value,value*1.06)];
+      },false);
       const wm = new THREE.Mesh(flat(wall), mats.ground); wm.name = 'p990_ringwall'; G.add(noCam(wm));
       // the pits: dark rimmed holes, a fiery core glowing in each; smoke climbing out of most; timber scaffolds beside them
       const rims = [], kerbs = [], cores = [], smoke = [], posts = [], flames = [], glows = [];
-      for (let i = 0; i < 18; i++) {
-        const a = q() * TAU, r = 48 + q() * 150, x = Math.sin(a) * r, z = Math.cos(a) * r, pr = 7 + q() * 5;
-        glows.push([new THREE.CircleGeometry(pr * 3.2, 16).rotateX(-Math.PI / 2), new THREE.Matrix4().makeTranslation(x, VY + 0.25, z)]); // the ground it lights
+      for (let i = 0; i < pits.length; i++) {
+        const {x,z,pr,a}=pits[i];
+        glows.push([new THREE.CircleGeometry(pr * 2.5, 16).rotateX(-Math.PI / 2), new THREE.Matrix4().makeTranslation(x, VY + 0.25, z)]); // the ground it lights
         kerbs.push([kerb(pr, i), new THREE.Matrix4().makeTranslation(x, VY, z)]);
-        rims.push([new THREE.CircleGeometry(pr, 14).rotateX(-Math.PI / 2), new THREE.Matrix4().makeTranslation(x, VY - 3.5, z)]);
-        cores.push([new THREE.CircleGeometry(pr * 0.85, 12).rotateX(-Math.PI / 2), new THREE.Matrix4().makeTranslation(x, VY - 0.4, z)]);
+        rims.push([new THREE.CylinderGeometry(pr,pr*.8,7,20,1,true),new THREE.Matrix4().makeTranslation(x,VY-3,z)]);
+        cores.push([new THREE.CircleGeometry(pr*.86,20).rotateX(-Math.PI/2),new THREE.Matrix4().makeTranslation(x,VY-5.8,z)]);
         for (let f = 0; f < 5; f++) { const fa = q() * TAU, fr = q() * pr * 0.5, fh = 10 + q() * 14, fw = pr * (0.28 + q() * 0.18); q(); q(); q(); // a flame tongue (the draws kept, so the layout holds)
-          flames.push([x + Math.sin(fa) * fr, VY - 1.2, z + Math.cos(fa) * fr, fw * 1.7, fh * 1.25, i * 5.3 + f * 1.37]); }
-        if (!isLow && i % 2 === 0) { const hgt = 150 + q() * 80, sm = new THREE.CylinderGeometry(pr * 2.8, pr * 0.9, hgt, 10, 5, true); const pp = sm.attributes.position;
-          for (let k = 0; k < pp.count; k++) { const yy = pp.getY(k) + hgt / 2; pp.setX(k, pp.getX(k) + yy * yy * 0.004); } // bent downwind
-          smoke.push([sm, new THREE.Matrix4().makeTranslation(x, VY + hgt / 2, z)]); }
-        if (!isLow && i % 2 === 0) { const sa = q() * TAU, sd = pr * 3.4 + 6, sx = x + Math.sin(sa) * sd, sz = z + Math.cos(sa) * sd, H = 30 + q() * 22, W = 9; // beside the pit, clear of its glow // a scaffold: four posts, ledgers every 5, a brace per face
+          flames.push([x + Math.sin(fa) * fr, VY - 1.2, z + Math.cos(fa) * fr, fw * 1.4, fh * (.57+.16*(i%3)), i * 5.3 + f * 1.37]); }
+        if (i%3!==0) {
+          const hgt=36+q()*36;
+          for(let j=0;j<3;j++){
+            const sm=new THREE.PlaneGeometry(1,hgt,1,10),pp=sm.attributes.position;
+            for(let k=0;k<pp.count;k++){
+              const t=pp.getY(k)/hgt+.5;
+              pp.setX(k,pp.getX(k)*pr*(1.7+2.6*t));
+            }
+            sm.rotateY(i+j*Math.PI/3);
+            for(let k=0;k<pp.count;k++){
+              const yy=pp.getY(k)+hgt/2;
+              pp.setX(k,pp.getX(k)+yy*yy*.0028+Math.sin(yy*.2+i+j)*1.7);
+            }
+            smoke.push([sm,new THREE.Matrix4().makeTranslation(x,VY+hgt/2,z)]);
+          }
+        }
+        if (!isLow && i % 2 === 0) { const sa = a+(i%4?1:-1)*Math.PI/2, sd = pr+9, sx = x + Math.sin(sa) * sd, sz = z + Math.cos(sa) * sd, H = 8 + q() * 6, W = 7;
           [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([dx, dz]) => posts.push([sx + dx * W / 2, VY + H / 2, sz + dz * W / 2, 1.1, H, 1.1, 0, 0]));
           for (let yy = 7; yy <= H; yy += 7) { posts.push([sx, VY + yy, sz - W / 2, W + 1, 0.8, 0.8, 0, 0], [sx, VY + yy, sz + W / 2, W + 1, 0.8, 0.8, 0, 0], [sx - W / 2, VY + yy, sz, 0.8, 0.8, W + 1, 0, 0], [sx + W / 2, VY + yy, sz, 0.8, 0.8, W + 1, 0, 0]); }
           posts.push([sx, VY + H + 0.3, sz, W + 1.6, 0.6, W + 1.6, 0, 0], [sx, VY + H * 0.55, sz, W + 1.2, 0.5, W + 1.2, 0, 0]); // plank decks
@@ -259048,13 +259362,14 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       if (posts.length) { const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mats.timber, posts.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler();
         posts.forEach((b, i) => { E.set(0, 0, b[7]); M.compose(new THREE.Vector3(b[0], b[1], b[2]), Q.setFromEuler(E), new THREE.Vector3(b[3], b[4], b[5])); im.setMatrixAt(i, M); }); im.name = 'p990_scaffold'; G.add(noCam(im)); }
       // the mountains: a ring of snow-capped peaks round the valley, rising above the summit's horizon
-      const mtn = grid(isLow ? 96 : 192, isLow ? 8 : 14, (u, v) => {
-        const a = u * TAU, r = 285 + v * 115, ridge = Math.pow(K.fbm(u, 0.3, 9, 4, 7711), 1.5), rd = 1 - Math.abs(2 * K.fbm(u, v * 0.5, 23, 3, 7712) - 1), tooth = Math.pow(rd, 3.2);
+      const mtn = grid(isLow ? 176 : 288, isLow ? 12 : 20, (u, v) => {
+        const a = u * TAU, r = 214 + v * 112, ridge = Math.pow(K.fbm(u, 0.3, 9, 4, 7711), 1.5), rd = 1 - Math.abs(2 * K.fbm(u, v * 0.5, 23, 3, 7712) - 1), tooth = Math.pow(rd, 3.2);
         const prof = Math.sin(Math.PI * Math.min(1, v * 1.15)), hgt = (25 + 140 * ridge + 120 * tooth * (0.3 + ridge)) * prof - (v > 0.9 ? (v - 0.9) * 600 : 0);
         const y = VY + hgt + (K.fbm(u, v, 30, 2, 7713) - 0.5) * 14, snow = y > VY + 138 + (K.fbm(u, v, 14, 3, 7714) - 0.5) * 40 - 20 * (1 - v), c = snow ? L3(0.46 + ridge * 0.08, 0.48 + ridge * 0.08, 0.53 + ridge * 0.08) : L3(0.28 + ridge * 0.1, 0.29 + ridge * 0.1, 0.32 + ridge * 0.1);
-        return [Math.sin(a) * r, y, Math.cos(a) * r, 0, 0, c[0], c[1], c[2]];
+        const light=.78+.36*rd+.33*ridge+.13*Math.cos(a*9+v);
+        return [Math.sin(a) * r, y, Math.cos(a) * r, u*43, v*5.3, c[0]*light+.021, c[1]*light+.027, c[2]*light+.043];
       }, true);
-      const mm = new THREE.Mesh(flat(mtn), mats.ground); mm.name = 'p990_mountains'; G.add(noCam(mm));
+      const mm = new THREE.Mesh(mtn, highlandMat()); mm.name = 'p990_mountains'; G.add(noCam(mm));
       // the storm: a purple-grey sky of heavy cloud, lit from a break low in the west
       const sky = live.sky || (live.sky = (() => { const cv = document.createElement('canvas'); cv.width = 2048; cv.height = 1024; const g = cv.getContext('2d'), h = 1024, W2 = 2048, qq = rng(77);
         const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#3a3443'); gr.addColorStop(0.3, '#4f485a'); gr.addColorStop(0.44, '#6e6678'); gr.addColorStop(0.5, '#857c8c'); gr.addColorStop(0.56, '#5a5361'); gr.addColorStop(1, '#3a3540'); g.fillStyle = gr; g.fillRect(0, 0, W2, h);
@@ -259203,7 +259518,83 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       m.customProgramCacheKey=()=> 'p1172path';return m;
     });
 
-    // Arch ribs, foundry grilles, archive stacks and the summit crown are
+    // P1188. Dye the mark into the cloth. The same thread, chipped hem and
+    // hanging folds run through the hand, even without normal maps on Low.
+    const hangStandards = (wing, isLow) => {
+      const cloth = (print) => mat(print ? 'orthHand1188' : 'orthWool1188', () => {
+        const cv=document.createElement('canvas'), w=cv.width=384, h=cv.height=896;
+        const g=cv.getContext('2d'),q=rng(1188);
+        g.fillStyle='#25232b';g.fillRect(0,0,w,h);
+        // Weathered woven trim. Under the rod the binding doubles over.
+        for(const s of [1,-1]){
+          g.save();if(s<0){g.translate(w,0);g.scale(-1,1);}
+          g.fillStyle='#17151b';g.fillRect(0,0,19,h);
+          g.fillStyle='#806755';g.fillRect(14,0,3,h);g.fillRect(22,0,1,h);
+          for(let j=2;j<h;j+=9){g.fillStyle=q()<.2?'#665747':'#b39872';g.fillRect(6,j,2,5);}
+          g.restore();
+        }
+        for(const y of [4,24,29,h-17,h-11]){
+          g.fillStyle='#79634e';g.fillRect(0,y,w,2);
+          for(let x=0;x<w;x+=11){g.fillStyle='#b29876';g.fillRect(x,y+3,6,1);}
+        }
+        if(print){
+          // Reuse the actual Orthanc stamp outline. Bristles and missing
+          // daubs break the edge and carry a few streaks down the cloth.
+          const shape=print.geometry.parameters.shapes,pts=shape.getPoints();
+          g.save();g.translate(w*.5,h*.54);g.rotate(.095);g.scale(121,-109);
+          g.beginPath();pts.forEach(({x,y},i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();
+          g.fillStyle='#d4cfc0';g.fill();g.lineWidth=.045;g.strokeStyle='#bdb8aa';g.stroke();
+          for(let i=1;i<pts.length;i++){
+            const a=pts[i-1],b=pts[i];
+            for(let k=0;k<36;k++){
+              const t=q(),x=a.x+t*(b.x-a.x),y=a.y+t*(b.y-a.y);
+              g.fillStyle=q()<.58?'#ded8c6aa':'#242029a0';
+              g.fillRect(x+.105*(q()-.5),y,.008+.028*q(),-q()*.115);
+            }
+          }
+          g.clip();
+          for(let i=0;i<850;i++){
+            g.fillStyle=q()<.75?'#27232b66':'#fff7e377';
+            g.fillRect(q()*2-1.12,q()*3.2-1.4,.004+q()*.032,.015+.14*q());
+          }
+          g.restore();
+        }
+        const pixels=g.getImageData(0,0,w,h),d=pixels.data;
+        for(let x=0;x<w;x++){
+          const warp=3.7*Math.sin(x*2.06)+3*Math.sin(x*.145)+4*q();
+          for(let y=0;y<h;y++){
+            const i=(x+y*w)*4,n=warp+3.7*Math.cos(2.1*y+x*.17)+18*(q()-.5)+4*Math.sin(x*.085+y*.014);
+            for(let k=0;k<3;k++)d[i+k]+=n;
+          }
+        }
+        g.putImageData(pixels,0,0);
+        const map=keep(new THREE.CanvasTexture(cv));map.encoding=THREE.sRGBEncoding;map.anisotropy=4;
+        const m=new THREE.MeshStandardMaterial({map,vertexColors:true,roughness:1,metalness:0,envMapIntensity:0,side:THREE.DoubleSide});
+        K.addCutout(m);return m;
+      });
+      for(const group of wing.children){
+        if(!group.isGroup)continue;
+        const [sheet,rod,print]=group.children;
+        if(!group.userData.p1188Standard)continue;
+        const width=rod.geometry.parameters.height-.5,height=print?9.6:15;
+        const phase=group.position.x*.53;
+        sheet.geometry=grid(isLow?24:36,isLow?12:20,(u,v)=>{
+          const s=u-.5,tail=.18*(1-Math.abs(2*s))*Math.max(0,(v-.75)*4),fray=Math.pow(v,9);
+          const f=u*21+.5*Math.sin(v*4+phase)+.8*s*v;
+          const roll=Math.sin(f)+.42*Math.sin(2*f-.8)+.34*Math.cos(11*u+v*3);
+          const x=width*s*(.98+.024*Math.cos(v*6+phase))+.11*v*Math.sin(phase+v*5);
+          const y=-height*(v-tail)-.16*Math.sin(u*Math.PI)*(1-v)-fray*(.08*Math.sin(u*68)+.19*hash(u,0,1188));
+          const z=.035+sst(0,.23,v)*(.25+.145*roll+.09*Math.cos(v*6+phase));
+          const light=(.88+.28*Math.sin(f+.67)+.13*Math.sin(2*f+.12))*(.72+.28*sst(0,.16,v))*(1-.27*fray);
+          return [x,y,z,u,1-v,light,light,light];
+        },false);
+        sheet.position.y=-.015;sheet.updateMatrix();sheet.material=cloth(print);
+        sheet.name=print?'p1188_whitehand':'p1188_standard';
+        if(print)group.remove(print);
+      }
+    };
+
+    // Arch ribs, stone plinths and the summit crown are
     // batched by location. None of the trim adds physical colliders.
     const masonry = (wing,hold,vista,add,isLow) => {
       const q=rng(1172),rad=Math.PI/180, tau=Math.PI*2, stone=0x495264,shadow=0x202533,
@@ -259231,8 +259622,9 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
             K.addCutout(m);const orig=m.onBeforeCompile;
             m.onBeforeCompile=(sh,r)=>{orig.call(m,sh,r);sh.fragmentShader=sh.fragmentShader
               .replace('&& abs(vP155Ny) > 0.5','')
-              .replace('float rr = mix(1.6, 6.2, tt);','float rr = mix(3.4, 10.0, tt);')
-              .replace('if (dd < rr - 0.55 &&','if (dd < rr && (abs(vP155Ny)<0.5 || vP155W.y>uP155Foc.y+1.8)) discard; if (dd < rr - 0.55 &&');};
+              // P1187. Use the existing three projected body samples for
+              // all gallery faces. A nearby jamb beside the hero stays whole.
+              .replace('if (dd < rr - 0.55 && (p1042Low ? p1042Hide : vP155W.y > uP155Cam.y + sg.y * tt - 0.35)) discard;', 'if (p1042Hide) discard;');};
             m.customProgramCacheKey=()=>name;
           }
           add(parent,g,m,null,name);
@@ -259263,44 +259655,14 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
         const y=a< -120?-32:a<0?-40:a<57?0:a<108?-12:a<145?-18:-24;
         arch(a,50.6,y,6.35,17,fire);
         if(a===-91||a===-71||a===-49){
-          for(let j=-5;j<=5;j++){
-            const x=j*.83,h=7-.14*j*j;
-            hall.rib(a*rad,50.7,x,y+.12,x,y+h,.89,.85,.08,0x24151a);
-            ember.rib(a*rad,50.56,x,y+.2,x,y+.63+q()*.4,.82,.76,.14,0x9f341a);
-            hall.rib(a*rad,50.32,x+.4,y,x+.4,y+h,.26,.15,.38,shadow);
-          }
-          for(const Y of [1,3])hall.rib(a*rad,50.1,-4.8,y+Y,4.8,y+Y,.24,.24,.43,stone);
-        }
-      }
-      // Archive alcoves run along the inner face. Every shelf sits behind
-      // the walkway's inner rail. Work in the reversed radial frame.
-      for(const deg of [21,40,59,78,97,116,135,154,173]){
-        const a=deg*rad, y=deg<38?0:deg<70?-6:deg<107?-12:deg<149?-18:-24;
-        const beam=(r,...args)=>hall.rib(a,r,...args);
-        for(const s of [-1,1]){
-          beam(25.12,3.6*s,y-1,3.6*s,y+12,1,.44,1.1,stone);
-          beam(25.72,3.6*s,y,3.6*s,y+10,.16,.06,.14,edge);
-          beam(25.26,3.6*s,y+7,0,y+11,.65,.26,.9,edge);
-          beam(25.6,3.6*s,y+7,0,y+11,.13,.09,.17,gold);
-        }
-        if(deg<107||deg>149){
-          for(let i=-2;i<=2;i++){
-            const x=i*.92,h=7-Math.abs(i)*1.5;
-            beam(25.25,x,y+.2,x,y+h,.88,.06,.92,stone);
-            ember.rib(a,25.74,x,y+1,x,y+h-.55,.16,.01,.05,ice);
-          }
-          continue;
-        }
-        beam(24.95,0,y,0,y+7,6.64,6.64,.55,shadow);
-        for(let k=0;k<=6;k++){
-          const Y=y+.3+k;
-          beam(25.42,-3.3,Y,3.3,Y,.17,.17,.71,0x805747);
-          beam(25.82,-3.3,Y,3.3,Y,.04,.04,.04,gold);
-          if(k===6)continue;
-          for(let x=-3;x<3;x+=.39){
-            const w=.24+q()*.14,h=.48+q()*.38;
-            beam(25.48,x,Y+.08,x,Y+h,w,w,.46,[0x87513a,0x774448,0x36525a,0x624734,0xb38a60][Math.floor(q()*5)]);
-            if(q()>.47)beam(25.74,x-w*.46,Y+.25,x+w*.46,Y+.25,.042,.042,.035,gold);
+          // The black wall continues down into the forge. Narrow chamfered
+          // feet carry the arch piers, leaving the masonry between them bare.
+          for(const s of [-1,1]){
+            const x=s*5.96;
+            hall.rib(a*rad,50.35,x,y-10,x,y+1.1,2.55,2.22,1.83,shadow);
+            hall.rib(a*rad,50.35,x,y+1.1,x,y+1.72,2.22,1.48,1.77,stone);
+            hall.rib(a*rad,49.41,x,y-6,x,y+.94,.88,.42,.16,0x363c49);
+            hall.rib(a*rad,49.34,x,y+.85,x,y+1.12,1.93,1.85,.13,0x656471);
           }
         }
       }
@@ -259334,8 +259696,8 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       }
       hall.finish();ember.finish();
 
-      // Luminous coal beds under dark firebars. Reuse the valley's flame
-      // shader so a single draw covers all three furnaces and both lamps.
+      hangStandards(wing,isLow);
+      // Only the two iron bowls on the balcony carry a flame.
       const fp=[],fu=[],fc=[],fi=[];
       const flame=(x,y,z,w,h)=>{
         const i=fp.length/3,seed=q()*50;
@@ -259344,13 +259706,6 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
         }
         fi.push(i,i+1,i+2,i,i+2,i+3);
       };
-      for(const deg of [-91,-71,-49]){
-        const a=deg*rad;
-        for(let j=0;j<22;j++){
-          const x=(q()-.5)*8.1;
-          flame(Math.sin(a)*50.34+Math.cos(a)*x,-39.8,Math.cos(a)*50.34-Math.sin(a)*x,1.4+q()*2.2,1.8+(1-Math.abs(x)/5)*q()*6.6);
-        }
-      }
       const a=-116*rad;
       for(const s of [-.95,.95])for(let j=0;j<6;j++)
         flame(Math.sin(a)*59.6+Math.sin(a+s)*6.6+q()*.46-.23,-34.33,Math.cos(a)*59.6+Math.cos(a+s)*6.6+q()*.46-.23,.48+q()*.62,.75+q()*1.27);
@@ -259360,41 +259715,18 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       add(wing,fireG,flameMat(),null,'p1172_hearths').frustumCulled=false;
       // Distant mountain folds, seen through the lancets as well as over
       // the parapet. Broken strips of snow follow each ridge's lee side.
-      const slopes=grid(isLow?120:288,isLow?9:18,(u,v)=>{
-        const a=tau*u,r=72+v*160;
+      const slopes=grid(isLow?192:320,isLow?15:22,(u,v)=>{
+        const a=tau*u,r=176+v*104;
         const crest=K.fbm(u,v,6,4,1174);
         const rock=K.fbm(u,v,22,3,1175),cut=Math.abs(rock-.51);
         const ridge=Math.exp(-Math.pow((v-.58-.18*Math.sin(7*a))/.28,2));
-        const h=ridge*(16+153*crest+29*rock-72*cut);
-        const y=-116+h;
-        const snow=sst(-24,-9,y+rock*19),fog=sst(0,1,v);
-        const val=.28+rock*.22+fog*.13+.29*snow+.098*Math.cos(a*6+v*4);
-        return [Math.sin(a)*r,y,Math.cos(a)*r,0,0,...L3(val*.85,val,val*1.14)];
+        const h=ridge*(21+85*crest+20*rock-46*cut)+8*Math.sin(41*a+5*v)*rock+10*cut;
+        const y=VY-6+h*sst(0,.17,v);
+        const snow=sst(-45,-18,y+rock*23),fog=sst(0,1,v),meadow=sst(-47,-98,y);
+        const val=.23+rock*.22+fog*.09+.22*snow+.072*Math.cos(a*6+v*4)-cut*.18;
+        return [Math.sin(a)*r,y,Math.cos(a)*r,u*55,v*6,...L3(val*(.91-.08*meadow),val,val*(1.06+.11*v-.29*meadow))];
       },true);
-      add(hold,slopes,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}),null,'p1172_highlands');
-      // The foundries far below the windows. Grouped, offset towers
-      // with luminous slit windows, ash-coloured slates and split crowns.
-      // These are distant silhouettes beyond the outer drum only.
-      const works=batch(hold,'p1172_valleyworks',true);
-      for(const angle of [-158,-116,57]){
-        for(let i=-6;i<=6;i++){
-          const a=(angle+i*4.7)*rad,base=76+q()*18;
-          for(let j=0;j<2;j++){
-            const r=base+j*22,y=-79+q()*19+j*14+(angle===57?16:0);
-            const w=2+q()*3.6,tint=j?0x475364:0x2c384b;
-            works.rib(a,r,0,-115,0,y,w*1.7,w,w,tint);
-            works.rib(a,r,0,y-.9,0,y,w*1.42,w*1.29,w*1.24,0x657285);
-            for(const side of [-1,1]){
-              works.rib(a,r,side*w*.45,y-1,side*w*.56,y+2+q()*7,w*.34,.08,w*.8,tint);
-              for(let row=0;row<4;row++){
-                const b=y-3-row*3.1,x=side*w*.22;
-                works.rib(a,r-w*.51,x,b-1.5,x,b,.4,.11,.17,q()<.65?0xff9d45:0x141c2b);
-              }
-            }
-          }
-        }
-      }
-      works.finish();
+      add(hold,slopes,highlandMat(),null,'p1172_highlands');
       const crown=batch(vista,'p1172_crown');
       for(let k=0;k<8;k++){
         const a=k*tau/8;
@@ -259414,6 +259746,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       crown.finish();
     };
 
+    const highlandMat=()=>mat('orthCrags1189',()=>new THREE.MeshBasicMaterial({map:crags(),vertexColors:true,side:THREE.DoubleSide}));
     const build = (Cr, wingG, L, isLow) => {
       const grey = underGlow(K.mkMat('p990stone', { tex: 'p990_stone', color: 0x4c5262, metal: 0.03, env: 0.12, envHi: 0.28, ns: 1.0, flat: true, cut: true }), 'p990ugSw', 1.0, true); // PATCH_P1124: Orthanc upper tower wall opens in camera-to-party capsule
       const iron = K.mkMetal('p990iron', 0x34363c, 0.42, 0.38); // the Palantir's taloned stand
@@ -259433,13 +259766,13 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       const lipM = mat('p990lip', () => orthCut(new THREE.MeshStandardMaterial({ color: lin(0x16171a), roughness: 0.9, metalness: 0 }), 'p155cut2_orthlip')); // PATCH_P1124: Orthanc summit slab rim/underside opens for packs below the summit
       const hornM = K.mkMat('p990obsid', { tex: 'p990_obsidian', color: 0xb6becd, metal: 0.06, env: 0.09, envHi: 0.18, ns: 0.9, flat: true }); // a cool cast: the wing's sun is orange // obsidian: its sheen is in the texture's low roughness and grey flow bands
       const mats = {
-        ground: mat('p990ground', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0, flatShading: true })),
-        kerb: grey,
-        pit: mat('p990pit', () => new THREE.MeshStandardMaterial({ color: lin(0x0c0b0b), roughness: 1, metalness: 0 })),
-        fire: mat('p990fire', () => new THREE.MeshStandardMaterial({ color: 0x3a1204, emissive: 0xff6a1a, emissiveIntensity: 2.2, roughness: 1, metalness: 0 })),
-        glow: mat('p990glow', () => new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 0.16, 0.03), alphaMap: canvasTex('p990glowA', 128, (g, h) => { const gr = g.createRadialGradient(0, 0, 0, 0, 0, h); gr.addColorStop(0, '#fff'); gr.addColorStop(0.3, '#999'); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(-h, -h, 2 * h, 2 * h); }), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })),
+        ground: mat('p990ground', () => new THREE.MeshStandardMaterial({ map:crags(), vertexColors: true, roughness: 1, metalness: 0, flatShading: true })),
+        kerb: mat('orthRim1189',()=>new THREE.MeshStandardMaterial({map:crags(),color:lin(0x615953),emissive:lin(0x27120f),side:THREE.DoubleSide,roughness:1,metalness:0,flatShading:true})),
+        pit: mat('p990pit', () => new THREE.MeshBasicMaterial({ map:crags(),color: lin(0x52221a),side:THREE.DoubleSide })),
+        fire: coalBed(),
+        glow: mat('p990glow', () => new THREE.MeshBasicMaterial({ color: new THREE.Color(0.17, 0.052, 0.014), alphaMap: canvasTex('p990glowA', 128, (g, h) => { const gr = g.createRadialGradient(0, 0, 0, 0, 0, h); gr.addColorStop(0, '#fff'); gr.addColorStop(0.3, '#999'); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(-h, -h, 2 * h, 2 * h); }), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })),
         flame: flameMat(),
-        smoke: mat('p990smoke', () => new THREE.MeshBasicMaterial({ color: lin(0x6e6774), alphaMap: smokeTex(), transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide })),
+        smoke: mat('p990smoke', () => new THREE.MeshBasicMaterial({ color: lin(0x272533), alphaMap: smokeTex(), transparent: true, opacity: 0.68, depthWrite: false, side: THREE.DoubleSide })),
         timber: mat('p990timber', () => new THREE.MeshStandardMaterial({ color: lin(0x3a3029), roughness: 0.95, metalness: 0 })),
         sky: (tex) => mat('p990sky', () => new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false }))
       };
@@ -259462,7 +259795,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
         const shaft = (t === 'CylinderGeometry' && q.radiusTop > 23 && q.radiusTop < 24 && b.max.y < 0) || (t === 'BoxGeometry' && b.max.y < -20 && b.max.y > -23 && far < 28);
         const below = b.max.y < -18 || far > 60 || ch.isPoints;
         if (shaft && t === 'CylinderGeometry' && ch.material) orthCut(ch.material, 'p155cut2_orthwall'); // PATCH_P1124 (Orthanc only): open upper tower shaft wall (y > -12) inside P155 capsule during climb
-        if (lines || parapet || hand || corner || shaft || below) { gone.add(ch); ch.traverse((o) => gone.add(o)); if (lines || parapet || hand || (below && !shaft)) ch.visible = false; else live.hideA.push(ch); }
+        if (lines || parapet || hand || corner || shaft || below) { gone.add(ch); ch.traverse((o) => gone.add(o)); if (lines || parapet || hand || corner || (below && !shaft)) ch.visible = false; else live.hideA.push(ch); }
       });
       if (Array.isArray(R3.arenaCameraColliders)) R3.arenaCameraColliders = R3.arenaCameraColliders.filter((o) => !gone.has(o));
       const slab = R3.arenaGroup && R3.arenaGroup.children.find((ch) => ch.geometry && ch.geometry.type === 'CylinderGeometry' && Math.abs((ch.geometry.parameters || {}).radiusTop - OCT) < 0.01);
@@ -259493,9 +259826,9 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       live.hide = []; live.split = []; live.horns = []; live.keep = new Set([hold, vista]); live.cr = Cr;
       wingG.children.slice().forEach((o) => {
         if (o === Cr.gateGroup || o.isLight || o.name === 'p155_orth_gatearch') { live.keep.add(o); return; }
-                if (o.name === 'p155_orth_floor') { // keep the landing (r 24.6-28.8, |x| < 6), drop the climb
+        if (o.name === 'p155_orth_floor') { // P1187: the shortened landing's south triangle centre is at z=24.317
           const g = o.geometry, p = g.attributes.position, ix = g.index ? g.index.array : null, n = ix ? ix.length : p.count, a = [], r = [];
-          for (let t = 0; t < n; t += 3) { const i = [0, 1, 2].map((k) => (ix ? ix[t + k] : t + k)); let x = 0, y = 0, z = 0; i.forEach((k) => { x += p.getX(k) / 3; y += p.getY(k) / 3; z += p.getZ(k) / 3; }); (Math.abs(x) < 6.2 && z > 24.4 && z < 29 && y > -0.3 ? a : r).push(...i); }
+          for (let t = 0; t < n; t += 3) { const i = [0, 1, 2].map((k) => (ix ? ix[t + k] : t + k)); let x = 0, y = 0, z = 0; i.forEach((k) => { x += p.getX(k) / 3; y += p.getY(k) / 3; z += p.getZ(k) / 3; }); (Math.abs(x) < 6.2 && z > 24.3 && z < 29 && y > -0.3 ? a : r).push(...i); }
           g.setIndex(a.concat(r)); live.split.push([g, a.length]); live.keep.add(o); live.landing = o; return;
         }
         live.hide.push(o);
@@ -259689,10 +260022,10 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
           if(f&&fog?.isFogExp2){
             const open=sst(48,56,Math.hypot(f.x,f.z));
             const bay=1-sst(3,13,Math.min(Math.hypot(f.x+15,f.z+38),Math.hypot(f.x-34,f.z-22)));
-            const k=Math.max(open,bay*.53);
+            const k=Math.max(open,bay);
             if(k>0){
               const old=fog.density,col=fog.color.clone();
-              fog.color.lerp(FOG.color,k*.94); fog.density+=k*(.0052-old);
+              fog.color.lerp(FOG.color,k*.94); fog.density+=k*(.00385-old);
               try{return render0.apply(this,arguments);}
               finally{fog.color.copy(col);fog.density=old;}
             }
@@ -279587,10 +279920,11 @@ A.ready = (c, r, s) => A.peek({ classId: c, raceId: r, skinId: s });
       $('mm-pdun').classList.toggle('mm-training',!!p);
       let link=$('mm-train-link');
       if(!link){
-        link=document.createElement('button'); link.id='mm-train-link'; link.className='mm-link';
-        link.dataset.a='practice'; link.textContent='Practice'; $('mm-pdun').appendChild(link);
+        link=document.createElement('button'); link.id='mm-train-link'; link.className='mm-btn mm-plate';
+        link.dataset.a='practice'; link.textContent='Dungeon Practice'; $('mm-kst').after(link);
       }
       link.style.display=p||g?'none':'';
+      $('mm-pdun').classList.toggle('mm-can-train',!p&&!g);
       const o = document.querySelector('#keystone-select option[value="' + k + '"]'); $('mm-kt').textContent = o ? plain(o.textContent).split(' \u2014 ')[1] || '' : '';
       plaqueOn(k);
       $('mm-ks').innerHTML = KEYS.map((n) => `<button class="mm-btn mm-k${n === k ? ' on' : ''}" data-a="key" data-k="${n}" ${g ? 'disabled' : ''} aria-label="Keystone ${n}">${n}</button>`).join('');
