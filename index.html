@@ -1131,7 +1131,7 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.17.17</small>
+      <small id="mm-version">v2026.12.17.18</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -149399,6 +149399,81 @@ composer: null,
         bubbles(b,{t:.33,d:.054,n:3,f0:383,f1:554,amp:.136});
         dist(b,3.5,.78);
       }, true);
+// Chain Reaction. Three different wet strikes and a long fletching pass.
+      def('cr_mix',.6,.667,'tight',b=>{
+        for(const [i,f] of [641,789,948].entries()){
+          const t=i*.088;
+          glass(b,t,f,.28,.146);
+          slap(b,t+.004,1240,.55,.019);
+          bubbles(b,{t:t+.019,n:7,d:.114,f0:207+i*71,f1:465+i*94,amp:.24});
+        }
+        wood(b,.33,311,.37,.17);
+        noise(b,{t:.31,d:.236,f:[581,1540],amp:.54,shape:'bell',flick:.68});
+      });
+      def('cr_draw',.58,.535,null,b=>{
+        for(let i=0;i<8;i++){
+          const t=.069*i-.0019*i*i;
+          wood(b,t,154+i*20,.26,.085);
+          noise(b,{t,d:.08,f:[559+i*74,400+i*120],q:5.9,amp:.67,shape:'bell',am:[53,.61]});
+        }
+        noise(b,{t:.05,d:.48,color:'pink',f:[304,1310],amp:.49,a:.34,tau:.038});
+      });
+      def('cr_shot',.64,.405,'tight',b=>{
+        slap(b,0,2170,1.31,.015);
+        thud(b,.012,359,95,.045,.65);
+        wood(b,.018,216,.41,.23);
+        noise(b,{t:.008,d:.18,f:[1279,601],amp:.88,flick:.87});
+        osc(b,{t:.003,d:.248,f:[289,183],w:'sine',a:.003,tau:.062,amp:.22});
+      },true);
+      def('cr_ride',.51,.667,null,b=>{
+        whoosh(b,0,.625,164,1039,1.07,.81);
+        noise(b,{t:.009,d:.643,color:'pink',f:[647,2354],q:1.56,a:.541,tau:.05,flick:.47,amp:1.61});
+        for(let j=0;j<3;j++)noise(b,{t:.18*j,d:.23,shape:'bell',f:[2350,610],q:7,amp:.65});
+      });
+      def('cr_bite',.71,.59,'tight',b=>{
+        for(const [i,f] of [267,315,193].entries()){
+          const t=i*.085;
+          wood(b,t,f,.64,.166);thud(b,t+.002,f,62,.053,.67);
+          slap(b,t+.011,1018,.87,.019);
+          metal(b,t+.024,f*2,.18,.109,P_PLATE);
+        }
+      });
+      def('cr_drop',.455,.42,null,b=>{
+        bubbles(b,{t:0,d:.277,n:8,f0:271,f1:675,amp:.32});
+        crackle(b,{t:.055,d:.312,rate:141,f:2100,mode:'bp',len:.005,amp:.54,tau:.16});
+      });
+      def('cr_flint',.59,.316,null,b=>{
+        slap(b,0,1678,1.14,.013);
+        metal(b,.005,968,.27,.096,P_PLATE);
+        noise(b,{t:.023,d:.219,f:[730,2880],shape:'bell',amp:1.53,flick:.72});
+      },true);
+      def('cr_boil',.52,.412,null,b=>{
+        bubbles(b,{t:0,d:.26,n:26,f0:215,f1:901,amp:.45});
+        thud(b,.003,229,81,.039,.73);
+        noise(b,{t:.014,d:.24,f:[1112,493],amp:1.16,a:.008,tau:.06});
+      });
+      def('cr_arc',.54,.383,null,b=>{
+        for(let j=0;j<4;j++){
+          slap(b,j*.014,1271+j*338,.67,.013);
+          noise(b,{t:j*.015,d:.053,f:[3013,632],amp:1.21,a:.001,tau:.017,flick:.92});
+        }
+        thud(b,.006,451,128,.038,.57);
+      });
+      const crBurst=(b,brief)=>{
+        drum(b,{t:0,f0:186,f1:48,tau:brief?.071:.138,amp:1.32,over:1.85});
+        noise(b,{t:.001,d:brief?.315:.517,color:'brown',mode:'lp',f:[1883,191],a:.007,tau:brief?.11:.177,amp:2.46,flick:.36});
+        slap(b,.003,762,1.15,.024);
+        metal(b,.014,308,.23,.234,P_PLATE);
+        crackle(b,{t:.021,d:brief?.33:.66,rate:220,f:2015,mode:'bp',len:.013,amp:.69,tau:.19});
+        if(!brief){
+          rumble(b,.002,.62,.68);
+          for(const t of [.229,.371,.453])glass(b,t,rr(510,900),.13,.15);
+          bubbles(b,{t:.53,d:.18,n:11,f0:191,f1:490,amp:.12});
+        }
+        dist(b,2.3,.64);
+      };
+      def('cr_copper',.74,.859,'tight',b=>crBurst(b,false));
+      def('cr_brief',.74,.49,null,b=>crBurst(b,true));
 /* PATCH_P900_COMBO_SOUNDS_END */
 /* PATCH_P947_BOSS_SOUNDS_BEGIN */
       // Zilean (P1083): his phase change gets a clockwork stinger of his own (it was the shared brass stinger), and his lines,
@@ -265416,7 +265491,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     CB.pairs.push(p); CB.byId[p.id] = p; p.buffId = 'combo900_' + p.id;
     /* P1128: one status per strength, so a guest's tooltip needs no more than the buff's own id; the numbers of the buff itself are printed under it by the status window */
     try { if (window.UI && UI.STATUS_META) [0, 1, 2].forEach((n) => { const d = landOf(p, n), got = [d.heal ? 'healed for ' + pc(d.heal) : '', d.shield ? 'shielded for ' + pc(d.shield) : ''].filter(Boolean).join(' and ');
-      UI.STATUS_META[buffOf(p, n)] = { name: p.name, desc: p.effect + (got ? ' The party was ' + got + ' of its health.' : '') + (n ? ' Strengthened by ' + (n > 1 ? 'two mega-evolved ultimates.' : 'a mega-evolved ultimate.') : '') }; }); } catch (e) { warn(e); }
+      UI.STATUS_META[buffOf(p, n)] = { name: p.name, desc: p.effect + (d.bossVuln ? ' Boss takes +' + pc(d.bossVuln) + ' damage.' : '') + (got ? ' The party was ' + got + ' of its health.' : '') + (n ? ' Strengthened by ' + (n > 1 ? 'two mega-evolved ultimates.' : 'a mega-evolved ultimate.') : '') }; }); } catch (e) { warn(e); }
     return p;
   };
   /* P1128: what a combo does, by how many of its two heroes have their ultimate mega-evolved (rank 4; the Cartomancer's cards have ranks of
@@ -265429,7 +265504,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
   const pc = (v) => +(v * 100).toFixed(1) + '%';
   CB.megas = megas; CB.landOf = landOf;
   // [name in the panel, name in its tooltip, value]
-  const GAINS = [['Boss', 'Boss health lost', (d) => pc(d.dmg)], ['Heal', 'Party heal', (d) => d.heal && pc(d.heal)], ['Shield', 'Party shield', (d) => d.shield && pc(d.shield)], ['Revive', 'Allies revived', (d) => d.revive && String(d.revive)],
+  const GAINS = [['Boss', 'Boss health lost', (d) => pc(d.dmg)], ['Expose', 'Boss damage taken', (d) => d.bossVuln && '+' + pc(d.bossVuln)], ['Heal', 'Party heal', (d) => d.heal && pc(d.heal)], ['Shield', 'Party shield', (d) => d.shield && pc(d.shield)], ['Revive', 'Allies revived', (d) => d.revive && String(d.revive)],
     ['Damage', 'Damage', (d) => d.buff.dmg && '+' + pc(d.buff.dmg)], ['Guard', 'Damage taken', (d) => d.buff.dr && '-' + pc(d.buff.dr)], ['Haste', 'Haste', (d) => d.buff.haste && '+' + pc(d.buff.haste)], ['', 'Move speed', (d) => d.buff.speed && '+' + pc(d.buff.speed)],
     ['Crit', 'Critical chance', (d) => d.buff.crit && '+' + pc(d.buff.crit)], ['Leech', 'Leech', (d) => d.buff.leech && '+' + pc(d.buff.leech)], ['', 'Healing received', (d) => d.buff.healRec && '+' + pc(d.buff.healRec)], ['Regen', 'Healing per second', (d) => d.buff.hot && pc(d.buff.hot)], ['', 'Lasts', (d) => d.dur + ' s']];
   const gainLine = (p, n) => { const d = landOf(p, n); return GAINS.map((g) => { const v = g[0] && g[2](d); return v ? g[0] + ' ' + v.replace(/^[+-]/, '') : ''; }).filter(Boolean).slice(0, 4).join(' · '); };
@@ -266902,6 +266977,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   const land = (x) => { landing = true; try { landNow(x); } finally { landing = false; } };
   const landNow = (x) => {
     const p = x.pair, A = x.A && x.A.u, B = x.B && x.B.u, n = x.mega != null ? x.mega : megas(A, B), d = landOf(p, n), boss = x.boss && x.boss.alive ? x.boss : bossNow();
+    const before = boss && boss.hp;
     if (boss && d.dmg) [A, B].forEach((u) => {
       if (!u || !boss.alive) return;
       const want = boss.maxHp * Math.min(0.1, d.dmg) / 2, probe = want * 0.1, h0 = boss.hp;
@@ -266910,6 +266986,21 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       Combat.dealDamage(u, boss, Math.max(0, want - got) * probe / got, { noCrit: true, threatMult: 0.3 });
     });
     const heroes = Game.players.filter((u) => u && u.alive);
+    // A combo benefit replaces the previous one on both sides. Never erase class marks.
+    if (d.bossVuln && !(B && boss && boss.alive && boss.hp < before)) {
+      try { if (netOn() && Net.isHost) Net.flushSnapshotNow(); } catch (_e) {}
+      return;
+    }
+    for (const e of Game.enemies || []) if (e && e.debuffs) {
+      for (let i = e.debuffs.length - 1; i >= 0; --i) if (e.debuffs[i]?.comboExposure) e.debuffs.splice(i, 1);
+    }
+    if (d.bossVuln) {
+      const id = buffOf(p, n);
+      Combat.addDebuff(boss, { id, comboExposure: true, vuln: d.bossVuln, sourceId: B.id, remaining: d.dur, icon: p.emoji || '✦' });
+      // Enemy snapshots only include six effects. Keep the active combo visible to guests.
+      const at = boss.debuffs.findIndex(b => b.id === id);
+      if (at >= 6) boss.debuffs.unshift(boss.debuffs.splice(at, 1)[0]);
+    }
     const healer = p.land.healer === 'A' ? A || B : B || A;
     const bless = (u) => {
       if (!d.buff) return;
@@ -273789,6 +273880,391 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     short:'Heal the party and wash away removable debuffs.',line:'The Nurse and Plumber hook a giant syringe to the Porcelain Throne.',
     effect:'Restores 30/40/50% of the party’s health, clears removable debuffs and increases healing received by 10/15/20%.',
     dur:END,hitAt:HIT,land:CB.codeBrownLand,build,scene:{start,tick,end}});
+})();
+// Chain Reaction · Chemist and Hunter
+(function(){
+  const C=window.Combo900;if(!C)return;
+  const HIT=3.95,END=4.95,Y=new THREE.Vector3(0,1,0),origin=new THREE.Vector3(),V=(...a)=>new THREE.Vector3(...a);
+  const sat=t=>Math.min(1,Math.max(0,t)),mix=(a,b,t)=>a+(b-a)*t;
+  function r(a,b,t){const u=sat((t-a)/(b-a));return u*u*(3-2*u)}
+  const arm=(u,f,b=[0,1,0])=>({u,f,b});
+  const carry=arm([.32,-.82,.45],[-.35,.31,.92]),lift=arm([.29,-.3,.9],[-.3,.86,.44]),
+    pour=arm([.34,-.73,.65],[-.35,.26,.92]),low=arm([.34,-.89,.12],[-.14,-.86,.41]),
+    fling=arm([.43,.14,.87],[-.09,.39,.92]),straight=arm([.34,.15,.93],[-.08,.05,.99]),
+    pull=arm([.96,.16,-.19],[-.86,.21,.45]),dip=arm([.26,-.97,.11],[-.28,.26,.94]),pinch=arm([.32,-.31,.89],[-.21,.52,.83]);
+  const k=(t,aR,aL,p=0,y=0,h=0)=>({t,aR,aL,sp:[p,y,0],nk:[-.5*p,-.6*y,0],pp:[0,h,0],fL:[.1,0,-.13],fR:[.1,0,.13]});
+  const chem={d:END,full:1,k:[k(0,fling,dip,-.14),k(.35,pinch,dip,.04,.14),k(.51,pinch,dip,.09,-.07),k(.8,fling,dip,-.08,-.1),k(1.13,fling,carry,.22,-.44),k(1.61,low,carry,.02,-.2),k(2.89,carry,low,-.18,.3),k(3.4,lift,low,.15,.2),k(3.72,carry,low,.18,-.29,-.09),k(4.16,low,low,-.08),k(4.9,carry,low,0,.19)]};
+  const hunt={d:END,full:1,k:[k(0,carry,low),k(.88,lift,carry,.06,.27),k(1.1,pour,straight,.04,.34),k(1.42,pull,straight,-.1,.49),k(1.56,pull,straight,-.09,.49),k(1.66,lift,fling,-.23,.62),k(2,low,straight,.08,.35),k(2.9,pull,straight,.04,.45),k(3.45,pull,straight,-.12,.52),k(3.58,fling,straight,.04,.31),k(3.87,low,low,.02,-.17),k(4.27,carry,low,-.09,.21),k(4.94,low,low,.12,.14)]};
+const colors=[0x75f332,0x04abff,0xff6020],tones=[0xdbff54,0x5cffff,0xffdb35];
+  function build(kit,g){
+    const mat=(color,emissive=0,shininess=26)=>new THREE.MeshPhongMaterial({color,emissive,shininess,specular:0xb0aba2});
+    const oak=mat(0x502b1b,0x170c04),gold=mat(0xeeb854,0x542004),brass=mat(0x9a4d18,0x291409),ink=mat(0x142630,0x070718);
+    const make=(geo,p=g,m=gold)=>{const o=new THREE.Mesh(geo,m);p.add(o);return o};
+    const tube=(r,h,p,m,n=14)=>make(new THREE.CylinderGeometry(r,r,h,n),p,m);
+    const band=(p,m,r,y,h)=>{const o=tube(r,h,p,m);o.position.y=y;return o};
+    const box=(p,m,x,y,z,w,h,d)=>{const o=make(new THREE.BoxGeometry(w,h,d),p,m);o.position.set(x,y,z);return o};
+    const tray=box(g,oak,0,0,0,.743,.072,.27),handle=tube(.044,1,g,brass);
+    for(const y of [-.024,.022])box(tray,gold,0,y,0,.754,.014,.282);
+    for(const i of [-1,1])for(const j of [-1,1])box(tray,brass,i*.35,0,j*.127,.044,.092,.036);
+    const shots=[-1,0,1].map(i=>{
+      const tint=mat([0x18791d,0x0044ac,0xa42603][i+1],colors[i+1],61),accent=mat(tones[i+1],colors[i+1]);
+      const glass=mat(0x5886ac,0x132039,92);glass.transparent=true;glass.opacity=.18;glass.depthWrite=false;
+      const pot=band(tray,brass,.105,.058,.043);pot.position.x=i*.23;
+      band(pot,tint,.085,.079,.143);band(pot,glass,.097,.099,.176);
+      for(const [j,m] of [[.024,gold],[.168,brass],[.189,ink]])band(pot,m,.103,j,.014);
+      for(let j=0;j<7;j++){
+        const a=j*.898;
+        box(pot,gold,.096*Math.sin(a),.09,.096*Math.cos(a),.009,.14,.009);
+      }
+      const shaft=tube(.015,1,g,oak);
+      for(const y of [-.476,-.455,-.278,.31,.36,.414])band(shaft,y===-.455?ink:gold,.021,y,.013);
+      for(const side of [-1,1])box(shaft,oak,.011*side,-.511,0,.012,.046,.025);
+      band(shaft,tint,.032,.355,.088);
+      const head=make(new THREE.OctahedronGeometry(.069),shaft,accent);head.scale.set(.72,1.4,.72);head.position.y=.472;
+      for(let j=0;j<3;j++){
+        const vane=new THREE.Group();shaft.add(vane);vane.rotation.y=j*2.094;
+        const wing=new THREE.Shape();wing.moveTo(0,0);wing.quadraticCurveTo(.067,-.055,.077,-.112);
+        for(let a=0;a<4;a++){wing.lineTo(.079,-.128-.022*a);wing.lineTo(.052,-.119-.022*a);wing.lineTo(.079,-.135-.022*a)}
+        wing.lineTo(.014,-.171);wing.lineTo(0,0);
+        const m=mat(colors[i+1],0x232422);m.side=THREE.DoubleSide;
+        const o=make(new THREE.ShapeGeometry(wing),vane,m);o.position.y=-.261;
+        for(let a=0;a<4;a++)box(vane,a===0?gold:ink,.036,-.331-.032*a,0,a?.066:.04,.005,.004).rotation.z=-.52;
+      }
+      return {shaft,pot,tint,head,pt:V()};
+    });
+    const bows=new Map();
+    const equip=u=>{
+      const key=u.raceId+'|'+u.skinId;
+      if(!bows.has(key)){
+        const bow=C.held(u,'wpnL')||tube(.037,1.45);
+        bow.traverse(o=>{o.userData.shared=true;o.castShadow=false});
+        g.add(bow);bows.set(key,bow);
+      }
+      return bows.get(key);
+    };
+    for(const u of Game.players)if(u.classId==='hunter')equip(u);
+    const harness=[tube(.027,1,g,ink,8),tube(.024,1,g,ink,8)];
+    for(const s of harness)band(s,brass,.029,.21,.094);
+    const strings=[tube(.005,1),tube(.005,1)],spark=make(new THREE.IcosahedronGeometry(.052,1),g,mat(0xfff183,0xffea70));
+    return {tray,bows,equip,harness,handle,shots,strings,spark,fx:burst(g,720),rem:burst(g,24)};
+  }
+  // Instanced billboards in world space. Long sparks follow the projected motion, droplets
+  // catch light along their upper edge and the larger vapour blooms tear away in lobes.
+  function burst(g,limit){
+    const geo=new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(2,2));
+    const buf=(key,n)=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(n*limit),n);geo.setAttribute(key,a);return a};
+    const pos=buf('ctr',3),dir=buf('vel',3),rgb=buf('tint',3),size=buf('info',4);
+    geo.instanceCount=1;const mat=new THREE.ShaderMaterial({
+      transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+      vertexShader:`attribute vec3 ctr,vel,tint; attribute vec4 info;
+      varying vec2 v;varying vec4 col;varying float mode;
+      void main(){
+        vec4 p=modelViewMatrix*vec4(ctr,1.);vec2 d=(modelViewMatrix*vec4(vel,0.)).xy;
+        d=length(d)>.0001?normalize(d):vec2(0.,1.);
+        v=position.xy;col=vec4(tint,info.z);mode=info.w;
+        p.xy+=d*v.y*info.y+vec2(d.y,-d.x)*v.x*info.x;
+        gl_Position=projectionMatrix*p;
+      }`,
+      fragmentShader:`varying vec2 v;varying vec4 col;varying float mode;
+      void main(){
+        float d=length(v),q=clamp(1.-d,0.,1.);
+        float alpha=q*q;
+        float hot=pow(q,6.);
+        if(mode>.5&&mode<1.5){
+          float rim=1.-smoothstep(.03,.14,abs(.75-d));
+          float glint=1.-smoothstep(.05,.28,length(v-vec2(-.25,.38)));
+          alpha=.24*q+.58*rim+glint;hot=glint+.25*rim;
+        }else if(mode>1.5&&mode<2.5){
+          alpha=pow(max(0.,1.-abs(v.x)),3.)*max(0.,1.-abs(v.y));hot=alpha*alpha*.85;
+        }else if(mode>2.5){
+          float w=sin(v.x*14.+cos(v.y*9.))*sin(v.y*17.+cos(v.x*13.));
+          alpha=q*(.72+.28*w)*smoothstep(.02,.34,q+.16*w);hot=.16*alpha;
+        }
+        gl_FragColor=vec4(col.rgb+vec3(hot),alpha*col.a);
+      }`
+    });
+    const o=new THREE.Mesh(geo,mat);o.frustumCulled=false;o.renderOrder=64;g.add(o);
+    let n=0;const pick=new THREE.Color();
+    function put(p,w,h,c,a,d=Y,m=0){
+      if(!(a>.001)||n>=limit)return;
+      pick.setHex(c);
+      pos.setXYZ(n,p.x,p.y,p.z);dir.setXYZ(n,d.x,d.y,d.z);rgb.setXYZ(n,pick.r,pick.g,pick.b);
+      size.setXYZW(n,w,h,a,m);n++;
+    }
+    return {o,put,finish(){o.visible=n>0;geo.instanceCount=n;n=0;for(const b of [pos,dir,rgb,size])b.needsUpdate=true}};
+  }
+
+function react(x,t,grab){
+    const {P,F,Sd,targets}=x,{put,finish}=P.fx;
+    const giant=x.bh>9,K=(giant?1.48:1)*(1+.075*(x.mega??C.megas(x.A.u,x.B.u))),low=Renderer3D.quality==='low';
+    const point=(p,h,w,c,a)=>put(p,h,w,c,a);
+    for(let i=0;i<3;i++){
+      const {pt,head,tint,pot}=P.shots[i],c=colors[i],hot=tones[i];
+      const at=.285+i*.087,hit=2.4+i*.085,boom=3.73+i*.11,s=targets[i],age=t-boom;
+      tint.emissiveIntensity=.42+.18*Math.sin(i+12*t);
+      head.material.emissiveIntensity=r(at-.1,at+.02,t)*.92;
+      if(t<.96){
+        const mid=pot.localToWorld(V(0,.14,0)),u=t-at;
+        point(mid,.18,.19,c,.36);
+        if(u>0&&u<.44)for(let j=0;j<12;j++){
+          const p=mid.clone().addScaledVector(Sd,u*.52*Math.cos(j*16)).addScaledVector(F,u*.37*Math.sin(j*16));
+          p.y+=u*(.66+.92*(j%4)/3)-3*u*u;
+          put(p,.013,.019,hot,1-u/.44,Y,1);
+        }
+      }
+      if(t>at&&age<0){
+        point(pt,.24,.21,c,t<.96?.4:.86);put(pt,.025,.18,hot,.8,Y,2);
+        if(t>1.56&&t<hit){
+          for(let j=1;j<=26;j++){
+            const delay=.005*j,tail=path(x,i,t-delay),u=j/26;
+            const d=path(x,i,t-delay+.009).sub(tail);
+            tail.addScaledVector(Sd,.042*u*Math.sin(j*6.9+t*31));
+            put(tail,.045,.095,c,(1-u)*.56,d,2);
+            if(j%3===0){
+              tail.y+=.18*u*Math.sin(i+j*8+t*16);
+              put(tail,.018,.066,hot,1-u,d,2);
+            }
+          }
+        }
+      }
+      if(t>=hit&&age<.02){
+        const q=r(3.48,boom,t);
+        point(s,.48+q*.64,.48+q*.64,c,.56+.29*q);
+        for(let j=0;j<6;j++){
+          const u=((t-hit)*1.5+j*.31)%1;
+          const p=s.clone().addScaledVector(F,.13+j*.017).addScaledVector(Sd,.077*Math.sin(24*j));p.y-=u*u*.86;
+          const w=x.full?1:1.9;
+          put(p,.026*w,(.034+.044*u)*w,hot,1-u,Y,1);
+        }
+        if(t-hit<.2)for(let j=0;j<13;j++){
+          const d=Sd.clone().multiplyScalar(Math.cos(4.9*j)).addScaledVector(F,.4+.024*j);d.y=Math.sin(4.9*j);
+          put(s.clone().addScaledVector(d,2.35*(t-hit)),.02,.168,hot,1-(t-hit)*5,d,2);
+        }
+      }
+      if(age<0||age>.91)continue;
+      const fade=1-r(.24,.9,age),rise=r(0,.12,age),radius=K*(.35+1.9*rise);
+      point(s,radius*1.62,radius*1.6,c,fade*.39);
+      point(s,radius*.84,radius*.86,hot,(1-r(.045,.32,age))*.76);
+      // First bottle boils and vents in curving jets.
+      if(i===0)for(let j=0;j<(low?51:92);j++){
+        const u=age-.13*(j*.73%1);if(u<0)continue;
+        const a=2.4*j,v=K*(3+6*(j*.787%1));
+        const d=Sd.clone().multiplyScalar(Math.cos(a)).addScaledVector(F,.3+.54*Math.sin(a));d.y=.71+.84*Math.sin(a*.57);
+        const p=s.clone().addScaledVector(d,u*v);p.y-=u*u*6.2*K;
+        const z=K*(.06+.134*(j*.379%1));
+        put(p,z,z*1.06,c,.69*fade,d,1);put(p,z*2,z*2,c,.094*fade);
+      }
+      // The second jumps along the armour in branching electrical fractures.
+      if(i===1)for(let j=0;j<(low?6:10);j++){
+        const a=2.4*j+.3,rad=K*(2.2+.15*j),d=Sd.clone().multiplyScalar(Math.cos(a)).addScaledVector(F,.43);
+        d.y=Math.sin(a);let prev=s;
+        for(let k=1;k<=10;k++){
+          const p=s.clone().addScaledVector(d,k/10*rad*(.64+.47*rise));
+          const jitter=Math.sin(k*38.6+j*24+Math.floor(age*22))*.29*K;
+          p.y+=jitter;p.addScaledVector(Sd,jitter*.8);
+          const dir=p.clone().sub(prev),l=dir.length(),mid=prev.clone().lerp(p,.5),b=1-r(.09,.44,age);
+          put(mid,.131*K,l*.88,c,b*.73,dir,2);put(mid,.047*K,l*.86,hot,b*.97,dir,2);
+          prev=p;
+        }
+      }
+      // The last throws copper-hot shrapnel through a crown of expanding smoke.
+      if(i===2)for(let j=0;j<(low?68:122);j++){
+        const a=2.4*j,f=j*.847%1,u=age*(1-.37*f);
+        const d=Sd.clone().multiplyScalar(Math.cos(a)).addScaledVector(F,.45+.44*Math.cos(a*.4));d.y=Math.sin(a)+.12;
+        const p=s.clone().addScaledVector(d,K*(1-Math.pow(1-u,4))*(1.6+f*4.36));p.y-=u*u*3.4;
+        if(j%4===0){
+          const w=K*(.48+u*1.54);p.y+=u*3;
+          put(p,w,w*1.4,c,.29*fade,d,3);
+        }else{
+          const w=(.12+.7*rise)*(1-r(.13,.58,age));
+          put(p,.09*K,(w+.08)*K,hot,.84*fade,d,2);
+          put(p,.42*K,(w+.22)*K,c,.27*fade,d);
+        }
+      }
+    }
+    if(t>=3.29&&t<3.97){
+      const s=t<3.73?grab:t<3.84?targets[0]:targets[1],end=t<3.73?targets[0]:t<3.84?targets[1]:targets[2];
+      const u=t<3.73?sat((t-3.49)/.24):sat((t-(t<3.84?3.73:3.84))/.11);
+      for(let j=0;j<23;j++){
+        const p=s.clone().lerp(end,Math.max(0,u-j*.016));p.y+=.049*Math.sin(j*2.4+t*33);
+        put(p,.099,.16,0xffa21c,1-j/23);
+        if(!j){point(p,.64,.64,0xffca62,.88);put(p,.052,.81,0xffec97,1,Y,2)}
+      }
+    }
+    finish();
+  }
+  // Recover from the boss snapshot as well as from a local landing. Remaining time
+  // drives the fizzy droplets, so they pause with the encounter and stop on expiry.
+  function fizz(){
+    const P=C.props(C.byId.chain_reaction);if(!P?.rem)return;
+    const {o,put,finish}=P.rem;
+    if(C.S.scene||!Game.inRun||window._slCinematicActive){
+      o.visible=false;
+      if(!Game.inRun&&o.parent===Renderer3D.scene)o.parent.remove(o);
+      return;
+    }
+    for(const b of Game.enemies||[]){
+      if(!b?.alive||!b.isBoss)continue;
+      const effect=b.debuffs?.find(d=>/^combo900_chain_reaction(?:_[12])?$/.test(d.id)&&d.remaining>0);
+      const mesh=Renderer3D.meshMap.get(b.id);if(!effect||!mesh?.visible)continue;
+      if(o.parent!==Renderer3D.scene)Renderer3D.scene.add(o);
+      const pos=mesh.userData.headPivot?.getWorldPosition(V())||mesh.position.clone().addScaledVector(Y,2.5);
+      const size=b.shape==='kitava'?2.25:1;
+      for(let i=0;i<11;i++){
+        const u=(32-effect.remaining*1.18+i*.829)%1,a=i*4.2;
+        const p=pos.clone().add(V(Math.cos(a)*.76,1.89*u-.46,Math.sin(a)*.8).multiplyScalar(size));
+        const w=size*(.052+.055*u);
+        put(p,w,w,tones[i%3],.83*Math.sin(Math.PI*u),Y,1);
+      }
+    }
+    finish();
+  }
+
+  const xyz=(x,p)=>{const q=p.clone().sub(x.O);return [q.dot(x.F),q.dot(x.Sd),q.y]};
+  function contact(x,i,centre){
+    const root=x.bm,side=Math.min(.23*x.bh,x.bh>9?.72:x.br<3?.32:.46)*i,base=x.TH,rc=C.ray();
+    rc.camera=Renderer3D.camera;
+    if(root)for(const [h,m] of [[base+i*.11,1],[base-i*.22,.83],[base-.11*x.bh,.69],[base-.25*x.bh,.45],[.5*x.bh,.29],[base,0]]){
+      const pt=x.at(36,x.TS+side*m,h);
+      rc.set(pt,x.F.clone().negate());rc.far=39;
+      const q=rc.first(root,C.solid);
+      if(!q)continue;
+      // A blade in front of the torso should not catch a side arrow.
+      if(centre&&Math.abs(q.point.clone().sub(centre).dot(x.F))>Math.max(.43,x.bh*.11))continue;
+      return q.point.clone().addScaledVector(x.F,x.bh>9?.125:.036);
+    }
+    return centre?centre.clone().addScaledVector(x.Sd,side*.44):x.at(x.br*.53,side,base);
+  }
+  function start(x){
+    const P=x.P=C.stage(x.pair);if(!P)return;
+    const height=u=>({gnome:1.34,minotaur:2.62,lizardfolk:2.04,dwarf:1.57})[u.u.raceId]||1.95;
+    x.hA=height(x.A);x.hB=height(x.B);
+    if(x.bm&&!x.live){x.bm.rotation.y=x.yaw;x.bm.updateMatrixWorld(true);x.was=x.bm.visible}
+    const hd=x.bm?.userData.headPivot;
+    const h=hd?hd.getWorldPosition(V()).sub(x.O):V(0,.82*x.bh,0);
+    x.TH=x.bh>9?.436*x.bh:Math.max(.43*x.bh,Math.min((x.br<3?.67:.79)*x.bh,h.y-.12*x.bh));x.TS=h.dot(x.Sd);
+    const centre=contact(x,0);
+    x.targets=[contact(x,-1,centre),centre,contact(x,1,centre)];
+    x.TF=xyz(x,x.targets[1])[0];x.D=Math.max(8.3,x.TF+7,x.br+3.2);
+    x.bowFrame=new THREE.Matrix4();x.bow=P.equip(x.B.u);
+    for(const a of [x.A,x.B])for(const hand of ['L','R'])a.hold(hand,false,true);
+    x.ag=x.B.inst?.by?.arrowL;
+    if(x.ag){x.old=x.ag.visible;x.ag.visible=false}
+    for(const bow of P.bows.values())bow.visible=bow===x.bow;
+    const old=P.g.updateMatrixWorld;
+    P.g.updateMatrixWorld=function(force){if(this.visible&&!x.dead)gear(x,x.t);old.call(this,force)};
+    x.restore=()=>{P.g.updateMatrixWorld=old};
+  }
+  function socket(a,key){
+    const hand=a.inst?.J?.['hand_'+key],slots=a.inst?.tpl?.K?.SOCK,s=slots?.[key]||slots?.['p'+key];
+    return hand&&s?hand.localToWorld(V().fromArray(s.c)):a.joint('hand_'+key,V());
+  }
+  function rod(o,v,w){
+    o.position.copy(v).lerp(w,.5);o.scale.y=v.distanceTo(w);
+    o.quaternion.setFromUnitVectors(Y,w.clone().sub(v).normalize());
+  }
+  function path(x,i,t){
+    const u=sat((t-1.56)/(.84+i*.085)),v=x.at(x.D-1.36,1.24,x.hB*.84);
+    v.lerp(x.targets[i],u);v.y+=.57*Math.sin(u*Math.PI);
+    v.addScaledVector(x.Sd,(i-1)*.75*Math.sin(u*Math.PI));return v;
+  }
+  function gear(x,t){
+    const {A,B,D,P,hA:a,hB:b,bow}=x,pour=t<.96,draw=r(1,1.43,t)*(1-r(1.56,1.62,t))+r(2.32,2.93,t)*(1-r(3.46,3.56,t));
+    const grab=socket(B,'l'),hand=socket(B,'r'),aim=x.targets[1].clone().sub(grab).normalize();
+    // The lacquered quiver has a chest strap but needs the two rear fastenings
+    // visible during the turn. Follow the same spine bone as the gear.
+    const spine=B.inst?.J?.spine;
+    for(const [i,s] of P.harness.entries()){
+      s.visible=!!spine&&B.u.skinId==='m15_hanzo';
+      if(!s.visible)continue;
+      const w=b/1.95,local=(x,y,z)=>spine.localToWorld(V(x*w,y*w,z*w));
+      rod(s,local(i?.13:.01,i?.346:.063,-.086),local(i?.13:.01,i?.312:.039,i?-.255:-.291));
+    }
+    const turn=r(3.58,4.07,t);
+    aim.lerp(x.Sd.clone(),turn).normalize();
+    bow.position.copy(grab);bow.quaternion.setFromRotationMatrix(x.bowFrame.lookAt(aim,origin,Y));bow.scale.setScalar(.7+.16*b);
+    const nock=V(-.017,.06,-.174).applyQuaternion(bow.quaternion).add(grab).lerp(hand,draw);
+    for(const [i,s] of P.strings.entries())rod(s,V(0,(i?1:-1)*.715,-.174).multiplyScalar(bow.scale.x).applyQuaternion(bow.quaternion).add(grab),nock);
+    const tray=P.tray;
+    tray.visible=P.handle.visible=pour;tray.rotation.y=x.faceBoss;
+    const pinch=socket(A,'r'),support=socket(A,'l');
+    tray.position.copy(support).addScaledVector(x.Sd,a<1.5?.29:.24).addScaledVector(x.F,.01);
+    tray.position.y=Math.min(support.y+.074,pinch.y-.46);
+    rod(P.handle,support,tray.position.clone().addScaledVector(x.Sd,-.16));
+    tray.scale.setScalar(.54+a*.195);
+    for(const [i,shot] of P.shots.entries()){
+      const o=shot.shaft,at=3.73+i*.11,hit=2.4+i*.085;
+      o.visible=t<at+.02;
+      if(pour){
+        const press=r(.04,.32+.07*i,t)*(1-r(.55,.78+.035*i,t));
+        const pivot=tray.position.clone().addScaledVector(x.Sd,(i-1)*.23*tray.scale.x);
+        pivot.y+=.155*tray.scale.y;
+        const line=pinch.clone().sub(pivot);
+        line.normalize();
+        const tip=pivot.clone().addScaledVector(line,.24*(1-press));
+        const end=tip.clone().addScaledVector(line,1.035);
+        rod(o,end,tip);
+      }else if(t<1.56){
+        const tip=grab.clone().addScaledVector(aim,.46).addScaledVector(Y,.08+.117*(i-1)).addScaledVector(x.Sd,.073*(i-1));
+        rod(o,nock,tip);
+      }else{
+        const p=path(x,i,t),dir=p.clone().sub(x.at(D,1.23,b*.75)).normalize();
+        const tail=p.clone().addScaledVector(dir,-1.2).addScaledVector(x.Sd,(i-1)*.19);
+        if(t>hit)tail.y+=.075*Math.sin((t-hit)*102)*Math.exp(-16*(t-hit));
+        rod(o,tail,p);
+      }
+    }
+    for(const shot of P.shots)shot.pt.set(0,.47,0).multiply(shot.shaft.scale).applyQuaternion(shot.shaft.quaternion).add(shot.shaft.position);
+    react(x,t,grab);
+    P.spark.visible=t>=3.4&&t<3.73;
+    P.spark.position.copy(grab).lerp(x.targets[0],sat((t-3.49)/.24));
+  }
+  function tick(x,t){
+    const {P,A,B,D,hA:a,hB:b,targets}=x;if(!P)return;
+    const turn=r(3.58,4.12,t),s=r(3.32,4.28,t),final=t>=3.23&&x.full?Math.min(0,14-D):0;
+    A.place(x.at(D+.12*s+final,-1.17-.25*s,0),x.faceBoss+.16-3.23*turn);A.pose(chem,t);
+    B.place(x.at(D+.12*s+final,1.24+.25*s,0),x.faceBoss-.4+3.51*turn);B.pose(hunt,t);
+    sounds(x);
+    if(x.live)return;
+    if(x.bm){x.bm.visible=x.was;x.bm.rotation.x=x.bossBase.rx-.09*r(3.73,4,t)*(1-r(4.2,4.9,t))}
+    if(t<.96)x.cam(D-1.83,1.48,a*.89,D-.44,-1.06,a*.75,42);
+    else if(t<1.57)x.cam(D+1.48,4.53,b*.94,D-.49,1.2,b*.82,39);
+    else if(t<2.43){
+      const tip=path(x,1,t),dir=targets[1].clone().sub(x.at(D,1.23,b*.75)).normalize();
+      const eye=tip.clone().addScaledVector(dir,-1.68).addScaledVector(x.Sd,.19).addScaledVector(Y,.15);
+      x.cam(...xyz(x,eye),...xyz(x,tip),59,.09*Math.sin(5*t));
+    }else if(t<3.23){
+      const p=targets[1],large=x.bh>9;
+      x.cam(...xyz(x,p.clone().addScaledVector(x.F,large?4.1:3.1).addScaledVector(x.Sd,large?.84:1.7).addScaledVector(Y,large?-.84:.61)),...xyz(x,p.clone().addScaledVector(x.F,.48)),48);
+    }else{
+      const h=Math.max(a,b),L=x.bh>9?4.95:Math.max(x.TH*.45,3.4);
+      const giant=x.bh>9;
+      x.cam(D+final+L,0,.6*h,D+final-2,0,h*.58+(giant?.286:.112)*x.TH,giant?74:54);
+    }
+    x.title(r(.11,.29,t)*(1-r(.68,.91,t)));
+    const peak=r(3.92,HIT,t)*(1-r(4,4.15,t));
+    x.flash(peak,null,targets[2]);x.shake(peak*.21);
+  }
+  function end(x){
+    x.restore?.();if(x.ag)x.ag.visible=x.old;
+    if(x.bm&&x.was!=null)x.bm.visible=x.was;
+  }
+  function sounds(x){
+    const t=x.t;
+    if(x.full){
+      x.sfx(.26,'cr_mix');x.sfx(1.01,'cr_draw');x.sfx(1.56,'cr_shot');
+      x.sfx(1.73,'cr_ride');x.sfx(2.39,'cr_bite');x.sfx(2.73,'cr_drop');
+      C.skinSfx(x,.44,x.A.u,0);C.skinSfx(x,1.56,x.B.u,0);
+    }
+    x.sfx(x.full?3.45:3.56,'cr_flint');x.sfx(3.73,'cr_boil');x.sfx(3.84,'cr_arc');
+    x.sfx(HIT,x.full?'cr_copper':'cr_brief');
+    if(!x.live)x.duck((x.full?.48:.31)*r(x.t0,x.t0+.2,t)*(1-r(4.13,x.t1,t)));
+  }
+  C.def({id:'chain_reaction',icon:'<path d="M2 22 16 8M12 6l10-4-4 10zM3 15l5 1 1 5" stroke="currentColor" fill="none" stroke-width="2"/>',a:'chemist',b:'hunter',name:'Chain Reaction',theme:'chemist',color:'#9ddd44',
+    short:'Make the boss vulnerable with explosive arrows.',line:'Three brews. One spark.',effect:'A volatile mixture makes the boss vulnerable.',
+    dur:END,hitAt:HIT,land:{lv:[.15,.18,.20].map(bossVuln=>({bossVuln,buff:{}}))},build,scene:{start,tick,end}});
+  const R=Renderer3D,render=R.render;
+  R.render=function(){fizz();return render.apply(this,arguments)};
 })();
 /* PATCH_P900_COMBOS_END */
 
