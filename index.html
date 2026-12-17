@@ -1131,7 +1131,7 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.17.15</small>
+      <small id="mm-version">v2026.12.17.16</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -164643,9 +164643,47 @@ composer: null,
         G.root = null; G.layout = null; G.ready = false; G.start = G.list = G.tri = G.flag = G.src = G.stamp = G.visFrame = G.visVal = null; G.sources = []; G.nTri = 0; G.cols = null;
       };
 
+      // P1207. Only the three undrawn, arena-facing panes across working
+      // entrances yield while the gate is open. Keep the real walls in the
+      // grid, the spawn portcullis in Morvath, and all boss-phase limits.
+      const openPane = (o) => C.phase === 'crawl' && C.gateOpen &&
+        ((C.bossId === 'kitava' && o.name === 'kitava_gatePane') ||
+         ((C.bossId === 'chronos_ix' || C.bossId === 'ash') && o.name === 'p762_gatePane'));
+      // World-space bounds of overhead masonry, [center z, half depth,
+      // underside y, half width]. The end of a roof can meet the whole ray
+      // fan at once. Approach the underside before the first hard contact.
+      const lintels = {
+        pegasus: [[114.5, 1.35, 3.88, 5.2], [145.75, 1.35, -2.12, 5.2]],
+        kitava: [[23, 3.1, 9.8, 5.3]],
+        chronos_ix: [[26.95, 1.95, 10, 4.9]],
+        chess_king: [[24.9, 1.7, 10, 5.3]],
+        ash: [[35.4, 14.8, 6.6, 4.8]],
+        morvath: [[29, 7.6, 8, 4.9]]
+      };
+      const approachRoof = (D, want, limit) => {
+        const spans = lintels[C.bossId];
+        if (!spans || Math.abs(PIV.x) >= 12) return limit;
+        for (const [z, depth, y, width] of spans) {
+          const dz = z - PIV.z;
+          if (Math.abs(dz) > want + depth + 1) continue;
+          const low = (y - 0.58 - PIV.y) / Math.max(0.1, D.y);
+          if (low <= 0 || low >= want) continue;
+          // Stop below the soffit or in front of its near edge.
+          const edge = depth + 0.65;
+          const room = Math.max(low, (Math.abs(dz) - edge) / Math.max(0.25, Math.abs(D.z)));
+          if (room >= want) continue;
+          // Gap to the segment above the soffit. Blend over five units.
+          const a = dz - D.z * low, b = dz - D.z * want;
+          const gap = Math.max(Math.min(a, b), -Math.max(a, b));
+          const x = Math.abs(PIV.x + D.x * low);
+          const t = Math.max(0, Math.min(1, (edge + 5 - gap) / 5, (width + 2.8 - x) / 2.5, (12 - Math.abs(PIV.x)) / 3));
+          limit = Math.min(limit, want - (want - room) * t * t * (3 - 2 * t));
+        }
+        return limit;
+      };
       const srcVisible = (si) => {
         if (G.visFrame[si] === G.frame) return G.visVal[si] === 1;
-        let o = G.sources[si], v = 1;
+        let o = G.sources[si], v = openPane(G.sources[si]) ? 0 : 1;
         while (o) { if (!o.visible) { v = 0; break; } o = o.parent; }
         G.visFrame[si] = G.frame; G.visVal[si] = v;
         return v === 1;
@@ -164853,6 +164891,7 @@ composer: null,
         //   (a sunken drum fills the frame) instead of the roofs around it
         if (ARM.lift > 0) { const lk = Math.min(1, ARM.lift / 0.3); ARM.capLen = want - (want - comfy) * lk; } else ARM.capLen = want;
         let targetC = Math.min(target, ARM.capLen);
+        if (C.phase === 'crawl') targetC = approachRoof(D, want, targetC);
         // PATCH_P1163: when looking across the workshop exit the corridor wall abruptly
         // replaces the curved one. Approach its ~6u clearance over the last two units,
         // keeping the actual ray hit and the lens checks below as hard limits.
@@ -248168,7 +248207,7 @@ window.EnemyKit206 = (function () {
   const U=window.__PATCH_P154 && __PATCH_P154._int.ULT, R=window.__PATCH_P161 && __PATCH_P161.recipes;
   if(!M || !U || !R) return;
   const {H,L,C,G}=X, amber=0xf49532, ivory=0xffedc6, honey=0xffc151, moss=0x80d462, copper=0xd7793c;
-  const tau=Math.PI*2, low=()=>Renderer3D.quality==='low', leaves=[C.leaf,C.petal,C.spark6];
+  const tau=Math.PI*2, low=()=>Renderer3D.quality==='low', leaves=[C.leaf,C.petal,C.leaf];
   const stats={events:{}}, count=k=>{stats.events[k]=(stats.events[k]||0)+1;};
   Object.assign(M,{c1:amber,c2:honey,core:0xfff6d9,cells:leaves,sx:null});
 
@@ -248218,9 +248257,47 @@ window.EnemyKit206 = (function () {
       spin:0,s0:.13,s1:1,w:.24,p:hold,d:.85,delay,a:alpha});
     L.glow(M,x,z,r*.75,{c1,c2,core:0x314817,a:.42,w:.13,p:.28,d:.66,delay});
   };
-  function plume(x,z,s,h,c1,delay,a=.58,fu=null){
-    L.VL(M,{geo:'flame',x,z,sx:s,sy:h,c1,motion:1,scroll:1.5,bands:3,fres:1.7,wobble:.38,
-      grow:.47,rise:.23,a,w:.19,p:.31,d:.69,delay,fu});
+  // P1208. A gust lifts the heavier green blades first. Seed husks drift farther downwind.
+  const blades=[C.leaf], husks=[C.petal,C.leaf];
+  function wind(s,dt,n) {
+    if(!n)return;
+    const o=s.o,t=s.age/s.dur,w=o.phase,px=s.cx,pz=s.cz;
+    const bend=Math.sin(t*4.1+w)-Math.sin(w);
+    s.cx=px+o.span*(t*.92+.34*bend);
+    s.cz=pz+o.span*(.47*bend-.48*t);
+    o.y0=.15+o.height*(1-Math.pow(1-t,1.68))*.84;
+    const ac=s.cy;
+    if(o.index++%3===0){
+      o.cells=blades;o.size=.59;
+      s.cy+=o.y0;
+      G.CLOUD(s,dt,n);
+      s.cy=ac;
+    }else{
+      const seed=o.index%3===0;
+      o.cells=seed?husks:blades;
+      o.size=seed?.28:.7;
+      o.c1=seed?honey:0x569932;
+      o.c2=seed?o.seedTint:0xa3be45;
+      G.MOTES(s,dt,n);
+    }
+    s.cx=px;s.cz=pz;
+  }
+  function gust(x,z,s,h,c1,delay,a=.58,fu=null){
+    const phase=L.rnd()*6.28;
+    L.emit(M,.56,low()?21:28,wind,{x,z,fu,delay,index:0,phase,height:h,span:1.25+s*1.4,
+      r:s*.75,h:.25,rise:1.19,jit:1.26,rotv:7.3,life:.69,drag:.46,size:.67,shrink:.37,
+      out:.65,cells:blades,hot:.06,k:.97,a:.56+a*.55,tint:0x548a2e,glow:0x856912,glowK:.27,
+      seedTint:c1===moss?0xc3c356:0xe5a634});
+  }
+  function seedfall(x,z,h,d){
+    // A slant of spring rain, staggered across the branches. Cast height is relative to the local ground.
+    const dt=.29,land=d+dt;
+    L.emit(M,.18,low()?25:31,G.RAIN,{x:x-.9,z:z+.47,r:.14,h,spd:h/dt,vx:.9/dt,vz:-.47/dt,
+      cells:blades,size:.19,str:.063,hot:.08,a:.79,c1:0x75c943,delay:d});
+    L.SG(M,{x,z,y:.17,r:1.19,c1:0xa7de55,c2:honey,core:0x657931,tex:X.getSigilTex('rad_blossom'),
+      spin:0,s0:.08,s1:1,w:.14,p:.13,d:.48,a:.78,delay:land});
+    L.emit(M,.19,32,G.MOTES,{x,z,r:.38,h:.18,y0:.1,rise:2.6,rotv:5,size:.27,life:.58,
+      cells:husks,c1:honey,c2:0x75bd43,delay:land});
   }
   function seeds(x,z,r,c1,c2,n,delay=0) {
     L.emit(M,.65,low()?n*.51:n,G.MOTES,{x,z,r,cells:leaves,y0:.11,h:.68,rise:3.7,
@@ -248229,7 +248306,7 @@ window.EnemyKit206 = (function () {
   function touch(x,z,r,c1,c2,delay=0){
     fronds(x,z,r,c1,c2,delay);
     L.node(M,x,1.04,z,r*.48,{c1,c2,spin:0,w:.14,p:.24,d:.44,delay:delay+.09});
-    plume(x,z,.23*r,3.45,c1,delay+.05);
+    gust(x,z,.23*r,3.45,c1,delay+.05);
     seeds(x,z,r*.74,c2,c1,32,delay+.1);
   }
   function party(x,z,big,mega) {
@@ -248241,9 +248318,7 @@ window.EnemyKit206 = (function () {
         if(!big) L.BM(M,{ax:x,ay:.38,az:z,bx:u.x,by:.94,bz:u.z,fuB:u,
           width:.28,c1:moss,c2:ivory,pat:1,amp:.57,w:.37,p:.19,d:.58,delay:d-.23});
       }
-      plume(u.x,u.z,big?.62:.39,big?4.6:3.1,moss,d,.46,u);
-      L.BM(M,{ax:u.x,ay:.04,az:u.z,bx:u.x,by:big?4.6:2.94,bz:u.z,fu:u,fuB:u,
-        width:big?.23:.16,c1:ivory,c2:honey,pat:1,amp:.25,w:.17,p:.29,d:.67,delay:d});
+      gust(u.x,u.z,big?.62:.39,big?4.6:3.1,moss,d,.46,u);
     }
   }
   function grove(x,z,mega) {
@@ -248252,21 +248327,19 @@ window.EnemyKit206 = (function () {
     fronds(x,z,r,0x54ae49,0x98d954,.08,1.27,.85);
     L.glow(M,x,z,r*.96,{c1:0x54812e,core:0x75511e,a:.63,w:.25,p:1,d:.84});
     if(mega) fronds(x,z,r*.74,0x91df64,honey,1.18,.37,.52,true);
-    seeds(x,z,r*.86,honey,ivory,82,.12);
+    seeds(x,z,r*.86,0x97bc49,honey,66,.12);
     L.light(M,x,z,1.05,.48,9);
-    L.VL(M,{geo:'pillar',x,z,sx:1.09,sy:mega?6.8:5.4,c1:moss,core:0x79b44d,motion:3,
-      fres:2.3,scroll:2.5,bands:6,wobble:.43,a:.43,w:.34,p:.37,d:.86,delay:.26});
+    gust(x-.65,z,.8,mega?6.7:5.4,moss,.04,.58);
     for(let j=0;j<n;j++){
       const a=tau*j/n+.3, dx=Math.sin(a),dz=Math.cos(a),k=r*(.62+.19*Math.cos(4*a));
       const d=.16+j*.058, h=3.4+1.59*Math.sin(j*1.81)+(mega?1.1:0);
-      plume(x+k*dx,z+k*dz,.51,h,j%2?moss:amber,d,.33);
-      if(mega && j%2===0) plume(x+dx*k*.77,z+dz*k*.77,.4,h*1.29,honey,d+.79,.41);
-      L.BM(M,{ax:x+k*dx,ay:.13,az:z+k*dz,bx:x+dx*(k-.83),by:h,bz:z+dz*(k-.83),
-        c1:j%2?ivory:honey,c2:amber,width:.18,pat:1,amp:.38,w:.26,p:.21,d:.69,delay:d});
+      if(j%2===0) seedfall(x+k*dx,z+k*dz,h+1.7,d-.12);
+      gust(x+k*dx,z+k*dz,.51,h,j%2?moss:amber,j%2?d:d+.17,.33);
+      if(mega && j%2===0) gust(x+dx*k*.77,z+dz*k*.77,.4,h*1.29,honey,d+.79,.41);
     }
     party(x,z,true,mega);
-    L.emit(M,2.5,low()?16:31,G.MOTES,{x,z,r:r*.86,y0:4.6,h:2,rise:-3.1,drag:.13,life:1.84,
-      cells:leaves,sw:1.8,rotv:5,size:.39,c1:moss,c2:copper,delay:.42});
+    L.emit(M,2.5,low()?16:27,G.MOTES,{x,z,r:r*.86,y0:4.6,h:2,rise:-3.1,drag:.13,life:1.84,
+      cells:leaves,sw:1.8,rotv:5,size:.53,c1:moss,c2:copper,delay:.42});
   }
   const prev=H.cast;
   H.cast=function(T,x,z,c) {
@@ -248280,7 +248353,7 @@ window.EnemyKit206 = (function () {
     L.node(M,x,1.86,z,.85,{c1:amber,c2:col,spin:0,w:.1,p:.21,d:.43});
     L.BU(M,x,.26,z,low()?8:16,{cells:leaves,spread:'up',r0:2.8,spd:3.5,sw:2.5,rotv:4,
       grav:2,drag:1.5,size:.34,life:.99,c1:col,c2:honey});
-    plume(x,z,.47,2.76,col,.01,.38);
+    gust(x,z,.47,2.76,col,.01,.38);
   };
   const ult=U.druid;
   U.druid=function(m,x,z,yaw,s,E) {
@@ -248303,14 +248376,14 @@ window.EnemyKit206 = (function () {
           const a=tau*i/(mega?7:5), dx=Math.sin(a), dz=Math.cos(a), d=.044*i;
           L.BM(M,{ax:x+r*dx*.94,ay:.07,az:z+r*dz*.94,bx:x-dz*r*.48,by:e.big?3.43:2.26,bz:z+dx*r*.48,
             width:.34,c1:copper,c2:ivory,pat:1,amp:.41,w:.23,p:.61,d:.89,delay:d});
-          plume(x+r*dx*.78,z+r*dz*.78,.41,2.72,copper,d+.25,.59);
+          gust(x+r*dx*.78,z+r*dz*.78,.41,2.72,copper,d+.25,.59);
         }
         seeds(x,z,r,honey,copper,51);
       } else if(key==='regrowth'){
         fronds(x,z,3.31*f,moss,honey,.03,.57,.78,true);
         seeds(x,z,1.64*f,honey,moss,46,.09);
         L.BU(M,x,.25,z,low()?11:26,{cells:leaves,spread:'up',r0:4,spd:3,grav:3.6,drag:1.4,size:.35,c1:honey,c2:moss,life:1.22});
-        for(let i=0;i<5;i++) plume(x+Math.sin(tau*i/5)*1.32,z+Math.cos(tau*i/5)*1.32,.32,2.24+i*.21,i%2?ivory:honey,.12+i*.061,.44);
+        for(let i=0;i<5;i++) gust(x+Math.sin(tau*i/5)*1.32,z+Math.cos(tau*i/5)*1.32,.32,2.24+i*.21,i%2?ivory:honey,.12+i*.061,.44);
       } else if(key==='wild_growth'){
         const r=e.radius||6.6;
         fronds(x,z,r,0x79ba41,0xb77f38,.06,.72,.78,true);
@@ -248325,7 +248398,7 @@ window.EnemyKit206 = (function () {
           const a=tau*i/3+.3,dx=2.11*f*Math.sin(a),dz=2.11*f*Math.cos(a);
           L.BM(M,{ax:x+dx,ay:4.4,az:z+dz,bx:x-dx*.75,by:.14,bz:z-dz*.75,
             c1:honey,c2:amber,width:.32,pat:1,amp:.18,w:.16,p:.26,d:.76,delay:.28+i*.14});
-          plume(x-dx*.75,z-dz*.75,.56,2.7,honey,.39+i*.14,.5);
+          gust(x-dx*.75,z-dz*.75,.56,2.7,honey,.39+i*.14,.5);
         }
       }
       return true;
