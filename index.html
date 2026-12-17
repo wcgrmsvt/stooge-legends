@@ -926,7 +926,7 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
 #mm #mm-log{position:absolute;left:16px;right:8px;top:50px;bottom:70px;overflow-y:auto;font-size:16px;line-height:1.35;overflow-wrap:anywhere;scrollbar-width:thin;scrollbar-color:var(--mm-edge) transparent;user-select:text;-webkit-user-select:text}
 #mm #mm-log p{margin:0 0 5px}#mm #mm-log b{font-weight:600}#mm #mm-log .mm-sys{color:var(--mm-faint)}
 #mm #mm-say{position:absolute;left:14px;bottom:12px;width:242px}
-#mm #mm-room{font:600 15px var(--mm-font-body);color:var(--mm-dim);display:flex;gap:6px;align-items:center}#mm #mm-room .mm-link{font-size:15px}
+#mm #mm-room{font:600 15px var(--mm-font-body);color:var(--mm-dim);display:flex;gap:6px;align-items:center}#mm #mm-room [data-a="host"]{width:110px;height:34px;padding:0;font:700 16px/1 var(--mm-font-body)}
 /* P1036: the room chip and Leave: sizes here, the look in theme.css */
 #mm .mm-chip{display:flex;align-items:center;gap:5px;height:28px;padding:0 8px 0 7px;font:700 15px/28px ui-monospace,Consolas,"Courier New",monospace;letter-spacing:.04em}
 #mm .mm-chip svg{width:15px;height:15px;flex:none}#mm .mm-chip .mm-tck{display:none}#mm .mm-chip.mm-copied .mm-cpy{display:none}#mm .mm-chip.mm-copied .mm-tck{display:block}
@@ -1039,10 +1039,10 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
 #mm .mm-rc.mm-lkd{filter:saturate(.1)}#mm .mm-rc.mm-lkd>i,#mm .mm-rc.mm-lkd>span{opacity:.36}#mm .mm-rc.mm-lkd.on{filter:none}#mm .mm-rc.mm-lkd.on>i,#mm .mm-rc.mm-lkd.on>span{opacity:.8}
 #mm #mm-home:after{content:"Lighting the torches";position:absolute;left:0;right:0;top:300px;display:none;text-align:center;font:600 18px var(--mm-font-title);letter-spacing:.12em;pointer-events:none;transition:opacity .5s}#mm.mm-lit #mm-home:after{opacity:0}
 #mm .mm-hc .mm-nm.mm-nml{font-size:12.5px;letter-spacing:-.035em}
-#mm #mm-tip.mm-tsm{width:auto;max-width:260px;padding:7px 12px;font-size:15px;white-space:nowrap}
+#mm #mm-tip.mm-tsm{width:max-content;max-width:380px;padding:7px 12px;font-size:15px;white-space:normal;overflow-wrap:anywhere}
 #mm #mm-pinfo>div{padding:4px 30px}#mm #mm-pinfo p{font-size:15px;line-height:1.28}#mm #mm-pinfo p .mm-gd{display:block;margin-bottom:2px}
 #mm .mm-codew{flex:1;display:flex;height:70px;margin-right:12px;position:relative;isolation:isolate;min-width:0}#mm .mm-codew #mm-code{flex:1;min-width:0;height:100%;border:0;background:none;padding:0 22px;box-shadow:none}
-#mm #mm-steps{font-size:18px;gap:14px}#mm .mm-step b{width:28px;height:28px;font-size:15px}#mm .mm-step{height:30px;gap:8px}
+#mm #mm-bar h2{line-height:40px}#mm #mm-steps{top:37px;font-size:17px;gap:14px}#mm .mm-step b{width:22px;height:22px;font-size:13px}#mm .mm-step{height:30px;gap:8px}
 #mm #mm-races:has(.mm-rc.on:not(.mm-worn)) .mm-rc.mm-worn{background:linear-gradient(180deg,#1b1714,#100d0b);box-shadow:inset 0 0 0 1px #3a3128}#mm #mm-races:has(.mm-rc.on:not(.mm-worn)) .mm-rc.mm-worn>i{opacity:.55;filter:saturate(.5)}#mm #mm-races:has(.mm-rc.on:not(.mm-worn)) .mm-rc.mm-worn>span{color:var(--mm-dim)}#mm #mm-races:has(.mm-rc.on:not(.mm-worn)) .mm-rc.mm-worn:after{content:"You";left:auto;right:7px;top:7px;bottom:auto;height:auto;padding:0 5px;background:none;border:1px solid var(--mm-gold);border-radius:3px;font:700 11px var(--mm-font-body);letter-spacing:.06em;text-transform:uppercase;color:var(--mm-gold)}
 #mm #mm-pinfo>div{padding:6px 30px 8px}#mm #mm-pinfo p{font-size:14.5px;line-height:1.24;-webkit-line-clamp:4}#mm #mm-pinfo p .mm-gd{padding-bottom:3px;margin-bottom:4px;border-bottom:1px solid #e9cf9333}
 #mm .mm-rh{cursor:pointer}#mm .mm-rh:hover:not(.on){transform:translateY(-2px);box-shadow:inset 0 1px 0 #ffffff24,0 5px 10px #000c,0 0 10px color-mix(in srgb,var(--rc) 40%,transparent)}#mm .mm-rh:active{transform:none}
@@ -1131,7 +1131,7 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.17.23</small>
+      <small id="mm-version">v2026.12.17.24</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -125059,6 +125059,8 @@ composer: null,
         door:      mkSvg99('<path d="M5 3.5h9v17H5z" fill="#334155" stroke="#cbd5e1" stroke-width="1.3"/><path d="M13 12h7m-2.5-2.5L20 12l-2.5 2.5" fill="none" stroke="#fca5a5" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'),
         copy:      mkSvg99('<rect x="8.5" y="6.5" width="10" height="13" rx="1.6" fill="#334155" stroke="#cbd5e1" stroke-width="1.4"/><path d="M6 15.5H5a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 5 3.5h8.5" fill="none" stroke="#94a3b8" stroke-width="1.4"/>'),
         importIco: mkSvg99('<path d="M12 4v11m-3.5-3.5L12 15l3.5-3.5M4.5 16.5v2.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-2.5" fill="none" stroke="#a5b4fc" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'),
+        copySave:  mkSvg99('<g fill="none" stroke="#bae6fd" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1"/></g>'),
+        resetSave: mkSvg99('<path d="M4 4v6h6M4.3 10a8 8 0 1 1 .8 6" fill="none" stroke="#fda4af" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'),
         check:     mkSvg99('<path d="M5 12.5l4.5 4.5L19.5 7" fill="none" stroke="#4ade80" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'),
         cross:     mkSvg99('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="#f87171" stroke-width="2.2" stroke-linecap="round"/>'),
         warn:      mkSvg99('<polygon points="12,3 21.5,19.5 2.5,19.5" fill="#f59e0b" stroke="#fef08a" stroke-width="1.3" stroke-linejoin="round"/><path d="M12 9v5M12 16.8v.4" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>'),
@@ -125169,6 +125171,8 @@ composer: null,
         '\u{1F6AA}': SVG_LIB_99.door,
         '\u{1F4CB}': SVG_LIB_99.copy,
         '\u{1F4E5}': SVG_LIB_99.importIco,
+        '\u{1F4E4}': SVG_LIB_99.copySave,
+        '\u{1F5D1}': SVG_LIB_99.resetSave,
         '\u{1F4BE}': SVG_LIB_99.importIco,
         '\u2705':    SVG_LIB_99.check,
         '\u2713':    SVG_LIB_99.check,
@@ -156767,7 +156771,7 @@ composer: null,
         if (cid === 'priest' && cu) E.skinId = cu.skinId;
         fn(M, x, z, a, evt.mega ? 1.15 : 1.0, E);
         // Equipped Mythic / Legendary skin: its own signature flourish lands on the climax beat
-        if (cid !== 'priest' && M.skin && typeof M.sx === 'function') {
+        if (cid !== 'priest' && M.skin && !M.customUlt1231 && typeof M.sx === 'function') {
           SG(M, { x, z, r: 2.0, s0: 0.3, s1: 1.0, spin: 0.5, a: 0.8, w: 0.08, p: 0.5, d: 0.5, delay: 0.26 }); // the skin's own sigil under the climax
           later(0.26, skinBeat, M, { x, z, a }, 0, 0);
         }
@@ -176271,7 +176275,10 @@ composer: null,
         const gax = SOL.grotto.x - Math.sin(ga) * 3.6, gaz = SOL.grotto.z - Math.cos(ga) * 3.6;
         pil(pillars, gax, gaz, 1.6);
         [-1, 1].forEach((s2) => pil(pillars, gax + Math.cos(ga) * s2 * 2.6, gaz - Math.sin(ga) * s2 * 2.6, 0.6));
-        SOL_BEDS.forEach(([x, z]) => addHoleBox(N, x, z, SOL_BED_HW, SOL_BED_HD, 0));
+        SOL_BEDS.forEach(([x, z]) => {
+          addHoleBox(N, x, z, SOL_BED_HW, SOL_BED_HD, 0);
+          N.holes[N.holes.length - 1].see = true; // Low beds obstruct walking only.
+        });
         pil(pillars, 0, 100, 1.4);
         SOL_OBEL.forEach(([x, z]) => pil(pillars, x, z, 1.2));
         SOL_BRAZ.forEach(([x, z]) => addHoleCircle(N, x, z, 1.0));
@@ -176521,8 +176528,8 @@ composer: null,
         // the courts float on rough slabs
         [[0, 100, 15, 13, 6], [0, 48, 11, 17, 0], [0, 76, 6.5, 11, 3]].forEach(([x, z, hw, hd, y]) => {
           for (let i = 0; i < 7; i++) UL.boulder.push([x + (rng() - 0.5) * hw * 1.5, y - 3 - rng() * 5, z + (rng() - 0.5) * hd * 1.6, rng() * TAU, 0, 0, Math.min(hw, hd) * (0.35 + rng() * 0.3), 1.3, 0.8, 1.2]);
-          // P1216: keep all seven supports below the Gatekeeper's marble before seatRocks can turn them into cover.
-          if (z === 48) {
+          // P1233: bury the seven supports under each court before seatRocks tests for cover.
+          {
             const geo = rockGeo(61, 1);
             if (!geo.boundingBox) geo.computeBoundingBox();
             for (const rock of UL.boulder.slice(-7)) {
@@ -248899,6 +248906,174 @@ window.EnemyKit206 = (function () {
   window.__PATCH_P1149={stats};
 })();
 /* PATCH_P1149_WOODLAND_END */
+/* PATCH_P1231_ELEMENTS — Healing Rain and Spirit Link, spell geometry only. */
+(function elements1231(){
+  const X=window.__PATCH_P152?.ext, M=X?.MOT.s_m15_avatar, U=window.__PATCH_P154?._int.ULT;
+  if(!M || !U || !M.fieldFx) return;
+  const {L,H,C}=X, low=()=>Renderer3D.visualQuality==='performance'||Renderer3D.quality==='low';
+  const {sin,cos,PI}=Math, sea=0x004fb5, foam=0x8efafa, hot=0xff7813, gold=0xffd662;
+
+  // Shared indexed surfaces. Each strip follows a bent spine, tapering into points.
+  function shape(id,draw){
+    X.addGeo('el_'+id,T=>{
+      const v=[],uv=[],ix=[];
+      draw((n,m,fn)=>{
+        const base=v.length/3;
+        for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){
+          const a=i/n,b=j/m,p=fn(a,b);
+          v.push(p[0],p[1],p[2]);uv.push(a,p[3]??b);
+          const k=base+i*(m+1)+j;
+          if(i<n&&j<m)ix.push(k,k+m+1,k+1,k+1,k+m+1,k+m+2);
+        }
+      });
+      const g=new T.BufferGeometry();
+      g.setAttribute('position',new T.Float32BufferAttribute(v,3));
+      g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+      g.setIndex(ix);g.computeVertexNormals();return g;
+    });
+  }
+  // Folded lip over a steep run-up. Foam splits into irregular fingers above it.
+  function crest(a,b){
+    const w=sin(PI*a),t=b*2.73;
+    const h=.16+.75*w+.09*sin(8*a)+.037*sin(32*a)+.023*sin(54*a);
+    return [(a-.5)*3+.82*b*b,h*(sin(t)*.83+.27*b),.76*(1-cos(t))-.62*b-.46*w+.04*sin(27*a+4*b)];
+  }
+  shape('swell',strip=>strip(52,16,crest));
+  shape('froth',strip=>{
+    for(let j=0;j<31;j++){
+      const center=(j+.5)/31;
+      strip(3,8,(a,b)=>{
+        const f=center+(a-.5)*(.061-.057*b),p=crest(f,.54+.39*b);
+        p[1]+=b*(.13+.14*sin(j*41))+.018*sin(PI*a);p[0]+=.22*b*b;p[2]+=.049+.1*b*b;
+        return [...p,.04+b*.91];
+      });
+    }
+  });
+  // A current with open sky between the jets, including in profile.
+  shape('jets',strip=>{
+    for(let j=0;j<7;j++)strip(3,16,(a,b)=>{
+      const k=j/6,t=b*2.1,side=(a-.5)*(.28-.24*b);
+      return [(k-.5)*2.32+.49*b*b+side,.13+(sin(t)*.8+.21*b)*(.76+.23*sin(7*j))+side*.31,
+        .48*cos(k*5+b*3)+.58*b*b+side*.7,.02+.85*b];
+    });
+  });
+  shape('wind',strip=>{
+    for(let i=0;i<4;i++)strip(37,3,(a,b)=>{
+      const k=sin(PI*a),d=(b-.5)*k*(i===0?.061:.023);
+      return [2*a-1+i*.055,.17+.63*a+.13*sin(5.7*a+i*.32)+d+i*.061,
+        .46*sin(3.95*a-.89)+.11*i+d*.8,.13+.25*b+.38*(1-k)];
+    });
+  });
+  shape('basalt',strip=>{
+    for(let j=0;j<7;j++)strip(1,4,(a,b)=>{
+      const t=(j+a)*2*PI/7,r=(.55+.12*sin(3*t))*(b===1?.01:b===.75?.77:1-.12*b);
+      const y=b===1?.92:b*(1.06+.14*cos(t)+.11*sin(3*t));
+      return [cos(t)*r+.27*b,y,sin(t)*r-.18*b+.13*sin(PI*b)];
+    });
+  });
+  // Split lava fans with a bright interior and ragged, diverging edges.
+  shape('cinder',strip=>{
+    for(let j=0;j<9;j++)strip(4,12,(a,b)=>{
+      const t=j*2.4+b*.72,w=(a-.5)*(.48-.45*b)*(.8+.19*sin(b*21+j));
+      const r=.39+.37*b*b+.07*sin(j+b*6);
+      return [cos(t)*r-w*sin(t),b*(.76+.24*sin(15*j+1))+.04*sin(PI*a),sin(t)*r+w*cos(t),.05+.71*b];
+    });
+  });
+  // Painted channels on the shared solid shader. Stone seams fork across
+  // the cut, water thins into long tapering brushstrokes under the foam.
+  for(const lava of [false,true]) X.SIGILS[lava?'el_fault':'el_tide']=K=>{
+    const c=K.ctx;
+    c.fillStyle='#0000c8';c.fillRect(0,0,512,512);
+    for(let i=0;i<71;i++){
+      const x=256+251*sin(i*36),y=256+246*cos(i*19),d=12+(1+sin(45*i))*60;
+      c.fillStyle=lava?'#008400':'#00561f';
+      c.beginPath();c.moveTo(x,y);
+      if(lava){c.lineTo(x+24,y-d*.39);c.lineTo(x-6,y-d*.63);c.lineTo(x+12,y-d);c.lineTo(x-11,y-d*.63);c.lineTo(x+17,y-d*.4)}
+      else{c.quadraticCurveTo(x+14,y-44,x-2,y-d);c.quadraticCurveTo(x+33,y-42,x,y)}
+      c.fill();
+    }
+  };
+  // Short P152 layers advance at twice game time.
+  function draw(fn,...args){
+    const o=args[args.length-1];
+    for(const key of ['delay','w','p','d'])if(o[key]!=null)o[key]*=1.8;
+    return fn(M,...args);
+  }
+  function wind(x,z,k,h,yaw,delay){
+    draw(L.VL,{geo:'el_wind',x,z,sx:k,sy:h,yaw,motion:1,rise:.76,a:.64,c1:0x53dda1,
+      core:0x98ffef,fres:.47,scroll:1.3,w:.29,p:.14,d:.43,delay});
+  }
+  function tide(x,z,k,h,yaw,delay,open=false){
+    if(!open){
+      draw(L.SO,{geo:'el_swell',x,z,mode:1,scale:k,sy:h/k,ry:yaw,w:.41,p:.17,d:.42,delay,
+        tex:X.getSigilTex('el_tide'),c1:sea,edge:0x16e0e9,heatK:.32,gloss:.15});
+    }
+    draw(L.VL,{geo:open?'el_jets':'el_swell',x,z,sx:k*1.03,sy:h*1.03,yaw,motion:3,a:open?1.58:.77,
+      c1:0x008fff,core:0x24d4ff,fres:.54,scroll:.97,w:.42,p:.15,d:.38,delay});
+    if(!open)draw(L.VL,{geo:'el_froth',x,z,sx:k,sy:h,yaw,motion:1,a:1.21,c1:foam,core:0xb9fffe,
+      fres:.58,scroll:1.39,w:.4,p:.16,d:.44,delay});
+    for(let j=-1;j<=1;j++){
+      draw(L.BU,x+j*k*.68*cos(yaw),h*(j===0?.91:.68),z-j*k*.68*sin(yaw),low()?9:17,
+        {cells:[C.droplet,C.splash],spread:'up',r0:k*.51,spd:4.2,grav:13,life:.88,size:.28,
+          c1:foam,c2:0xf4ffff,delay:delay+.27+.052*j});
+    }
+  }
+  function fissure(x,z,k,h,yaw,delay){
+    draw(L.SO,{geo:'el_basalt',tex:X.getSigilTex('el_fault'),x,z,mode:1,scale:k,sy:h/k,ry:yaw,w:.26,p:.26,d:.66,delay,
+      c1:0x292536,edge:0xff5005,heatK:.05,gloss:.09});
+    draw(L.VL,{geo:'el_cinder',x,z,sx:k*1.13,sy:h*1.34,yaw,motion:1,c1:0xff2500,core:0xff4200,
+      fres:.6,scroll:1.65,a:1.37,w:.21,p:.14,d:.39,delay:delay+.13});
+    draw(L.BU,x,.3,z,low()?8:17,{cells:[C.ember,C.spark4],spread:'up',spd:h*2.45,grav:18,
+      size:.21,str:.041,life:.66,c1:hot,c2:gold,delay:delay+.21});
+  }
+  function rain(x,z,mega){
+    const s=mega?1.2:1;
+    wind(x-.4,z-.2,3.8*s,2.14,-.34,0);
+    tide(x-.97*s,z-2.83*s,2.39*s,3.75*s,-.32,.08);
+    wind(x+.48,z-2.32,4.05*s,4.64,.29,.26);
+    if(!low())wind(x+.8,z+1.2,2.77*s,1.28,-.53,.45);
+    tide(x+2.91*s,z-2.21*s,1.05*s,2.05*s,-1.03,.31);
+    for(let j=0;j<3;j++)fissure(x-3.98*s+j*.5,z-1.42-j*.63,.71,1.86-j*.19,2.64,.06*j);
+    draw(L.node,x-1.15,2.38*s,z-2.1,1.26,{c1:foam,core:0xf0ffff,w:.11,p:.12,d:.24,delay:.31});
+    L.light(M,x,z,.84,.27,9);
+  }
+  function link(x,z,mega){
+    const s=mega?1.19:1;
+    // Ground split, magma thrust, counter-current and the last rising squall.
+    for(let j=0;j<5;j++){
+      const a=(j-2)*.61,d=(2.92+.47*cos(j*3))*s;
+      const px=x+d*sin(a),pz=z-d*cos(a),h=[1.8,3.9,2.48,3.39,1.56][j]*s;
+      fissure(px,pz,1.39*s,h,PI/2-a,.06*Math.abs(j-2));
+      if(!low()||j%2) draw(L.SO,{geo:'chunk',x:px,z:pz,y:.36,vx:1.35*sin(a),vz:-1.61*cos(a),vy:8+j*.57,grav:19,
+        scale:.37,c1:0x452923,edge:hot,wx:5,wy:-4,heatK:.1,w:.04,p:.33,d:.51,delay:.16});
+    }
+    draw(L.node,x,1.09,z,1.01,{c1:hot,core:0xff840d,w:.16,p:.12,d:.28,delay:.08});
+    L.light(M,x,z,1.1,.32,11);
+    tide(x-3.5*s,z-1.22,1.15*s,3.91*s,1.17,.27,true);
+    tide(x+3.54*s,z-1.28,1.09*s,3.43*s,-1.27,.35,true);
+    wind(x-.48,z-2.19,3.84*s,5.77*s,-.22,.45);
+    wind(x+.59,z-1.85,3.06*s,6.96*s,2.53,.57);
+    draw(L.BU,x,3,z,low()?17:41,{cells:[C.spark4,C.droplet],spread:'up',spd:9,grav:14,size:.25,str:.038,life:.6,c1:foam,c2:gold,delay:.65});
+    let i=0;
+    for(const u of Game.players){
+      if(!u.alive||Math.hypot(x-u.x,z-u.z)>30) continue;
+      const delay=.62+.035*i++;
+      draw(L.BM,{ax:x,ay:3.35,az:z,bx:u.x,by:1.34,bz:u.z,pat:4,amp:.37,width:.24,c1:foam,core:0xffffed,w:.1,p:.22,d:.42,delay});
+      draw(L.node,u.x,1.29,u.z,.72,{c1:foam,core:0xfff4ba,w:.11,p:.13,d:.33,delay:delay+.04});
+    }
+  }
+  const cast=H.cast,ult=U.shaman;
+  M.customUlt1231=true;
+  H.cast=function(T,x,z,ctx){
+    if(T?.M===M && ctx?.slot===3)return rain(x,z,!!ctx.mega);
+    if(T?.M===M && ctx?.slot===4)return link(x,z,!!ctx.mega);
+    return cast.apply(this,arguments);
+  };
+  U.shaman=function(m,x,z,a,s,e){
+    if(m!==M)return ult.apply(this,arguments);
+    link(x,z,e?!!e.mega:s>1);
+  };
+})();
 /* PATCH_P1046_AI_TANK_ADD_RETENTION
    AI tanks grabbed adds fast but didn't keep them (P1041, Saruman +12, four comps, all wiped): adds spent 71-92% of their lives
    off the tank, much of it standing within 8 m of it, because the tank AI worked one sticky add at a time with its single-target
@@ -282851,7 +283026,7 @@ A.ready = (c, r, s) => A.peek({ classId: c, raceId: r, skinId: s });
       }).join('') + L.map((k, i) => (k && k.top && k.j === i + 1 ? `<i class="mm-cbl${i === myRow || k.j === myRow ? ' mm-ours' : ''}" style="--cb:${k.p.color};--a:${i};--b:${k.j}"></i>` : '')).join('');
     });
     part('room', [online(), Net.roomCode].join(), () => {
-      $('mm-room').innerHTML = online() && Net.roomCode ? `<button class="mm-chip" data-a="copy" data-tip="Click to copy" aria-label="Copy room code ${esc(Net.roomCode)}" id="mm-roomcode">${COPYSVG}<span>${esc(Net.roomCode)}</span></button><button class="mm-btn mm-dng" data-a="leave" data-tip="Leave the party">${DOORSVG}<span>Leave</span></button>` : '<button class="mm-link" data-a="host">Host</button>';
+      $('mm-room').innerHTML = online() && Net.roomCode ? `<button class="mm-chip" data-a="copy" data-tip="Click to copy" aria-label="Copy room code ${esc(Net.roomCode)}" id="mm-roomcode">${COPYSVG}<span>${esc(Net.roomCode)}</span></button><button class="mm-btn mm-dng" data-a="leave" data-tip="Leave the party">${DOORSVG}<span>Leave</span></button>` : '<button type="button" class="mm-btn mm-plate" data-a="host" data-tip="Create a room and copy the invite code" aria-label="Host party and copy the invite code">Host party</button>';
       $('mm-pparty').querySelector('.mm-ph>span').textContent = online() ? 'Party' : 'Your party';
     });
   }
@@ -283198,8 +283373,8 @@ A.ready = (c, r, s) => A.peek({ classId: c, raceId: r, skinId: s });
     T.classList.toggle('mm-hide', !h); if (!h) return; const under = !!(el && el.classList.contains('mm-rh')), side = !!(el && el.classList.contains('mm-cbb')), corner = !!(el && el.classList.contains('mm-fs')); T.classList.toggle('mm-tsm', under || side || corner);   // one short line: under a role tab (clear of the Fill toggle), out to the side of a party badge (clear of the party header), right-aligned under the full-screen button at the stage's edge
     T.innerHTML = h; const s = MM.scale || 1, o = $('mm-st').getBoundingClientRect(), b = el.getBoundingClientRect(), w = T.offsetWidth, x = corner ? (b.right - o.left) / s - w : (b.left - o.left + b.width / 2) / s - w / 2;
     let y = (b.top - o.top) / s - T.offsetHeight - 14; if (y < 10 || under || corner) y = (b.bottom - o.top) / s + (under || corner ? 8 : 14);
-    if (side) y = (b.top - o.top + b.height / 2) / s - T.offsetHeight / 2;
-    const xx = side ? (b.right - o.left) / s + 34 : Math.max(12, Math.min(1908 - w, x));
+    if (side) y = Math.max(12, Math.min(1068 - T.offsetHeight, (b.top - o.top + b.height / 2) / s - T.offsetHeight / 2));
+    const xx = Math.max(12, Math.min(1908 - w, side ? (b.right - o.left) / s + 34 : x));
     T.style.left = xx + 'px'; T.style.top = y + 'px';
   }
 
