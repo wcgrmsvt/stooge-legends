@@ -1131,7 +1131,7 @@ body.practice1177 #c85-timer-badge,body.practice1177 #crawl85-par-pill>div:first
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.17.19</small>
+      <small id="mm-version">v2026.12.17.20</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -149474,6 +149474,75 @@ composer: null,
       };
       def('cr_copper',.74,.859,'tight',b=>crBurst(b,false));
       def('cr_brief',.74,.49,null,b=>crBurst(b,true));
+// Danse Macabre. Five frozen gestures: stopped gut strings, a bite of steel,
+// a heel on the boards. The fifth is choked off before the armour gives way.
+      const dmChord=(b,notes,hold,force=1)=>{
+        for(const [i,note] of notes.entries()){
+          const f=hz(note),t=.004+i*.008,tau=hold*(i?.36:.51);
+          const a=force*(i===0?.48:i===notes.length-1?.31:.219);
+          pluck(b,{t,f,amp:a*.72,bright:.37,d:hold-t,fb:.991});
+          for(const [k,r] of [1,.53,.36,.16,.102,.072].entries()){
+            const d=hold-t;
+            osc(b,{t,d,w:'sine',f:f*(k+1)*(1+.00021*k*k),a:.006+k*.001,tau:tau/(1+.31*k),amp:a*r,jit:.002});
+          }
+          // Twin stopped string, a few cents flat and slightly behind the stroke.
+          osc(b,{t:t+.007,d:hold-t-.007,w:'tri',f:f*.996,a:.016,tau:tau*.84,amp:a*.43,jit:.0018});
+        }
+      };
+      const dmStop=(b,seconds)=>{
+        const N=Math.floor(seconds*SR);
+        for(let j=0;j<N;j++)b[b.length-1-j]*=(j/N)**2;
+      };
+      def('dm_rise',.51,.774,'tight',b=>{
+        wood(b,.002,154,.46,.38);
+        noise(b,{t:.02,d:.61,color:'pink',f:[340,1230],shape:'bell',amp:1.14,flick:.36});
+        for(const [i,f] of [73.42,110,146.83,220].entries()){
+          osc(b,{t:.026*i,d:.6,f:[f*.973,f],pt:.045,w:'tri',a:.39,tau:.059,amp:.28,jit:.005,vib:[5.2,11,.23]});
+        }
+        whoosh(b,.51,.239,714,2803,.97,1.9);
+      },true);
+      const dmThrust=(b,notes,i)=>{
+        const cut=i===4,hold=cut?.197:i===3?.288:.439;
+        dmChord(b,notes,hold);
+        wood(b,0,117+13*i,.28,.34);
+        thud(b,.006,197+i*17,67+i*2,.049,.46);
+        slap(b,.002,1250+i*137,.84,.015);
+        metal(b,.012,784+97*i,.35,.25,P_PLATE);
+        noise(b,{t:0,d:.11,f:[2734+i*116,728],q:2.4,amp:.75,a:.008,tau:.028});
+        if(i<=2)whoosh(b,.33,.205,211,1798,.43,.92);
+        if(cut)crackle(b,{t:.027,d:.101,rate:115,f:2105,len:.009,amp:.62,tau:.052});
+        dist(b,1.82,.39);dmStop(b,cut?.057:.046);
+      };
+      [
+        ['D3','A3','D4','F4'],['Bb2','F3','D4','A4'],['G2','D3','E4','Bb4'],
+        ['A2','G3','Bb4','C#5'],['D2','A3','F4','D5']
+      ].forEach((notes,i)=>def('dm_'+(i+1),[.626,.646,.66,.681,.73][i],[.565,.552,.53,.321,.21][i],null,b=>dmThrust(b,notes,i),true));
+      def('dm_break',.797,.571,null,b=>{
+        drum(b,{t:.004,f0:189,f1:49,tau:.112,amp:1.14,over:1.71});
+        slap(b,.001,905,1.3,.022);
+        metal(b,.008,174,.67,.32,P_PLATE);
+        crackle(b,{t:.004,d:.123,rate:161,mode:'bp',f:2034,len:.014,tau:.064,amp:.73});
+        noise(b,{t:.004,d:.43,f:[1359,179],mode:'lp',color:'brown',a:.011,tau:.14,amp:1.58});
+        // Cuirass, shoulder and a small guard land separately on the boards.
+        for(const [t,f,g,len] of [[.116,109,.84,.36],[.247,188,.63,.27],[.367,320,.43,.167]]){
+          thud(b,t,f*1.4,52,.047,g*.71);
+          metal(b,t+.002,f,g,len*.64,P_PLATE);
+          metal(b,t+.009,f*3.12,g*.34,len*.48,P_PLATE);
+          noise(b,{t:t+.013,d:.139,f:[1430,335],q:2.1,amp:g*.85,am:[58,.51],flick:.71,a:.007,tau:.052});
+          metal(b,t+.083,f*1.04,g*.29,len*.26,P_PLATE);
+        }
+        dist(b,2.5,.61);dmStop(b,.072);
+      });
+      def('dm_bow',.586,.645,null,b=>{
+        whoosh(b,0,.261,1174,292,1.03,.86);
+        wood(b,.026,134,.31,.29);
+        for(const [i,f] of ['D3','A3','D4','F4','A4'].entries()){
+          const t=.037+i*.026;
+          pluck(b,{t,d:.393,f,fb:.993,bright:.29,amp:.49});
+          osc(b,{t,d:.394,w:'sine',a:.005,tau:.124,f:hz(f),amp:.226});
+        }
+        dist(b,1.64,.39);dmStop(b,.09);
+      },true);
 /* PATCH_P900_COMBO_SOUNDS_END */
 /* PATCH_P947_BOSS_SOUNDS_BEGIN */
       // Zilean (P1083): his phase change gets a clockwork stinger of his own (it was the shared brass stinger), and his lines,
@@ -274277,6 +274346,401 @@ function react(x,t,grab){
     dur:END,hitAt:HIT,land:{lv:[.15,.18,.20].map(bossVuln=>({bossVuln,buff:{}}))},build,scene:{start,tick,end}});
   const R=Renderer3D,render=R.render;
   R.render=function(){fizz();return render.apply(this,arguments)};
+})();
+/* P1212 Danse Macabre. Chord, thrust, held breath, falling armour. */
+(function(){
+  const C=window.Combo900;if(!C||!C.def)return;
+  const H=3.60,E=4.95,beats=[.90,1.55,2.20,2.85,3.23];
+  const V=(...v)=>new THREE.Vector3(...v),Y=V(0,1,0);
+  const sat=n=>Math.max(0,Math.min(1,n)),mix=(a,b,t)=>a+(b-a)*t;
+  function r(a,b,t){const u=sat((t-a)/(b-a));return u*u*(3-2*u)}
+  const arm=(u,f,b=[0,1,0])=>({u,f,b});
+  const prep=arm([.32,-.82,.41],[-.28,.53,.85]);
+  const low=arm([.28,-1,.1],[.03,-.9,.42]);
+  const tuck=arm([.45,-.85,.22],[-.82,.31,.6]);
+  const lift=arm([.5,.17,.82],[-.18,.94,.47]);
+  const back=arm([.87,.02,-.54],[.61,.56,-.57]);
+  const draw=arm([.71,-.61,-.34],[-.35,.41,.9]);
+  const high=arm([.4,.28,.92],[-.13,.33,.91]);
+  const strike=arm([.32,-.01,.92],[-.13,.04,.98]);
+  const down=arm([.28,-.23,.96],[-.16,-.23,.93]);
+  const brace=arm([.35,-.85,.46],[-.26,.62,.64]);
+  const strum=arm([.28,-.81,.53],[-.75,.15,.63]);
+  const chord=arm([.48,-.61,.49],[-.84,.55,.48]);
+  const frame=(t,aR,aL,p=0,y=0,h=0,s=.1,n=-p*.45,z=0)=>({t,aR,aL,sp:[p,y,z],nk:[n,-.65*y,0],pp:[0,h,0],fR:[.12,0,s],fL:[.12,0,-s]});
+  function bardClip(cue){
+    const k=[frame(0,prep,tuck,.04,.16),frame(.46,cue?lift:brace,chord,-.13,-.21)];
+    for(const t of beats){
+      k.push(frame(t-.17,cue?lift:brace,chord,-.11,-.22,0,.13,-.14),
+        frame(t,cue?strike:prep,strum,.15,.21,-.044,.13,.06),
+        frame(t+.1,cue?down:prep,strum,.12,.19,-.03));
+    }
+    k.push(frame(3.56,prep,strum,.12,.19,-.03),frame(3.83,cue?lift:brace,chord,-.16,-.2,0,.16,-.28),
+      frame(4.18,low,tuck),frame(4.53,low,tuck,.81,0,-.09,.13,.18),frame(4.66,low,tuck,.78,0,-.09,.13,.18),frame(E,low,tuck));
+    return {d:E,full:1,k};
+  }
+  const bard=bardClip(false),conduct=bardClip(true);
+  const fence={d:E,full:1,k:[frame(0,low,low),frame(.43,prep,back,-.09,-.38)]};
+  beats.forEach((t,i)=>{
+    const make=t=>frame(t,[strike,high,down,high,strike][i],[back,draw,lift,back,back][i],
+      [.25,-.08,.39,.05,.32][i],.39,[-.15,-.04,-.12,-.23,-.18][i],.43,-.12,[0,-.2,.19,-.1,.02][i]);
+    fence.k.push(frame(t-.18,i%2?prep:draw,tuck,-.08,-.59,-.09,.27),make(t),make(i===4?3.67:t+.12));
+  });
+  fence.k.push(frame(3.93,draw,back,-.11,-.35),frame(4.18,low,low),frame(4.52,low,back,.85,0,-.12,.16,.09),frame(4.66,low,back,.83,0,-.11,.16,.1),frame(E,low,low));
+  // Hand-painted stage cloth and hammered brass. Deterministic detail in build only.
+  function art(n,paint){
+    const c=document.createElement('canvas');c.width=c.height=n;
+    const b=c.getContext('2d');b.scale(n,n);paint(b);
+    const tex=new THREE.CanvasTexture(c);tex.encoding=THREE.sRGBEncoding;return tex;
+  }
+  function gradient(b,stops){
+    const g=b.createLinearGradient(0,0,1,0);for(const [k,c] of stops)g.addColorStop(k,c);
+    b.fillStyle=g;b.fillRect(0,0,1,1);
+  }
+  function brass(b){
+    gradient(b,[[0,'#181928'],[.27,'#596983'],[.45,'#263349'],[.5,'#c5cbd4'],[.53,'#475978'],[.85,'#242332'],[1,'#12101a']]);
+    for(let i=0;i<980;i++){
+      const x=(i*.6131645)%1,y=(i*.1296277)%1;
+      b.fillStyle=i%3?'#09052035':'#fffad823';b.fillRect(x,y,.002+.004*(i%6),.0028);
+    }
+    for(const m of [1,-1]){
+      b.save();b.translate(.5,0);b.scale(m,1);
+      for(let j=0;j<3;j++){
+        b.beginPath();b.moveTo(.033,.78-j*.07);b.quadraticCurveTo(.11,.46-j*.048,.38-j*.05,.3);
+        b.bezierCurveTo(.21,.47,.35,.56,.13,.6-j*.016);b.lineTo(.2,.51);b.closePath();
+        b.fillStyle=['#5f351a','#c68231','#ffda8c'][j];b.fill();
+      }
+      b.restore();
+    }
+  }
+  function curtain(b){
+    for(let j=0;j<8;j++){
+      b.save();b.translate(j/8,0);b.scale(.125,1);
+      gradient(b,[[0,'#26071c'],[.17,'#4a091f'],[.51,'#a81f3c'],[.66,'#d8494b'],[.88,'#740d29'],[1,'#26071c']]);b.restore();
+    }
+    for(let i=0;i<5;i++){
+      b.fillStyle=['#593025','#f3ba56','#fff1a4','#ca8134','#42111f'][i];
+      b.fillRect(.001+i*.006,0,.007,1);b.fillRect(0,.92+i*.006,1,.007);
+    }
+    b.strokeStyle='#f1b751';b.lineWidth=.004;
+    for(let i=0;i<22;i++){b.beginPath();b.ellipse(.061,i*.05,.017,.029,0,0,7);b.stroke()}
+  }
+  function shaft(b){
+    for(let i=0;i<256;i++){
+      const y=i/256,w=.06+.46*y;
+      const grad=b.createLinearGradient(.5-w,0,.5+w,0);
+      for(const [k,a] of [[0,0],[.09,.36],[.20,.52],[.49,.74],[.82,.57],[.93,.23],[1,0]])
+        grad.addColorStop(k,'rgba(255,227,159,'+a*Math.min(1,y*7,(1-y)*9)+')');
+      b.fillStyle=grad;b.fillRect(0,y,1,1/256);
+    }
+  }
+  function radial(b){
+    const q=b.createRadialGradient(.5,.5,0,.5,.5,.5);
+    for(const [k,col] of [[0,'#fffdf9'],[.56,'#ffe8b2dc'],[.85,'#ffd48282'],[1,'#ffc46300']])q.addColorStop(k,col);
+    b.fillStyle=q;b.fillRect(0,0,1,1);
+  }
+  function build(kit,g){
+    const basic=(color,opt)=>new THREE.MeshBasicMaterial({color,...opt});
+    const mesh=(geo,mat,parent=g)=>{const o=new THREE.Mesh(geo,mat);parent.add(o);return o};
+    const plane=(map,alpha)=>mesh(new THREE.PlaneGeometry(1,1),basic(0xffffff,{map,transparent:true,opacity:alpha,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
+    const velvet=basic(0xffffff,{map:art(512,curtain),side:THREE.DoubleSide});
+    // A scene-local empty draw follows both p198Driver callbacks (order -1e9).
+    // Read sockets after this frame's pose and before any ordinary held mesh draw.
+    const late=mesh(new THREE.BufferGeometry(),basic(0,{colorWrite:false,depthWrite:false}));
+    late.name='danseGrips';late.renderOrder=-1e8;
+    const panels=[1,-1].map(side=>{
+      const geo=new THREE.PlaneGeometry(1,1,96,9),p=geo.attributes.position;
+      for(let i=0;i<p.count;i++){
+        const u=p.getX(i)+.5,v=p.getY(i),wave=Math.cos(16*Math.PI*u);
+        p.setXYZ(i,side*(u+.125*(1-u)*Math.cos((v-.04)*Math.PI)),v,.022*wave+.009*Math.sin(5*v+12*u));
+      }
+      return mesh(geo,velvet);
+    });
+    const gold=basic(0xe1aa51),rim=basic(0x86441e),glint=basic(0xffebaa),black=basic(0x201b26);
+    const decks=[0,1].map(()=>{
+      const o=mesh(new THREE.CylinderGeometry(1,1.02,1,24),basic(0x57192b));
+      for(const [y,m,h] of [[.44,gold,.035],[.48,black,.062],[.36,rim,.05],[-.43,gold,.05]])
+        mesh(new THREE.CylinderGeometry(1.04,1.04,h,24),m,o).position.y=y;
+      return o;
+    });
+    const map=art(512,brass);
+    // Segments run from a broken central seam to a swept gorget edge. Every piece owns its rim.
+    const outline=[[0,1],[.45,.78],[1,.91],[.91,.34],[.78,-.26],[.5,-.68],[0,-1.1],[-.5,-.68],[-.78,-.26],[-.91,.34],[-1,.91],[-.45,.78]];
+    const fillet=(p,q)=>{const s=Math.sin((p[0]+p[1]+.3)*15)*.11;return [[0,0],[p[0]*.42+s,p[1]*.42-s],p,q,[q[0]*.42+Math.sin((q[0]+q[1]+.3)*15)*.11,q[1]*.42-Math.sin((q[0]+q[1]+.3)*15)*.11]]};
+    const rivet=new THREE.OctahedronGeometry(.049);
+    const plates=outline.map((v,i)=>{
+      const next=outline[(i+1)%12],shape=new THREE.Shape(fillet(v,next).map(a=>new THREE.Vector2(...a)));
+      const geo=new THREE.ExtrudeGeometry(shape,{depth:.065,bevelEnabled:false});
+      const pos=geo.attributes.position,uv=geo.attributes.uv;
+      for(let n=0;n<pos.count;n++)uv.setXY(n,.5+.49*pos.getX(n),.52+.46*pos.getY(n));
+      const o=mesh(geo,[basic(0xffffff,{map}),black]);
+      const width=Math.hypot(v[0]-next[0],v[1]-next[1]);
+      const x=(v[0]+next[0])/2,y=(v[1]+next[1])/2;
+      for(const [off,m,h,z] of [[.96,rim,.135,.059],[.97,gold,.083,.079],[.92,glint,.014,.104]]){
+        const bar=mesh(new THREE.BoxGeometry(width,h,.045),m,o);bar.position.set(x*off,y*off,z);
+        bar.rotation.z=Math.atan2(v[1]-next[1],v[0]-next[0]);
+      }
+      mesh(rivet,glint,o).position.set(x*.842,y*.842,.086);
+      const seam=mesh(new THREE.BoxGeometry(.018,.95,.014),basic(0xffd36b),o);
+      seam.position.set(.44*v[0],.44*v[1],.081);seam.rotation.z=-Math.atan2(v[0],v[1]);seam.scale.y=Math.hypot(...v);
+      return {o,seam,x,y};
+    });
+    const beam=plane(art(256,shaft),.26),pool=plane(art(128,radial),.42);pool.rotation.x=-Math.PI/2;
+    const flare=plane(pool.material.map,.55);
+    const sparkMat=basic(0xffdc81),hot=basic(0xffffdd),wedge=new THREE.OctahedronGeometry(1,0);
+    const bits=Array.from({length:56},(_,i)=>mesh(wedge,i%3?sparkMat:hot));
+    const items=new Map();
+    for(const u of Game.players)if(['bard','fencer'].includes(u.classId))weapon({g,items},u);
+    for(const deck of decks)deck.visible=false;
+    return {panels,plates,items,decks,beam,pool,flare,bits,late};
+  }
+  // A party can change models between warm-up and cast. Never give a replacement actor
+  // the previous player's instrument. Reuse existing kit geometry on the normal path.
+  function weapon(P,u){
+    const root=Renderer3D.meshMap.get(u.id)?.userData?.ng198?.root;
+    const old=P.items.get(u.id);
+    if(old&&old.uuid===root?.uuid)return old;
+    if(old){
+      P.items.delete(u.id);P.g.remove(old.o);
+      old.o.traverse(q=>{if(q.isMesh){q.geometry.dispose();for(const m of [].concat(q.material))m.dispose()}});
+    }
+    const o=C.held(u,'wpnR');if(!o)return;
+    o.traverse(q=>{q.userData.shared=true;q.frustumCulled=false});
+    const bb=new THREE.Box3().setFromObject(o);
+    const item={o,len:Math.max(.32,bb.max.y),uuid:root?.uuid};
+    P.items.set(u.id,item);P.g.add(o);return item;
+  }
+  function socket(a,key){
+    const j=a.inst?.J?.['hand_'+key],slots=a.inst?.tpl?.K?.SOCK,s=slots?.[key]||slots?.['p'+key];
+    return j&&s?j.localToWorld(V().fromArray(s.c)):a.joint('hand_'+key,V());
+  }
+  function contact(x){
+    const rc=C.ray();rc.camera=Renderer3D.camera;
+    const y=x.boss.bossDef?.id==='morvath'?1.63:Math.min(.57*x.bh,Math.max(.69*x.hb,2.36));
+    for(const h of [y,y-.17,y+.31,.44*x.bh]){
+      let f=-Infinity;
+      for(const z of [0,.48,-.48,.94,-.94])for(const k of [0,-.86,.52,.91]){
+        if(!x.bm)continue;
+        rc.set(x.at(29,z*x.size,h+k*x.size),x.F.clone().negate());rc.far=32;
+        const q=rc.first(x.bm,C.solid);if(q)f=Math.max(f,29-q.distance);
+      }
+      if(Number.isFinite(f))return {f:f+(x.bh>9 ? .61 : x.boss.bossDef?.id==='morvath' ? .38 : .11),s:0,y:h};
+    }
+    return {f:.61*x.br,s:0,y};
+  }
+  function start(x){
+    const P=x.P=C.stage(x.pair);if(!P)return;
+    const height=a=>({gnome:1.34,minotaur:2.62,lizardfolk:2.04,dwarf:1.57})[a.u.raceId]||1.95;
+    x.ha=height(x.A);x.hb=height(x.B);x.high=Math.max(x.ha,x.hb);
+    x.cueOnly=/conductor|beethoven/.test(x.A.u.skinId);
+    if(x.bm&&!x.live){x.bm.rotation.y=x.yaw;x.bm.updateMatrixWorld(true)}
+    x.size=Math.min(.72,.135*x.bh,.305*x.hb);x.contact=contact(x);x.D=Math.max(5.0,x.contact.f+3.2,x.br+2.6);
+    x.span=.51*x.high;
+    if(x.bm&&!x.live){x.baseQ=x.bm.quaternion.clone();x.tilt=new THREE.Quaternion()}
+    for(const o of P.decks)o.visible=false;
+    if(!x.live){x.charges=new Map();x.blade=weapon(P,x.B.u);x.music=weapon(P,x.A.u)}
+    for(const {o} of P.items.values())o.visible=false;
+    if(!x.live){
+      for(const [a,item] of [[x.A,x.music],[x.B,x.blade]])if(item){item.o.visible=true;a.hold('R',false,true)}
+      x.B.hold('L',false,true);
+      // Warm bounce on dark faces and the insides of the hero coats. Material uniforms only.
+      if(x.myCam){
+        x.footlights=new Map();
+        for(const m of [x.A.inst?.root,x.B.inst?.root,x.music?.o,x.blade?.o])m?.traverse(o=>{
+          if(!o.isMesh)return;
+          for(const mat of [].concat(o.material)){
+            if(!mat?.emissive||!mat.color||mat.transparent||x.footlights.has(mat))continue;
+            x.footlights.set(mat,mat.emissive.clone());
+            const k=.12/Math.max(1,mat.emissiveIntensity||1);
+            mat.emissive.r+=mat.color.r*k;mat.emissive.g+=mat.color.g*k*.74;mat.emissive.b+=mat.color.b*k*.6;
+          }
+        });
+      }
+      const old=P.late.onBeforeRender;
+      P.late.onBeforeRender=()=>{
+        if(x.done)return;
+        gear(x,x.t);
+        for(const it of [x.music,x.blade])if(it?.o.visible)it.o.updateMatrixWorld(true);
+      };
+      x.restore=()=>{P.late.onBeforeRender=old};
+    }
+  }
+  function gear(x,t){
+    const {A,B,blade,music}=x;
+    if(blade&&x.tip){
+      const h=socket(B,'r'),o=blade.o;
+      o.position.copy(h);
+      const dir=x.tip.clone().sub(h);
+      o.quaternion.setFromUnitVectors(Y,dir.clone().normalize());
+      const len=x.hb/1.95;
+      o.scale.set(len,mix(len,dir.length()/blade.len,x.lock),len);
+    }
+    if(music){
+      if(!A.m.visible)return;
+      const o=music.o,h=socket(A,'r'),other=socket(A,'l');
+      o.position.copy(h);
+      const k=x.full?r(3.86,4.16,t):0;
+      const v=x.cueOnly?x.F.clone().multiplyScalar(.7).addScaledVector(Y,1.3-x.play*1.8):h.clone().sub(other);
+      v.normalize().lerp(Y,k*.74).normalize();
+      const z=x.F.clone(),right=v.clone().cross(z).normalize();
+      o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right,v,z.crossVectors(right,v)));
+      o.scale.setScalar(x.ha/1.95);
+    }
+  }
+  function scenic(x,t){
+    const {P,D,span,high:h,contact:c,size:w}=x;
+    const bow=t>=4.06,line=t>=.69&&!bow;
+    const opening=r(0,.58,t)*(1-.08*r(4.46,4.88,t));
+    P.panels.forEach((o,i)=>{
+      o.visible=x.myCam&&!line;
+      if(o.visible){
+        x.at(D+.68*h,(i===0?-1:1)*mix(-.52*h,.66*h,opening),h*.89,o.position);
+        o.rotation.y=x.yaw;o.scale.set(2.6*h,1.97*h,h);
+      }
+    });
+    const dt=Math.max(0,t-H),beat=beats.filter(v=>v<=t).length,off=t-(beats[beat-1]||0);
+    const snap=beat>0&&off<.18?1-r(0,.18,off):0;
+    const crack=beat*(.0026+.003*snap);
+    const impact=t>=H;
+    P.plates.forEach(({o,seam,x:px,y:py},i)=>{
+      o.visible=(line||!x.myCam)&&dt<.47;
+      if(!o.visible)return;
+      const a=.95+Math.sin(i*4.52)*.4,f=dt*(1.2+a),mag=w*crack+dt*(3.32+.84*a);
+      const y=c.y+py*mag+1.05*dt-13*dt*dt;
+      x.at(c.f+f,c.s-px*mag,Math.max(.1,y),o.position);
+      o.rotation.set(dt*(i-4)*1.44,x.yaw+dt*py*9,dt*px*8);
+      o.scale.setScalar(w*(x.myCam?1:1.17)*(1-r(H+.32,H+.47,t)));
+      seam.visible=i<beat*2&&dt<.11;
+    });
+    const bar=t>=H&&dt<.23?1-r(.012,.23,dt):0;
+    const focus=x.at(c.f+w*.12,c.s,c.y);
+    if(x.baseQ&&x.bm){
+      const tilt=(.086*r(H,H+.17,t)*(1-r(H+.19,4.05,t))+.014*snap)*Math.min(1,5/x.bh);
+      x.bm.quaternion.copy(x.baseQ).multiply(x.tilt.setFromAxisAngle(V(1,0,0),-tilt));
+    }
+    const {beam,pool,flare}=P;
+    beam.visible=pool.visible=x.myCam;
+    if(x.myCam){
+      const center=line?c.f+1.02:D,side=line ? .24 : 0;
+      const strength=r(.015,.27,t)*(1-r(4.75,E,t));
+      x.night(.235*strength);
+      const ceil=line?Math.max(5.6,c.y*2.6):3.1*h;
+      x.at(center-.46,side,ceil*.5,beam.position);beam.rotation.y=x.yaw;
+      beam.scale.set(line?6.42:3.12*h,ceil,1);beam.material.opacity=.27*strength;
+      x.at(center,side,.026,pool.position);pool.scale.setScalar(line?7.45:3.08*h);pool.material.opacity=.62*strength;
+      x.title(r(.16,.33,t)*(1-r(.51,.68,t)));
+      x.flash(.9*bar+.12*snap,null,focus);x.shake(.72*bar+.14*snap);
+    }
+    flare.visible=!!(bar||snap);
+    if(flare.visible){
+      flare.position.copy(focus).addScaledVector(x.F,.1);flare.rotation.y=x.yaw;
+      const size=(bar?5.2:1.3)*(x.myCam?1:1.4);flare.scale.set(size,bar?2.95:.65,1);flare.material.opacity=.91*(bar||snap);
+    }
+    for(const [i,o] of P.bits.entries()){
+      const u=impact?dt:off,life=impact ? .32+.15*Math.sin(i*3.24):.115+.062*Math.cos(i*4.3);
+      o.visible=life>u&&u>=0&&beat>0&&(impact||i<17);
+      if(!o.visible)continue;
+      const a=i*2.4+.17*beat;
+      const speed=impact?3+6.3*Math.abs(Math.cos(i*1.4)):3.24;
+      const v=V().copy(x.Sd).multiplyScalar(Math.cos(a)).addScaledVector(Y,Math.sin(a)).addScaledVector(x.F,.17+.42*Math.abs(Math.cos(i)));
+      o.position.copy(focus).addScaledVector(v,.12+speed*u);o.position.y-=u*u*5;
+      o.quaternion.setFromUnitVectors(Y,v.normalize());
+      const k=1-u/life;o.scale.set(.017*k,(impact ? .28 : .13)*k,.019*k);
+    }
+  }
+  function play(x,t){
+    const {A,B,D,span,high:h,contact:c}=x;
+    let i=0;while(i<4&&t>beats[i]+.155)i++;
+    const b=beats[i],k=r(b-.205,b,t)*(1-r(i===4?3.64:b+.115,i===4?3.95:b+.18,t));
+    const line=t>=.69&&(!x.full||t<4.06);
+    x.play=k;
+    const aLift=line?Math.max(.12,c.y-.656*x.ha):.82*(h-x.ha);
+    const bLift=line?Math.max(0,c.y-.775*x.hb):.82*(h-x.hb);
+    const aSide=i===0||!x.myCam?1:-1;
+    const aFront=line?c.f+(x.bh>9?2.95:1.53):D,aOffset=line?aSide*(1.38+x.hb*.56):span;
+    A.place(x.at(aFront,aOffset,aLift),x.yaw+(line?aSide*.76:.28));
+    A.show(!x.myCam||!line||i<2);
+    if(x.music)x.music.o.visible=A.m.visible;
+    const riser=(n,pos,height,rad)=>{
+      const o=x.P.decks[n];o.visible=height>.035;
+      if(o.visible){o.position.copy(pos);o.position.y=x.O.y+height*.5;o.scale.set(rad,height,rad)}
+    };
+    riser(0,x.at(aFront,aOffset,0),aLift,.79);
+    if(!A.m.visible)x.P.decks[0].visible=false;
+    A.pose(x.cueOnly?conduct:bard,!x.full?Math.min(3.68,t):t);
+    if(line){
+      const side=[-1,1,-1,1,-1][i],phi=side*[.96,1.09,.83,.71,1.04][i];
+      const reach=(x.blade?.len||1.14)*x.hb/1.95;
+      const length=reach+x.hb*.37+(1-k)*.54;
+      const pos=x.at(c.f+length*Math.cos(phi)+(x.bh>9 ? .52 : 0),c.s+length*Math.sin(phi),bLift);
+      riser(1,pos,bLift,x.hb*.47);
+      B.place(pos,x.faceBoss-phi);
+      x.tip=x.at(c.f+.05+(1-k)*.31,c.s+side*(1-k)*.49,c.y+[0,.13,-.12,.13,0][i]+(1-k)*.64);
+      x.lock=k;
+    }else{
+      B.place(x.at(D,-span,bLift),x.yaw-.26);riser(1,x.at(D,-span,0),bLift,.84);
+      x.tip=x.at(D+.53,-span-1.14,t<.69?1.74:.51);x.lock=0;
+    }
+    B.pose(fence,t);
+    if(!x.myCam)return;
+    if(!line){
+      const dist=h*(2.11-.31*r(0,.68,t)),eye=.708*h;
+      x.cam(D+dist,.28-.55*r(0,.69,t),eye,D,0,eye,44);
+    }else{
+      const range=Math.max(x.hb*1.95,3.05),tight=i===4?1-r(3.6,4,t):0;
+      const rise=i===2 ? .54:i===3?-.16:0;
+      const s=[.49,-.38,.53,-.47,.38][i];
+      const fov=mix(46,36,tight)+6*r(3.61,4.03,t);
+      const left=i===1||i===3;
+      const feel=i<2?1.58:i===3?1.26:1;
+      x.cam(c.f+range*feel,s*range,c.y+rise*x.hb-.15*x.hb,
+        c.f+.67,left ? .69 : i===0 ? .25 : -.32,c.y+(left?-.15:.048)*x.hb,fov,.026*Math.sign(s));
+    }
+  }
+  function score(x,t){
+    if(x.full){
+      x.sfx(.07,'dm_rise',1);
+      x.sfx(.90,'dm_1',1);x.sfx(1.55,'dm_2',1);
+      x.sfx(2.20,'dm_3',1);x.sfx(2.85,'dm_4',1);
+    }
+    x.sfx(3.23,'dm_5',1);x.sfx(H,'dm_break',1);
+    if(x.full)x.sfx(4.19,'dm_bow',1);
+    if(!x.live){
+      const normal=x.full ? .65*r(0,.26,t):.45*r(x.t0,x.t0+.10,t);
+      const hush=mix(normal,.9,r(3.28,3.43,t));
+      x.duck(mix(hush,.52,r(3.60,3.80,t))*(1-r(x.full?4.40:3.90,x.t1,t)));
+    }
+  }
+  function frameScene(x,t){
+    if(!x.P)return;
+    score(x,t);
+    if(!x.live){
+      // The cast aura can be created or switched back on mid-scene. Leave its
+      // controller alone and remember each child's original flag for every exit.
+      for(const a of [x.A,x.B])for(const o of a.m.userData.castChargeMesh?.children||[]){
+        if(!x.charges.has(o))x.charges.set(o,o.visible);
+        o.visible=false;
+      }
+      play(x,t);
+    }
+    scenic(x,t);
+  }
+  function tick(x,t){
+    try{frameScene(x,t)}catch(e){end(x);throw e}
+  }
+  function end(x){
+    if(x.done)return;
+    x.done=true;x.restore?.();
+    if(x.charges)for(const [o,v] of x.charges)o.visible=v;
+    if(x.baseQ&&x.bm)x.bm.quaternion.copy(x.baseQ);
+    if(x.footlights)for(const [m,v] of x.footlights)m.emissive.copy(v);
+  }
+  C.def({id:'danse_macabre',name:'Danse Macabre',a:'bard',b:'fencer',theme:'bard',color:'#e6d39c',
+    icon:'<path stroke="currentColor" d="M3 21L21 3M3 13L11 21M15 16V6L20 9"/>',
+    short:'Strike on every chord. The party deals more damage.',
+    line:'The Fencer strikes on each chord until the boss’s armour shatters.',
+    effect:'The party deals more damage.',
+    dur:E,hitAt:H,land:{lv:[.15,.18,.20].map(dmg=>({buff:{dmg}}))},build,scene:{start,tick,end}});
 })();
 /* PATCH_P900_COMBOS_END */
 
