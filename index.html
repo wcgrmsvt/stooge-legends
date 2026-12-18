@@ -1218,7 +1218,7 @@ html body #hud-root [data-hud-front],html body #sl-chat-wrap[data-hud-front]{z-i
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.18.11</small>
+      <small id="mm-version">v2026.12.18.12</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -7818,7 +7818,7 @@ html body #hud-root [data-hud-front],html body #sl-chat-wrap[data-hud-front]{z-i
           {
             key: 'R', name: 'Bestial Wrath', icon: '🔥', range: 0, targetType: 'self',
             cost: 22, gen: 0, cd: 28.0, gcd: false, castTime: 0,
-            desc: 'Enrages Hunter, Fenrir & Nyx (+40% Damage, +25% Haste, -20% DR on beasts) for 10s.',
+            desc: 'Grants you and your beasts 28% damage and 22% haste. Your beasts take 20% less damage.',
             megaName: 'Avatar of the Wilds',
             megaDesc: 'Permanently evolves Fenrir & Nyx into huge, armored Dire Bears (+40% Max HP, -15% Damage Taken, cleaving paws & stronger attacks).'
           }
@@ -24299,6 +24299,14 @@ composer: null,
       },
 
       clearEntities() {
+        // P1265. Animation textures live on skeletons, outside material cleanup.
+        // All LODs can share a skeleton. Keep its CPU data for cached rigs.
+        const boneMaps = new Set();
+        this.entityGroup.traverse(node => {
+          const map = node.skeleton && node.skeleton.boneTexture;
+          if (map) boneMaps.add(map);
+        });
+        boneMaps.forEach(map => map.dispose());
         this.clearGroup(this.entityGroup);
         this.meshMap.clear();
         if (this.mgAimPreview) this.mgAimPreview.visible = false;
@@ -34337,6 +34345,367 @@ composer: null,
         }
       },
 
+      // P1289. Blitzkrieg already shields the heroes in landNow.
+      startCavalryCharge(unit, mega, livingAllies, allAlliesAndMinions, livingEnemies, combo = false) {
+        // [R] Cavalry Charge: Before Rank-4 Sovereign Destrier, mounting halves the [1]-[4] CDs & fills Command to 100!
+        // PATCH_P147: halves instead of zeroing - a full reset made the 14s Flintlock a 2-per-mount button again.
+        if (!mega && !unit.permMounted) {
+          for (let ci = 0; ci < 4; ci++) unit.cds[ci] = +((unit.cds[ci] || 0) * 0.5).toFixed(2);
+          unit.res = unit.maxRes;
+        }
+        unit.mountTimer = 10.0;
+        unit.intimTickAcc = 0;
+        if (mega) unit.permMounted = true;
+        const rallyDur = mega ? 10.0 : 8.0;
+        const auraRad = mega ? 12.0 : 9.5;
+        const intimVal = mega ? 0.20 : 0.15;
+
+        livingAllies.forEach(a => {
+          if (!combo || a.isMinion) this.applyShield(unit, a, a.maxHp * (mega ? 0.19 : 0.14));
+          if (mega && !a.isMinion) a.res = Math.min(a.maxRes, a.res + 20);
+        });
+        allAlliesAndMinions.forEach(a => {
+          this.addBuff(a, { id: 'cavalry_rally', icon: '🐎', dr: mega ? 0.19 : 0.15, dmg: mega ? 0.13 : 0.08, remaining: rallyDur, sourceId: unit.id });
+        });
+        this.addBuff(unit, { id: 'cavalry_mount', icon: '🐎', remaining: 10.0, sourceId: unit.id });
+        // Immediate pulse of the Moving AoE Intimidation Aura around Commander!
+        livingEnemies.forEach(e => {
+          if (Math.hypot(e.x - unit.x, e.z - unit.z) <= auraRad) {
+            this.addDebuff(e, { id: 'cmd_intimidate', icon: '🚩', dmgDown: intimVal, remaining: 2.2, sourceId: unit.id });
+          }
+        });
+        return auraRad;
+      },
+
+      // P1269. Both openings use the Gunner's own rank and ready the cannon.
+      // Blitzkrieg has already paid the resource cost and started both cooldowns.
+      boardGunnerVehicle(unit, blitzkrieg) {
+        const rank = unit.abilityRanks[4] || 0, mega = rank >= 4;
+        const dur = blitzkrieg ? (mega ? 16 : 10) : (mega ? 20 : 16);
+        unit.panzerTimer = dur;
+        unit.panzerBoardAge = 0;
+        unit.panzerMega = mega;
+        unit.panzerRankMult = 1 + rank * 0.18;
+        unit.panzerCoaxTick = 0.25;
+        unit.panzerTurretYaw = unit.facing || 0;
+        unit.cds[0] = 0;
+        this.applyShield(unit, unit, Math.round(unit.maxHp * (mega ? 0.35 : 0.20)));
+        this.addBuff(unit, { id: 'panzer_armor', icon: '💣', dr: mega ? 0.65 : 0.55, remaining: dur, sourceId: unit.id });
+      },
+
+      // P1278/79. Shared solo and combo effects. Only the solo cast plays the regular presentation.
+      restoreTranquility(unit, mega, rankMult, livingAllies) {
+        livingAllies.forEach(a => {
+          this.applyHeal(unit, a, 390 * rankMult);
+          // Refresh all active HoTs (and Rank-4 applies all 3 simultaneously!)
+          for (const b of (a.buffs || [])) {
+            if (b.id === 'hot_rejuv') b.remaining = 10.0;
+            if (b.id === 'hot_regrowth') b.remaining = 8.0;
+            if (b.id === 'hot_wildgrowth') b.remaining = 8.0;
+          }
+          if (mega) {
+            this.addBuff(a, { id: 'hot_rejuv', icon: '🌿', hotTick: 72 * rankMult, remaining: 10.0, sourceId: unit.id, independent: true });
+            this.addBuff(a, { id: 'hot_regrowth', icon: '🌸', hotTick: 65 * rankMult, remaining: 8.0, sourceId: unit.id, independent: true });
+            this.addBuff(a, { id: 'hot_wildgrowth', icon: '🍃', hotTick: 65 * rankMult, remaining: 8.0, sourceId: unit.id, independent: true });
+          }
+        });
+      },
+
+      awakenGrove(unit, mega, rankMult, combo = false) {
+        // [R] AWAKEN THE GROVE: Consumes ALL remaining Forest Growth!
+        // Rank 0-3: Summons 2 temporary Warcraft 3 Treants scaling with FG spent.
+        // Rank 4 Mega (Ages & Eternity): Ensures 2 permanent lighter Treants exist, then SURGES & TRANSFORMS them into Tree of Ages & Tree of Eternity!
+        const spentFg = Math.max(15, Math.round(unit.forestGrowth || 0));
+        unit.forestGrowth = 0;
+        const fgRatio = Math.min(1.3, spentFg / 100);
+
+        if (mega) {
+          const permEnts = Game.ensureWoodlandPermanentEnts ? Game.ensureWoodlandPermanentEnts(unit) : Game.minions.filter(m => m && m.alive && m.isEnt && m.ownerId === unit.id);
+          const empDur = +(11.0 + spentFg * 0.09).toFixed(1);
+          const empMult = +(1.28 + fgRatio * 0.56).toFixed(2);
+          const empScale = +(1.26 + fgRatio * 0.28).toFixed(2);
+          permEnts.slice(0, 2).forEach((ent, idx) => {
+            ent.permanentEnt = true;
+            ent.remaining = Infinity;
+            ent.entForm = idx === 0 ? 'tree_of_ages' : 'tree_of_eternity';
+            ent.name = idx === 0 ? 'Tree of Ages' : 'Tree of Eternity';
+            ent.empowerTimer = empDur;
+            ent.empowerMult = empMult;
+            ent.scale = empScale;
+            ent._metaDirty = true;
+            Renderer3D.removeMesh(ent.id);
+            Renderer3D.createMinionMesh(ent);
+            if (!combo) VFX.spawn({ kind: 'ring', x: ent.x, z: ent.z, radius: 4.2, color: idx === 0 ? 0x38bdf8 : 0xfde047, dur: 0.72 });
+          });
+          if (!combo) VFX.spawn({ kind: 'ffxiv_sanctum_sigil', style: 'holy', x: unit.x, z: unit.z, radius: 7.5, color: 0x4ade80, accent: 0xfde047, dur: 1.85 });
+          if (!combo) UI.spawnFloatText(unit.x, unit.z, '🌲 TREE OF AGES & TREE OF ETERNITY (' + spentFg + ' FG)!', '#fde047', 15);
+          if (!combo) UI.spawnSpeechBark(unit, '🌲 Ascend — Tree of Ages & Tree of Eternity!');
+        } else {
+          const existingEnts = Game.minions.filter(m => m && m.alive && m.isEnt && m.ownerId === unit.id);
+          existingEnts.forEach(oldE => Renderer3D.removeMesh(oldE.id));
+          Game.minions = Game.minions.filter(m => !(m && m.isEnt && m.ownerId === unit.id));
+
+          const dur = +(8.5 + spentFg * 0.11).toFixed(1);
+          const baseDmg = Math.round(89 * (0.76 + fgRatio * 0.76) * rankMult);
+          const entScale = +(0.90 + fgRatio * 0.34).toFixed(2);
+          const ang = unit.facing || 0;
+          const sideX = Math.cos(ang), sideZ = -Math.sin(ang);
+
+          [0, 1].forEach(idx => {
+            const side = idx === 0 ? -1.9 : 1.9;
+            const cl = Renderer3D.clampToArena((unit.x || 0) + Math.sin(ang) * 2.1 + sideX * side, (unit.z || 0) + Math.cos(ang) * 2.1 + sideZ * side, 1.5);
+            const ent = {
+              id: 'ent_' + (Game._allocSeq ? Game._allocSeq() : (Game.nextEntitySeq++)),
+              kind: 'ent',
+              isMinion: true,
+              isEnt: true,
+              entIdx: idx,
+              entForm: 'treant',
+              permanentEnt: false,
+              healable: false,
+              untargetable: true,
+              ownerId: unit.id,
+              team: 'ally',
+              name: idx === 0 ? 'Elder Treant' : 'Grove Treant',
+              alive: true,
+              hp: 9999, maxHp: 9999,
+              stdShield: 0, aegisShield: 0,
+              baseDmg,
+              baseSpeed: 5.0,
+              range: 3.1,
+              atkCd: 1.55,
+              atkTimer: 0.4 + idx * 0.2,
+              x: cl.x, z: cl.z, renderX: cl.x, renderZ: cl.z, facing: ang,
+              scale: entScale,
+              remaining: dur,
+              empowerTimer: 0,
+              empowerMult: 1.0,
+              onRoyalWoods: false,
+              buffs: [], debuffs: []
+            };
+            Game.minions.push(ent);
+            Renderer3D.createMinionMesh(ent);
+            if (!combo) VFX.spawn({ kind: 'ring', x: cl.x, z: cl.z, radius: 3.0, color: 0x4ade80, dur: 0.60 });
+          });
+          if (!combo) VFX.spawn({ kind: 'ffxiv_sanctum_sigil', style: 'holy', x: unit.x, z: unit.z, radius: 6.2, color: 0x22c55e, accent: 0xf9a8d4, dur: 1.55 });
+          if (!combo) UI.spawnFloatText(unit.x, unit.z, '🌲 TREANTS AWAKENED (' + spentFg + ' FG)!', '#4ade80', 15);
+          if (!combo) UI.spawnSpeechBark(unit, '🌲 Awaken, guardians of the forest!');
+        }
+      },
+
+      miracleInjection(unit, boostTgt, mega, rankMult, livingAllies, partyHeal = 0) {
+        const dur = mega ? 10.5 : 8.0;
+        this.applyHeal(unit, boostTgt, Math.max((mega ? 440 : 360) * rankMult, boostTgt.maxHp * Math.max(0.35, partyHeal)));
+        this.addBuff(boostTgt, {
+          id: 'nurse_nano', icon: '⚡',
+          speed: 0.35,
+          dr: mega ? 0.55 : 0.45,
+          haste: mega ? 0.48 : 0.38,
+          output: mega ? 0.28 : 0.22,
+          crit: mega ? 0.15 : 0.10,
+          remaining: dur,
+          sourceId: unit.id
+        });
+        boostTgt.nanoTimer = Math.max(boostTgt.nanoTimer || 0, dur);
+        if (mega) {
+          if (!boostTgt.isMinion) boostTgt.res = Math.min(boostTgt.maxRes, boostTgt.res + 35);
+          livingAllies.forEach(a => {
+            if (a.id !== boostTgt.id && Math.hypot(a.x - boostTgt.x, a.z - boostTgt.z) <= 9.0) {
+              if (!partyHeal || a.isMinion) this.applyHeal(unit, a, 165 * rankMult);
+              this.applyShield(unit, a, Math.round(a.maxHp * 0.12));
+            }
+          });
+        }
+      },
+
+      installThrone(unit, mega, rankMult) {
+        // Fresh Install of the White Porcelain Toilet!
+        const f = unit.facing || 0;
+        const cl = Renderer3D.clampToArena((unit.x || 0) + Math.sin(f) * 1.9, (unit.z || 0) + Math.cos(f) * 1.9, 1.5);
+        const tMaxHp = Math.round((mega ? 3000 : 2250) * rankMult);
+        const tRange = mega ? 12.0 : 10.0;
+        const toilet = {
+          id: 'toilet_' + (Game._allocSeq ? Game._allocSeq() : (Game.nextEntitySeq++)),
+          kind: 'toilet',
+          isMinion: true,
+          isToilet: true,
+          healable: false,
+          ownerId: unit.id,
+          team: 'ally',
+          name: 'Porcelain Throne',
+          alive: true,
+          hp: tMaxHp,
+          maxHp: tMaxHp,
+          stdShield: 0,
+          aegisShield: 0,
+          x: cl.x, z: cl.z, renderX: cl.x, renderZ: cl.z,
+          facing: f,
+          baseSpeed: 0, range: 0, atkCd: 99, atkTimer: 99,
+          scale: 1.0,
+          toiletMode: 'absorb',
+          toiletRange: tRange,
+          mega: !!mega,
+          rankMult,
+          flushTickAcc: 0.4,
+          buffs: [], debuffs: []
+        };
+        Game.minions.push(toilet);
+        Renderer3D.createMinionMesh(toilet);
+        // Short 1.5s toggle lockout right after installing so player can switch mode right away!
+        if (unit.cds) unit.cds[4] = 1.5;
+        return toilet;
+      },
+
+      grantAbilityResource(unit, ab, sf) {
+        const _rGen = (RACES[unit.raceId] && RACES[unit.raceId].bonuses && RACES[unit.raceId].bonuses.regen) || 0;
+        const genMult = 1 + (unit.boonRegen || 0) * 0.65 + sf.regen * 0.5 + _rGen * 0.65;
+        unit.res = Math.min(unit.maxRes, unit.res + Math.round(ab.gen * genMult));
+      },
+
+      // P1277. The combo supplies its own cinematic. Resolve the actual hand only once.
+      playUltimateCards(unit, mega, allAlliesAndMinions, combo = false) {
+        if (!unit.activeCard || !unit.bankedCard) return;
+        const c1 = unit.activeCard;
+        const c2 = unit.bankedCard;
+        unit.activeCard = null; unit.bankedCard = null;
+        this.triggerArcanaCard(unit, c1, true, (unit.abilityRanks[1] || 0) >= 4, combo);
+        this.triggerArcanaCard(unit, c2, true, (unit.abilityRanks[1] || 0) >= 4, combo);
+        if (mega) {
+          const c3 = ARCANA_DECK[Math.floor(Math.random() * ARCANA_DECK.length)].id;
+          this.triggerArcanaCard(unit, c3, true, (unit.abilityRanks[1] || 0) >= 4, combo);
+          unit.res = Math.min(unit.maxRes, unit.res + 23);
+        }
+        allAlliesAndMinions.forEach(a => this.addBuff(a, { id: 'hotc_out', icon: '🌟', output: 0.15, remaining: 7.5, sourceId: unit.id }));
+      },
+      beginVendetta(unit, mega) {
+        const dur = mega ? 12.0 : 9.0;
+        unit.shadowBladesTimer = dur;
+        this.addBuff(unit, { id: 'vendetta_shadows', icon: '☠️', resRegen: mega ? 6 : 0, remaining: dur, sourceId: unit.id });
+      },
+
+      // P1276. Include the P75 reinforcement in the same operation for both casts.
+      raiseShieldWall(unit, mega, livingAllies) {
+        const dur = mega ? 8.0 : 6.5;
+        this.addBuff(unit, { id: 'shield_wall', icon: '🏰', dr: mega ? 0.65 : 0.58, reflectPct: mega ? 0.30 : 0, remaining: mega ? 9.5 : 8.0, sourceId: unit.id });
+        this.applyShield(unit, unit, unit.maxHp * 0.18);
+        if (mega) {
+          livingAllies.forEach(a => {
+            if (a.id !== unit.id) {
+              this.applyShield(unit, a, a.maxHp * 0.10);
+              this.addBuff(a, { id: 'w_citadel_dr', icon: '🏰', dr: 0.18, remaining: dur, sourceId: unit.id });
+            }
+          });
+        }
+        const mhp = Math.max(1000, unit.maxHp || 1600);
+        this.applyShield(unit, unit, Math.round(mhp * (mega ? 0.12 : 0.08)));
+      },
+      // Shared by individual casts and Eclipse Hymn. Presentation stays with the cast.
+      raiseEquinox(unit, mega, livingAllies, isNight) {
+        // [R] HIGH NOON (Day) vs FULL MOON (Night)!
+        const dur = mega ? 10.0 : 8.0;
+        unit.eqUltTimer = dur;
+        unit.eqUltMode = isNight ? 'night' : 'day';
+        unit.eqUltMega = !!mega;
+        if (!isNight) {
+          // DAY [R] HIGH NOON: Stronger DR + Damage to Tank & Lesser DR to Party!
+          this.addBuff(unit, { id: 'eq_high_noon', icon: '🌞', dr: mega ? 0.38 : 0.32, dmg: mega ? 0.28 : 0.22, remaining: dur, sourceId: unit.id });
+          livingAllies.forEach(a => {
+            if (a.id !== unit.id) {
+              this.addBuff(a, { id: 'eq_high_noon_party', icon: '☀️', dr: mega ? 0.18 : 0.14, remaining: dur, sourceId: unit.id });
+            }
+            if (mega) this.applyShield(unit, a, a.maxHp * 0.12);
+          });
+        } else {
+          // NIGHT [R] FULL MOON: Strong Shield Regen to Tank & Flat Shield to the Party!
+          this.addBuff(unit, { id: 'eq_full_moon', icon: '🌕', dr: mega ? 0.12 : 0, remaining: dur, sourceId: unit.id });
+          this.applyShield(unit, unit, unit.maxHp * (mega ? 0.24 : 0.16));
+          livingAllies.forEach(a => {
+            if (a.id !== unit.id) {
+              this.applyShield(unit, a, a.maxHp * (mega ? 0.28 : 0.22));
+              if (mega) this.addBuff(a, { id: 'eq_high_noon_party', icon: '🌕', dr: 0.10, remaining: dur, sourceId: unit.id });
+            }
+          });
+        }
+      },
+      grantHymn(unit, ally, mega, revived) {
+        this.addBuff(ally, { id: 'hymn_rec', icon: '🕊️', healRec: 0.15, hotTick: mega ? 55 : 0, remaining: 6.0, sourceId: unit.id });
+        if (revived) this.addBuff(ally, { id: 'hymn_grace', icon: '✨', dr: 0.35, remaining: 2.5, sourceId: unit.id });
+        if (mega && !ally.isMinion) ally.res = Math.min(ally.maxRes, ally.res + 20);
+      },
+      singHymn(unit, mega, rankMult, livingAllies, fraction = 0) {
+        for (const ally of livingAllies) {
+          const floor = ally.isMinion ? 0 : ally.maxHp * fraction;
+          this.applyHeal(unit, ally, Math.max(380 * rankMult, floor));
+          this.grantHymn(unit, ally, mega, false);
+        }
+      },
+      raiseAuraMastery(unit, mega, rankMult, livingAllies) {
+        unit.auraMasteryTimer = mega ? 10.0 : 8.0;
+        livingAllies.forEach(a => {
+          this.applyHeal(unit, a, 290 * rankMult);
+          this.addBuff(a, { id: 'aura_mastery', icon: '👑', dr: 0.18, remaining: unit.auraMasteryTimer, sourceId: unit.id });
+          if (mega) this.applyShield(unit, a, a.maxHp * 0.22);
+        });
+      },
+
+      // P1275. Share ultimate mechanics without replaying casts, sounds or cooldowns.
+      fortifyGolem(unit, mega, golem, livingAllies) {
+        this.addBuff(golem, { id: 'aegis_fort', icon: '🤖', dr: 0.70, remaining: 8.0, sourceId: unit.id });
+        livingAllies.forEach(a => this.applyShield(unit, a, a.maxHp * (mega ? 0.26 : 0.18)));
+      },
+      raiseCarapace(unit, mega) {
+        const dur = mega ? 12.0 : 9.0;
+        unit.diamondCarapaceTimer = dur;
+        this.addBuff(unit, { id: 'diamond_carapace', icon: '💎', dr: 0.32, reflectPct: mega ? 0.45 : 0, absorbHealPct: mega ? 0.08 : 0, remaining: dur, sourceId: unit.id });
+        this.applyShield(unit, unit, unit.maxHp * 0.50);
+        this.applyHeal(unit, unit, unit.maxHp * (mega ? 0.14 : 0.08));
+      },
+      raiseBulwark(unit, mega, livingAllies) {
+        unit.aegisSurgeTimer = 7.0;
+        livingAllies.forEach(a => {
+          this.applyShield(unit, a, a.maxHp * (mega ? 0.50 : 0.36), true);
+          if (mega) a.aegisBreakHeal = true;
+        });
+      },
+      chargeMachines(unit, mega) {
+        Game.deployables.forEach(d => {
+          if (d.ownerId === unit.id) {
+            d.overchargeTimer = 9.0;
+            if (mega) d.remaining += 8.0;
+          }
+        });
+      },
+
+      // P1273. Hunt already healed heroes on impact. Both paths share one totem and one pulse schedule.
+      // P1283. Both casts empower the same pack. Only the Mega cast restores fallen pets.
+      startBestialWrath(unit, mega) {
+        const dur = mega ? 12.0 : 10.0;
+        unit.bestialWrathTimer = dur;
+        if (mega) Game.evolveBeastmasterBears(unit);
+        this.addBuff(unit, { id: 'bestial_wrath', icon: '🔥', dmg: 0.28, haste: 0.22, remaining: dur, sourceId: unit.id });
+        Game.minions.filter(m => m.ownerId === unit.id && (m.kind === 'wolf' || m.kind === 'lynx' || m.kind === 'bear')).forEach(b => {
+          if (mega) { b.alive = true; b.hp = b.maxHp; }
+          if (b.alive) this.addBuff(b, { id: 'bestial_wrath', icon: '🔥', dmg: 0.28, haste: 0.22, dr: 0.20, remaining: dur, sourceId: unit.id });
+        });
+      },
+
+      startSpiritLink(unit, mega, rankMult, hunt = false) {
+        // WoW-style Spirit Link Totem: continually redistributes & gradually equalizes party HP% every 1s for 6s (+ Rank-4 BLOODLUST!)
+        const dur = mega ? 8.0 : 6.0;
+        Game.getHealableAllies().forEach(a => {
+          if (!hunt || a.isMinion) this.applyHeal(unit, a, a.maxHp * 0.14);
+          this.addBuff(a, { id: 'spirit_link', icon: '🗿', dr: mega ? 0.26 : 0.20, remaining: dur, sourceId: unit.id });
+        });
+        if (mega) {
+          [...Game.players, ...Game.minions].filter(a => a.alive).forEach(a => {
+            this.addBuff(a, { id: 'bloodlust', icon: '🩸', haste: 0.40, speed: 0.15, remaining: 12.0, sourceId: unit.id });
+          });
+          if (!hunt) VFX.spawn({ kind: 'ffxiv_sanctum_sigil', style: 'blood', spiritLinkPulse: unit.skinId === 'm15_avatar', x: unit.x, z: unit.z, radius: 12.0, color: 0xf97316, accent: 0xfacc15, dur: 1.85 });
+        }
+        Game.spawnDeployable({ kind: 'totem', ownerId: unit.id, x: unit.x + 1.2, z: unit.z, dur, tickCd: 1.0, rankMult, mega });
+        return dur;
+      },
+
       executeAbility(unit, slotIdx, targetId, groundPos) {
         const _wqPrevCd = (unit && unit.classId === 'woodland_queen' && unit.cds) ? (unit.cds[slotIdx] || 0) : 0;
         const _wqPrevGcd = (unit && unit.classId === 'woodland_queen') ? (unit.gcd || 0) : 0;
@@ -34358,12 +34727,7 @@ composer: null,
             unit.lastManaSpend = Game.elapsedSec;
           }
         }
-        // Active generator gain
-        if (ab.gen > 0) {
-          const _rGen = (RACES[unit.raceId] && RACES[unit.raceId].bonuses && RACES[unit.raceId].bonuses.regen) || 0;
-          const genMult = 1 + (unit.boonRegen || 0) * 0.65 + sf.regen * 0.5 + _rGen * 0.65;
-          unit.res = Math.min(unit.maxRes, unit.res + Math.round(ab.gen * genMult));
-        }
+        if (ab.gen > 0) this.grantAbilityResource(unit, ab, sf);
 
         // Cooldowns & GCD (preserve remaining Panzer IV CD when bailing out early!)
         const _wasPanzerExit = (unit.classId === 'machinegunner' && (unit.panzerTimer || 0) > 0 && slotIdx === 4);
@@ -34568,33 +34932,12 @@ composer: null,
                 UI.spawnSpeechBark(unit, '🌌 Starlight Phalanx!');
               }
             } else if (slotIdx === 4) {
-              // [R] HIGH NOON (Day) vs FULL MOON (Night)!
-              const dur = mega ? 10.0 : 8.0;
-              unit.eqUltTimer = dur;
-              unit.eqUltMode = isNight ? 'night' : 'day';
-              unit.eqUltMega = !!mega;
+              this.raiseEquinox(unit, mega, livingAllies, isNight);
               if (!isNight) {
-                // DAY [R] HIGH NOON: Stronger DR + Damage to Tank & Lesser DR to Party!
-                this.addBuff(unit, { id: 'eq_high_noon', icon: '🌞', dr: mega ? 0.38 : 0.32, dmg: mega ? 0.28 : 0.22, remaining: dur, sourceId: unit.id });
-                livingAllies.forEach(a => {
-                  if (a.id !== unit.id) {
-                    this.addBuff(a, { id: 'eq_high_noon_party', icon: '☀️', dr: mega ? 0.18 : 0.14, remaining: dur, sourceId: unit.id });
-                  }
-                  if (mega) this.applyShield(unit, a, a.maxHp * 0.12);
-                });
                 VFX.spawn({ kind: 'ffxiv_celestial_orb', night: false, phalanx: false, x: unit.x, z: unit.z, radius: 13.0, dur: 1.95 });
                 UI.spawnFloatText(unit.x, unit.z, mega ? '🌗 TOTAL ECLIPSE: HIGH NOON!' : '🌞 HIGH NOON!', '#fde047', 15);
                 UI.spawnSpeechBark(unit, mega ? '🌞 Total Eclipse — Stand beneath the blazing sun!' : '🌞 High Noon — Hold fast!');
               } else {
-                // NIGHT [R] FULL MOON: Strong Shield Regen to Tank & Flat Shield to the Party!
-                this.addBuff(unit, { id: 'eq_full_moon', icon: '🌕', dr: mega ? 0.12 : 0, remaining: dur, sourceId: unit.id });
-                this.applyShield(unit, unit, unit.maxHp * (mega ? 0.24 : 0.16));
-                livingAllies.forEach(a => {
-                  if (a.id !== unit.id) {
-                    this.applyShield(unit, a, a.maxHp * (mega ? 0.28 : 0.22));
-                    if (mega) this.addBuff(a, { id: 'eq_high_noon_party', icon: '🌕', dr: 0.10, remaining: dur, sourceId: unit.id });
-                  }
-                });
                 VFX.spawn({ kind: 'ffxiv_celestial_orb', night: true, phalanx: false, x: unit.x, z: unit.z, radius: 13.0, dur: 1.95 });
                 UI.spawnFloatText(unit.x, unit.z, mega ? '🌗 TOTAL ECLIPSE: FULL MOON!' : '🌕 FULL MOON!', '#7dd3fc', 15);
                 UI.spawnSpeechBark(unit, mega ? '🌕 Total Eclipse — Moonlight shields us all!' : '🌕 Full Moon — Silver bulwark!');
@@ -34640,17 +34983,7 @@ composer: null,
               VFX.spawn({ kind: 'ring', x: unit.x, z: unit.z, radius: 7.8, color: 0x60a5fa, dur: 0.5 });
               if (mega) Game.addGroundZone({ x: unit.x, z: unit.z, radius: 7.0, dur: 5.0, tickCd: 1.0, ownerId: unit.id, color: 0x38bdf8, kind: 'warrior_quake', fx: { color: 0x38bdf8, quake: true } /* PATCH_P1144 */ });
             } else if (slotIdx === 4) {
-              const dur = mega ? 8.0 : 6.5;
-              this.addBuff(unit, { id: 'shield_wall', icon: '🏰', dr: 0.42, reflectPct: mega ? 0.30 : 0, remaining: dur, sourceId: unit.id });
-              this.applyShield(unit, unit, unit.maxHp * 0.18);
-              if (mega) {
-                livingAllies.forEach(a => {
-                  if (a.id !== unit.id) {
-                    this.applyShield(unit, a, a.maxHp * 0.10);
-                    this.addBuff(a, { id: 'w_citadel_dr', icon: '🏰', dr: 0.12, remaining: dur, sourceId: unit.id });
-                  }
-                });
-              }
+              this.raiseShieldWall(unit, mega, livingAllies);
               VFX.spawn({ kind: 'ffxiv_sanctum_sigil', style: 'fortress', x: unit.x, z: unit.z, radius: 4.8, color: 0xfacc15, accent: 0x38bdf8, dur: 1.45 });
               UI.spawnSpeechBark(unit, 'Shield Wall up!');
             }
@@ -34738,8 +35071,7 @@ composer: null,
             } else if (slotIdx === 4) {
               if (golemAlive) {
                 // Aegis Fortress (70% Golem DR + Party Shield)
-                this.addBuff(golem, { id: 'aegis_fort', icon: '🤖', dr: 0.70, remaining: 8.0, sourceId: unit.id });
-                livingAllies.forEach(a => this.applyShield(unit, a, a.maxHp * (mega ? 0.26 : 0.18)));
+                this.fortifyGolem(unit, mega, golem, livingAllies);
                 VFX.spawn({ kind: 'ffxiv_sanctum_sigil', style: 'crystal', x: golem.x, z: golem.z, radius: 6.2, color: 0x2dd4bf, accent: 0xf59e0b, dur: 1.45 });
                 UI.spawnSpeechBark(unit, 'Aegis Fortress online!');
               } else {
@@ -34801,11 +35133,7 @@ composer: null,
               if (!mega) VFX.spawn({ kind: 'zone', x: gx, z: gz, radius: 6.5, color: 0x38bdf8, dur: 1.2 });
               if (mega) Game.addGroundZone({ x: gx, z: gz, radius: 6.5, dur: 6.0, tickCd: 1.2, ownerId: unit.id, color: 0x38bdf8, kind: 'bastion_field', fx: { color: 0x38bdf8 } });
             } else if (slotIdx === 4) {
-              const dur = mega ? 12.0 : 9.0;
-              unit.diamondCarapaceTimer = dur;
-              this.addBuff(unit, { id: 'diamond_carapace', icon: '💎', dr: 0.32, reflectPct: mega ? 0.45 : 0, absorbHealPct: mega ? 0.08 : 0, remaining: dur, sourceId: unit.id });
-              this.applyShield(unit, unit, unit.maxHp * 0.50);
-              this.applyHeal(unit, unit, unit.maxHp * (mega ? 0.14 : 0.08));
+              this.raiseCarapace(unit, mega);
               VFX.spawn({ kind: 'ffxiv_sanctum_sigil', style: 'crystal', x: unit.x, z: unit.z, radius: 5.5, color: 0x38bdf8, accent: 0xe0f2fe, dur: 1.65 });
               UI.spawnSpeechBark(unit, 'Diamond Carapace — 90/10 Prism Split!');
             }
@@ -35004,11 +35332,7 @@ composer: null,
               const r = mega ? 8.0 : 6.0;
               Game.addGroundZone({ x: gx, z: gz, radius: r, dur: 7.0, tickCd: 1.0, ownerId: unit.id, kind: 'holy_sanctuary', rankMult, mega, fx: { color: 0x34d399, pillars: true } /* PATCH_P1144 */ });
             } else if (slotIdx === 4) {
-              livingAllies.forEach(a => {
-                this.applyHeal(unit, a, 380 * rankMult);
-                this.addBuff(a, { id: 'hymn_rec', icon: '🕊️', healRec: 0.15, hotTick: mega ? 55 : 0, remaining: 6.0, sourceId: unit.id });
-                if (mega && !a.isMinion) a.res = Math.min(a.maxRes, a.res + 20);
-              });
+              this.singHymn(unit, mega, rankMult, livingAllies);
 
               // Battle Resurrection: revives 1 random dead player (2 random dead players at Rank-4 Apotheosis Chorus!)
               const deadPlayers = Game.players.filter(p => !p.alive);
@@ -35024,9 +35348,7 @@ composer: null,
                   dp.bladeWaltz = null; dp.untargetable = false; dp.bloodPoolTimer = 0; dp.surfTimer = 0; dp.syringeDash = null; dp.broomTimer = 0; dp.flyHeight = 0; dp.panzerTimer = 0; dp.plumberRepairing = null; dp.repairingToilet = false; dp.radialPush = null; dp.radialPulse = null;
                   dp.res = Math.max(dp.res || 0, Math.round(dp.maxRes * 0.45));
                   Meters.addHeal(unit.id, dp.hp);
-                  this.addBuff(dp, { id: 'hymn_rec', icon: '🕊️', healRec: 0.15, hotTick: mega ? 55 : 0, remaining: 6.0, sourceId: unit.id });
-                  this.addBuff(dp, { id: 'hymn_grace', icon: '✨', dr: 0.35, remaining: 2.5, sourceId: unit.id });
-                  if (mega) dp.res = Math.min(dp.maxRes, dp.res + 20);
+                  this.grantHymn(unit, dp, mega, true);
                   VFX.spawn({ kind: 'beam', x1: unit.x, z1: unit.z, x2: dp.x, z2: dp.z, color: 0xfef08a, width: 0.22, dur: 0.75 });
                   VFX.spawn({ kind: 'ring', x: dp.x, z: dp.z, radius: 3.4, color: 0xfacc15, dur: 0.70 });
                   UI.spawnFloatText(dp.x, dp.z, '🕊️ REVIVED!', '#fef08a', 15);
@@ -35092,12 +35414,7 @@ composer: null,
               VFX.spawn({ kind: 'ring', x: unit.x, z: unit.z, radius: 7.0, color: 0xfacc15, dur: 0.45 });
               UI.spawnSpeechBark(unit, labels[unit.paladinAura]);
             } else if (slotIdx === 4) {
-              unit.auraMasteryTimer = mega ? 10.0 : 8.0;
-              livingAllies.forEach(a => {
-                this.applyHeal(unit, a, 290 * rankMult);
-                this.addBuff(a, { id: 'aura_mastery', icon: '👑', dr: 0.18, remaining: unit.auraMasteryTimer, sourceId: unit.id });
-                if (mega) this.applyShield(unit, a, a.maxHp * 0.22);
-              });
+              this.raiseAuraMastery(unit, mega, rankMult, livingAllies);
               VFX.spawn({ kind: 'ffxiv_sanctum_sigil', style: 'holy', x: unit.x, z: unit.z, radius: 11.5, color: 0xfacc15, accent: 0xfef08a, dur: 1.90 });
               UI.spawnSpeechBark(unit, 'Aura Mastery!');
             }
@@ -35145,19 +35462,7 @@ composer: null,
               const r = mega ? 8.5 : 6.5;
               Game.addGroundZone({ x: gx, z: gz, radius: r, dur: 8.0, tickCd: 1.0, ownerId: unit.id, kind: 'healing_rain', rankMult, mega, fx: { color: 0x38bdf8, rain: true } /* PATCH_P1144 */ });
             } else if (slotIdx === 4) {
-              // WoW-style Spirit Link Totem: continually redistributes & gradually equalizes party HP% every 1s for 6s (+ Rank-4 BLOODLUST!)
-              const dur = mega ? 8.0 : 6.0;
-              livingAllies.forEach(a => {
-                this.applyHeal(unit, a, a.maxHp * 0.14);
-                this.addBuff(a, { id: 'spirit_link', icon: '🗿', dr: mega ? 0.26 : 0.20, remaining: dur, sourceId: unit.id });
-              });
-              if (mega) {
-                allAlliesAndMinions.forEach(a => {
-                  this.addBuff(a, { id: 'bloodlust', icon: '🩸', haste: 0.40, speed: 0.15, remaining: 12.0, sourceId: unit.id });
-                });
-                VFX.spawn({ kind: 'ffxiv_sanctum_sigil', style: 'blood', spiritLinkPulse: unit.skinId === 'm15_avatar', x: unit.x, z: unit.z, radius: 12.0, color: 0xf97316, accent: 0xfacc15, dur: 1.85 });
-              }
-              Game.spawnDeployable({ kind: 'totem', ownerId: unit.id, x: unit.x + 1.2, z: unit.z, dur, tickCd: 1.0, rankMult, mega });
+              const dur = this.startSpiritLink(unit, mega, rankMult);
               VFX.spawn({ kind: 'zone', x: unit.x + 1.2, z: unit.z, radius: 12.0, color: 0x2dd4bf, dur });
               UI.spawnSpeechBark(unit, mega ? '🩸 BLOODLUST & SPIRIT LINK TOTEM!' : '🗿 Spirit Link Totem — Equalizing Health!');
             }
@@ -35219,11 +35524,7 @@ composer: null,
               VFX.spawn({ kind: 'zone', x: gx, z: gz, radius: 6.2, color: 0x22d3ee, dur: 7.0, dome: true });
               Game.addGroundZone({ x: gx, z: gz, radius: 6.2, dur: 7.0, tickCd: 1.0, ownerId: unit.id, kind: 'sanctuary_dome', rankMult, mega });
             } else if (slotIdx === 4) {
-              unit.aegisSurgeTimer = 7.0;
-              livingAllies.forEach(a => {
-                this.applyShield(unit, a, a.maxHp * (mega ? 0.50 : 0.36), true);
-                if (mega) a.aegisBreakHeal = true;
-              });
+              this.raiseBulwark(unit, mega, livingAllies);
               const _isMag4 = !!(window.SkinSystem && unit.skinId && SkinSystem.resolveSkinId(unit.classId, unit.skinId) === 'm15_magnetism');
               VFX.spawn({ kind: 'ffxiv_sanctum_sigil', style: 'crystal', x: unit.x, z: unit.z, radius: 11.0, color: _isMag4 ? 0xe11d48 : 0x22d3ee, accent: _isMag4 ? 0xc026d3 : 0xe0f2fe, dur: 1.85 });
               UI.spawnSpeechBark(unit, _isMag4 ? 'Witness the Master of Magnetism!' : 'Bulwark of Eternity!');
@@ -35276,20 +35577,7 @@ composer: null,
               if (!rad) VFX.spawn({ kind: 'ring', x: unit.x, z: unit.z, radius: 13.0, color: 0x4ade80, dur: 0.6 });
             } else if (slotIdx === 4) {
               VFX.spawn({ kind: 'druid_tranquility', x: unit.x, z: unit.z, radius: (typeof mega !== 'undefined' && mega) ? 10.5 : 8.5, mega: !!(typeof mega !== 'undefined' && mega), dur: 3.4 });
-              livingAllies.forEach(a => {
-                this.applyHeal(unit, a, 390 * rankMult);
-                // Refresh all active HoTs (and Rank-4 applies all 3 simultaneously!)
-                for (const b of (a.buffs || [])) {
-                  if (b.id === 'hot_rejuv') b.remaining = 10.0;
-                  if (b.id === 'hot_regrowth') b.remaining = 8.0;
-                  if (b.id === 'hot_wildgrowth') b.remaining = 8.0;
-                }
-                if (mega) {
-                  this.addBuff(a, { id: 'hot_rejuv', icon: '🌿', hotTick: 72 * rankMult, remaining: 10.0, sourceId: unit.id, independent: true });
-                  this.addBuff(a, { id: 'hot_regrowth', icon: '🌸', hotTick: 65 * rankMult, remaining: 8.0, sourceId: unit.id, independent: true });
-                  this.addBuff(a, { id: 'hot_wildgrowth', icon: '🍃', hotTick: 65 * rankMult, remaining: 8.0, sourceId: unit.id, independent: true });
-                }
-              });
+              this.restoreTranquility(unit, mega, rankMult, livingAllies);
               if (!rad) VFX.spawn({ kind: 'ring', x: unit.x, z: unit.z, radius: 15.0, color: 0x22c55e, dur: 0.75 });
               UI.spawnSpeechBark(unit, 'Tranquility!');
             }
@@ -35436,28 +35724,7 @@ composer: null,
             } else if (slotIdx === 4) {
               // [R] Miracle Injection (Ana Nano-Boost + Electric-Blue Supercharge): Targeted ally -> Nearest living ally -> Self!
               const boostTgt = (resolvedTgt && resolvedTgt.alive && resolvedTgt.team === 'ally') ? resolvedTgt : unit;
-              const dur = mega ? 10.5 : 8.0;
-              this.applyHeal(unit, boostTgt, Math.max((mega ? 440 : 360) * rankMult, boostTgt.maxHp * 0.35));
-              this.addBuff(boostTgt, {
-                id: 'nurse_nano', icon: '⚡',
-                speed: 0.35,
-                dr: mega ? 0.55 : 0.45,
-                haste: mega ? 0.48 : 0.38,
-                output: mega ? 0.28 : 0.22,
-                crit: mega ? 0.15 : 0.10,
-                remaining: dur,
-                sourceId: unit.id
-              });
-              boostTgt.nanoTimer = Math.max(boostTgt.nanoTimer || 0, dur);
-              if (mega) {
-                if (!boostTgt.isMinion) boostTgt.res = Math.min(boostTgt.maxRes, boostTgt.res + 35);
-                livingAllies.forEach(a => {
-                  if (a.id !== boostTgt.id && Math.hypot(a.x - boostTgt.x, a.z - boostTgt.z) <= 9.0) {
-                    this.applyHeal(unit, a, 165 * rankMult);
-                    this.applyShield(unit, a, Math.round(a.maxHp * 0.12));
-                  }
-                });
-              }
+              this.miracleInjection(unit, boostTgt, mega, rankMult, livingAllies);
               VFX.spawn({ kind: 'nurse_nano_burst', x: boostTgt.x, z: boostTgt.z, dur: 1.20 });
               if (boostTgt.id !== unit.id) {
                 VFX.spawn({ kind: 'nurse_syringe', x1: unit.x, z1: unit.z, x2: boostTgt.x, z2: boostTgt.z, ally: true, color: 0x38bdf8, dur: 0.24 });
@@ -35500,78 +35767,7 @@ composer: null,
               unit._inBardFinale = true;
               VFX.spawn({ kind: 'bard_song_wave', song: 'finale', x: unit.x, z: unit.z, grand: true, mega: !!(typeof mega !== 'undefined' && mega), songs: (unit.bardSongs || []).slice(-3), dur: 2.65 }); // PATCH_P175: banked songs drive the finale's look
               setTimeout(() => { if (unit) unit._inBardFinale = false; }, 10);
-              // GRAND FINALE: Plays all 1-3 banked Songs simultaneously at amplified strength, scales with 2-of-a-kind, & unlocks Masterwork Combos on 3-of-a-kind!
-              const queue = (unit.bardSongs || []).slice();
-              if (!queue.length) break;
-              unit.bardSongs = [];
-              const counts = { valor: 0, alacrity: 0, clarity: 0 };
-              queue.forEach(s => { if (counts[s] !== undefined) counts[s]++; });
-              const megaBonus = mega ? 1.25 : 1.0;
-              const extraDur = mega ? 3.0 : 0;
-              if (mega) unit.res = Math.min(unit.maxRes, unit.res + 25);
-
-              // Play each unique banked song at 1x -> 1.35x, 2x -> 1.75x, 3x -> 1.95x Finale amplification!
-              let hasPair = false;
-              ['valor', 'alacrity', 'clarity'].forEach(sid => {
-                const cnt = counts[sid];
-                if (cnt <= 0) return;
-                if (cnt === 2) hasPair = true;
-                const amp = (cnt === 1 ? 1.35 : (cnt === 2 ? 1.75 : 1.95)) * megaBonus;
-                this.performBardSong(unit, sid, amp, true, extraDur + (cnt >= 2 ? 2.5 : 1.5), targetId);
-              });
-
-              const inCrawlBard = !!(window.Crawl85 && Crawl85.active && Crawl85.phase === 'crawl');
-              const bardNearEnemies = livingEnemies.filter(e => {
-                const d = Math.hypot(e.x - unit.x, e.z - unit.z);
-                if (d > 16.0) return false;
-                if (inCrawlBard && e.isCrawlTrash85 && !e.aggroed && d > 12.0) return false;
-                return true;
-              });
-              if (mega && hasPair) {
-                bardNearEnemies.forEach(e => this.dealDamage(unit, e, 165 * rankMult));
-              }
-
-              // Bespoke 3-of-a-Kind Masterwork Combos (distinct tactical effects beyond raw song scaling!)
-              if (counts.valor === 3) {
-                // WARLORD'S OVERTURE: Execution sonic wave + 18% Enemy Vulnerability + 15% Party Leech!
-                bardNearEnemies.forEach(e => {
-                  this.dealDamage(unit, e, 240 * rankMult * megaBonus);
-                  this.addDebuff(e, { id: 'bard_overture_vuln', icon: '⚔️', vuln: 0.18, remaining: 9.0 + extraDur, sourceId: unit.id });
-                });
-                allAlliesAndMinions.forEach(a => {
-                  this.addBuff(a, { id: 'bard_overture_leech', icon: '⚔️', leech: 0.15, remaining: 9.0 + extraDur, sourceId: unit.id });
-                });
-                VFX.spawn({ kind: 'ring', x: unit.x, z: unit.z, radius: 16.0, color: 0xf97316, dur: 0.75 });
-                UI.spawnSpeechBark(unit, '⚔️ MASTERWORK FINALE: WARLORD’S OVERTURE!');
-              } else if (counts.alacrity === 3) {
-                // CHRONO TEMPO: Slices 5.0s off EVERY ally's active cooldowns + Slow/Root cleanse + +15% Party Crit!
-                Game.players.forEach(p => {
-                  if (!p.alive) return;
-                  if (p.cds) p.cds = p.cds.map((c, idx) => (p.id === unit.id && idx === 4) ? c : Math.max(0, c - 5.0));
-                  if (p.pyroSnapCd > 0) p.pyroSnapCd = Math.max(0, p.pyroSnapCd - 5.0);
-                });
-                allAlliesAndMinions.forEach(a => {
-                  if (a.debuffs) a.debuffs = a.debuffs.filter(d => !d.slow && !d.root);
-                  this.addBuff(a, { id: 'bard_chrono', icon: '⚡', crit: 0.15, remaining: 9.0 + extraDur, sourceId: unit.id });
-                });
-                VFX.spawn({ kind: 'ring', x: unit.x, z: unit.z, radius: 16.0, color: 0x38bdf8, dur: 0.75 });
-                UI.spawnSpeechBark(unit, '⚡ MASTERWORK FINALE: CHRONO TEMPO (-5s PARTY CDs)!');
-              } else if (counts.clarity === 3) {
-                // SANCTUARY REQUIEM: 21% Party Shield + -18% DR + Cleanse + 6s Rapid Universal Resource Surge!
-                livingAllies.forEach(a => {
-                  this.applyShield(unit, a, a.maxHp * 0.21 * megaBonus);
-                  if (a.debuffs) a.debuffs = a.debuffs.filter(d => !d.slow && !d.root && !d.cleansable && !(d.dotTick > 0));
-                });
-                allAlliesAndMinions.forEach(a => {
-                  if (!a.isMinion) a.manaRuleImmuneTimer = Math.max(a.manaRuleImmuneTimer || 0, 6.0 + (mega ? 2.0 : 0));
-                  this.addBuff(a, { id: 'bard_requiem', icon: '💚', dr: 0.18, remaining: 7.0 + extraDur, sourceId: unit.id });
-                });
-                VFX.spawn({ kind: 'ring', x: unit.x, z: unit.z, radius: 16.0, color: 0x34d399, dur: 0.75 });
-                UI.spawnSpeechBark(unit, '💚 MASTERWORK FINALE: SANCTUARY REQUIEM!');
-              } else {
-                VFX.spawn({ kind: 'ring', x: unit.x, z: unit.z, radius: 15.0, color: 0xfde047, dur: 0.7 });
-                UI.spawnSpeechBark(unit, hasPair ? '🎻 GRAND FINALE (HARMONIC PAIR BOOST)!' : '🎻 GRAND FINALE!');
-              }
+              this.resolveFinale(unit, targetId, mega, rankMult, livingEnemies, livingAllies, allAlliesAndMinions);
             }
             break;
           }
@@ -35706,14 +35902,7 @@ composer: null,
               VFX.spawn({ kind: 'zone', x: gx, z: gz, radius: 6.2, color: 0x22c55e, dur: 8.0, vapor: true });
               Game.addGroundZone({ x: gx, z: gz, radius: 6.2, dur: 8.0, tickCd: 1.0, ownerId: unit.id, kind: 'chem_vapor', rankMult, mega });
             } else if (slotIdx === 4) {
-              livingAllies.forEach(a => {
-                this.applyHeal(unit, a, a.maxHp * 0.24);
-                this.applyShield(unit, a, a.maxHp * (mega ? 0.44 : 0.22));
-                if (mega && !a.isMinion) a.res = Math.min(a.maxRes, a.res + 25);
-              });
-              allAlliesAndMinions.forEach(a => {
-                this.addBuff(a, { id: 'philo_elixir', icon: '⚗️', output: mega ? 0.28 : 0.18, remaining: mega ? 11.0 : 9.0, sourceId: unit.id });
-              });
+              this.resolveElixir(unit, mega, livingAllies, allAlliesAndMinions);
               VFX.spawn({ kind: 'ffxiv_sanctum_sigil', style: 'arcane', x: unit.x, z: unit.z, radius: 10.5, color: 0x84cc16, accent: 0xfef08a, dur: 1.80 });
               UI.spawnSpeechBark(unit, 'Philosopher Elixir!');
             }
@@ -35757,17 +35946,7 @@ composer: null,
               const _ultCircleEvt = { kind: 'carto_ult_circle', x: +_hotcC.x.toFixed(2), z: +_hotcC.z.toFixed(2), angle: +_hotcAng.toFixed(2), radius: mega ? 5.4 : 4.5, dur: 2.9 };
               VFX.spawn(_ultCircleEvt);
               // Heart of the Cards: triggers BOTH Hand & Bank at Empowered power!
-              const c1 = unit.activeCard;
-              const c2 = unit.bankedCard;
-              unit.activeCard = null; unit.bankedCard = null;
-              this.triggerArcanaCard(unit, c1, true, (unit.abilityRanks[1] || 0) >= 4);
-              this.triggerArcanaCard(unit, c2, true, (unit.abilityRanks[1] || 0) >= 4);
-              if (mega) {
-                const c3 = ARCANA_DECK[Math.floor(Math.random() * ARCANA_DECK.length)].id;
-                this.triggerArcanaCard(unit, c3, true, (unit.abilityRanks[1] || 0) >= 4);
-                unit.res = Math.min(unit.maxRes, unit.res + 23);
-              }
-              allAlliesAndMinions.forEach(a => this.addBuff(a, { id: 'hotc_out', icon: '🌟', output: 0.15, remaining: 7.5, sourceId: unit.id }));
+              this.playUltimateCards(unit, mega, allAlliesAndMinions);
               UI.spawnSpeechBark(unit, 'Heart of the Cards!');
             
               unit._hotcHoloBatch = null;
@@ -35852,34 +36031,7 @@ composer: null,
               VFX.spawn({ kind: 'ring', x: unit.x, z: unit.z, radius: 13.0, color: mounted ? 0xfacc15 : 0xf59e0b, dur: 0.55 });
               UI.spawnSpeechBark(unit, mounted ? '🐎 INTO THE BREACH — FOLLOW MY TRAIL!' : 'Into the Breach!');
             } else if (slotIdx === 4) {
-              /* PATCH_V4_5_APPLIED */
-              // [R] Cavalry Charge: Before Rank-4 Sovereign Destrier, mounting halves the [1]-[4] CDs & fills Command to 100!
-              // PATCH_P147: halves instead of zeroing - a full reset made the 14s Flintlock a 2-per-mount button again.
-              if (!mega && !unit.permMounted) {
-                for (let ci = 0; ci < 4; ci++) unit.cds[ci] = +((unit.cds[ci] || 0) * 0.5).toFixed(2);
-                unit.res = unit.maxRes;
-              }
-              unit.mountTimer = 10.0;
-              unit.intimTickAcc = 0;
-              if (mega) unit.permMounted = true;
-              const rallyDur = mega ? 10.0 : 8.0;
-              const auraRad = mega ? 12.0 : 9.5;
-              const intimVal = mega ? 0.20 : 0.15;
-
-              livingAllies.forEach(a => {
-                this.applyShield(unit, a, a.maxHp * (mega ? 0.19 : 0.14));
-                if (mega && !a.isMinion) a.res = Math.min(a.maxRes, a.res + 20);
-              });
-              allAlliesAndMinions.forEach(a => {
-                this.addBuff(a, { id: 'cavalry_rally', icon: '🐎', dr: mega ? 0.19 : 0.15, dmg: mega ? 0.13 : 0.08, remaining: rallyDur, sourceId: unit.id });
-              });
-              this.addBuff(unit, { id: 'cavalry_mount', icon: '🐎', remaining: 10.0, sourceId: unit.id });
-              // Immediate pulse of the Moving AoE Intimidation Aura around Commander!
-              livingEnemies.forEach(e => {
-                if (Math.hypot(e.x - unit.x, e.z - unit.z) <= auraRad) {
-                  this.addDebuff(e, { id: 'cmd_intimidate', icon: '🚩', dmgDown: intimVal, remaining: 2.2, sourceId: unit.id });
-                }
-              });
+              const auraRad = this.startCavalryCharge(unit, mega, livingAllies, allAlliesAndMinions, livingEnemies);
               VFX.spawn({ kind: 'ffxiv_sanctum_sigil', style: 'fortress', x: unit.x, z: unit.z, radius: auraRad, color: 0xfacc15, accent: 0x3b82f6, dur: 1.65 });
               UI.spawnSpeechBark(unit, mega ? '👑 SOVEREIGN DESTRIER — CHARGE!' : '🐎 CAVALRY CHARGE — MOUNT UP!');
             }
@@ -35973,40 +36125,8 @@ composer: null,
                 UI.spawnFloatText(existing.x, existing.z, isFl ? '🌊 FLUSH MODE!' : '🛡️ ABSORB MODE!', isFl ? '#4ade80' : '#38bdf8', 14);
                 UI.spawnSpeechBark(unit, isFl ? '🌊 Opening the floodgates — Flush Mode!' : '🛡️ Sealing the pipes — Absorb Mode!');
               } else {
-                // Fresh Install of the White Porcelain Toilet!
-                const f = unit.facing || 0;
-                const cl = Renderer3D.clampToArena((unit.x || 0) + Math.sin(f) * 1.9, (unit.z || 0) + Math.cos(f) * 1.9, 1.5);
-                const tMaxHp = Math.round((mega ? 3000 : 2250) * rankMult);
-                const tRange = mega ? 12.0 : 10.0;
-                const toilet = {
-                  id: 'toilet_' + (Game._allocSeq ? Game._allocSeq() : (Game.nextEntitySeq++)),
-                  kind: 'toilet',
-                  isMinion: true,
-                  isToilet: true,
-                  healable: false,
-                  ownerId: unit.id,
-                  team: 'ally',
-                  name: 'Porcelain Throne',
-                  alive: true,
-                  hp: tMaxHp,
-                  maxHp: tMaxHp,
-                  stdShield: 0,
-                  aegisShield: 0,
-                  x: cl.x, z: cl.z, renderX: cl.x, renderZ: cl.z,
-                  facing: f,
-                  baseSpeed: 0, range: 0, atkCd: 99, atkTimer: 99,
-                  scale: 1.0,
-                  toiletMode: 'absorb',
-                  toiletRange: tRange,
-                  mega: !!mega,
-                  rankMult,
-                  flushTickAcc: 0.4,
-                  buffs: [], debuffs: []
-                };
-                Game.minions.push(toilet);
-                Renderer3D.createMinionMesh(toilet);
-                // Short 1.5s toggle lockout right after installing so player can switch mode right away!
-                if (unit.cds) unit.cds[4] = 1.5;
+                const { x, z, toiletRange: tRange } = this.installThrone(unit, mega, rankMult);
+                const cl = { x, z };
                 VFX.spawn({ kind: 'ring', x: cl.x, z: cl.z, radius: tRange, color: 0x38bdf8, dur: 0.55 });
                 UI.spawnFloatText(cl.x, cl.z, '🚽 THRONE INSTALLED!', '#38bdf8', 14);
                 UI.spawnSpeechBark(unit, mega ? '🚽 Deluxe Bidet Suite installed!' : '🚽 Porcelain Throne installed!');
@@ -36196,9 +36316,7 @@ composer: null,
               VFX.spawn({ kind: 'ffxiv_slash_arc', x: unit.x, z: unit.z, angle: unit.facing || 0, radius: r, color: 0x22c55e, accent: 0xd9f99d, mode: 'daggers', dur: 0.48 });
             } else if (slotIdx === 4) {
               // [R] Vendetta of Shadows: Backstab from any angle, supercharged poisons & shadow echoes!
-              const dur = mega ? 12.0 : 9.0;
-              unit.shadowBladesTimer = dur;
-              this.addBuff(unit, { id: 'vendetta_shadows', icon: '☠️', resRegen: mega ? 6 : 0, remaining: dur, sourceId: unit.id });
+              this.beginVendetta(unit, mega);
               VFX.spawn({ kind: 'ffxiv_sanctum_sigil', style: 'necro', x: unit.x, z: unit.z, radius: 4.8, color: 0x22c55e, accent: 0xa855f7, dur: 1.50 });
             }
             break;
@@ -36345,12 +36463,7 @@ composer: null,
                 this.dealDamage(unit, e, 410 * rankMult);
                 VFX.spawn({ kind: 'orbital_strike', x: e.x, z: e.z, radius: mega ? 4.8 : 4.2, color: 0x38bdf8, accent: 0xe0f2fe, dur: 1.38 + idx * 0.12 });
               });
-              Game.deployables.forEach(d => {
-                if (d.ownerId === unit.id) {
-                  d.overchargeTimer = 9.0;
-                  if (mega) d.remaining += 8.0;
-                }
-              });
+              this.chargeMachines(unit, mega);
               UI.spawnSpeechBark(unit, mega ? '🛰️ AETHER ION CANNON — ORBITAL STRIKE!' : '🛰️ ORBITAL STRIKE INBOUND!');
             }
             break;
@@ -36405,14 +36518,7 @@ composer: null,
               if (mega) beasts.forEach(b => { if (b.alive) this.addBuff(b, { id: 'beast_h', icon: '🦌', haste: 0.26, remaining: 6.0, sourceId: unit.id }); });
               VFX.spawn({ kind: 'ffxiv_stampede', x: gx, z: gz, angle: unit.facing || 0, radius: 6.0, dur: 1.10 });
             } else if (slotIdx === 4) {
-              const dur = mega ? 12.0 : 10.0;
-              unit.bestialWrathTimer = dur;
-              if (mega) Game.evolveBeastmasterBears(unit);
-              this.addBuff(unit, { id: 'bestial_wrath', icon: '🔥', dmg: 0.28, haste: 0.22, remaining: dur, sourceId: unit.id });
-              Game.minions.filter(m => m.ownerId === unit.id && (m.kind === 'wolf' || m.kind === 'lynx' || m.kind === 'bear')).forEach(b => {
-                if (mega) { b.alive = true; b.hp = b.maxHp; }
-                if (b.alive) this.addBuff(b, { id: 'bestial_wrath', icon: '🔥', dmg: 0.28, haste: 0.22, dr: 0.20, remaining: dur, sourceId: unit.id });
-              });
+              this.startBestialWrath(unit, mega);
               VFX.spawn({ kind: 'ffxiv_sanctum_sigil', style: 'blood', x: unit.x, z: unit.z, radius: 6.4, color: 0xf97316, accent: 0x34d399, dur: 1.65 });
               UI.spawnSpeechBark(unit, mega ? '🐻 URSINE AVATAR OF THE WILDS!' : 'Bestial Wrath!');
             }
@@ -36472,14 +36578,7 @@ composer: null,
                 }
               });
             } else if (slotIdx === 4) {
-              // Classic Blade Waltz: anchored at cast position, untargetable & locked controls for 5 (7 Mega) rapid random dashes!
-              const totalStrikes = mega ? 7 : 5;
-              unit.untargetable = true;
-              unit.bladeWaltz = {
-                anchorX: unit.x, anchorZ: unit.z, bountyAssist,
-                strikesLeft: totalStrikes, timer: 0.05,
-                rankMult, mega
-              };
+              this.beginWaltz(unit, mega, rankMult, bountyAssist);
               VFX.spawn({ kind: 'ffxiv_sanctum_sigil', style: 'holy', x: unit.x, z: unit.z, radius: 5.8, color: 0xf472b6, accent: 0xfef08a, dur: 1.80 });
               UI.spawnSpeechBark(unit, '💃 En Garde — Blade Waltz!');
             }
@@ -36578,85 +36677,7 @@ composer: null,
                 UI.spawnSpeechBark(unit, '🌱 Royal Woods — take root!');
               }
             } else if (slotIdx === 4) {
-              // [R] AWAKEN THE GROVE: Consumes ALL remaining Forest Growth!
-              // Rank 0-3: Summons 2 temporary Warcraft 3 Treants scaling with FG spent.
-              // Rank 4 Mega (Ages & Eternity): Ensures 2 permanent lighter Treants exist, then SURGES & TRANSFORMS them into Tree of Ages & Tree of Eternity!
-              const spentFg = Math.max(15, Math.round(unit.forestGrowth || 0));
-              unit.forestGrowth = 0;
-              const fgRatio = Math.min(1.3, spentFg / 100);
-
-              if (mega) {
-                const permEnts = Game.ensureWoodlandPermanentEnts ? Game.ensureWoodlandPermanentEnts(unit) : Game.minions.filter(m => m && m.alive && m.isEnt && m.ownerId === unit.id);
-                const empDur = +(11.0 + spentFg * 0.09).toFixed(1);
-                const empMult = +(1.28 + fgRatio * 0.56).toFixed(2);
-                const empScale = +(1.26 + fgRatio * 0.28).toFixed(2);
-                permEnts.slice(0, 2).forEach((ent, idx) => {
-                  ent.permanentEnt = true;
-                  ent.remaining = Infinity;
-                  ent.entForm = idx === 0 ? 'tree_of_ages' : 'tree_of_eternity';
-                  ent.name = idx === 0 ? 'Tree of Ages' : 'Tree of Eternity';
-                  ent.empowerTimer = empDur;
-                  ent.empowerMult = empMult;
-                  ent.scale = empScale;
-                  ent._metaDirty = true;
-                  Renderer3D.removeMesh(ent.id);
-                  Renderer3D.createMinionMesh(ent);
-                  VFX.spawn({ kind: 'ring', x: ent.x, z: ent.z, radius: 4.2, color: idx === 0 ? 0x38bdf8 : 0xfde047, dur: 0.72 });
-                });
-                VFX.spawn({ kind: 'ffxiv_sanctum_sigil', style: 'holy', x: unit.x, z: unit.z, radius: 7.5, color: 0x4ade80, accent: 0xfde047, dur: 1.85 });
-                UI.spawnFloatText(unit.x, unit.z, '🌲 TREE OF AGES & TREE OF ETERNITY (' + spentFg + ' FG)!', '#fde047', 15);
-                UI.spawnSpeechBark(unit, '🌲 Ascend — Tree of Ages & Tree of Eternity!');
-              } else {
-                const existingEnts = Game.minions.filter(m => m && m.alive && m.isEnt && m.ownerId === unit.id);
-                existingEnts.forEach(oldE => Renderer3D.removeMesh(oldE.id));
-                Game.minions = Game.minions.filter(m => !(m && m.isEnt && m.ownerId === unit.id));
-
-                const dur = +(8.5 + spentFg * 0.11).toFixed(1);
-                const baseDmg = Math.round(89 * (0.76 + fgRatio * 0.76) * rankMult);
-                const entScale = +(0.90 + fgRatio * 0.34).toFixed(2);
-                const ang = unit.facing || 0;
-                const sideX = Math.cos(ang), sideZ = -Math.sin(ang);
-
-                [0, 1].forEach(idx => {
-                  const side = idx === 0 ? -1.9 : 1.9;
-                  const cl = Renderer3D.clampToArena((unit.x || 0) + Math.sin(ang) * 2.1 + sideX * side, (unit.z || 0) + Math.cos(ang) * 2.1 + sideZ * side, 1.5);
-                  const ent = {
-                    id: 'ent_' + (Game._allocSeq ? Game._allocSeq() : (Game.nextEntitySeq++)),
-                    kind: 'ent',
-                    isMinion: true,
-                    isEnt: true,
-                    entIdx: idx,
-                    entForm: 'treant',
-                    permanentEnt: false,
-                    healable: false,
-                    untargetable: true,
-                    ownerId: unit.id,
-                    team: 'ally',
-                    name: idx === 0 ? 'Elder Treant' : 'Grove Treant',
-                    alive: true,
-                    hp: 9999, maxHp: 9999,
-                    stdShield: 0, aegisShield: 0,
-                    baseDmg,
-                    baseSpeed: 5.0,
-                    range: 3.1,
-                    atkCd: 1.55,
-                    atkTimer: 0.4 + idx * 0.2,
-                    x: cl.x, z: cl.z, renderX: cl.x, renderZ: cl.z, facing: ang,
-                    scale: entScale,
-                    remaining: dur,
-                    empowerTimer: 0,
-                    empowerMult: 1.0,
-                    onRoyalWoods: false,
-                    buffs: [], debuffs: []
-                  };
-                  Game.minions.push(ent);
-                  Renderer3D.createMinionMesh(ent);
-                  VFX.spawn({ kind: 'ring', x: cl.x, z: cl.z, radius: 3.0, color: 0x4ade80, dur: 0.60 });
-                });
-                VFX.spawn({ kind: 'ffxiv_sanctum_sigil', style: 'holy', x: unit.x, z: unit.z, radius: 6.2, color: 0x22c55e, accent: 0xf9a8d4, dur: 1.55 });
-                UI.spawnFloatText(unit.x, unit.z, '🌲 TREANTS AWAKENED (' + spentFg + ' FG)!', '#4ade80', 15);
-                UI.spawnSpeechBark(unit, '🌲 Awaken, guardians of the forest!');
-              }
+              this.awakenGrove(unit, mega, rankMult);
             }
             break;
           }
@@ -36811,16 +36832,7 @@ composer: null,
             } else if (slotIdx === 4) {
               /* PATCH_V4_7_APPLIED */
               // [R] Call Panzer IV (16s) -> Rank-4 Tiger I Heavy Tank (20s, 88mm Cannon) — deployed MG42 stays standing!
-              const dur = mega ? 20.0 : 16.0;
-              unit.panzerTimer = dur;
-              unit.panzerBoardAge = 0;
-              unit.panzerMega = mega;
-              unit.panzerRankMult = rankMult;
-              unit.panzerCoaxTick = 0.25;
-              unit.panzerTurretYaw = unit.facing || 0;
-              unit.cds[0] = 0; // Main Cannon ready immediately!
-              this.applyShield(unit, unit, Math.round(unit.maxHp * (mega ? 0.35 : 0.20)));
-              this.addBuff(unit, { id: 'panzer_armor', icon: '💣', dr: mega ? 0.65 : 0.55, remaining: dur, sourceId: unit.id });
+              this.boardGunnerVehicle(unit, false);
               VFX.spawn({ kind: 'ring', x: unit.x, z: unit.z, radius: mega ? 5.6 : 4.5, color: mega ? 0xfacc15 : 0x38bdf8, dur: 0.68 });
               UI.spawnSpeechBark(unit, mega ? '🐯 TIGER I HEAVY TANK — ROLLING OUT!' : '💣 PANZER IV — ENGAGING!');
             }
@@ -37601,6 +37613,105 @@ composer: null,
           UI.spawnFloatText(m.x, m.z, cLabel + '!', '#34d399', 10);
         }
       },
+
+      // P1281–82. Share the actual combat effects without spending a second cooldown or replaying the solo announcement.
+      resolveElixir(unit, mega, livingAllies, allAlliesAndMinions) {
+          livingAllies.forEach(a => {
+            this.applyHeal(unit, a, a.maxHp * 0.24);
+            this.applyShield(unit, a, a.maxHp * (mega ? 0.44 : 0.22));
+            if (mega && !a.isMinion) a.res = Math.min(a.maxRes, a.res + 25);
+          });
+          allAlliesAndMinions.forEach(a => {
+            this.addBuff(a, { id: 'philo_elixir', icon: '⚗️', output: mega ? 0.28 : 0.18, remaining: mega ? 11.0 : 9.0, sourceId: unit.id });
+          });
+      },
+
+      resolveFinale(unit, targetId, mega, rankMult, livingEnemies, livingAllies, allAlliesAndMinions, combo = false) {
+          // GRAND FINALE: Plays all 1-3 banked Songs simultaneously at amplified strength, scales with 2-of-a-kind, & unlocks Masterwork Combos on 3-of-a-kind!
+          const queue = (unit.bardSongs || []).slice();
+          if (!queue.length) return;
+          unit.bardSongs = [];
+          const counts = { valor: 0, alacrity: 0, clarity: 0 };
+          queue.forEach(s => { if (counts[s] !== undefined) counts[s]++; });
+          const megaBonus = mega ? 1.25 : 1.0;
+          const extraDur = mega ? 3.0 : 0;
+          if (mega) unit.res = Math.min(unit.maxRes, unit.res + 25);
+
+          // Play each unique banked song at 1x -> 1.35x, 2x -> 1.75x, 3x -> 1.95x Finale amplification!
+          let hasPair = false;
+          ['valor', 'alacrity', 'clarity'].forEach(sid => {
+            const cnt = counts[sid];
+            if (cnt <= 0) return;
+            if (cnt === 2) hasPair = true;
+            const amp = (cnt === 1 ? 1.35 : (cnt === 2 ? 1.75 : 1.95)) * megaBonus;
+            this.performBardSong(unit, sid, amp, true, extraDur + (cnt >= 2 ? 2.5 : 1.5), targetId);
+          });
+
+          const inCrawlBard = !!(window.Crawl85 && Crawl85.active && Crawl85.phase === 'crawl');
+          const bardNearEnemies = livingEnemies.filter(e => {
+            const d = Math.hypot(e.x - unit.x, e.z - unit.z);
+            if (d > 16.0) return false;
+            if (inCrawlBard && e.isCrawlTrash85 && !e.aggroed && d > 12.0) return false;
+            return true;
+          });
+          if (mega && hasPair) {
+            bardNearEnemies.forEach(e => this.dealDamage(unit, e, 165 * rankMult));
+          }
+
+          // Bespoke 3-of-a-Kind Masterwork Combos (distinct tactical effects beyond raw song scaling!)
+          if (counts.valor === 3) {
+            // WARLORD'S OVERTURE: Execution sonic wave + 18% Enemy Vulnerability + 15% Party Leech!
+            bardNearEnemies.forEach(e => {
+              this.dealDamage(unit, e, 240 * rankMult * megaBonus);
+              this.addDebuff(e, { id: 'bard_overture_vuln', icon: '⚔️', vuln: 0.18, remaining: 9.0 + extraDur, sourceId: unit.id });
+            });
+            allAlliesAndMinions.forEach(a => {
+              this.addBuff(a, { id: 'bard_overture_leech', icon: '⚔️', leech: 0.15, remaining: 9.0 + extraDur, sourceId: unit.id });
+            });
+            if (!combo) VFX.spawn({ kind: 'ring', x: unit.x, z: unit.z, radius: 16.0, color: 0xf97316, dur: 0.75 });
+            if (!combo) UI.spawnSpeechBark(unit, '⚔️ MASTERWORK FINALE: WARLORD’S OVERTURE!');
+          } else if (counts.alacrity === 3) {
+            // CHRONO TEMPO: Slices 5.0s off EVERY ally's active cooldowns + Slow/Root cleanse + +15% Party Crit!
+            Game.players.forEach(p => {
+              if (!p.alive) return;
+              if (p.cds) p.cds = p.cds.map((c, idx) => (p.id === unit.id && idx === 4) ? c : Math.max(0, c - 5.0));
+              if (p.pyroSnapCd > 0) p.pyroSnapCd = Math.max(0, p.pyroSnapCd - 5.0);
+            });
+            allAlliesAndMinions.forEach(a => {
+              if (a.debuffs) a.debuffs = a.debuffs.filter(d => !d.slow && !d.root);
+              this.addBuff(a, { id: 'bard_chrono', icon: '⚡', crit: 0.15, remaining: 9.0 + extraDur, sourceId: unit.id });
+            });
+            if (!combo) VFX.spawn({ kind: 'ring', x: unit.x, z: unit.z, radius: 16.0, color: 0x38bdf8, dur: 0.75 });
+            if (!combo) UI.spawnSpeechBark(unit, '⚡ MASTERWORK FINALE: CHRONO TEMPO (-5s PARTY CDs)!');
+          } else if (counts.clarity === 3) {
+            // SANCTUARY REQUIEM: 21% Party Shield + -18% DR + Cleanse + 6s Rapid Universal Resource Surge!
+            livingAllies.forEach(a => {
+              this.applyShield(unit, a, a.maxHp * 0.21 * megaBonus);
+              if (a.debuffs) a.debuffs = a.debuffs.filter(d => !d.slow && !d.root && !d.cleansable && !(d.dotTick > 0));
+            });
+            allAlliesAndMinions.forEach(a => {
+              if (!a.isMinion) a.manaRuleImmuneTimer = Math.max(a.manaRuleImmuneTimer || 0, 6.0 + (mega ? 2.0 : 0));
+              this.addBuff(a, { id: 'bard_requiem', icon: '💚', dr: 0.18, remaining: 7.0 + extraDur, sourceId: unit.id });
+            });
+            if (!combo) VFX.spawn({ kind: 'ring', x: unit.x, z: unit.z, radius: 16.0, color: 0x34d399, dur: 0.75 });
+            if (!combo) UI.spawnSpeechBark(unit, '💚 MASTERWORK FINALE: SANCTUARY REQUIEM!');
+          } else {
+            if (!combo) VFX.spawn({ kind: 'ring', x: unit.x, z: unit.z, radius: 15.0, color: 0xfde047, dur: 0.7 });
+            if (!combo) UI.spawnSpeechBark(unit, hasPair ? '🎻 GRAND FINALE (HARMONIC PAIR BOOST)!' : '🎻 GRAND FINALE!');
+          }
+      },
+
+      beginWaltz(unit, mega, rankMult, bountyAssist) {
+          // Classic Blade Waltz: anchored at cast position, untargetable & locked controls for 5 (7 Mega) rapid random dashes!
+          const totalStrikes = mega ? 7 : 5;
+          unit.untargetable = true;
+          unit.bladeWaltz = {
+            anchorX: unit.x, anchorZ: unit.z, bountyAssist,
+            strikesLeft: totalStrikes, timer: 0.05,
+            rankMult, mega
+          };
+      },
+
       performBardSong(unit, songId, ampMult = 1.0, isFinale = false, extraDur = 0, explicitTargetId = null) {
         if (unit && !unit._inBardFinale) { VFX.spawn({ kind: 'bard_song_wave', song: songId || 'valor', x: unit.x, z: unit.z, grand: false, dur: 1.50 }); }
         const slotMap = { valor: 0, alacrity: 1, clarity: 2 };
@@ -37687,11 +37798,11 @@ composer: null,
 
       /* -------- CARTOMANCER CARD EXECUTION (NORMAL + EMPOWERED BANK + RANK-4 MEGA) -------- */
       /* PATCH_V2_9_APPLIED */ /* PATCH_V2_10_APPLIED */
-      triggerArcanaCard(unit, cardId, empowered, playMega) {
+      triggerArcanaCard(unit, cardId, empowered, playMega, combo = false) {
         const _p20CardId = (typeof cardId === 'object' && cardId) ? cardId.id : cardId;
         const _p20CardRank = (unit && unit.cardRanks && _p20CardId) ? (unit.cardRanks[_p20CardId] || 0) : 0;
         const _p20IsMega = _p20CardRank >= 4;
-        if (_p20CardId) this._spawnCartoHologram(unit, _p20CardId, _p20IsMega, { empowered: !!(empowered) });
+        if (!combo && _p20CardId) this._spawnCartoHologram(unit, _p20CardId, _p20IsMega, { empowered: !!(empowered) });
         const card = ARCANA_DECK.find(c => c.id === cardId);
         if (!card) return;
         const cRank = (unit.cardRanks && unit.cardRanks[cardId]) || 0;
@@ -37708,8 +37819,8 @@ composer: null,
         const livingAllies = Game.getHealableAllies();
         const allAllies = [...Game.players.filter(p => p.alive), ...Game.minions.filter(m => m.alive)];
 
-        if (unit.id === Game.localPlayerId) UI.showCardReveal(card, empowered, cMega);
-        UI.spawnSpeechBark(unit, `${empowered ? 'EMPOWERED ' : ''}${cMega ? card.megaName : card.name}!`);
+        if (!combo && unit.id === Game.localPlayerId) UI.showCardReveal(card, empowered, cMega);
+        if (!combo) UI.spawnSpeechBark(unit, `${empowered ? 'EMPOWERED ' : ''}${cMega ? card.megaName : card.name}!`);
 
         if (playMega) {
           const low = Game.findLowestHealableAlly();
@@ -37735,10 +37846,10 @@ composer: null,
                 this.dealDamage(unit, en, _rBase * _rMult);
                 this.addDebuff(en, { id: 'card_dh', icon: '⚡', vuln: 0.22, slow: 0.30, remaining: 8.0, sourceId: unit.id });
                 if (Combat.canStun(en)) en.stunTimer = Math.max(en.stunTimer || 0, 1.8);
-                VFX.spawn({ kind: 'beam', x1: en.x, z1: en.z, x2: en.x + 0.01, z2: en.z + 0.01, color: ri % 2 === 0 ? 0xfde047 : 0x38bdf8, width: 0.38, dur: 0.50, style: 'skybolt' });
-                VFX.spawn({ kind: 'ring', x: en.x, z: en.z, radius: 3.4, color: 0x38bdf8, dur: 0.55 });
+                if (!combo) VFX.spawn({ kind: 'beam', x1: en.x, z1: en.z, x2: en.x + 0.01, z2: en.z + 0.01, color: ri % 2 === 0 ? 0xfde047 : 0x38bdf8, width: 0.38, dur: 0.50, style: 'skybolt' });
+                if (!combo) VFX.spawn({ kind: 'ring', x: en.x, z: en.z, radius: 3.4, color: 0x38bdf8, dur: 0.55 });
               });
-              UI.spawnSpeechBark(unit, '⚡ RAIGEKI — SHATTER THE SKY!');
+              if (!combo) UI.spawnSpeechBark(unit, '⚡ RAIGEKI — SHATTER THE SKY!');
             } else {
               const dhTargets = filterEngagedDH(livingEnemies);
               // Compute local gravity pull center (centroid of engaged pack, NEVER world origin (0,0) during dungeon crawls!)
@@ -37767,7 +37878,7 @@ composer: null,
                 this.dealDamage(unit, e, (empowered ? 202 : 102) * pMult);
                 this.addDebuff(e, { id: 'card_dh', icon: '🕳️', vuln: empowered ? 0.22 : 0.14, slow: empowered ? 0.25 : 0, remaining: empowered ? 8.5 : 6.5, sourceId: unit.id });
               });
-              VFX.spawn({ kind: 'ring', x: pullX, z: pullZ, radius: 10.0, color: 0xa855f7, dur: 0.7 });
+              if (!combo) VFX.spawn({ kind: 'ring', x: pullX, z: pullZ, radius: 10.0, color: 0xa855f7, dur: 0.7 });
               if (cMega) {
                 setTimeout(() => {
                   if (!Game.inRun || !Game.combatActive) return;
@@ -37786,7 +37897,7 @@ composer: null,
               if (empowered && !a.isMinion) a.res = Math.min(a.maxRes, a.res + 17);
             });
             if (cMega) livingEnemies.forEach(e => this.dealDamage(unit, e, 182 * pMult));
-            VFX.spawn({ kind: 'ring', x: unit.x, z: unit.z, radius: 13.0, color: 0x818cf8, dur: 0.6 });
+            if (!combo) VFX.spawn({ kind: 'ring', x: unit.x, z: unit.z, radius: 13.0, color: 0x818cf8, dur: 0.6 });
             break;
           case 'blue_eyes': {
             let total = 0;
@@ -37796,7 +37907,7 @@ composer: null,
               if (cMega) this.addDebuff(e, { id: 'beud_v', icon: '🐲', vuln: 0.08 * waves, remaining: 6.0, sourceId: unit.id });
             });
             if (empowered && total > 0) livingAllies.forEach(a => this.applyShield(unit, a, total * 0.06));
-            VFX.spawn({ kind: 'ring', x: unit.x, z: unit.z, radius: 14.0, color: 0x38bdf8, dur: 0.65 });
+            if (!combo) VFX.spawn({ kind: 'ring', x: unit.x, z: unit.z, radius: 14.0, color: 0x38bdf8, dur: 0.65 });
             break;
           }
           case 'relinquished':
@@ -37836,7 +37947,7 @@ composer: null,
               if (empowered) this.addBuff(a, { id: 'exodia_out', icon: '✨', output: 0.20, remaining: 5.5, sourceId: unit.id });
               if (cMega) this.addBuff(a, { id: 'exodia_dr', icon: '✨', dr: 0.28, remaining: 4.0, sourceId: unit.id });
             });
-            VFX.spawn({ kind: 'ring', x: unit.x, z: unit.z, radius: 16.0, color: 0xfacc15, dur: 0.8 });
+            if (!combo) VFX.spawn({ kind: 'ring', x: unit.x, z: unit.z, radius: 16.0, color: 0xfacc15, dur: 0.8 });
             break;
           case 'kuriboh':
             livingAllies.forEach(a => {
@@ -39022,7 +39133,7 @@ composer: null,
             x: 0, z: 0, innerSafeRadius: 17.2,
             /* PATCH_P22A_AURELIA_DIVE */ duration: 3.90, remaining: 3.90, dmg: 560 * tier.dmgMult, sourceId: boss.id, isAureliaDive: true /* PATCH_P1077: 3.9 s again (P190 had cut it to 2.4) */
           });
-          UI.spawnSpeechBark(boss, 'Ascend into starlight — fall into oblivion!!');
+          if (!window.__P840?.voiceDive?.(boss)) UI.spawnSpeechBark(boss, 'Ascend into starlight — fall into oblivion!!');
           Game.broadcastDbm(
             'Run to the edge! (3.9s)',
             'Aurelia is invulnerable and diving! Stand on the glowing GREEN outer circumference!',
@@ -47805,7 +47916,7 @@ composer: null,
         cs_haste: { name: 'Spellsteal Surge', desc: 'Grants +20% Haste after countering a spell.' },
         arcane_power: { name: 'Arcane Power', desc: 'Grants +35% Spell Damage, +25% Haste, and bonus Mana regeneration.' },
         combustion: { name: 'Combustion', desc: 'Grants 100% Crit Chance and +25% Haste.' },
-        bestial_wrath: { name: 'Bestial Wrath', desc: 'Grants +40% Damage and +25% Haste.' },
+        bestial_wrath: { name: 'Bestial Wrath', desc: 'Grants 28% damage and 22% haste. Beasts also take 20% less damage.' },
         fencer_speed: { name: 'Duelist’s Footwork', desc: 'Vital pierced! +25% Movement Speed to dance around your foe.' },
         fencer_parry: { name: 'Blade Parry', desc: 'Poised duelist stance reducing incoming damage taken by 25%.' },
         fencer_counter: { name: 'Master’s Counter-Parry', desc: 'Empowered after a clean parry: +18% Damage.' },
@@ -49386,7 +49497,12 @@ composer: null,
           const now = performance.now();
           if (!b.nextMeasure || now >= b.nextMeasure) {
             b.nextMeasure = now + 120;
-            b.blocks = Array.from(document.querySelectorAll('#rw790 .rw790-on, .nameplate[data-eid]'),
+            // P1258. Include active companion bubbles but never collide with this caption itself.
+            const obstacles = [...document.querySelectorAll('#rw790 .rw790-on, .nameplate[data-eid]')];
+            for (const other of this.barkItems) {
+              if (other !== b && !other.voiced && other.age < other.dur) obstacles.push(other.el);
+            }
+            b.blocks = Array.from(obstacles,
               el => el.getBoundingClientRect()).filter(r => r.width && r.height).sort((a,b) => a.top - b.top);
           }
           for (const r of b.blocks) {
@@ -49404,6 +49520,8 @@ composer: null,
         // Replace existing bark for same entity so bubbles stay uncluttered
         for (let i = this.barkItems.length - 1; i >= 0; i--) {
           if (this.barkItems[i].entityId === entity.id) {
+            const prior = this.barkItems[i];
+            if (prior.encounterSpeech && prior.age < prior.dur && prior.el.isConnected) return;
             this.barkItems[i].el.remove();
             this.barkItems.splice(i, 1);
           }
@@ -62308,8 +62426,8 @@ composer: null,
              'Stuns for 3.5s and rattles the enemy, reducing their damage dealt by 18% for 6s.'],
             ['Summons a spectral stampede across the target zone for heavy area damage and bleeding.',
              'Deals +55% more damage and grants Fenrir and Nyx +30% Haste for 6s.'],
-            ['Enrages you and your beasts for 10s, granting +40% Damage, +25% Haste, and 20% beast damage reduction.',
-             'Permanently evolves Fenrir & Nyx into huge, armored Dire Bears (+40% Max HP, -15% Damage Taken, cleaving paws & stronger attacks) and empowers Bestial Wrath.']
+            ['Grants you and your beasts 28% damage and 22% haste. Your beasts take 20% less damage.',
+             'Evolves Fenrir and Nyx into Dire Bears with 40% more health, 15% damage reduction and stronger cleaving attacks. Bestial Wrath revives and fully heals both bears.']
           ]
         },
         necromancer: {
@@ -81916,6 +82034,51 @@ composer: null,
         };
 
         // 3) Authoritative Hunter Combat Execution with Skyhunter Deadeye Precedence & Preserved [2] CD!
+        const verdictTheme = unit => {
+          return window.getHunterSkinTheme64
+            ? getHunterSkinTheme64(unit)
+            : { id: 'classic', sentinelKind: 'war_eagle', sentinelName: 'Golden War-Eagle', pri: 0xd97706, acc: 0xfacc15, core: 0xfef08a, feather: 0x6b3e1b, bark: '🦅 Skyhunter’s Verdict!' };
+        };
+        Combat.resolveVerdict = function(unit, tgt, mega, rankMult, theme = verdictTheme(unit), combo = false) {
+          // [R] SKYHUNTER'S VERDICT / RANK-4 APEX SOVEREIGN — GRANTS 2 (BASE) / 3 (MEGA) SKYHUNTER DEADEYE PROCS!
+          const dur = mega ? 12.0 : 10.0;
+          const sentId = 'heagle66_' + (Game._allocSeq ? Game._allocSeq() : (Game.nextEntitySeq++));
+          unit.hunterQuickDraw = Math.min(3, Math.max(unit.hunterQuickDraw || 0, 0) + (mega ? 3 : 2));
+          unit.hunterVerdictTimer = dur;
+          unit.hunterVerdictTargetId = tgt.id;
+
+          const hpPct = (tgt.hp || 0) / Math.max(1, tgt.maxHp || 1);
+          const initExec = (hpPct <= 0.40 || tgt.isBoss) ? (mega ? 1.32 : 1.18) : 1.0;
+          this.dealDamage(unit, tgt, Math.round((mega ? 295 : 245) * rankMult * initExec));
+          if (!combo) this.addDebuff(tgt, { id: 'hunters_verdict', icon: '🦅', vuln: 0.12, remaining: dur, sourceId: unit.id });
+
+          if (!Game.hunterSentinels64) Game.hunterSentinels64 = [];
+          Game.hunterSentinels64 = Game.hunterSentinels64.filter(s => !(s && s.ownerId === unit.id));
+          Game.hunterSentinels64.push({
+            id: sentId,
+            ownerId: unit.id,
+            targetId: tgt.id,
+            dur, remaining: dur, diveTimer: 2.20,
+            rankMult, mega: !!mega,
+            themeId: theme.id,
+            _p65Controlled: true
+          });
+
+          VFX.spawn({
+            kind: 'hunter_eagle_sentinel64',
+            sentinelId: sentId,
+            ownerId: unit.id,
+            targetId: tgt.id,
+            x: +tgt.x.toFixed(2), z: +tgt.z.toFixed(2),
+            dur, mega: mega ? 1 : 0,
+            skinId: theme.id,
+            sentinelKind: theme.sentinelKind,
+            pri: theme.pri, acc: theme.acc, core: theme.core, feather: theme.feather
+          });
+          if (!combo) UI.spawnSpeechBark(unit, theme.bark);
+          if (!combo) UI.spawnFloatText(tgt.x, tgt.z, '🦅 ' + theme.sentinelName.toUpperCase() + ' (+' + (mega ? 3 : 2) + ' DEADEYE!)', '#fde047', 14);
+        };
+
         Combat.executeSkyhunter64 = function(unit, slotIdx, targetId, groundPos) {
           applyHunterDeadeyeDef66();
           Combat._p65HunterExecFlag = true;
@@ -81925,9 +82088,7 @@ composer: null,
           const rank = (unit.abilityRanks && unit.abilityRanks[slotIdx]) || 0;
           const mega = rank >= 4;
           const rankMult = 1 + rank * 0.18;
-          const theme = window.getHunterSkinTheme64
-            ? getHunterSkinTheme64(unit)
-            : { id: 'classic', sentinelKind: 'war_eagle', sentinelName: 'Golden War-Eagle', pri: 0xd97706, acc: 0xfacc15, core: 0xfef08a, feather: 0x6b3e1b, bark: '🦅 Skyhunter’s Verdict!' };
+          const theme = verdictTheme(unit);
           const tgt = (ab && ab.targetType === 'enemy')
             ? (this.resolveTargetForCast ? this.resolveTargetForCast(unit, ab, targetId) : Game.findEntityById(targetId))
             : null;
@@ -82070,43 +82231,7 @@ composer: null,
               pri: theme.pri, acc: theme.acc, core: theme.core
             });
           } else if (slotIdx === 4 && tgt) {
-            // [R] SKYHUNTER'S VERDICT / RANK-4 APEX SOVEREIGN — GRANTS 2 (BASE) / 3 (MEGA) SKYHUNTER DEADEYE PROCS!
-            const dur = mega ? 12.0 : 10.0;
-            const sentId = 'heagle66_' + (Game._allocSeq ? Game._allocSeq() : (Game.nextEntitySeq++));
-            unit.hunterQuickDraw = Math.min(3, Math.max(unit.hunterQuickDraw || 0, 0) + (mega ? 3 : 2));
-            unit.hunterVerdictTimer = dur;
-            unit.hunterVerdictTargetId = tgt.id;
-
-            const hpPct = (tgt.hp || 0) / Math.max(1, tgt.maxHp || 1);
-            const initExec = (hpPct <= 0.40 || tgt.isBoss) ? (mega ? 1.32 : 1.18) : 1.0;
-            this.dealDamage(unit, tgt, Math.round((mega ? 295 : 245) * rankMult * initExec));
-            this.addDebuff(tgt, { id: 'hunters_verdict', icon: '🦅', vuln: 0.12, remaining: dur, sourceId: unit.id });
-
-            if (!Game.hunterSentinels64) Game.hunterSentinels64 = [];
-            Game.hunterSentinels64 = Game.hunterSentinels64.filter(s => !(s && s.ownerId === unit.id));
-            Game.hunterSentinels64.push({
-              id: sentId,
-              ownerId: unit.id,
-              targetId: tgt.id,
-              dur, remaining: dur, diveTimer: 2.20,
-              rankMult, mega: !!mega,
-              themeId: theme.id,
-              _p65Controlled: true
-            });
-
-            VFX.spawn({
-              kind: 'hunter_eagle_sentinel64',
-              sentinelId: sentId,
-              ownerId: unit.id,
-              targetId: tgt.id,
-              x: +tgt.x.toFixed(2), z: +tgt.z.toFixed(2),
-              dur, mega: mega ? 1 : 0,
-              skinId: theme.id,
-              sentinelKind: theme.sentinelKind,
-              pri: theme.pri, acc: theme.acc, core: theme.core, feather: theme.feather
-            });
-            UI.spawnSpeechBark(unit, theme.bark);
-            UI.spawnFloatText(tgt.x, tgt.z, '🦅 ' + theme.sentinelName.toUpperCase() + ' (+' + (mega ? 3 : 2) + ' DEADEYE!)', '#fde047', 14);
+            this.resolveVerdict(unit, tgt, mega, rankMult, theme);
           }
         };
       }
@@ -92319,6 +92444,19 @@ composer: null,
       // Per-slot tactical power multipliers calibrated to match longer cooldowns (net 60s DPS/HPS parity!)
       const EQ_DMG_MULT_75  = [1.35, 1.78, 1.25, 1.68, 1.38];
       const EQ_HEAL_MULT_75 = [1.35, 1.75, 1.28, 1.65, 1.42];
+      // The combo spends R without executing the solo animation. Use the active
+      // shield multiplier for the cast, then restore passive lunar regeneration.
+      Combat.comboEquinoxUltimate = function (unit, night) {
+        const prev = _p75ActiveCaster, slot = _p75ActiveSlot;
+        try {
+          _p75ActiveCaster = unit;
+          _p75ActiveSlot = 4;
+          this.raiseEquinox(unit, unit.abilityRanks[4] >= 4, Game.getHealableAllies(), night);
+        } finally {
+          _p75ActiveCaster = prev;
+          _p75ActiveSlot = slot;
+        }
+      };
       const CMD_DMG_MULT_75 = [1.36, 1.75, 1.25, 1.45, 1.36];
       const CMD_HEAL_MULT_75= [1.35, 1.30, 1.34, 1.52, 1.36];
 
@@ -92423,10 +92561,7 @@ composer: null,
                 } else if (slotIdx === 3) {
                   // [4] Thunder Clap: add Vanguard Fortify personal DR (-12% / -16% Mega for 6s)
                   this.addBuff(unit, { id: 'thunder_fortify', icon: '⚡', dr: mega ? 0.13 : 0.09, remaining: 6.0, sourceId: unit.id }); // PATCH_P147: 12%/16% -> 9%/13%
-                } else if (slotIdx === 4) {
-                  // [R] Shield Wall: ensure formidable DR (-58% / -65% Mega) & bonus fortress barrier!
-                  this.addBuff(unit, { id: 'shield_wall', icon: '🏰', dr: mega ? 0.65 : 0.58, remaining: mega ? 9.5 : 8.0, sourceId: unit.id });
-                  this.applyShield(unit, unit, Math.round(mhp * (mega ? 0.12 : 0.08)));
+
                 }
               }
 
@@ -116958,6 +117093,42 @@ composer: null,
 
         // 1G) Proportional Shield scaling
         if (typeof Combat.applyShield === 'function') {
+          // The combo lands outside executeAbility. Apply the same personal R scaling once.
+          Combat.comboPersonalUltimate = function (unit, mega, boostTarget, partyHeal) {
+            const prev = _p88Caster, slot = _p88Slot;
+            try {
+              _p88Caster = unit;
+              _p88Slot = 4;
+              if (unit.classId === 'warrior') this.raiseShieldWall(unit, mega, Game.getHealableAllies());
+              else if (unit.classId === 'priest') this.singHymn(unit, mega, 1 + (unit.abilityRanks[4] || 0) * .18, Game.getHealableAllies(), partyHeal);
+              else if (unit.classId === 'bastion') this.raiseCarapace(unit, mega);
+              else if (unit.classId === 'beastmaster') this.startBestialWrath(unit, mega);
+              else if (unit.classId === 'commander') {
+                const enemies = Game.enemies.filter(e => e.alive && !e.sarumanInvisible && !e.tagReserve &&
+                  (e === boostTarget || e.aggroed));
+                this.startCavalryCharge(unit, mega, Game.getHealableAllies(),
+                  [...Game.players, ...Game.minions].filter(u => u.alive), enemies, true);
+              }
+              else if (unit.classId === 'bard' && unit.bardSongs?.length) {
+                const assist = this.bountyAssist(unit);
+                const enemies = Game.enemies.filter(e => e.alive && !e.sarumanInvisible && !e.tagReserve &&
+                  (!assist || !e.packId || e.aggroed));
+                this.resolveFinale(unit, boostTarget?.id, mega, 1 + (unit.abilityRanks[4] || 0) * .18,
+                  enemies, Game.getHealableAllies(), [...Game.players, ...Game.minions].filter(u => u.alive), true);
+              }
+              else if (unit.classId === 'nurse' && boostTarget) {
+                this.miracleInjection(unit, boostTarget, mega, 1 + (unit.abilityRanks[4] || 0) * 0.18, Game.getHealableAllies(), partyHeal);
+              }
+              else if (unit.classId === 'rogue') {
+                const ab = CLASSES.rogue.abilities[4];
+                if (ab.gen > 0) this.grantAbilityResource(unit, ab, SoulForge.getBonuses(unit.classId, unit));
+                this.beginVendetta(unit, mega);
+              }
+            } finally {
+              _p88Caster = prev;
+              _p88Slot = slot;
+            }
+          };
           const origSh88 = Combat.applyShield.bind(Combat);
           Combat.applyShield = function(source, target, amount, isAegis) {
             let amt = amount;
@@ -119390,8 +119561,8 @@ composer: null,
               const hasArchs = myMinions.some(m => (m.kind || m.name || '').toLowerCase().indexOf('archer') >= 0);
               if (!hasSkels && tryCast89(1)) return;
               if (!hasArchs && (hasSkels || hasDebuff(enemy, 'brittle_bone')) && tryCast89(3, null, { x: enemy.x, z: enemy.z })) return;
-              // Allow base AI to trigger [R] Raise Fallen if Phylactery has souls, else weave [1] Soul Bolt
-              if (Array.isArray(p.phylactery) && p.phylactery.length > 0 && p.cds && p.cds[4] <= 0.05) {
+              // P1271: use the same soul inventory as Raise Fallen. The base AI decides when to spend it.
+              if (p.capturedSouls?.length && p.cds && p.cds[4] <= 0.05) {
                 return origAi89(p, justMoved);
               }
               if (tryCast89(0, enemy.id)) return;
@@ -153808,6 +153979,12 @@ composer: null,
         // Class cast (ffxiv_140): wind-up sigil + signature move; the ultimate slot adds light + floor glow
         cast(T, x, z, ctx) {
           const M = T.M, slot = ctx.slot | 0, r = num(ctx.r, 3), big = slot >= 4 || ctx.mega;
+          // Sanctuary already projects the complete window at the chosen point.
+          // A second caster-sized sigil and Mega flash obscure a self-cast.
+          if(slot===3 && (M.base==='priest'||M.key==='priest')){
+            node(M,x,1.36,z,.68,{c1:0xe7faff,a:.56,w:.09,p:.15,d:.36});
+            return;
+          }
           const s = clamp01(r / 5) * 0.8 + 0.45 + (big ? 0.35 : 0);
           runSx(T, x, z, s, ctx);
           if (slot !== 0 || big) SG(M, { x, z, r: r * 0.85, motion: M.motion, spin: M.spin, a: 0.85, d: 0.5 });
@@ -156771,12 +156948,12 @@ composer: null,
       // P1209. The second movement of Divine Hymn. Reuse P152's warmed
       // solid, beam and particle programs. Each folded wing hinges at the breast.
       const scores1209 = {
-        default: [0xffdf95,0xffbe4e,K_NOTE],
-        m5_monk: [0xffac51,0xff7427,K_PETAL],
-        m8_bishop: [0x4b9cff,0xffd072,K_STAR],
-        m10_cardinal: [0xbf190b,0xffb631,K_PETAL],
-        m12_pope: [0xffdb53,0xfff2ad,CL('k_keys')],
-        m15_angel: [0xfff5c7,0xffaa32,K_FEATH]
+        default: [0xfbf9eb,0x86dfff,K_NOTE],
+        m5_monk: [0x72e7da,0xfff3bc,K_PETAL],
+        m8_bishop: [0x4b9cff,0xf8f3ca,K_STAR],
+        m10_cardinal: [0xb41b47,0xffedd0,K_PETAL],
+        m12_pope: [0xfff1ad,0xd1bcff,CL('k_keys')],
+        m15_angel: [0xfff5c7,0xffebaa,K_FEATH]
       };
       for (const id of Object.keys(scores1209)) X.addGeo('hymn_'+id, T => {
         const v=[],uv=[],g=new T.BufferGeometry();
@@ -156791,9 +156968,22 @@ composer: null,
         };
         const crane=id==='m5_monk',glass=id==='m8_bishop',fork=id==='m10_cardinal',keys=id==='m12_pope',angel=id==='m15_angel';
         if(keys){ // The Pope's paired keys, trefoil bows above the crossed wards.
-          foil([-.45,0,-.75],[.84,0,.71],.108,.076);
-          for(const dx of [0,.19])foil([-.39+dx,0,-.68+dx],[-.64+dx,.01,-.43+dx],.105,.054);
-          for(const [x,z] of [[1.34,.65],[.89,1.16],[1.31,1.13]])foil([.55,0,.44],[x,.06,z],.202,.088);
+          const bar=(x,z,l,w,across=false)=>{
+            const at=(u,d)=>[x+u+(across?d:-d),.03,z+(across?-u:u)+d];
+            tri(at(0,-w),at(l,-w),at(0,w));
+            tri(at(0,w),at(l,-w),at(l,w));
+          };
+          bar(-.59,-.68,1.39,.058);
+          for(const dx of [0,.18])bar(-.84+dx,-.39+dx,.31,.062,true);
+          // Cut out the bow so the shaft still reads at party distance.
+          const bow=(j,r)=>{
+            const a=j*PI/12, l=r*(1+.16*Math.cos(3*a));
+            return [.95+l*Math.cos(a),.035,.86+l*Math.sin(a)];
+          };
+          for(let j=0;j<24;j++){
+            tri(bow(j,.19),bow(j,.34),bow(j+1,.34));
+            tri(bow(j,.19),bow(j+1,.34),bow(j+1,.19));
+          }
         }else if(glass){
           for(let j=0;j<3;j++){
             const l=j*.37;foil([.04+l,0,-.59+l*.48],[.2+l,.46,1.31-.81*l],.211,.125);
@@ -156829,8 +157019,8 @@ composer: null,
               const t=j/n;
               strip(arc(t,-1),arc(t,1),arc(t+1/n,-1),arc(t+1/n,1));
               const vane=(p,d)=>{
-                const u=t+(.5+d*(p===1 ? .12:.64))/n,root=arc(u,.31);
-                return [root[0]+p*(.11+.45*u),
+                const u=t+(.5+d*(p===1 ? .37:.69))/n,root=arc(u,.31);
+                return [root[0]+p*(.09+.32*u),
                   root[1]-.2*p*p+(d===0 ? .057:0),
                   root[2]-p*((angel ? .77:.6)+.26*u)-.09*Math.sin(p*PI)+Math.abs(d)*.08*p*p];
               };
@@ -156860,7 +157050,7 @@ composer: null,
             if(!b.parts){
               b.parts=[];
               for(let j=0;j<(angel&&!i?(mega?3:2):1);j++)for(const side of [-1,1]){
-                const w=SO(M,{geo:'hymn_'+id,x,z,y:2.2,w:1.06,p:2.4,d:1.24,gold:!fork&&!glass,c1:j?rim:ink,edge:rim,gloss:.39,heatK:fork ? .1:.19});
+                const w=SO(M,{geo:'hymn_'+id,x,z,y:2.2,w:1.06,p:2.4,d:1.24,gold:angel||keys,c1:j?rim:ink,edge:rim,gloss:.39,heatK:fork ? .1:.19});
                 if(w){w.fem=b;b.parts.push([w,side,j])}
               }
               const node=b.node=ND(M,x,2.5,z,mega ? .45:.35,{c1:rim,core:0xfff8da,w:.57,p:2.38,d:1.35,a:.65});
@@ -156877,12 +157067,12 @@ composer: null,
             const px=x+(tx-x)*h+Math.sin(arc+side*.33)*curve,pz=z+(tz-z)*h+Math.cos(arc+side*.33)*curve;
             const py=ground+(fy-ground)*h+2.39+.08*h+(i ? .88:angel?1.69:1.52)*lift+(fork ? .38*Math.sin(3*PI*k):0);
             const heading=a+(glass||keys?0:PI)+(i?side*.5*lift:0);
-            const flap=glass||keys ? .03*lift:fork ? .4*Math.cos(t*7):(.48*Math.sin(t*(angel?7:10)+i*.65)+.16+(angel ? .19*lift:0));
+            const flap=glass||keys ? .03*lift:fork ? .4*Math.cos(t*7):(.38*Math.sin(t*(angel?7:6.6)+i*.45)+.21+(angel ? .19*lift:0));
             const sc=(mega ? .8:.65)*(i ? .77:angel?1.54:1.16)*(.83+.2*lift)*Math.min(1,t*3.2);
             for(const [part,sd,j] of b.parts)if(own(part)){
               const mesh=part.mesh;
               mesh.position.set(part.x=px,part.y=py,part.z=pz);
-              mesh.quaternion.setFromEuler(rot.set(glass||keys ? .84:.27*(2*k-1),heading,sd*(flap-j*.4)+side*lift*.13,'YXZ'));
+              mesh.quaternion.setFromEuler(rot.set(keys ? PI+.84 : glass ? .84 : .27*(2*k-1),heading,sd*(flap-j*.4)+side*lift*(keys ? .05 : .26),'YXZ'));
               mesh.scale.set(sd*sc*(1-.19*j),sc,sc);
             }
             b.cx=px;b.cy=py;b.cz=pz;
@@ -156896,8 +157086,8 @@ composer: null,
             if(k===1&&!b.landed){
               b.landed=true;
               if(u.alive!==false){
-                ND(M,tx,2.72,tz,mega?1.41:1.1,{fu:u,fy:0,w:.14,p:.27,d:.83,c1:rim,c2:ink,a:.86});
-                if(mega)for(const sign of [-1,1])BU(M,tx,2.54,tz,rich?5:3,{cells,r0:.53,hot:.09,yaw:a+sign*1.57,spread:'cone',cone:.36,spd:4,upb:1.62,grav:8,size:.65,c1:ink,c2:rim,life:1.75});
+                ND(M,tx,2.72,tz,mega?1.64:1.31,{fu:u,fy:0,w:.17,p:.29,d:1.03,c1:rim,c2:ink,a:.86});
+                if(mega||rich)for(const sign of [-1,1])BU(M,tx,2.54,tz,mega?5:2,{cells,r0:.53,hot:.09,yaw:a+sign*1.57,spread:'cone',cone:.36,spd:4,upb:1.62,grav:8,size:.65,c1:ink,c2:rim,life:1.75});
                 BU(M,tx,2.45,tz,rich?8:5,{cells,r0:.52,hot:.13,spd:3.7,upb:1.34,grav:7,size:.59,c1:rim,c2:ink,life:1.45});
                 EM(M,1.13,rich?13:7,G.MOTES,{x:tx,z:tz,fu:u,r:.68,y0:2.07,h:.88,rise:1.45,cells,hot:.11,size:glass ? .47:.68,life:glass?1.06:1.36,c1:ink,c2:rim});
               }
@@ -156912,8 +157102,8 @@ composer: null,
         X.hymn1209(M,x,z,a,s>1.05,E&&E.skinId);
         const skin=E && E.skinId, monk=skin==='m5_monk', bishop=skin==='m8_bishop';
         const cardinal=skin==='m10_cardinal', pope=skin==='m12_pope';
-        const gold=0xffb548, ivory=0xffecb0, hot=0xfff9da;
-        const tint=monk?0xe77826:bishop?0x82befa:cardinal?0xe23312:pope?0xffbd35:ivory;
+        const gold=0xffeba7, ivory=0xfffcf2, hot=0xf8ffff;
+        const tint=monk?0x69dbc5:bishop?0x82befa:cardinal?0xd42857:pope?0xc2a2ff:0x9bdcff;
         const soft=!!(window.Renderer3D && (Renderer3D.quality==='low'||Renderer3D.visualQuality==='performance'));
         const strand=(ax,ay,az,bx,by,bz,delay,width,c1,amp=0)=>{
           BM(M,{ax,ay,az,bx,by,bz,c1,c2:gold,core:hot,amp,pat:amp?4:0,
@@ -156959,13 +157149,13 @@ composer: null,
                 roll:side*.53,dir:side,w:.21,p:.33,d:.58,c1:tint,core:ivory,delay:.14*j});
             }
             EM(M,.86,soft?12:24,G.MOTES,{x:x+dx*.94,z:z+dz*.94,r:.32,rise:3.45,sw:2.1,
-              cells:K_DUST,size:.74,life:1.22,c1:0xb3631a,c2:ivory,a:.34,hot:.08});
+              cells:K_DUST,size:.74,life:1.22,c1:0x569d96,c2:ivory,a:.34,hot:.08});
             strand(x+dx*.48,.24,z+dz*.48,x+dx*1.24,3.26,z+dz*1.24,.14,.22,tint,.43);
           }else if(pope){
             for(let j=0;j<(soft?3:5);j++){
               const angle=(j-2)*.53,b=3.18*Math.cos(angle),depth=3.32*Math.sin(angle);
               const h=4.87+1.24*Math.cos(angle);
-              pipe(b,depth,h,.47,j%2?gold:ivory,.08*j);
+              pipe(b,depth,h,.47,j%2?tint:ivory,.08*j);
               strand(x+dx*b+frontX*depth,h,z+dz*b+frontZ*depth,x,7.24,z,.22+.08*j,.117,gold);
             }
             strand(x+dx*1.85,1.74,z+dz*1.85,x-dx*1.85,4.95,z-dz*1.85,.1,.19,gold);
@@ -158470,6 +158660,35 @@ composer: null,
         }
         N.cells = new Array(tmp.length);
         for (let i = 0; i < tmp.length; i++) N.cells[i] = tmp[i] ? Int32Array.from(tmp[i].sort((a, b) => a - b)) : null;
+        // P1294. Certify only whole subcells inside a non-gated route. A
+        // vertex within the minimum half-width proves the nearest segment
+        // is close enough too. Flat ends can veto that test, so skip their
+        // entire cells. Holes are still checked live, heights use full query.
+        const safe = N.walkInterior = new Uint16Array(tmp.length);
+        const step = CELL / 4, inset = Math.SQRT1_2 * step + 1e-6;
+        for (const P of N.prims) {
+          if (P.k !== 0 || P.gate || P.n < 2) continue;
+          let radius = Infinity;
+          for (let j = 0; j < P.n; j++) radius = Math.min(radius, P.w[j]);
+          radius -= inset;
+          if (!(radius > 0)) continue;
+          const base = P.idx << SEGBITS;
+          for (let j = 0; j < P.n - 1; j++) {
+            const x = P.x[j] - N.gx0, z = P.z[j] - N.gz0;
+            for (let v = Math.floor((z-radius)/step); v <= (z+radius)/step; v++) {
+              const dz = (v+0.5)*step-z;
+              for (let u = Math.floor((x-radius)/step); u <= (x+radius)/step; u++) {
+                const dx = (u+0.5)*step-x;
+                if (dx*dx + dz*dz >= radius*radius) continue;
+                const ci = (v >> 2)*N.gnx + (u >> 2), list = N.cells[ci];
+                const bit = 1 << ((v & 3)*4 + (u & 3));
+                if ((safe[ci] & bit) || !list || !list.includes(base | j)) continue;
+                if ((!P.capA && list.includes(base)) || (!P.capB && list.includes(base | (P.n-2)))) continue;
+                safe[ci] |= bit;
+              }
+            }
+          }
+        }
       };
 
       // Point query: first (highest-priority) primitive containing (x, z). Result in Q (no allocation).
@@ -158567,7 +158786,14 @@ composer: null,
         for (let i = 0; i < L.length; i++) { const h = H[L[i]]; if (los && h.see) continue; if (holeHit(h, x, z)) return true; }
         return false;
       };
-      const rawWalk = (N, x, z, open) => query(N, x, z, open) >= 0 && !inHole(N, x, z);
+      const rawWalk = (N, x, z, open) => {
+        if (N && N.walkInterior) {
+          const u = Math.floor((x-N.gx0)/(CELL/4)), v = Math.floor((z-N.gz0)/(CELL/4));
+          if (u >= 0 && v >= 0 && u < N.gnx*4 && v < N.gnz*4 &&
+              (N.walkInterior[(v >> 2)*N.gnx + (u >> 2)] & (1 << ((v & 3)*4 + (u & 3))))) return !inHole(N, x, z);
+        }
+        return query(N, x, z, open) >= 0 && !inHole(N, x, z);
+      };
       // Signed-ish distance from a point to a primitive's walkable area (<= 0 inside), plus the floor height there
       const D = { d: 0, y: 0, x: 0, z: 0 };
       const primDist = (P, x, z) => {
@@ -165792,19 +166018,47 @@ composer: null,
           if (low <= 0 || low >= want) continue;
           // Stop below the soffit or in front of its near edge.
           const edge = depth + 0.65;
-          const room = Math.max(low, (Math.abs(dz) - edge) / Math.max(0.25, Math.abs(D.z)));
+          // At steep angles a small forward movement otherwise consumes up to
+          // four times that distance along the lens before the blend even starts.
+          const indigo = C.bossId === 'ash';
+          const room = Math.max(low, (Math.abs(dz) - edge) / Math.max(indigo ? 0.6 : 0.25, Math.abs(D.z)));
           if (room >= want) continue;
-          // Gap to the segment above the soffit. Blend over five units.
+          // P1291. Indigo's long, low tunnel needs more lead time on both approaches.
+          const blend = indigo ? Math.max(10.5, 0.5 * want) : C.bossId === 'morvath' ? 9 : 5;
           const a = dz - D.z * low, b = dz - D.z * want;
           const gap = Math.max(Math.min(a, b), -Math.max(a, b));
           const x = Math.abs(localX + D.x * low);
-          const t = Math.max(0, Math.min(1, (edge + 5 - gap) / 5, (width + 2.8 - x) / 2.5, (12 - Math.abs(localX)) / 3));
+          const t = Math.max(0, Math.min(1, (edge + blend - gap) / blend, (width + 2.8 - x) / 2.5, (12 - Math.abs(localX)) / 3));
           limit = Math.min(limit, want - (want - room) * t * t * (3 - 2 * t));
         }
         return limit;
       };
       // P1246. Frame Oriath's two courts without changing input yaw or moving any collisions.
       const ease1246 = (v) => { const t = Math.min(1, Math.max(0, v)); return t * t * (3 - 2 * t); };
+      // P1292. Looking up the Brood Stair, the vault descends behind the
+      // party. Ease toward shoulder height as the lens enters that slope.
+      const broodStair = (f, yz) => {
+        if (C.bossId !== 'morvath' || C.phase !== 'crawl') return 0;
+        return ease1246((yz - .45) / .5) * ease1246((6.7 - Math.abs(f.x)) / 2.5) *
+          ease1246((62 - f.z) / 10) * ease1246((f.z - 27) / 10);
+      };
+      const broodClearance = (f, D, stair, want, limit) => {
+        if (C.bossId !== 'morvath' || C.phase !== 'crawl') return limit;
+        if (stair > 0) {
+          // Hold the hall's normal framing until the ramp rises under the party.
+          // Release toward the chapel as the slope ends.
+          const clearance = 5.55 + 1.35 * ease1246((f.z - 49) / 10);
+          return Math.min(limit, want - Math.max(0, want - clearance) * ease1246(stair * 3));
+        }
+        // Descending, the lens crosses the end of the flat hall roof (z=53.3)
+        // before it meets the ramp. Anticipate that edge from the hall floor.
+        if (D.z >= 0 || f.z < 39 || f.z > 72) return limit;
+        const room = 4.15 / Math.max(.1, D.y);
+        const gap = 53.3 - (f.z + D.z * room);
+        const weight = ease1246((13 - gap) / 12) * ease1246(-D.z / .5) *
+          ease1246((72 - f.z) / 7) * ease1246((6.7 - Math.abs(f.x)) / 2.5);
+        return Math.min(limit, want - Math.max(0, want - room) * weight);
+      };
       const forumInset = (f, yx, yz, comfy, maxPitch) => {
         if (C.bossId !== 'kitava' || C.phase !== 'crawl') return 0;
         // Along the garden, look past the tall hall shoulders. Ease back onto the hero
@@ -165996,7 +166250,14 @@ composer: null,
         const want = DIR.length();
         if (want < 0.3) return;
         DIR.multiplyScalar(1 / want);
-        const hz = Math.hypot(DIR.x, DIR.z), p0 = Math.atan2(DIR.y, Math.max(1e-6, hz)), yx = hz > 1e-6 ? DIR.x / hz : 0, yz = hz > 1e-6 ? DIR.z / hz : 1;
+        const hz = Math.hypot(DIR.x, DIR.z), yx = hz > 1e-6 ? DIR.x / hz : 0, yz = hz > 1e-6 ? DIR.z / hz : 1;
+        const stair = broodStair(f, yz);
+        let p0 = Math.atan2(DIR.y, Math.max(1e-6, hz));
+        if (stair > 0) {
+          p0 -= stair * Math.min(.40, Math.max(0, p0 - .31));
+          PIV.y -= .60 * stair;
+          dirAt(DIR, yx, yz, p0);
+        }
         // PATCH_P1011: how far to lift, from the arm the player's own pitch would get
         // it starts only on a real dive (under 42% of the zoom, 6.5u at least) and aims for a comfortable arm (62%, 9u at least):
         // milder pull-ins stay as they were, because above the roofline the arm can't see roofs from outside (P188 drops them)
@@ -166016,6 +166277,74 @@ composer: null,
           }
         }
         PIV.x -= forumInset(f, yx, yz, comfy, ARM.LIFT_MAX);
+        // P1290. The east bulkhead sits at x=-8. Reserve space for an oblique
+        // view along it before the wall probes pull the camera into the party.
+        let bulkheadInset = 0;
+        if (C.bossId === 'valkorath' && C.phase === 'crawl' && f.x > -17 && f.x < -8 && Math.abs(f.z - 187) < 18) {
+          const along = ease1246((18 - Math.abs(f.z - 187)) / 6);
+          const near = ease1246((f.x + 17) / 6) * ease1246(-8 - f.x);
+          bulkheadInset = Math.min(4.8, 0.32 * comfy) * along * near * ease1246((yx + 0.45) / 0.6);
+          PIV.x -= bulkheadInset;
+        }
+        // P1298. At a lintel the first blocked ray can take most of the
+        // arm in one step. Preview the same view farther into the passage,
+        // including while stationary at its threshold. Only shorten the
+        // current reach. Real collision and lens clearance still win.
+        const interior = C.phase === 'crawl' && (C.bossId === 'saruman' || f.z > 42)
+          && want > 8 && hz > 0.15 && !stair;
+        const ahead = (dir, limit) => {
+          const x = PIV.x, z = PIV.z;
+          let cap = limit;
+          // P1300. The gallery and stadium junctions have staggered walls.
+          // A shallow first hit must not hide a tighter doorway behind it.
+          const gallery = C.bossId === 'pegasus' ? ease1246((7 - Math.abs(z - 107)) / 3)
+            * ease1246((14 - Math.abs(Math.abs(x) - 36)) / 4) : 0;
+          const pool = C.bossId === 'ash' ? ease1246((10 - Math.abs(Math.abs(z - 175) - 17)) / 5)
+            * ease1246((14 - Math.abs(Math.abs(x) - 31)) / 6) : 0;
+          const near = Math.max(gallery, pool);
+          if (near < 1) for (let i = 1; i <= 6; i++) {
+            const distance = i * .65;
+            PIV.x = x - yx * distance; PIV.z = z - yz * distance;
+            const d = armFor(probe(dir, want), want);
+            if (d < limit - 1) {
+              let lo = distance - .65, hi = distance;
+              for (let j = 0; j < 4; j++) {
+                const mid = (lo + hi) * .5;
+                PIV.x = x - yx * mid; PIV.z = z - yz * mid;
+                if (armFor(probe(dir, want), want) <= d + 1) hi = mid;
+                else lo = mid;
+              }
+              const weight = ease1246(hi / 3.9);
+              cap = Math.min(cap, Math.max(4.5, d) * (1 - weight) + limit * weight);
+              break;
+            }
+          }
+          if (near > 0) {
+            let tight = limit;
+            for (let i = 1; i < 18; i++) {
+              const distance = i * (3.9 / 18), weight = ease1246(1 - i / 18);
+              // Stop when even the nearest possible hit cannot tighten the view.
+              if (limit - (limit - 4.5) * weight >= tight) break;
+              PIV.x = x - yx * distance; PIV.z = z - yz * distance;
+              const d = armFor(probe(dir, want), want);
+              tight = Math.min(tight, limit - Math.max(0, limit - Math.max(4.5, d)) * weight);
+            }
+            cap += near * (tight - cap);
+          }
+          // Across the gallery's outer jamb the player can turn sideways
+          // while crossing. Feather the side clearance toward the centre.
+          const side = gallery * ease1246((Math.abs(x)-38)/4);
+          if (side > 0) for (let sign = -1; sign <= 1; sign += 2) {
+            for (let i = 1; i <= 6; i++) {
+              PIV.x = x + sign * yz * i * .36;
+              PIV.z = z - sign * yx * i * .36;
+              const d = armFor(castGrid(PIV.x, PIV.y, PIV.z, dir.x, dir.y, dir.z, want + ARM.pad), want);
+              cap = Math.min(cap, limit - Math.max(0,limit-Math.max(5,d))*side*ease1246(1-i/7));
+            }
+          }
+          PIV.x = x; PIV.z = z;
+          return cap;
+        };
         let liftWant = 0;
         if (!window.__P1011_OFF && hz > 1e-6 && p0 < ARM.LIFT_MAX - 0.01) {
           const t0 = armFor(probe(DIR, want), want);
@@ -166024,7 +166353,9 @@ composer: null,
             for (let k = 1; ; k++) {
               const p = Math.min(ARM.LIFT_MAX, p0 + k * ARM.LIFT_STEP);
               // the bodies too: a second ray from the party's waist, so a deep well or trench is seen into, not just over
-              const t = reach(dirAt(LD, yx, yz, p), want, true);
+              let t = reach(dirAt(LD, yx, yz, p), want, true);
+              // A steeper ray may miss the roof mesh but leave less usable space below it.
+              if (C.bossId === 'ash' && C.phase === 'crawl') t = approachRoof(LD, want, t);
               if (t > bestT + 0.5) { bestT = t; bestL = p - p0; }
               if (t >= comfy || p >= ARM.LIFT_MAX) break;
             }
@@ -166043,7 +166374,12 @@ composer: null,
         //   (a sunken drum fills the frame) instead of the roofs around it
         if (ARM.lift > 0) { const lk = Math.min(1, ARM.lift / 0.3); ARM.capLen = want - (want - comfy) * lk; } else ARM.capLen = want;
         let targetC = Math.min(target, ARM.capLen);
+        if (interior && targetC > 5) {
+          const preview = ahead(D, targetC);
+          targetC -= (targetC - preview) * (C.bossId === 'saruman' ? 1 : ease1246((f.z - 42) / 5));
+        }
         if (C.phase === 'crawl') targetC = porticoClearance(D, approachRoof(D, want, targetC));
+        targetC = broodClearance(f, D, stair, want, targetC);
         // PATCH_P1163: when looking across the workshop exit the corridor wall abruptly
         // replaces the curved one. Approach its ~6u clearance over the last two units,
         // keeping the actual ray hit and the lens checks below as hard limits.
@@ -166056,27 +166392,44 @@ composer: null,
         // PATCH_P1042: the lens keeps 0.45u clear of the wall, vault or ledge right round it. Squeezed into a slot 0.1-0.2u from them (Kitava's crypt rim under
         //   its vault), the 0.15u near plane cut through the stone and the frame's lower edge showed the black void beneath. Stepped in 0.3u at a time.
         if (!window.__P1042_OFF) {
-          for (let k = 0; k < 8 && targetC > minA + 0.05; k++) {
+          // On the sloping vault refine the last blocked interval, keeping
+          // the last verified clear distance even when the final probe hits.
+          let obstructed = 0, clear = 0, refinements = 0;
+          for (let k = 0; k < 11 && targetC > minA + 0.05; k++) {
             const lx = PIV.x + D.x * targetC, ly = PIV.y + D.y * targetC, lz = PIV.z + D.z * targetC;
             let tight = false;
             for (let j = 0; j < 18 && !tight; j += 3) if (castGrid(lx, ly, lz, CLR1042[j], CLR1042[j + 1], CLR1042[j + 2], 0.45) > 0) tight = true;
             // floors are not in the grid: a walkable floor just under the lens counts too
             if (!tight && kit && kit.query(L.p155, lx, lz, true) >= 0 && kit.Q && Number.isFinite(kit.Q.y) && ly - kit.Q.y < 0.6 && ly - kit.Q.y > -0.3) tight = true;
-            if (!tight) break;
-            targetC = Math.max(minA, targetC - 0.3);
+            if (tight) obstructed = targetC;
+            else {
+              if (!obstructed || !stair) break;
+              clear = targetC;
+            }
+            if (clear) {
+              if (refinements++ === 3) break;
+              targetC = (clear + obstructed) * .5;
+            } else {
+              targetC = Math.max(minA, targetC - .3);
+              if (k === 7) break;
+            }
           }
+          if (clear) targetC = clear;
         }
         if (ARM.cur < 0 || targetC < ARM.cur) ARM.cur = targetC; // snap in
         else ARM.cur += (targetC - ARM.cur) * (1 - Math.exp(-4.5 * dt)); // ease out
         if (ARM.cur > want) ARM.cur = want;
-        const reframed = PIV.x !== f.x || PIV.z !== f.z;
+        const reframed = stair > 0 || PIV.x !== f.x || PIV.z !== f.z;
         if (ARM.cur >= want - 1e-3 && ARM.lift === 0 && !reframed) return;
         if (ARM.lift > 0) ARM.lifts++;
         R.camera.position.copy(PIV).addScaledVector(D, ARM.cur);
         // Bring the hero up from the HUD edge without changing yaw or aiming past the vertical.
         const bias = reframed ? Math.min(0.72 * ARM.cur * Math.hypot(D.x, D.z),
           0.58 * Math.max(0, (f.x - PIV.x) * yx + (f.z - PIV.z) * yz)) : 0;
-        R.camera.lookAt(PIV.x + bias * yx, f.y + 1.25, PIV.z + bias * yz);
+        // Recover part of the sideways offset along the screen's horizontal
+        // axis. Leave headroom and the straight-on wall view unchanged.
+        const sideAim = Math.min(0.6 * bulkheadInset, 0.12 * ARM.cur) * yz;
+        R.camera.lookAt(PIV.x + bias * yx + sideAim * yz, f.y + 1.25, PIV.z + bias * yz - sideAim * yx);
         if (typeof R.camera.updateMatrixWorld === 'function') R.camera.updateMatrixWorld();
       };
 
@@ -167545,15 +167898,7 @@ composer: null,
     })();
 
     /* PATCH_P166_PRIEST_SANCTUARY_VFX
-       Priest Sanctuary no longer reuses the generic "pillars" field (four scrolling columns that read as the
-       Pyromancer's flame patch). It gets its own consecrated-ground look, in three beats:
-         1) a razor-thin shaft of light lands on the centre with a bright node;
-         2) the priest sigil draws itself across the zone, an inner ring turning against the outer one, while six
-            thin cathedral-window shafts slant down onto the rim one after another;
-         3) for the whole duration, feathers drift down and small motes of light rise.
-       Installed as a fieldFx hook on every priest motif (skins included) and only for the Sanctuary zone
-       (evt.pillars); any other priest field falls through to the previous hook. Pooled P152 primitives only:
-       no new lights, programs or per-frame allocations.
+       P1288. Project stained glass and slanting light for Holy Sanctuary only.
     */
     (function () {
       'use strict';
@@ -167563,27 +167908,104 @@ composer: null,
       const L = X.L, G = X.G, C = X.C, TAU = Math.PI * 2;
       const MOT = X.MOT || P152.motifs || {};
       let warned = false;
-      const sanctuary = (M, x, z, fx, life, evt) => {
-        if (!evt || !evt.pillars) return false;
-        const c1 = 0xfde68a, c2 = 0xfff7ed, core = 0xffffff, hold = Math.max(0.1, life - 0.7);
-        let tex = null;
-        try { tex = X.getSigilTex ? X.getSigilTex('priest') : null; } catch (_e) {}
-        // beat 1: the shaft of light lands
-        L.BM(M, { ax: x, ay: 16, az: z, bx: x, by: 0.1, bz: z, width: 0.42, pat: 0, c1, core, w: 0.05, p: 0.12, d: 0.35 });
-        L.node(M, x, 0.4, z, 1.5, { c1: core, w: 0.04, p: 0.06, d: 0.25 });
-        // beat 2: the consecrated circle draws itself; cathedral-window shafts slant onto the rim
-        L.SG(M, { x, z, r: fx, tex, spin: 0.22, motion: 1, a: 0.7, c1, c2, core, w: 0.25, p: hold, d: 0.5, delay: 0.08 });
-        L.SG(M, { x, z, r: fx * 0.5, tex, spin: -0.4, motion: 0, a: 0.45, c1: c2, c2: c1, core, w: 0.3, p: hold, d: 0.5, delay: 0.16 });
-        for (let i = 0; i < 6; i++) {
-          const a = i / 6 * TAU + 0.26, sx = Math.sin(a), sz = Math.cos(a), px = x + sx * fx * 0.92, pz = z + sz * fx * 0.92;
-          L.BM(M, { ax: px - sx * 1.4, ay: 12, az: pz - sz * 1.4, bx: px, by: 0.05, bz: pz, width: 0.14, pat: 0, c1, core, a: 0.45, w: 0.2, p: hold, d: 0.5, delay: 0.2 + i * 0.05 });
+      // P1288. Project a rose window in two light channels. The black areas
+      // transmit the floor untouched. The existing green gameplay boundary stays.
+      const windows = {
+        default:[0x007aff,0xfff0ba,24], m5_monk:[0x39d6bd,0xfff3c9,16],
+        m8_bishop:[0x707aff,0xe5faff,32], m10_cardinal:[0xcf4678,0xfff5de,20],
+        m12_pope:[0x562fff,0xffefaf,24], m15_angel:[0x70ceff,0xfff7d1,32]
+      };
+      for(const [id,[,,count]] of Object.entries(windows)){
+        const key='sanctuary_'+id;
+        X.SIGIL_HI[key]=true;
+        X.SIGILS[key]=K=>{
+          const c=K.ctx, pope=id==='m12_pope', step=TAU/count;
+          c.save(); c.translate(256,256);
+          const paint=(path,fill,stroke,width=2)=>{
+            const p=new Path2D(path);
+            if(fill){c.fillStyle=fill;c.fill(p)}
+            if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke(p)}
+          };
+          const light=c.createRadialGradient(0,0,0,0,0,232);
+          ['#453000','#130e00','#001900','#005800','#000'].forEach((col,i)=>light.addColorStop([0,.38,.72,.91,1][i],col));
+          c.fillStyle=light;c.fillRect(-232,-232,464,464);
+          for(let i=0;i<count;i++){
+            c.save();c.rotate(step*i);c.scale(24/count,1);
+            paint('M0 -229 Q26 -212 22 -191 Q7 -182 0 -161 Q-7 -182 -22 -191 Q-26 -212 0 -229Z',i%2?'#008000':'#002900','#b22000',1.8);
+            // Alternate a narrow bud with a divided leaf. Their side lobes
+            // meet across the seam of adjacent lancets. Leave dark lead lines.
+            if(i%2){
+              paint('M0 -219 Q18 -199 0 -178 Q-18 -199 0 -219Z','#004500','#e71c00',1.8);
+              paint('M0 -211 L4 -201 L0 -190 L-4 -201Z','#ff4900');
+            }else{
+              for(const d of [-1,1]){
+                c.save();c.scale(d,1);
+                paint('M1 -180 Q1 -207 16 -213 Q20 -194 1 -180Z','#006200','#d31300',1.9);
+                paint('M0 -166 Q6 -189 25 -190 Q18 -170 0 -166Z','#003f00','#ed0b00',1.8);
+                paint('M25 -190 Q13 -204 28 -219 Q42 -204 25 -190Z','#006a00','#bd1900',1.8);
+                paint('M1 -179 Q9 -197 11 -202 M1 -165 Q20 -181 34 -175 Q46 -171 47 -160',null,'#f00900',1.6);
+                c.restore();
+              }
+            }
+            c.restore();
+          }
+          for(let i=0;i<4;i++){
+            c.rotate(TAU/4);
+            paint('M0 -161 Q7 -37 40 -18 L0 0 L-40 -18 Q-7 -37 0 -161Z','#170700','#421100',1.6);
+            c.save();c.translate(0,-158);
+            if(pope){
+              for(const d of [-1,1]){
+                c.save();c.rotate(.65*d);
+                paint('M0 -17 L0 27 L10 27 M0 20 L8 20 M0 -17 C-21 -13 -13 -35 0 -30 C13 -35 21 -13 0 -17Z',null,'#ff8200',5);
+                c.restore();
+              }
+            }else if(id==='m15_angel'){
+              for(const d of [-1,1])for(let j=0;j<4;j++){
+                c.save();c.scale(d,1);c.rotate(.26*j);
+                paint('M0 19 Q-3 -19 20 -39 Q22 -1 0 19Z','#370d00','#972c00');c.restore();
+              }
+            }else if(id==='m5_monk'){
+              for(let j=-2;j<=2;j++){c.save();c.rotate(.59*j);paint('M0 14 Q-15 -5 0 -30 Q15 -5 0 14Z','#604400','#ff4100');c.restore()}
+            }else if(id==='m10_cardinal'){
+              paint('M-17 -32 H17 V28 L0 12 L-17 28Z','#007900','#ff4900',3);
+              paint('M0 -28V9M-10 -16H10',null,'#ff7400',4);
+            }else if(id==='m8_bishop'){
+              paint('M0 -41 Q25 -24 18 12 H-18 Q-25 -24 0 -41Z','#005e00','#ff7500',3);
+              paint('M0 -33V13M-18 3H18',null,'#ff6500',4);
+            }else{
+              paint('M0 -41 Q15 -20 0 9 Q20 -23 25 1 Q17 -4 6 8 L0 28 L-6 8 Q-17 -4 -25 1 Q-20 -23 0 9 Q-15 -20 0 -41Z','#aa3200','#ff4400');
+              paint('M-10 9H10',null,'#ff9100',4);
+            }
+            c.restore();
+          }
+          if(pope)paint('M0 -87V93 M-21 -60H21 M-31 -40H31 M-43 -20H43',null,'#a63800',7);
+          c.restore();
+          K.r().ring(230,2).ring(222,1).dots(218,count,2.4,step*.5);
+        };
+      }
+      const sanctuary = (M,x,z,fx,life,evt) => {
+        if(!evt||!evt.pillars)return false;
+        const id=windows[M.skin]?M.skin:'default', [c1,c2]=windows[id], r=evt.radius||fx;
+        const tex=X.getSigilTex('sanctuary_'+id);
+        const low=window.Renderer3D && Renderer3D.visualQuality==='performance';
+        const pane=L.SG(M,{x,z,r:r*256/232,tex,y:.07,spin0:0,spin:0,s0:1,s1:1,
+          a:.93,c1,c2,core:0x211c12,w:.26,p:life-.74,d:.48,gt:true,ro:5});
+        for(let i=-2;i<=2;i++){
+          if(low&&i%2)continue;
+          const px=x+i*r*.29,pz=z+r*(i%2?.24:-.17);
+          const fine=i%2!==0;
+          L.BM(M,{ax:px-6,ay:13,az:pz-3,bx:px,by:.08,bz:pz,width:fine?.26:3.8-.38*i,pat:0,
+            c1:fine?c2:0x293845,core:fine?0x786d4e:0x070905,w:.22,p:.13,d:1.04,delay:.12+i*.055});
         }
-        // beat 3: feathers drift down, motes of light rise
-        L.emit(M, life, 3 + fx * 0.7, G.RAIN, { x, z, r: fx * 0.85, h: 7, spd: 1.6, cells: [C.feather], size: 0.36, str: 0.01, c1: c2 });
-        L.emit(M, life, 5 + fx, G.MOTES, { x, z, r: fx * 0.8, rise: 0.9, cells: [C.spark4, C.cross], size: 0.2, life: 1.6, c1, c2, a: 0.7 });
-        L.light(M, x, z, 0.9, Math.min(life, 1.2), fx + 3);
+        L.node(M,x,.34,z,1.62,{c1:c2,w:.15,p:.12,d:.43});
+        L.emit(M,life-.55,low?4:11,(e,dt,n)=>{
+          if(pane&&pane.active&&pane.zid===e.zid&&pane.mat.uniforms.uMap.value===tex)
+            pane.mat.uniforms.uAlpha.value=.73+.12*Math.cos(e.age*TAU);
+          if(n)G.MOTES(e,dt,n);
+        },{x,z,r:r*.89,rise:1.03,cells:[C.spark4,C.cross],size:.22,life:1,c1:c2,c2:0xffffff,a:.68});
         return true;
       };
+
       let n = 0;
       Object.keys(MOT).forEach((k) => {
         const M = MOT[k];
@@ -182249,9 +182671,10 @@ composer: null,
         // the vertex stage: nearest texel at a step (kept sharp), bilinear on ramps
         'float p15H(vec2 xz, out float vd) {',
         '  vec4 T[4]; vec2 t; p15Q(xz, T, t);',
-        '  int k = t.y < 0.5 ? (t.x < 0.5 ? 0 : 1) : (t.x < 0.5 ? 2 : 3);',
-        '  vd = mod(T[k].y, 2.0);',
-        '  float lo, hi; if (p15Sh(T, lo, hi) > 0.5) return T[k].x;',
+        // P1259. Avoid ANGLE's dynamic array lookup warning for the same four texels.
+        '  vec2 nearestTile = t.y < 0.5 ? (t.x < 0.5 ? T[0].xy : T[1].xy) : (t.x < 0.5 ? T[2].xy : T[3].xy);',
+        '  vd = mod(nearestTile.y, 2.0);',
+        '  float lo, hi; if (p15Sh(T, lo, hi) > 0.5) return nearestTile.x;',
         '  return mix(mix(T[0].x, T[1].x, t.x), mix(T[2].x, T[3].x, t.x), t.y);',
         '}',
         // the fragment stage: smooth on ramps; at a step, the upper or lower tread's own height, split along the smooth
@@ -210106,6 +210529,18 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     return !!RACE_MAP[unit.raceId || 'hyuran'] && !!HN.skinPlan(unit);
   };
 
+  // P1266. The empty geometry never carries pose data. Each character still
+  // owns its mesh and onBeforeRender callback, including cinematic stand-ins.
+  function makePoseDriver() {
+    if (!HN._drvGeo) {
+      HN._drvGeo = new THREE.BufferGeometry();
+      HN._drvGeo.userData.shared = true;
+      HN._drvMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+      HN._drvMat.userData.shared = true;
+    }
+    return new THREE.Mesh(HN._drvGeo, HN._drvMat);
+  }
+
   HN.convert = function (root, unit) {
     const ud = root.userData, oldBody = ud.body;
     if (!oldBody || ud.ng198) return root;
@@ -210341,8 +210776,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     // P205 motion hook: bind unit metadata for shared motion driver
     inst.unit = unit; inst.rootMesh = root; inst.classId = unit.classId; inst.raceId = unit.raceId || 'hyuran';
     // per-hero driver: an empty, always-drawn mesh whose onBeforeRender poses the skeleton before the hero is drawn
-    const drv = new THREE.Mesh(new THREE.BufferGeometry(), HN._drvMat || (HN._drvMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })));
-    HN._drvMat.userData.shared = true;
+    const drv = makePoseDriver();
     drv.name = 'p198Driver'; drv.frustumCulled = false; drv.renderOrder = -1e9; drv.userData.ng198Driver = true; drv.userData.shared = true;
     drv.onBeforeRender = (r, s, cam) => { try { update(inst, cam); } catch (_e) {} };
     root.add(drv);
@@ -210391,8 +210825,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     inst.unit = { id: 'p1026p', classId: unit.classId, raceId: unit.raceId, skinId: unit.skinId, bodyBuild: unit.bodyBuild, alive: true }; inst.rootMesh = root; inst.classId = unit.classId; inst.raceId = unit.raceId || 'hyuran';
     const held = [];
     if (opt.held && opt.held.r && tpl.K.SOCK && tpl.K.SOCK.r) { const S = tpl.K.SOCK.r, g = opt.held.r; g.position.fromArray(S.c); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3().fromArray(S.a).normalize()); J.hand_r.add(g); held.push(g); }
-    const drv = new THREE.Mesh(new THREE.BufferGeometry(), HN._drvMat || (HN._drvMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })));
-    HN._drvMat.userData.shared = true; drv.frustumCulled = false; drv.renderOrder = -1e9; drv.userData.shared = true;
+    const drv = makePoseDriver(); drv.frustumCulled = false; drv.renderOrder = -1e9; drv.userData.shared = true;
     drv.onBeforeRender = (r, s, cam) => { try { update(inst, cam); } catch (_e) {} };   // as the game's own driver: the camera drives the per-frame state
     root.add(drv);
     setLod(inst, opt.lod == null ? 1 : opt.lod); update(inst, null);
@@ -249378,7 +249811,7 @@ window.EnemyKit206 = (function () {
      Smite on an ally: a lance of fire that bursts into light where it lands.
    - Greater Heal: wings of fire unfurl behind the ally and fold round them, under his sun halo (mega: a seraph's six wings).
    - Prayer of Mending: burning feathers, one per charge, sink into the ally; a bounce sends one feather on to the next.
-   - Holy Sanctuary: a low sunburst on the floor inside a thin edge of flame (mega: candle flames on the rim).
+   - Holy Sanctuary: P1288 projects a seraph window through the common Priest hook.
    - Divine Hymn: wings open on his back, a greatsword hangs over the field and comes down, the sunburst flares white and is
      gone; every ally in reach gets a halo, a revived one rises in a plume (mega: six wings).
    - Space (the race's ability): his sunburst shield flares in front of him; Priests have no Q and no separate basic attack.
@@ -249701,9 +250134,9 @@ window.EnemyKit206 = (function () {
   };
   X.SIGILS.p1135_sun = (K) => { K.b().glow(236, 0.42); K.g().ring(84, 5).ring(62, 2); K.r().ring(74, 2.5); sun(K, 92, 244, 24, 4); K.g().dots(73, 24, 3, 0); };
   X.SIGILS.p1135_halo = (K) => { K.r().ring(120, 5); K.g().ring(106, 2.5); sun(K, 130, 240, 20, 4.5); };
-  X.SIGILS.p1135_floor = (K) => { K.b().glow(250, 0.22); K.g().ring(58, 3).ring(46, 1.5); K.r().ring(52, 1.5); sun(K, 64, 236, 32, 2.6); }; // Holy Sanctuary: long slim rays, no bright disc
-  X.SIGIL_HI.p1135_sun = X.SIGIL_HI.p1135_floor = true;
-  const T_FLOOR = () => X.getSigilTex('p1135_floor'), T_SUN = () => X.getSigilTex('p1135_sun'), T_HALO = () => X.getSigilTex('p1135_halo');
+  X.SIGIL_HI.p1135_sun = true;
+  const T_FLOOR = () => X.getSigilTex('sanctuary_m15_angel'), T_SUN = () => X.getSigilTex('p1135_sun'), T_HALO = () => X.getSigilTex('p1135_halo');
+  const sanctuary = (x,z,r,life) => M0.fieldFx(M0,x,z,r,life,{pillars:true,radius:r});
   M0.sig = 'p1135_sun'; M0.c1 = GOLD; M0.c2 = PALE; M0.core = WHITE; M0.cells = SPARKS; M0.trail = SPARKS; M0.smoke = PALE;
 
   // ======================= 5. SPELLS =======================
@@ -249765,16 +250198,7 @@ window.EnemyKit206 = (function () {
     FL('feather', { x: ax, z: az, bx, bz, mt: fly, y: 1.5, by: 1.3, yaw, pitch: PI / 2, s: 1.9, w: 0.05, p: fly, d: 0.3, quill: 2, lick: 0.25, sway: 0.08 });
     lanceIn(bx, bz, fly);
   };
-  // Holy Sanctuary: calm for its whole life - a faint floor sunburst inside a thin edge of flame at the true radius
-  const sanctuary = (x, z, R, life, mega) => {
-    const hold = Math.max(0.3, life - 1), lo = low();
-    SG(M0, { x, z, y: 0.07, r: R * 0.97, tex: T_FLOOR(), spin0: 0, spin: 0.02, s0: 0.8, s1: 1, c2: GOLD, core: PALE, a: 0.3, w: 0.5, p: Math.max(2.5, hold), d: 0.7, ro: 5, gt: true });
-    FL('edge', { x, z, s: R, sy: 0.5, gt: 0.35, g0: 0.6, w: 0.35, p: hold, d: 0.55, a: 0.75, calm: 0.15, sway: 0.004, lick: 0.9, ro: 6 });
-    if (mega) for (let i = 0; i < (lo ? 4 : 8); i++) { // Cathedral of Dawn: candle flames stand on the rim
-      const a = (i + 0.5) / (lo ? 4 : 8) * TAU; FL('lance', { x: x + Math.sin(a) * R, z: z + Math.cos(a) * R, y: 0.05, pitch: PI / 2, s: 2.0, gt: 0.3, g0: 0.3, w: 0.3, p: Math.max(0.2, hold - 0.12 - i * 0.03), d: 0.5, delay: 0.12 + i * 0.03, a: 0.9, calm: 0.3, sway: 0.06 });
-    }
-    EM(M0, life, 3 + R * 0.6, X.G.MOTES, { x, z, r: R * 0.85, rise: 0.8, cells: SPARKS, size: 0.15, life: 1.5, c1: PALE, c2: GOLD, a: 0.7, hot: 0.1 });
-  };
+
   // a fallen ally rises: a plume of fire, then his halo over them
   const revive = (x, z) => {
     FL('plume', { x, z, s: 1.9, sy: 4.2, gt: 0.22, g0: 0.3, w: 0.08, p: 0.3, d: 0.5, sway: 0.16, delay: 0.5 });
@@ -249874,11 +250298,7 @@ window.EnemyKit206 = (function () {
     if (!mine(T)) return oSanc.apply(this, arguments);   // the hymn's reach: one thin gold ring that fades with the flash
     L.hitring(M0, x, z, r, 0.5, { c1: GOLD, c2: GOLD, a: 0.55, w: 0.1, p: 0.3, d: 0.8, delay: 0.95 });
   };
-  const oField = M0.fieldFx;
-  M0.fieldFx = function (M, x, z, fx, life, evt) {
-    if (evt && evt.pillars) return sanctuary(x, z, num(evt.radius, fx), life, num(evt.radius, 6) > 7);
-    if (oField) return oField.apply(this, arguments);
-  };
+  // P1288. Keep the common Sanctuary hook, including the seraph wing window.
   M0.sx = (M, x, z, s) => { SG(M0, { x, z, r: 1.5 * s, tex: T_SUN(), spin: 0.3, a: 0.8, w: 0.06, p: 0.16, d: 0.4 }); sparks(x, 0.6, z, 12); };
   const U = window.__PATCH_P154 && __PATCH_P154._int && __PATCH_P154._int.ULT;
   if (U && typeof U.priest === 'function') {
@@ -250629,9 +251049,12 @@ window.EnemyKit206 = (function () {
 
   // ---------------------------------------------------------------- network
   const send = (k, d) => { if (!isHostNet() || !window.NetBus77) return; try { NetBus77.send('P840_MECH', { k, b: S.bossId, key: S.key, t: +S.t.toFixed(2), d }); } catch (e) { warn(e); } };
-  const runEv = (name, d) => { const m = MECHS[S.key]; try { if (m && m.on && m.on[name]) m.on[name](d, S.live); } catch (e) { warn(e); } };
+  P.interruptVoice = () => { try { MECHS[S.key]?.silenceVoice?.(); } catch (e) { warn(e); } };
+  // Drop speech due during a combo. A delayed call can describe a mechanic that has ended.
+  const voiceBlocked = (name) => name === 'voice' && window.Combo900?.playingCombo?.();
+  const runEv = (name, d) => { const m = MECHS[S.key]; try { if (!voiceBlocked(name) && m && m.on && m.on[name]) m.on[name](d, S.live); } catch (e) { warn(e); } };
   // host: run a visual event locally and on every guest. mech.on[name](data, live)
-  const emit = (name, d) => { runEv(name, d); send('ev', { name, d }); };
+  const emit = (name, d) => { if (voiceBlocked(name)) return; runEv(name, d); send('ev', { name, d }); };
   // host: publish the drawable state (S.live.pub) to guests
   const publish = () => send('st', S.live ? S.live.pub : null);
   const onRemote = (m) => {
@@ -250730,6 +251153,7 @@ window.EnemyKit206 = (function () {
   // ---------------------------------------------------------------- draw (host and guests)
   let lastDraw = 0;
   const drawTick = () => {
+    P.syncDialogue?.();
     const now = performance.now(), dt = Math.min(0.1, (now - (lastDraw || now)) / 1000); lastDraw = now;
     if (isClient() && S.live && !paused()) {
       S.t += dt; S.quiet = (S.quiet || 0) + dt;
@@ -252134,7 +252558,7 @@ window.EnemyKit206 = (function () {
         s.pub.st = 'rise'; s.pub.end = UP + LEN;
         s.pub.reefs = [0, 1, 2, 3].map((i) => { const a = a0 + i / 4 * TAU + (rnd() - 0.5) * 0.3, c = P.clearOf({ x: Math.cos(a) * 11, z: Math.sin(a) * 11 }, SAFE); return { x: +c.x.toFixed(2), z: +c.z.toFixed(2) }; });
         s.mem.pick = {}; s.mem.tk = 0.3; s.mem.adds = [];
-        say('Climb the reef! (' + UP.toFixed(1) + 's)', 'soak', UP); bark('The deep remembers this hall. The deep wants it back.'); P.wind(S.boss, 'Rising Tide', UP);
+        say('Climb the reef! (' + UP.toFixed(1) + 's)', 'soak', UP); P.voiceCue('hall', 0.55); P.wind(S.boss, 'Rising Tide', UP);
         emit('rise', s.pub.reefs);
       },
       tick(s, dt) {
@@ -252441,21 +252865,33 @@ window.EnemyKit206 = (function () {
 
     // P1256. Send only the cue. Each listener uses their own Effects slider.
     const lines = {
-      centuries: ['I gave them centuries. They asked for one more day.', 5.3],
+      centuries: ['I gave them centuries. And still they begged for one more day.', 5.9],
+      corona: ['Even the sun kneels.', 2.3],
       sun: ['Once, they prayed for this.', 2.7],
       enough: ['Enough!', 1.7],
       night: ['You think the dark will save you? It answers to me.', 5]
     };
     const clips = new Map();
-    let speaking = null, opening = false, crossed = false;
+    let speaking = null, opening = false, crossed = false, coronaSpoken = false, lastFlare = null, quietUntil = 0;
+    const speakCue = (cue) => { quietUntil = S.runT + lines[cue][1]; emit('voice', cue); };
+    let guestOpening = null;
     const silence = () => {
+      guestOpening = null;
       if (!speaking) return;
       const { audio, bubble } = speaking;
       speaking = null;
-      if (bubble) bubble.age = bubble.dur;
+      if (bubble) { bubble.age = bubble.dur; bubble.el.remove(); }
       if (audio) audio.pause();
     };
     const syncVoice = () => {
+      if (guestOpening) {
+        if (performance.now() > guestOpening.until || guestOpening.id !== S.bossId ||
+            !Game.inRun || window.Combo900?.playingCombo?.()) guestOpening = null;
+        else if (!window._slCinematicActive && S.boss?.alive && S.boss.id === S.bossId) {
+          guestOpening = null;
+          return speak('centuries');
+        }
+      }
       if (!speaking) return;
       const { audio, bubble } = speaking;
       if (!Game.inRun || !S.boss || !S.boss.alive || !Game.players.some(p => p.alive) ||
@@ -252470,6 +252906,13 @@ window.EnemyKit206 = (function () {
       else audio.play().catch(() => {}); // blocked playback still has the complete caption
     };
     const speak = (cue) => {
+      // The opening packet can beat the guest's intro or first boss snapshot.
+      // Only this line may wait. Combo starts and newer cues cancel it.
+      if (cue === 'centuries' && S.remote && !window.Combo900?.playingCombo?.() &&
+          (window._slCinematicActive || !S.boss || S.boss.id !== S.bossId)) {
+        guestOpening = { id: S.bossId, until: performance.now() + 3000 };
+        return;
+      }
       if (!S.boss || !S.boss.alive || !Object.hasOwn(lines, cue)) return;
       silence();
       const [text, dur] = lines[cue];
@@ -252479,7 +252922,7 @@ window.EnemyKit206 = (function () {
       bubble.dur = dur; bubble.voiced = true;
       let audio = clips.get(cue);
       if (!audio) {
-        audio = new Audio('music/voice_solarius_' + cue + '.mp3');
+        audio = new Audio('music/voice_solarius_' + cue + '.mp3?v=1263');
         clips.set(cue, audio);
       } else audio.currentTime = 0;
       speaking = { audio, bubble, held: null };
@@ -252490,17 +252933,26 @@ window.EnemyKit206 = (function () {
       patterns: ['partyWave', 'solarius_eclipse'],
       summary: 'Sun and Shadow (stay in the moving shadow; at 50%, the moving light) • Out-in eclipse • Acolytes (50%)',
       warm() { field(); decal('sol_shade', 0, shade, 1, { ro: 5 }); decal('sol_pool', 0, pool, 1, { ro: 5, add: true }); sig('p943_crk3'); sig('p943_frost2'); decal('sol_mwash', 0, moonWash, 1, { ro: 5, add: true }); return [column(), rainShaft(), rainStar(), rainHit(), motes()]; },
-      engage(b) { b.mechTimer = 3; opening = true; crossed = false; S.solarSpoken = null; },
+      engage(b) { b.mechTimer = 3; opening = true; crossed = coronaSpoken = false; lastFlare = null; quietUntil = 0; S.solarSpoken = null; },
       leave: silence,
+      silenceVoice: silence,
       idle: syncVoice,
       stop() { P.unwind(S.boss); P.rest(S.boss, 6); if (S.boss) S.boss.patternCursor = 1; }, // the eclipse next, well clear of this: its shadow kills, this one shelters
       // the eclipse's second half (the donut) is still owed while pendingSeq runs: don't start on top of it
       always(dt, b) {
         // The intro hides overhead speech. Start once control returns.
-        if (opening) { opening = false; emit('voice', 'centuries'); }
-        if (!crossed && phaseOf() >= 1) { crossed = true; emit('voice', 'enough'); }
+        if (opening) { opening = false; speakCue('centuries'); }
+        if (!crossed && phaseOf() >= 1) { crossed = true; speakCue('enough'); }
         P.waitAffix(); if (S.live || S.cd <= 0.7) b.mechTimer = Math.max(b.mechTimer || 0, 0.6); // P110 warns for a pattern even when the base refuses it: never let it try
         const on = (Game.telegraphs || []), ecl = !!b.pendingSeq || on.some((t) => t && t.sourceId === b.id && (t.kind === 'outer_safe' || t.kind === 'donut')), tb = on.some((t) => t && (t.kind === 'tankbuster' || t.kind === 'tank_tower'));
+        if (ecl && !coronaSpoken) {
+          // Only the start of the outward dodge. Never queue a late line on the return.
+          const flare = on.find(t => t && t.sourceId === b.id && t.kind === 'outer_safe');
+          if (flare && flare.id !== lastFlare) {
+            lastFlare = flare.id;
+            if (S.runT >= quietUntil && !window.Combo900?.playingCombo?.()) { coronaSpoken = true; speakCue('corona'); }
+          }
+        }
         if (ecl && !S.live) { if (S.cd < 5) S.cd = 5; b.mechTimer = Math.max(b.mechTimer || 0, 3); b._p49bTbCd = Math.max(b._p49bTbCd || 0, 2.5); b._p49bHeroicCd = Math.max(b._p49bHeroicCd || 0, 2.5); } // one thing at a time
         else if (tb) b.mechTimer = Math.max(b.mechTimer || 0, 1);
         if (!S.live && b.pendingSeq && S.cd < 0.3) { S.cd = 0.3; b.mechTimer = Math.max(b.mechTimer || 0, 0.6); }
@@ -252509,7 +252961,7 @@ window.EnemyKit206 = (function () {
         const night = phaseOf() >= 1, t = alive().find((p) => p.role === 'tank') || alive()[0], a = t ? Math.atan2(t.z, t.x) + (rnd() - 0.5) * 2.4 : rnd() * TAU;
         s.pub.m = night ? 'night' : 'sun'; s.pub.st = s.pub.m + '_warn'; s.pub.a = +a.toFixed(3); s.pub.d = rnd() < 0.5 ? -1 : 1; s.pub.r = +(Math.min(R() - 8, 6 + rnd() * 2.5)).toFixed(2); s.mem.tk = 0.2;
         say((night ? 'Follow the sun! (' : 'Follow the moon! (') + WARN.toFixed(1) + 's)', 'soak', WARN);
-        if (!S.solarSpoken || S.solarSpoken !== s.pub.m) { S.solarSpoken = s.pub.m; emit('voice', s.pub.m); }
+        if (!S.solarSpoken || S.solarSpoken !== s.pub.m) { S.solarSpoken = s.pub.m; speakCue(s.pub.m); }
         P.wind(S.boss, night ? 'Put Out the Sun' : 'Merciless Noon', WARN);
         emit('call', s.pub.m);
       },
@@ -255137,7 +255589,7 @@ window.EnemyKit206 = (function () {
       start(s) {
         const o = Math.floor(rnd() * 8), d = rnd() < 0.5 ? 1 : -1; // no two neighbours in one volley, so there is always a safe pane next door
         s.pub.v = [[0, 3, 6], [1, 4, 7], [2, 5]].map((l) => l.map((k) => ((o + d * k) % 8 + 8) % 8)); s.pub.b = 0; s.mem.w = 0; emit('form');
-        bark('Kneel beneath my window.');
+        P.voiceCue('shatter', 0);
       },
       tick(s) {
         if (S.boss.aureliaDive) { dropTg(); return true; } // the sky dive takes over the floor
@@ -258274,11 +258726,33 @@ window.EnemyKit206 = (function () {
           const a0 = sh + k / n * 6.28318, a1 = sh + (k + 1) / n * 6.28318, t = 40 + rng() * 14 | 0;
           g.fillStyle = 'rgb(' + (t + 6) + ',' + (t + 3) + ',' + t + ')';
           g.beginPath(); g.arc(0, 0, r1, a0, a1); g.arc(0, 0, r0, a1, a0, true); g.closePath(); g.fill();
+          // P1255. A worn chamfer catches the west light along each slab.
+          g.save(); g.clip(); g.beginPath();
+          g.arc(2, 1.5, r1, a0, a1); g.arc(2, 1.5, r0, a1, a0, true); g.closePath();
+          g.strokeStyle = 'rgba(188,171,135,.14)'; g.lineWidth = 4; g.stroke(); g.restore();
         }
-        g.strokeStyle = 'rgba(6,5,5,0.9)'; g.lineWidth = S * 0.0016;
+        g.strokeStyle = 'rgba(6,5,5,0.78)'; g.lineWidth = S * 0.0016;
         for (let k = 0; k < n; k++) { const a = sh + k / n * 6.28318; g.beginPath(); g.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); g.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); g.stroke(); }
         g.beginPath(); g.arc(0, 0, r1, 0, 6.28318); g.stroke();
       }
+      // Fracture lines in the stone, laid under the inlay. Each vein follows
+      // a broad seam with a broken mineral edge and a few finer offshoots.
+      g.save();
+      const vein = (x, y, a, n, b) => {
+        g.beginPath(); g.moveTo(x, y);
+        for (let k = 0; k < n; k++) {
+          const d = 3 + rng()*8, dir = a + (rng()-.5)*1.6;
+          x += Math.cos(dir)*d; y += Math.sin(dir)*d;
+          g.lineTo(x,y);
+          if (b && rng()<.08) {
+            g.lineTo(x+d*1.8,y-d); g.lineTo(x+3*d,y-d*.8); g.moveTo(x,y);
+          }
+        }
+        g.lineWidth = b ? 5 : 2; g.strokeStyle = 'rgba(10,8,8,.09)'; g.stroke();
+        g.lineWidth = b ? 1.3 : .8; g.strokeStyle = 'rgba(197,195,178,.09)'; g.stroke();
+      };
+      for (let k=0;k<450;k++) vein((rng()-.5)*S,(rng()-.5)*S,-.54+rng()*.36,6+Math.floor(rng()*28),k%4===0);
+      g.restore();
       // veins and wear
       for (let i = 0; i < 900; i++) {
         const a = rng() * 6.28, r = Math.sqrt(rng()) * R, x = Math.cos(a) * r, y = Math.sin(a) * r, l = S * (0.01 + rng() * 0.04), b = rng() * 6.28;
@@ -258294,16 +258768,16 @@ window.EnemyKit206 = (function () {
       for (let i = 0; i < 32; i++) { // flame rays, long and short, each a pointed wavy blade
         const a = Math.PI / 2 + (i + 0.5) / 32 * Math.PI, L = (i % 2 ? 0.7 : 0.94) * RM, w = (i % 2 ? 0.05 : 0.075) * RM, r0 = RM * 0.24;
         g.save(); g.rotate(a); g.beginPath(); g.moveTo(r0, -w); g.quadraticCurveTo((r0 + L) * 0.55, -w * 1.6, L, 0); g.quadraticCurveTo((r0 + L) * 0.55, w * 0.4, r0, w); g.closePath();
-        g.fillStyle = i % 2 ? '#3a2f24' : '#40342a'; g.fill(); g.strokeStyle = i % 2 ? 'rgba(150,112,52,0.5)' : 'rgba(161,122,54,0.8)'; g.lineWidth = S * (i % 2 ? 0.001 : 0.0014); g.stroke(); g.restore();
+        g.fillStyle = i % 2 ? '#51381d' : '#765127'; g.fill(); g.strokeStyle = i % 2 ? 'rgba(150,112,52,0.5)' : 'rgba(161,122,54,0.8)'; g.lineWidth = S * (i % 2 ? 0.001 : 0.0014); g.stroke(); g.restore();
       }
       g.restore();
       g.save(); g.beginPath(); g.arc(0, 0, RM, -Math.PI / 2, Math.PI / 2); g.closePath(); g.clip();
-      gr = g.createRadialGradient(0, 0, RM * 0.15, 0, 0, RM); gr.addColorStop(0, '#2c2e35'); gr.addColorStop(1, '#25272d'); g.fillStyle = gr; g.fillRect(0, -RM, RM, RM * 2);
+      gr = g.createRadialGradient(0, 0, RM * 0.15, 0, 0, RM); gr.addColorStop(0, '#202a4b'); gr.addColorStop(1, '#151b31'); g.fillStyle = gr; g.fillRect(0, -RM, RM, RM * 2);
       for (let i = 0; i < 70; i++) { const a = -Math.PI / 2 + rng() * Math.PI, r = RM * (0.28 + rng() * 0.68), s = S * (0.0012 + rng() * 0.0022); g.fillStyle = 'rgba(160,166,178,' + (0.12 + rng() * 0.2).toFixed(2) + ')'; g.beginPath(); g.arc(Math.cos(a) * r, Math.sin(a) * r, s, 0, 6.28); g.fill(); }
       for (let i = 0; i < 7; i++) { // the moon's phases round the night half
         const a = -Math.PI / 2 + (i + 0.5) / 7 * Math.PI, cx = Math.cos(a) * RM * 0.66, cy = Math.sin(a) * RM * 0.66, r = RM * 0.085, f = (i - 3) / 3;
         g.fillStyle = SIL; g.beginPath(); g.arc(cx, cy, r, 0, 6.28); g.fill();
-        g.fillStyle = '#272930'; g.beginPath(); g.arc(cx + f * r * 1.15, cy, r * 0.98, 0, 6.28); g.fill();
+        g.fillStyle = '#151d39'; g.beginPath(); g.arc(cx + f * r * 1.15, cy, r * 0.98, 0, 6.28); g.fill();
         g.strokeStyle = SILL; g.lineWidth = S * 0.001; g.beginPath(); g.arc(cx, cy, r, 0, 6.28); g.stroke();
       }
       g.restore();
@@ -258328,6 +258802,32 @@ window.EnemyKit206 = (function () {
         g.restore();
       }
       ring(R * 0.83, S * 0.0018, 'rgba(180,138,60,0.75)'); ring(R * 0.92, S * 0.0018, 'rgba(169,175,186,0.7)'); ring(R * 0.985, S * 0.007, GOLD);
+      // Baked daylight falling through the western arcade. The shadow side
+      // takes blue skylight. Keep the central emblems and attack cues legible.
+      g.save();
+      const wash = (stops) => {
+        for (const [t, c] of stops) gr.addColorStop(t, c);
+        g.fillStyle = gr; g.fillRect(-h, -h, S, S);
+      };
+      g.globalCompositeOperation = 'multiply';
+      gr = g.createLinearGradient(-R, 0, R, 0);
+      wash([[0, '#ffedcb'], [.42, '#fff0d8'], [.58, '#9eaff2'], [1, '#8397da']]);
+      g.globalCompositeOperation = 'screen';
+      gr = g.createLinearGradient(-R, 0, R, 0);
+      wash([[0, '#140c04'], [.32, '#211305'], [.54, '#01030b'], [1, '#020b1d']]);
+      g.rotate(.27);
+      for (const offset of [-.72, -.37, 0, .37, .72]) {
+        const y = R * offset, w = R * .16;
+        g.save(); g.translate(-R*.68, y); g.scale(R*.86, w);
+        gr = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+        gr.addColorStop(0, '#281b0b'); gr.addColorStop(.54, '#180f07'); gr.addColorStop(1, '#000');
+        g.fillStyle = gr; g.fillRect(-1, -1, 2, 2);
+        g.restore();
+      }
+      g.globalCompositeOperation = 'multiply';
+      gr = g.createRadialGradient(0,0,R*.7,0,0,R);
+      wash([[0,'#ffffff'], [.64,'#eeeef5'], [1,'#87859a']]);
+      g.restore();
     });
 
     // banners: the sun's on old gold (west), the moon's on night blue (east); swallowtailed, fringed
@@ -258865,6 +259365,20 @@ window.EnemyKit206 = (function () {
       if (!isLow) { shaft(285, -9, 5, 0xffc26a, 0.07, 3.0); shaft(255, -10, -6, 0xffc26a, 0.06, 2.6); shaft(270, -4, 0, 0xffb35a, 0.05, 3.4); shaft(75, 10, 5, 0x9fb6ff, 0.045, 2.4); shaft(105, 9, -6, 0x9fb6ff, 0.04, 2.2); }
 
       bakeInstances(hold, T, !isLow);
+      // Tint only this temple's stone instances. The original materials are
+      // shared with other rooms. Recessed wall bays sit behind the lit columns.
+      const sunStone = new THREE.Color(1.12, .84, .54), moonStone = new THREE.Color(.48, .65, .94);
+      const bounce = new THREE.Color();
+      for (const o of hold.children) {
+        if (!o.isInstancedMesh || (o.material !== marble && o.material !== ashlar && o.material !== stepM)) continue;
+        for (let i = 0; i < o.count; i++) {
+          o.getMatrixAt(i, m4); v3.setFromMatrixPosition(m4);
+          const recess = o.material === ashlar ? .68 : 1;
+          const lift = .68 + .32 * sst(Y_STY, Y_STY + 3, v3.y);
+          bounce.copy(sunStone).lerp(moonStone, sst(-6, 6, v3.x)).multiplyScalar(recess * lift);
+          o.setColorAt(i, bounce);
+        }
+      }
       hold.traverse((o) => { if (o === hold) return; tagNoCam(o); if (o.isMesh) o.userData.p153skip = true; o.updateMatrix(); o.updateMatrixWorld(true); o.matrixAutoUpdate = false; });
       wingG.add(hold);
     };
@@ -265569,7 +266083,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       const who = force ? force.map((c) => (typeof c === 'string' ? { classId: c, raceId: 'hyuran', skinId: 'default', name: c } : c)) : l;
       C.last = who.map((p) => p.classId); C.left = 17;
       spots(who.length, 9, 5, [S.boss].concat(alive()).map((p) => ({ x: p.x * 1, z: p.z * 1 })).slice(0, 1), 6).forEach((q, i) => { if (who[i]) { spawnClone(who[i], q); emit('rise', { x: q.x, z: q.z }); } });
-      say('Kill the clones!', 'kill', 3); bark('You are your own undoing.');
+      say('Kill the clones!', 'kill', 3); P.voiceCue('copies', 0.65);
     };
     V.dismiss = () => dismiss(); V.summon = (list) => { V.force = list; summon(); }; // tests
     const dismiss = () => { C.seen.clear(); clones().forEach((e) => { emit('gone', { x: +e.x.toFixed(1), z: +e.z.toFixed(1) }); e.alive = false; e.casting = null; e._deadAt = performance.now(); }); pend = []; for (let i = Game.telegraphs.length - 1; i >= 0; i--) { const t = Game.telegraphs[i]; if (t && t.p840 && t.sourceId !== S.bossId) Game.telegraphs.splice(i, 1); } };
@@ -265667,7 +266181,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
         s.pub.st = 'form'; s.pub.d = alive().map((p) => p.id); s.mem.goal = {}; s.mem.wait = {}; s.pub.d.forEach((id) => { s.mem.wait[id] = rnd() * 1.2; });
         alive().forEach((p) => { try { Combat.addDebuff(p, { id: 'p840_double', icon: '👥', remaining: TIME + 0.4, cleansable: false, sourceId: S.bossId }); } catch (_e) {} });
         P.wind(S.boss, 'Void Doubles', FORM); emit('open', {});
-        say('Double into the rift! (8s)', 'move', 4); bark('Meet yourselves.');
+        say('Double into the rift! (8s)', 'move', 4); P.voiceCue('improvement', 0.65);
       },
       tick(s) {
         const t = S.t, P_ = s.pub;
@@ -267097,6 +267611,135 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       leave() { gateView(true); slots.clear(); hits.length = 0; clearAttacks(); unpose(); Game.players && Game.players.forEach((p) => { if (p) p._kitBurn = null; }); }
     };
   })();
+  // P1280. The host schedules speech in encounter time. Guests receive only a cue.
+  {
+    const cast = {
+      aurelia: {
+        mercy: ['Mercy? I asked for that once.', 4.05],
+        shatter: ['Shatter!', 2.52],
+        kneel: ['I will never kneel!', 2.9],
+        choir: ['Do you hear them? They’re still singing.', 4.5]
+      },
+      kaelthyr: {
+        vault: ['I locked this vault from the inside.', 4.6],
+        friends: ['Wake up, old friends.', 3.6],
+        hall: ['The deep remembers this hall.', 3.5],
+        breath: ['And still you breathe.', 3.6],
+        gulls: ['I can hear the gulls.', 3.5]
+      },
+      nyxara: {
+        audience: ['Oh, you may rise. I do enjoy a little ambition.', 5.45],
+        copies: ['I prefer the copies.', 3.15],
+        improvement: ['There. A slight improvement.', 3.8],
+        court: ['Darlings, do see them out.', 3.7],
+        dismiss: ['I said, dismiss them.', 3.6],
+        inconvenient: ['How very inconvenient.', 3.85]
+      }
+    };
+    const clips = new Map(), spoken = new Set();
+    let current, waiting, pending, phase, quiet;
+    const blocked = () => window.Combo900?.playingCombo?.();
+    function stop() {
+      pending = waiting = null;
+      finishLine();
+    }
+    function finishLine() {
+      if (!current) return;
+      current.audio.pause();
+      current.bubble.age = current.bubble.dur;
+      current.bubble.el.remove();
+      current = null;
+    }
+    function play(key, cue) {
+      if (!Object.hasOwn(cast[key], cue) || blocked() || S.key !== key) return;
+      const opening = cue === Object.keys(cast[key])[0];
+      if (S.remote && opening && (window._slCinematicActive || S.boss?.id !== S.bossId)) {
+        waiting = { key, cue, id: S.bossId, end: performance.now() + 3000 };
+        return;
+      }
+      if (!S.boss?.alive || S.boss.id !== S.bossId || window._slCinematicActive) return;
+      stop();
+      const [text, duration] = cast[key][cue];
+      bark(text);
+      const bubble = UI.barkItems.at(-1);
+      if (!bubble || bubble.entityId !== S.bossId || bubble.el.textContent !== text) return;
+      bubble.dur = duration; bubble.voiced = bubble.encounterSpeech = true;
+      const url = 'music/voice_' + key + '_' + cue + '.mp3?v=1280';
+      if (!clips.has(url)) clips.set(url, new Audio(url));
+      const audio = clips.get(url);
+      audio.currentTime = 0;
+      current = { audio, bubble, key, cue, held: null };
+      P.syncDialogue();
+    }
+    P.syncDialogue = () => {
+      if (!current && !waiting && !pending) return;
+      if (!Game.inRun || blocked() || !Game.players.some(u => u.alive)) return stop();
+      if (waiting) {
+        const w = waiting;
+        if (w.key !== S.key || w.id !== S.bossId || performance.now() > w.end) return stop();
+        if (!window._slCinematicActive && S.boss?.alive && S.boss.id === w.id) {
+          waiting = null;
+          play(w.key, w.cue);
+        }
+        return;
+      }
+      if (!current) return;
+      const { audio, bubble, key, cue } = current;
+      if (!S.boss?.alive || key !== S.key || bubble.entityId !== S.bossId || window._slCinematicActive) return stop();
+      if (!bubble.el.isConnected || bubble.age >= bubble.dur) return finishLine();
+      const hold = paused();
+      // Let the glass warning through and fade the reef echo before the flood.
+      const fade = cue === 'shatter' ? Math.max(0, Math.min(1, (1.03 - bubble.age) / 0.26)) :
+        cue === 'hall' ? Math.max(0, Math.min(1, (3.45 - bubble.age) / 0.45)) : 1;
+      const gain = AudioSys.muted ? 0 : (window.__PATCH_P168?.get() ?? 0.6) * fade;
+      if (audio.volume !== gain) audio.volume = gain;
+      if (hold === current.held || audio.ended) return;
+      current.held = hold;
+      if (hold) audio.pause();
+      else audio.play().catch(() => {}); // Keep captions when browser autoplay is blocked.
+    };
+    P.voiceCue = (cue, delay) => {
+      if (!cast[S.key]?.[cue] || spoken.has(cue) || blocked() || isClient()) return;
+      if (pending && pending.at <= S.runT + delay) return;
+      pending = { cue, at: S.runT + delay };
+    };
+    P.voiceDive = boss => {
+      if (boss !== S.boss || S.key !== 'aurelia') return false;
+      P.voiceCue('kneel', 0.65);
+      return true;
+    };
+    for (const [key, lines] of Object.entries(cast)) {
+      const m = MECHS[key], { engage, always, leave } = m;
+      const cues = Object.keys(lines);
+      m.engage = function (boss) {
+        stop(); spoken.clear(); phase = 0; quiet = 0;
+        engage?.call(this, boss);
+        P.voiceCue(cues[0], 0);
+      };
+      m.leave = function () { stop(); leave?.call(this); };
+      m.silenceVoice = stop;
+      m.on.voice = cue => play(key, cue);
+      m.always = function (dt, boss) {
+        always?.call(this, dt, boss);
+        if (phaseOf() > phase) {
+          phase = phaseOf();
+          if (key === 'kaelthyr') P.voiceCue(phase === 1 ? 'friends' : 'breath', 0.65);
+          if (key === 'nyxara' && (phase === 1 || spoken.has('court'))) P.voiceCue(phase === 1 ? 'court' : 'dismiss', 0.65);
+        }
+        // A dead boss has no nameplate. Give the last line to the last stand.
+        if (boss.hp > 0 && boss.hp <= boss.maxHp * 0.1 && blocked()) spoken.add(cues.at(-1));
+        if (!S.live && !boss.phaseLocked && !boss.casting && !pending && S.runT >= quiet &&
+            boss.hp > 0 && boss.hp <= boss.maxHp * 0.1) P.voiceCue(cues.at(-1), 0);
+        if (!pending || S.runT < pending.at) return;
+        const { cue } = pending;
+        pending = null;
+        if (blocked() || S.runT < quiet || boss.casting?.interruptible) return;
+        spoken.add(cue);
+        quiet = S.runT + lines[cue][1];
+        emit('voice', cue);
+      };
+    }
+  }
 
 // ===================================================================== PATCH_P860: time freezes hold co-op guests too
 // Every freeze (pause, boss intro, waiting for boons, countdown, Pegasus's card roulette) used to be decided by each page for
@@ -267233,20 +267876,24 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     return p;
   };
   /* P1128: what a combo does, by how many of its two heroes have their ultimate mega-evolved (rank 4; the Cartomancer's cards have ranks of
-     their own, his R an ordinary one). Boss hit and length are the same for every pair, the rest is the pair's land.lv[0..2]. */
+     their own, his R an ordinary one). Each pair may override the fallback strike and duration in land.lv[0..2]. */
   const HIT = [0.08, 0.09, 0.1], LAST = [10, 12, 14];
   const megaUlt = (u) => !!(u && u.abilityRanks && u.abilityRanks[4] >= 4);
   const megas = (a, b) => (megaUlt(a) ? 1 : 0) + (megaUlt(b) ? 1 : 0);
-  const landOf = (p, n) => Object.assign({ dmg: HIT[n], dur: LAST[n] }, (p.land && p.land.lv && p.land.lv[n]) || {});
+  const landOf = (p, n, a) => {
+    const level = n === 1 && p.land?.megaA && megaUlt(a) ? p.land.megaA : p.land?.lv?.[n];
+    return Object.assign({ dmg: HIT[n], dur: LAST[n] }, level);
+  };
   const buffOf = (p, n) => p.buffId + (n ? '_' + n : '');
   const pc = (v) => +(v * 100).toFixed(1) + '%';
   CB.megas = megas; CB.landOf = landOf;
   // [name in the panel, name in its tooltip, value]
-  const GAINS = [['Boss', 'Boss health lost', (d) => pc(d.dmg)], ['Expose', 'Boss damage taken', (d) => d.bossVuln && '+' + pc(d.bossVuln)], ['Heal', 'Party heal', (d) => d.heal && pc(d.heal)], ['Shield', 'Party shield', (d) => d.shield && pc(d.shield)], ['Revive', 'Allies revived', (d) => d.revive && String(d.revive)],
+  const GAINS = [['Boss', 'Boss health lost', (d) => pc(d.dmg)], ['Expose', 'Boss damage taken', (d) => d.bossVuln && '+' + pc(d.bossVuln)], ['Heal', 'Party heal', (d) => d.heal && pc(d.heal)], ['Shield', 'Party shield', (d) => d.shield && pc(d.shield)], ['Revive', 'Allies revived', (d) => d.revive && String(d.revive)], ['', 'Revival health', (d) => d.reviveHp && pc(d.reviveHp)],
     ['Damage', 'Damage', (d) => d.buff.dmg && '+' + pc(d.buff.dmg)], ['Guard', 'Damage taken', (d) => d.buff.dr && '-' + pc(d.buff.dr)], ['Haste', 'Haste', (d) => d.buff.haste && '+' + pc(d.buff.haste)], ['', 'Move speed', (d) => d.buff.speed && '+' + pc(d.buff.speed)],
+    ['Ult recharge', 'Ultimate recharge speed', (d) => d.buff.ultRate && '+' + pc(d.buff.ultRate)],
     ['Crit', 'Critical chance', (d) => d.buff.crit && '+' + pc(d.buff.crit)], ['Leech', 'Leech', (d) => d.buff.leech && '+' + pc(d.buff.leech)], ['', 'Healing received', (d) => d.buff.healRec && '+' + pc(d.buff.healRec)], ['Regen', 'Healing per second', (d) => d.buff.hot && pc(d.buff.hot)], ['', 'Lasts', (d) => d.dur + ' s']];
-  const gainLine = (p, n) => { const d = landOf(p, n); return GAINS.map((g) => { const v = g[0] && g[2](d); return v ? g[0] + ' ' + v.replace(/^[+-]/, '') : ''; }).filter(Boolean).slice(0, 4).join(' · '); };
-  const gainTable = (p, n) => { const ds = [0, 1, 2].map((q) => landOf(p, q));
+  const gainLine = (p, n, a) => { const d = landOf(p, n, a); return GAINS.map((g) => { const v = g[0] && g[2](d); return v ? g[0] + ' ' + (g[0] === 'Ult recharge' ? v : v.replace(/^[+-]/, '')) : ''; }).filter(Boolean).slice(0, 4).join(' · '); };
+  const gainTable = (p, n, a) => { const ds = [0, 1, 2].map((q) => landOf(p, q, a));
     return '<div class="cb-tip" style="--cb:' + p.color + '"><div class="cb-tip-t">' + CB.icon(p, 18) + '<b>' + p.name + '</b></div><div class="cb-tip-s">' + p.short + '</div><table><tr><th></th>' +
       ['Normal', 'One mega', 'Both mega'].map((t, q) => '<th' + (q === n ? ' class="on"' : '') + '>' + t + '</th>').join('') + '</tr>' +
       GAINS.map((g) => { const v = ds.map((d) => g[2](d) || ''); return v.some(Boolean) ? '<tr><td>' + g[1] + '</td>' + v.map((t, q) => '<td' + (q === n ? ' class="on"' : '') + '>' + (t || '–') + '</td>').join('') + '</tr>' : ''; }).join('') + '</table></div>'; };
@@ -267384,6 +268031,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
   /* P1126: a scene that has the stage to itself. A live scene (two AI heroes' combo with nobody wanting cutscenes) plays inside the running
      fight: it blocks nobody's keys or requests, only a second scene starting on top of it. */
   const staged = () => !!(S.scene && !S.scene.live);
+  CB.playingCombo = () => !!S.scene;
   const aiStaged = () => staged() && !!S.scene.ai;   /* P1137: two AI heroes' full cutscene */
   const wantScenes = () => (Game.players || []).some((p) => p && !p.isAI && (p === me() ? CB.scenesOn() : S.prefs[p.clientId] !== false));
 
@@ -267411,6 +268059,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     [A, B].forEach((u) => { try { u.res = Math.max(0, u.res - Combat.getAbilityEffectiveCost(u, 4)); u.cds[4] = Math.max(u.cds[4] || 0, Combat.getAbilityEffectiveCd(u, 4)); } catch (e) { warn(e); } });
     S.used[p.id] = true; S.cd[p.id] = S.clock + T.CD; S.pend = S.pend.filter((q) => q !== k); S.avail = {}; S.stats.gos++;
     const m = { op: 'go', p: p.id, a: A.id, b: B.id, boss: boss.id, yaw: +stageYaw(boss, A, B, 20).toFixed(3), full: wantScenes() ? 1 : 0, mg: megas(A, B) };
+    if (p.id === 'eclipse_hymn') m.eqNight = Combat.isEquinoxNight(A);
     send(m); if (S.pend.length) say(); startScene(m);
   };
   // PATCH_P1125: Separate host-only path for two living AI heroes to execute their combo ultimate together.
@@ -267490,6 +268139,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     [A, B].forEach((u) => { try { u.res = Math.max(0, u.res - Combat.getAbilityEffectiveCost(u, 4)); u.cds[4] = Math.max(u.cds[4] || 0, Combat.getAbilityEffectiveCd(u, 4)); } catch (e) { warn(e); } });
     S.used[p.id] = true; S.cd[p.id] = S.clock + T.CD; S.aiUsed = true; S.aiWait = null; S.stats.gos++; S.stats.aiGos++;
     const m = { op: 'go', p: p.id, a: A.id, b: B.id, boss: boss.id, yaw: +stageYaw(boss, A, B, 20).toFixed(3), full: aiFull() ? 1 : 0, ai: 1, mg: megas(A, B) };
+    if (p.id === 'eclipse_hymn') m.eqNight = Combat.isEquinoxNight(A);
     send(m); startScene(m);
   };
   const hostTickAi = (dt, boss) => {
@@ -268115,8 +268765,8 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   const tipOff = () => { if (!tipFor) return; tipFor = ''; if (UI._tooltipKind === 'combo900') UI.hideTooltip(); };
   const tipDraw = () => {
     const m = me(), q = m && partnerFor(m), tip = document.getElementById('game-tooltip'); if (!q || !tip) return tipOff();
-    const n = megas(m, q.mate), key = q.p.id + n; if (tipFor === key && UI._tooltipKind === 'combo900') return;
-    tipFor = key; UI._tooltipKind = 'combo900'; tip.style.left = tip.style.top = '6px'; tip.innerHTML = gainTable(q.p, n); tip.style.display = 'block';
+    const n = megas(m, q.mate), first = m.classId === q.p.a ? m : q.mate, key = q.p.id + n + megaUlt(first); if (tipFor === key && UI._tooltipKind === 'combo900') return;
+    tipFor = key; UI._tooltipKind = 'combo900'; tip.style.left = tip.style.top = '6px'; tip.innerHTML = gainTable(q.p, n, first); tip.style.display = 'block';
     /* beside the panel, never over it: right where there is room, else left */
     const r = ui.p.getBoundingClientRect(), t = tip.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
     tip.style.left = Math.round(r.right + 8 + t.width <= vw - 6 ? r.right + 8 : Math.max(6, r.left - 8 - t.width)) + 'px';
@@ -268159,7 +268809,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     const pulsing = isAsking && now() < S.pulseT;
     setAbAskPulse(pulsing, p.color);
 
-    let stateCls = '', stateTxt = 'Standby', hintTxt = '', gainTxt = gainLine(p, n);
+    let stateCls = '', stateTxt = 'Standby', hintTxt = '', gainTxt = gainLine(p, n, m.classId === p.a ? m : mate);
     const left = !cooling && k && k.ready ? (isGuest() ? (k.c > 0 ? Math.max(0.06, k.c - (now() - k.at)) : 0) : (k.hold > 0 ? Math.max(0.06, T.HOLD - k.hold) : 0)) : 0;
     if (k) {
       /* the line above the R key says what it waits for, the line beside the key what R does */
@@ -268561,8 +269211,10 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   const V = () => new THREE.Vector3();
   const startScene = (g) => {
     const p = CB.byId[g.p], R = Renderer3D; if (!p) return;
+    // Interrupt speech on each client before the first sound, even for live AI hits.
+    window.__P840?.interruptVoice?.();
     const ai = !!g.ai, live = ai && !g.full;   /* P1126: live: two AI heroes' combo, played inside the running fight; P1137: full, it is a cutscene like any other */
-    if (ai && (staged() || window._slCinematicActive)) { if (isHost()) land({ pair: p, mega: g.mg, A: { u: unit(g.a) }, B: { u: unit(g.b) }, boss: (Game.enemies || []).find((e) => e && e.id === g.boss) }); return; }   /* a boss entrance or a hero's own scene has the screen: only the blow */
+    if (ai && (staged() || window._slCinematicActive)) { if (isHost()) land({ pair: p, mega: g.mg, eqNight: g.eqNight, A: { u: unit(g.a) }, B: { u: unit(g.b) }, boss: (Game.enemies || []).find((e) => e && e.id === g.boss) }); return; }   /* a boss entrance or a hero's own scene has the screen: only the blow */
     /* P1137: what an AI pair's cutscene puts back: the mouse buttons held to run, a spell being aimed and a hold of R. On the host it waited for
        both of those; on a guest they may have crossed its start on the way. */
     const keep = ai && !live ? { l: Game.mouseLeftDown, r: Game.mouseRightDown, aim: aiming() ? Game.aimingSlot : null, hold: S.hold.active && !S.hold.done } : null;
@@ -268572,7 +269224,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     const full = g.full !== 0, cam = R.camera, win = full ? [0, p.dur] : [Math.max(0, p.hitAt - 0.4), p.hitAt + 0.65];
     let fr = {}; try { fr = __PATCH_P111.computeBossFraming(boss, bm, cam, R.arenaRadius || 21, null) || {}; } catch (e) { warn(e); }
     const O = new THREE.Vector3(boss ? boss.x : 0, Math.max(0, fr.floorY || 0), boss ? boss.z : 0), F = new THREE.Vector3(Math.sin(g.yaw), 0, Math.cos(g.yaw)), Sd = new THREE.Vector3(-F.z, 0, F.x);
-    const x = S.scene = { pair: p, mega: g.mg, A, B, boss, bm, ai, live, keep, full, myCam: full && CB.scenesOn(), t: win[0], t0: win[0], t1: win[1], last: performance.now(), wall: performance.now(), cues: new Set(), O, F, Sd, yaw: g.yaw, faceBoss: g.yaw + Math.PI,
+    const x = S.scene = { pair: p, mega: g.mg, eqNight: g.eqNight, A, B, boss, bm, ai, live, keep, full, myCam: full && CB.scenesOn(), t: win[0], t0: win[0], t1: win[1], last: performance.now(), wall: performance.now(), cues: new Set(), O, F, Sd, yaw: g.yaw, faceBoss: g.yaw + Math.PI,
       bh: cl(fr.bossHeight || 4, 2, 16), br: cl((fr.bossWidth || 4) * 0.5, 1.2, 6), fov0: cam.fov, pos: V(), look: V(), hidden: [], shakeA: 0, hold: null,
       bossBase: bm ? { x: bm.position.x, y: bm.position.y, z: bm.position.z, rx: bm.rotation.x, ry: bm.rotation.y, rz: bm.rotation.z } : null,
       /* P1043: the boss's fight markers (its red ground ring, a target ring) are the fight's, not the scene's: hidden every frame (the
@@ -268765,11 +269417,12 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   CB.wallAside = () => { const x = S.scene; return landing || !!(x && (!x.live || Math.abs(x.t - x.pair.hitAt) < 0.3)); };
   const land = (x) => { landing = true; try { landNow(x); } finally { landing = false; } };
   const landNow = (x) => {
-    const p = x.pair, A = x.A && x.A.u, B = x.B && x.B.u, n = x.mega != null ? x.mega : megas(A, B), d = landOf(p, n), boss = x.boss && x.boss.alive ? x.boss : bossNow();
+    const p = x.pair, A = x.A && x.A.u, B = x.B && x.B.u, n = x.mega != null ? x.mega : megas(A, B), d = landOf(p, n, A), boss = x.boss && x.boss.alive ? x.boss : bossNow();
     const before = boss && boss.hp;
-    if (boss && d.dmg) [A, B].forEach((u) => {
+    if (p.land.prepare) p.land.prepare(A, B);
+    if (boss && Number.isFinite(d.dmg) && d.dmg > 0) [A, B].forEach((u) => {
       if (!u || !boss.alive) return;
-      const want = boss.maxHp * Math.min(0.1, d.dmg) / 2, probe = want * 0.1, h0 = boss.hp;
+      const want = boss.maxHp * d.dmg / 2, probe = want * 0.1, h0 = boss.hp;
       Combat.dealDamage(u, boss, probe, { noCrit: true, threatMult: 0.3 });
       const got = h0 - boss.hp; if (!(got > 0) || !boss.alive) return;
       Combat.dealDamage(u, boss, Math.max(0, want - got) * probe / got, { noCrit: true, threatMult: 0.3 });
@@ -268799,9 +269452,13 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       const f = Object.assign({}, d.buff); if (f.hot) { f.hotTick = Math.round(u.maxHp * f.hot); f._p88HotScaled = true; delete f.hot; }
       Combat.addBuff(u, Object.assign(f, { id: buffOf(p, n), icon: p.emoji || '✨', remaining: d.dur, sourceId: (provider || u).id }));
     };
+    // A class-specific party heal replaces the generic percentage heal.
+    if (p.land.partyHeal) p.land.partyHeal(x, d);
+    // The Nurse's priority patient gets the stronger heal once, before party health changes.
+    const patient = d.heal && p.land.priorityHeal ? p.land.priorityHeal(x, heroes, d) : null;
     heroes.forEach((u) => {
-      if (d.heal) Combat.applyHeal(provider, u, u.maxHp * d.heal);
-      if (d.shield) Combat.applyShield(B || A || u, u, Math.round(u.maxHp * d.shield), !!p.land.aegis);
+      if (d.heal && !p.land.partyHeal && u !== patient) Combat.applyHeal(provider, u, u.maxHp * d.heal);
+      if (d.shield) Combat.applyShield(provider || u, u, Math.round(u.maxHp * d.shield), !!p.land.aegis);
       bless(u);
     });
     try { if (p.land.extra) p.land.extra(x, heroes, boss, d, bless); } catch (e) { warn(e); }
@@ -269951,11 +270608,21 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
 
   CB.def({
     id: 'hammer_of_dawn', name: 'Hammer of Dawn', a: 'warrior', b: 'paladin', theme: 'paladin', color: '#f5c451', emoji: '\u{1F528}',
-    short: 'A launch skyward and a hammer of light. Heals and guards the party.',
+    short: 'Shield Wall and Aura Mastery protect the party as dawnlight continues to heal.',
     line: 'The Warrior hurls the Paladin skyward, where dawnlight forms a hammer that comes down on the foe. The party is healed and protected.',
     effect: 'Dawnlight mends your wounds and turns blows aside.',
     icon: '<g fill="currentColor"><path d="M4.2 3.6h15.6c.7 0 1.2.5 1.2 1.2v5.4c0 .7-.5 1.2-1.2 1.2H4.2c-.7 0-1.2-.5-1.2-1.2V4.8c0-.7.5-1.2 1.2-1.2z"/><rect x="10.5" y="11.2" width="3" height="9.4" rx=".8"/><rect x="9.4" y="19.4" width="5.2" height="2.8" rx="1.1"/></g><g fill="none" stroke="#000" stroke-opacity=".55" stroke-width="1.3"><path d="M7.6 3.8v6.4M16.4 3.8v6.4"/><circle cx="12" cy="7.5" r="1.7"/></g>',
-    dur: unwarp(T.dur), hitAt: T.hit, land: { lv: [{ heal: 0.1, buff: { dr: 0.15, hot: 0.015 } }, { heal: 0.14, buff: { dr: 0.18, hot: 0.015 } }, { heal: 0.18, shield: 0.1, buff: { dr: 0.2, hot: 0.015 } }] },
+    dur: unwarp(T.dur), hitAt: T.hit, land: {
+      lv: [0.025, 0.028, 0.032].map(dmg => ({ dmg, buff: { hot: 0.015 } })),
+      extra(x) {
+        const warrior = x.A?.u, paladin = x.B?.u;
+        if (warrior?.alive) Combat.comboPersonalUltimate(warrior, warrior.abilityRanks?.[4] >= 4);
+        if (paladin?.alive) {
+          const rank = paladin.abilityRanks?.[4] || 0;
+          Combat.raiseAuraMastery(paladin, rank >= 4, 1 + rank * 0.18, Game.getHealableAllies());
+        }
+      }
+    },
     build, scene: { start, tick, end: (x) => { undim(x); vis(x.P, []); } }
   });
 })();
@@ -270711,11 +271378,28 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   CB.def({
     id: 'titan_protocol', name: 'Titan Protocol', a: 'artificer', b: 'engineer', theme: 'artificer', color: '#f0a43a', emoji: '⚙️',
     noticeAfterHit: true,
-    short: 'Golem and turrets lock into a war titan. Boosts party damage.',
-    line: 'The Artificer and Engineer bolt their machines onto a giant Golem, and the titan opens fire with every gun at once. The party deals more damage.',
+    short: 'Fortifies or rebuilds the golem, overcharges turrets and boosts party damage.',
+    line: 'The titan opens fire. The Artificer restores a fallen golem or protects it and shields the party. The Engineer overcharges deployed machines.',
     effect: 'The titan’s fury drives your strikes harder.',
     icon: '<g fill="currentColor"><path d="M12 2.6l1.5 2.4 2.8-.6.6 2.8 2.4 1.5-1.5 2.4 1.5 2.4-2.4 1.5-.6 2.8-2.8-.6L12 19.6l-1.5-2.4-2.8.6-.6-2.8-2.4-1.5 1.5-2.4L4.7 8.7l2.4-1.5.6-2.8 2.8.6z" opacity=".9"/><circle cx="12" cy="11.1" r="3.2" fill="#000" fill-opacity=".55"/><rect x="10.8" y="18.6" width="2.4" height="3.2" rx=".6"/></g>',
-    dur: T.dur, hitAt: T.hit, land: { lv: [{ buff: { dmg: 0.15 } }, { buff: { dmg: 0.18 } }, { buff: { dmg: 0.2, haste: 0.08 } }] },
+    dur: T.dur, hitAt: T.hit, land: {
+      lv: [{ dmg: 0.025, buff: { dmg: 0.15 } }, { dmg: 0.028, buff: { dmg: 0.18 } }, { dmg: 0.03, buff: { dmg: 0.2, haste: 0.08 } }],
+      extra(x, heroes, boss) {
+        const art = x.A?.u, eng = x.B?.u;
+        if (art?.alive) {
+          const mega = art.abilityRanks?.[4] >= 4, golem = Game.getArtificerGolem(art.id);
+          if (golem?.alive) Combat.fortifyGolem(art, mega, golem, Game.getHealableAllies());
+          else {
+            const rebuilt = Game.spawnArtificerGolem(art, mega);
+            for (const e of Game.enemies) {
+              if (e.alive && (e === boss || e.aggroed) && !e.sarumanInvisible && !e.tagReserve &&
+                  Math.hypot(e.x - rebuilt.x, e.z - rebuilt.z) <= 10) Combat.taunt(e, rebuilt, 6500);
+            }
+          }
+        }
+        if (eng?.alive) Combat.chargeMachines(eng, eng.abilityRanks?.[4] >= 4);
+      }
+    },
     build, scene: { start, tick, end: (x) => { vis(x.P, []); if (x.P && x.P.wt) x.P.wt.visible = false; try { ghostLit(x, x.A, null, 0); } catch (_e) {} if (x.P) { (x.P.stp || []).concat(x.P.ex || [], x.P.sm || [], x.P.hal || [], x.P.aur ? [x.P.aur] : []).forEach((m) => { m.userData.on = false; m.visible = false; }); if (x.P.wisp) x.P.wisp.visible = false; } drawSight(0, [], null); } }
   });
 })();
@@ -271528,12 +272212,19 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
 
   CB.def({
     id: 'diamond_fortress', name: 'Diamond Fortress', a: 'bastion', b: 'aegisweaver', theme: 'aegisweaver', color: '#7fd8ff', emoji: '💎',
-    short: 'A crystal fortress soaks the blow, then breaks apart into the boss.',
-    line: 'The Bastion plants the shield and the Aegisweaver raises a fortress of crystal round the party; it takes the boss’s blow, then breaks apart into it. Every hero is shielded.',
+    short: 'Diamond Carapace protects Bastion. Bulwark shields the party for 36% of health, or 50% with Mega Aegisweaver.',
+    line: 'The fortress shatters into the boss. Bastion gains Diamond Carapace and the party gains Bulwark of Eternity and damage reduction.',
     effect: 'A shard of the fortress guards you.',
     icon: '<g fill="currentColor"><path d="M12 2.4l2.2 4.2v5.2h-4.4V6.6z"/><path d="M5.2 7.6l1.9 3.1v7.6H3.3v-7.6z" opacity=".85"/><path d="M18.8 7.6l1.9 3.1v7.6h-3.8v-7.6z" opacity=".85"/><path d="M8.6 10.4h6.8v7.9H8.6z" opacity=".7"/><rect x="2.6" y="18.9" width="18.8" height="2.4" rx=".6"/></g>',
     dur: T.dur, hitAt: T.hit,
-    land: { aegis: true, lv: [{ shield: 0.15, buff: { dr: 0.05 } }, { shield: 0.2, buff: { dr: 0.05 } }, { shield: 0.25, buff: { dr: 0.1 } }] },
+    land: {
+      lv: [{ dmg: 0.03, buff: { dr: 0.05 } }, { dmg: 0.033, buff: { dr: 0.05 } }, { dmg: 0.037, buff: { dr: 0.1 } }],
+      extra(x) {
+        const tank = x.A?.u, weaver = x.B?.u;
+        if (tank?.alive) Combat.comboPersonalUltimate(tank, tank.abilityRanks?.[4] >= 4);
+        if (weaver?.alive) Combat.raiseBulwark(weaver, weaver.abilityRanks?.[4] >= 4, Game.getHealableAllies());
+      }
+    },
     build, scene: { start, tick, end }
   });
 })();
@@ -272065,9 +272756,19 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     icon: '<path d="M4 17h12l3-3H7z" fill="currentColor" opacity=".85"/><path d="M8 14V11h6v3M14 12h6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M3 5l7 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="6" cy="19" r="1.2" fill="currentColor"/><circle cx="11" cy="19" r="1.2" fill="currentColor"/><circle cx="16" cy="19" r="1.2" fill="currentColor"/>',
     short: 'Shells, tanks and a cavalry charge ride the boss down.',
     line: 'The Commander signals the barrage; the Machine Gunner leads the tanks through the smoke and the cavalry rides the boss down.',
-    effect: 'Blitzkrieg: faster movement and attacks.',
+    effect: 'The Commander mounts, intimidates nearby foes and rallies the party with shields, damage and defence. The Gunner boards a Panzer for 10s or a Mega Tiger for 16s.',
     dur: unwarp(T.dur), hitAt: unwarp(T.hit),
-    land: { provider: 'A',  lv: [{ buff: { haste: 0.15, speed: 0.15 } }, { buff: { haste: 0.18, speed: 0.18 } }, { buff: { haste: 0.2, speed: 0.2, crit: 0.08 } }] },
+    land: { provider: 'A', lv: [
+      { shield: 0.14, buff: { haste: 0.15, speed: 0.15 } },
+      { shield: 0.19, buff: { haste: 0.18, speed: 0.18 } },
+      { shield: 0.19, buff: { haste: 0.2, speed: 0.2, crit: 0.08 } }
+    ], extra(x, heroes, boss) {
+      const commander = x.A?.u;
+      if (commander?.alive && commander.classId === 'commander')
+        Combat.comboPersonalUltimate(commander, commander.abilityRanks?.[4] >= 4, boss);
+      const gunner = x.B && x.B.u;
+      if (gunner && gunner.alive && gunner.classId === 'machinegunner') Combat.boardGunnerVehicle(gunner, true);
+    } },
     build: (kit, g) => build(kit, g), scene: { start, tick, end }
   });
 })();
@@ -272657,11 +273358,22 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   CB.def({
     id: 'dead_mans_hand', name: "Dead Man's Hand", a: 'cartomancer', b: 'rogue', theme: 'cartomancer', color: '#e6c36a', emoji: '\u{1F0A1}',
     icon: '<rect x="3.5" y="5" width="9" height="13" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.5" transform="rotate(-12 8 11.5)"/><rect x="10" y="4" width="9" height="13" rx="1.4" fill="currentColor" opacity=".9" transform="rotate(10 14.5 10.5)"/><path d="M14.6 7.6c-.9 1.3-2.6 2.1-2.6 3.5 0 .9.8 1.4 1.6 1.2l-.5 1.6h3l-.5-1.6c.8.2 1.6-.3 1.6-1.2 0-1.4-1.7-2.2-2.6-3.5z" fill="#111" transform="rotate(10 14.5 10.5)"/>',
-    short: 'Five giant cards round the boss; the Rogue strikes from each.',
+    short: 'Plays both prepared cards empowered and grants Vendetta of Shadows.',
     line: 'The Cartomancer deals five giant cards round the boss; the Rogue strikes out of each as it turns, and the last one goes off.',
     effect: "Dead Man's Hand: more critical hits.",
     dur: unwarp(T.dur), hitAt: unwarp(T.hit),
-    land: { provider: 'A',  lv: [{ buff: { crit: 0.15 } }, { buff: { crit: 0.18 } }, { buff: { crit: 0.2, dmg: 0.08 } }] },
+    land: {
+      provider: 'A',
+      extra(x) {
+        const dealer = x.A?.u, rogue = x.B?.u;
+        if (dealer?.alive) {
+          const allies = [...Game.players, ...Game.minions].filter(u => u.alive);
+          Combat.playUltimateCards(dealer, dealer.abilityRanks?.[4] >= 4, allies, true);
+        }
+        if (rogue?.alive) Combat.comboPersonalUltimate(rogue, rogue.abilityRanks?.[4] >= 4);
+      },
+      lv: [{ dmg: 0.04, buff: { crit: 0.06 } }, { dmg: 0.045, buff: { crit: 0.08 } }, { dmg: 0.05, buff: { crit: 0.1 } }]
+    },
     build, scene: { start, tick, end }
   });
 })();
@@ -273201,10 +273913,20 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     icon: '<path d="M12 3c2.6 0 4.5 2 4.5 4.6 0 1.6-.8 2.9-2 3.7V13h-5v-1.7c-1.2-.8-2-2.1-2-3.7C7.5 5 9.4 3 12 3z" fill="currentColor"/><path d="M6 21c0-3 2.2-5 6-5s6 2 6 5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="10.4" cy="7.6" r="1" fill="#000"/><circle cx="13.6" cy="7.6" r="1" fill="#000"/>',
     short: 'A giant of blood and bone rises and slams the boss.',
     line: 'The Hemomancer pulls the blood out of the boss and the floor; the Necromancer raises a giant of bone in it, and both its fists come down.',
-    effect: 'Crimson Colossus: healing from the damage you deal.',
+    effect: 'Heal from damage dealt. Keeping a soul cuts Raise Fallen’s remaining cooldown by 60%.',
     dur: unwarp(T.dur), hitAt: unwarp(T.hit),
     warmSounds: [...new Set(SFX.map(cue => cue[1]))],
-    land: { healer: 'A',  lv: [{ buff: { leech: 0.15 } }, { buff: { leech: 0.18 } }, { heal: 0.15, buff: { leech: 0.2 } }] },
+    land: {
+      healer: 'A',
+      lv: [{ buff: { leech: 0.15 } }, { buff: { leech: 0.18 } }, { heal: 0.15, buff: { leech: 0.2 } }],
+      extra(x) {
+        // P1272. Give the Necromancer time to spend the saved soul before the next pack.
+        const necro = x.B?.u;
+        if (necro?.alive && necro.classId === 'necromancer' && necro.capturedSouls?.length && necro.cds?.[4] > 0) {
+          necro.cds[4] *= 0.4;
+        }
+      }
+    },
     build, scene: { start, tick, end }
   });
 })();
@@ -273835,15 +274557,28 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   CB.def({
     id: 'ancestors_hunt', name: "Ancestors' Hunt", a: 'shaman', b: 'beastmaster', theme: 'shaman', color: '#38bdf8', emoji: '\u{1F43A}',
     icon: '<path d="M4 9l3-5 2 4h6l2-4 3 5v3c0 4-3.6 8-8 8s-8-4-8-8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="9" cy="12" r="1.2" fill="currentColor"/><circle cx="15" cy="12" r="1.2" fill="currentColor"/>',
-    short: 'The drum calls two giant spirit beasts to maul the boss.',
+    short: 'Spirit Link shares health as Bestial Wrath empowers the pack.',
     line: "The Shaman's drum calls Fenrir and Nyx back as giant storm and earth spirits; they run the boss down and tear across its face.",
-    effect: "Ancestors' Hunt heals the party on impact, then restores health over time and speeds up attacks.",
+    effect: "Heal the party and share health through Spirit Link. Bestial Wrath empowers the pack. Mega Shaman grants Bloodlust. Mega Beastmaster revives both bears.",
     dur: unwarp(T.dur), hitAt: unwarp(T.hit),
-    land: { healer: 'A', lv: [
-      { heal: 0.16, buff: { haste: 0.12, hot: 0.021 } },
-      { heal: 0.17, buff: { haste: 0.15, hot: 0.026 } },
-      { heal: 0.18, buff: { haste: 0.18, hot: 0.028, dmg: 0.06 } }
-    ] },
+    land: { healer: 'A',
+    prepare(a, b) {
+      // Raise the bears before Spirit Link selects its living recipients.
+      if (b?.alive) Combat.comboPersonalUltimate(b, b.abilityRanks[4] >= 4);
+    },
+    lv: [
+      { dmg: 0.03, heal: 0.16, buff: { haste: 0.12 } },
+      { dmg: 0.032, heal: 0.17, buff: { haste: 0.15 } },
+      { dmg: 0.035, heal: 0.18, buff: { dmg: 0.06 } }
+    ],
+    // With only Mega Shaman, Bloodlust replaces the smaller haste effect.
+    megaA: { dmg: 0.032, heal: 0.17, buff: { dmg: 0.03 } },
+    extra(x) {
+      const shaman = x.A?.u;
+      if (!shaman?.alive) return;
+      const rank = shaman.abilityRanks[4] || 0;
+      Combat.startSpiritLink(shaman, rank >= 4, 1 + rank * 0.18, true);
+    } },
     build, scene: { start, tick, end }
   });
 })();
@@ -273912,9 +274647,9 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     d.sort((a, b) => (b.role === 'healer') - (a.role === 'healer') || (b.role === 'tank') - (a.role === 'tank') || String(a.id).localeCompare(String(b.id)));
     return d[0] || null;
   };
-  // the revive itself (host, as the scene lands): Divine Hymn's own reset, at 60% health
-  const revive = (src, dp) => {
-    dp.alive = true; dp.hp = Math.max(1, Math.round(dp.maxHp * 0.6));
+  // the revive itself (host, as the scene lands): Divine Hymn's own reset, with the combo tier's health fraction
+  const revive = (src, dp, fraction) => {
+    dp.alive = true; dp.hp = Math.max(1, Math.round(dp.maxHp * fraction));
     dp.stdShield = 0; dp.aegisShield = 0; dp.stunTimer = 0; dp.casting = null; dp.debuffs = [];
     dp.bladeWaltz = null; dp.untargetable = false; dp.bloodPoolTimer = 0; dp.surfTimer = 0; dp.syringeDash = null; dp.broomTimer = 0; dp.flyHeight = 0; dp.panzerTimer = 0; dp.plumberRepairing = null; dp.repairingToilet = false; dp.radialPush = null; dp.radialPulse = null;
     dp.res = Math.max(dp.res || 0, Math.round((dp.maxRes || 0) * 0.45));
@@ -274336,13 +275071,31 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   CB.def({
     id: 'eclipse_hymn', name: 'Eclipse Hymn', a: 'equinox', b: 'priest', theme: 'priest', color: '#fde68a', emoji: '\u{1F311}',
     icon: '<circle cx="12" cy="12" r="5.2" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
-    short: 'Sun and moon meet; holy fire burns the boss and a fallen hero rises.',
-    line: "The Equinox raises sun and moon until they meet; in the silence the Priest's hymn calls down a ring of holy fire, and a fallen hero stands up in the light.",
+    short: 'Divine Hymn heals for at least the listed amount. High Noon or Full Moon protects the party, including revived allies.',
+    line: "The Equinox raises sun and moon until they meet; in the silence the Priest's hymn calls down a ring of holy fire, and fallen allies rise in the light.",
     effect: 'Eclipse Hymn: more healing received, and healing over time.',
     dur: unwarp(T.dur), hitAt: unwarp(T.hit),
-    land: { lv: [{ heal: 0.35, revive: 1, buff: { healRec: 0.15, hot: 0.01 } }, { heal: 0.45, revive: 1, buff: { healRec: 0.15, hot: 0.01 } }, { heal: 0.6, revive: 2, buff: { healRec: 0.15, hot: 0.01 } }],
-      /* the hero the scene raised first; with both ultimates mega-evolved, a second fallen one after */
-      extra: (x, heroes, boss, d, bless) => { for (let n = 0; n < d.revive; n++) { const u = !n && x.rev && !x.rev.alive ? x.rev : fallen(x); if (!u) return; revive((x.B && x.B.u) || (x.A && x.A.u) || u, u); bless(u); } } },
+    land: { lv: [
+      { dmg: 0.02, heal: 0.35, revive: 1, reviveHp: 0.60, buff: { hot: 0.01 } },
+      { dmg: 0.024, heal: 0.45, revive: 2, reviveHp: 0.75, buff: { hot: 0.01 } },
+      { dmg: 0.028, heal: 0.60, revive: 2, reviveHp: 0.75, buff: { hot: 0.01 } }
+    ],
+      partyHeal(x, d) {
+        const priest = x.B?.u;
+        if (priest?.alive) Combat.comboPersonalUltimate(priest, priest.abilityRanks[4] >= 4, null, d.heal);
+      },
+      /* P1260. Raise the staged hero first. Either Mega unlocks the full Priest resurrection. */
+      extra(x, heroes, boss, d, bless) {
+        const priest = x.B?.u, tank = x.A?.u;
+        for (let n = 0; n < d.revive; n++) {
+          const u = !n && x.rev && !x.rev.alive ? x.rev : fallen(x);
+          if (!u) break;
+          revive(priest || tank || u, u, d.reviveHp);
+          if (priest) Combat.grantHymn(priest, u, priest.abilityRanks[4] >= 4, true);
+          bless(u);
+        }
+        if (tank?.alive) Combat.comboEquinoxUltimate(tank, x.eqNight ?? Combat.isEquinoxNight(tank));
+      } },
     build, scene: { start, tick, end }
   });
 })();
@@ -274812,11 +275565,25 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   CB.def({
     id: 'four_seasons', name: 'Four Seasons', a: 'druid', b: 'woodland_queen', theme: 'druid', color: '#f9a8d4', emoji: '\u{1F338}',
     icon: '<path d="M12 3c2.2 2.6 2.2 5.4 0 8-2.2-2.6-2.2-5.4 0-8zM21 12c-2.6 2.2-5.4 2.2-8 0 2.6-2.2 5.4-2.2 8 0zM12 21c-2.2-2.6-2.2-5.4 0-8 2.2 2.6 2.2 5.4 0 8zM3 12c2.6-2.2 5.4-2.2 8 0-2.6 2.2-5.4 2.2-8 0z" fill="currentColor"/>',
-    short: 'Spring binds, summer scorches, autumn slices, winter shatters.',
+    short: 'Tranquility heals the party. Forest Growth awakens the Queen’s treants.',
     line: 'The Druid brings spring and summer and the Woodland Queen autumn and winter, all round the boss in one turn; she snaps her fingers and it shatters into petals.',
     effect: 'Four Seasons: healing over time as the petals fall.',
     dur: T.dur, hitAt: T.hit,
-    land: { healer: 'A',  lv: [{ heal: 0.1, buff: { hot: 0.015 } }, { heal: 0.14, buff: { hot: 0.02 } }, { heal: 0.18, buff: { hot: 0.025, dr: 0.08 } }] },
+    land: {
+      healer: 'A',
+      lv: [{ dmg: 0.04, buff: { hot: 0.015 } }, { dmg: 0.05, buff: { hot: 0.02 } }, { dmg: 0.055, buff: { hot: 0.025, dr: 0.08 } }],
+      extra(x) {
+        const druid = x.A?.u, queen = x.B?.u;
+        if (druid?.alive) {
+          const rank = druid.abilityRanks?.[4] || 0;
+          Combat.restoreTranquility(druid, rank >= 4, 1 + rank * 0.18, Game.getHealableAllies());
+        }
+        if (queen?.alive) {
+          const rank = queen.abilityRanks?.[4] || 0;
+          Combat.awakenGrove(queen, rank >= 4, 1 + rank * 0.18, true);
+        }
+      }
+    },
     build, scene: { start, tick, end }
   });
 })();
@@ -275328,7 +276095,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     id:'leviathan',name:'Leviathan',a:'hydromancer',b:'mage',theme:'hydromancer',color:'#63e6f5',emoji:'🌊',
     icon:'<path fill="currentColor" d="M3 21Q17 19 8 13Q0 5 14 2L21 8L12 7Q9 8 15 12Q24 21 3 21"/>',
     short:'A sea serpent strikes. Ultimates recharge faster.',
-    line:'A sea serpent swallows the boss and spits it from the sky.',effect:'Ultimates recharge faster.',
+    line:'A sea serpent swallows the boss and spits it from the sky.',effect:'Party ultimates recharge 50% faster. The shared combo cooldown is unchanged.',
     dur:5.4,hitAt:4.25,land:{lv:[0,1,2].map(()=>({buff:{ultRate:0.5}}))},build,scene:{start,tick,end}
   });
 })();
@@ -275340,6 +276107,13 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     healer: 'A',
     lv: [0.30, 0.40, 0.50].map(heal => ({ heal, buff: { hot: 0.01 } })),
     extra(x, heroes, boss) {
+      // P1270. Use the opening charge even if a live AI scene gains fire before
+      // impact. A direct landing during another scene has no start snapshot.
+      const pyro = x.B && x.B.u;
+      if (pyro && pyro.alive && pyro.cds && pyro.cds[4] > 0) {
+        const fire = x.meatballFire ?? pyro.fireEnergy ?? 0;
+        pyro.cds[4] *= 1 - 0.60 * Math.min(1, Math.max(0, fire / 100));
+      }
       const chef = x.A.u, kitchen = window.__P1059;
       kitchen.ensure(chef);
       const perfect = kitchen.abRank(chef, 4) >= 4;
@@ -275350,6 +276124,13 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
           const recipe = kitchen.recOf(id);
           if (recipe) kitchen.serve(Combat, chef, recipe, perfect ? kitchen.DONE_MULT.perfect : 1,
             true, perfect ? 'perfect' : 'cooked', { boss });
+        }
+        if (perfect) {
+          // Same shield scaling and Heat return as Grand Banquet, after the dishes.
+          const { galaHeat, galaShield } = kitchen.MEGA;
+          const scale = window.ROLE_BALANCE_P52?.chef?.heal || 1;
+          chef.res = Math.min(chef.maxRes, chef.res + galaHeat);
+          for (const ally of heroes) if (ally.alive) Combat.applyShield(chef, ally, ally.maxHp * galaShield / scale);
         }
       } finally {
         chef._inGrandBanquet = previous;
@@ -275649,6 +276430,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   }
   function start(x){
     x.meatballMenu=x.A.u.chefMenu?.slice();
+    x.meatballFire=x.B.u.fireEnergy||0;
     x.P=CB.stage(x.pair);if(!x.P)return;
     const a=x.A,b=x.B;
     x.cookD=Math.max(5.15,x.br+2.4);
@@ -275864,7 +276646,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     icon:'<circle cx="10" cy="14" r="7" fill="none" stroke="currentColor"/><path d="M6 7L13 1M14 8L21 1M17 14L23 7" stroke="currentColor"/>',
     short:'Sear a giant meatball and serve it to the boss.',
     line:'The Chef and Pyromancer hurl a flaming meatball together, then serve the party a feast.',
-    effect:'Heals the party for 30/40/50% plus 1% per second and serves all three dishes on the Chef’s current menu. A Mega Chef ultimate makes every dish Perfect instead of Cooked.',
+    effect:'Heals 30/40/50% plus 1% per second and serves all three dishes. Stored Fire Energy cuts Cataclysm Meteor’s cooldown by up to 60%. Mega Chef grants Perfect dishes, a 15% shield and 40 Heat.',
     dur:END,hitAt:HIT,land:CB.meatballLand1196,build,scene:{start,tick,end}
   });
 })();
@@ -275875,11 +276657,24 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   CB.codeBrownLand = {
     healer: 'A',
     lv: [
-      { heal: 0.30, buff: { healRec: 0.10 } },
-      { heal: 0.40, buff: { healRec: 0.15 } },
-      { heal: 0.50, buff: { healRec: 0.20 } }
+      { dmg: 0.02, heal: 0.30, buff: { healRec: 0.10 } },
+      { dmg: 0.023, heal: 0.40, buff: { healRec: 0.15 } },
+      { dmg: 0.025, heal: 0.50, buff: { healRec: 0.20 } }
     ],
+    priorityHeal(x, heroes, d) {
+      const nurse = x.A?.u;
+      if (!nurse?.alive || !heroes.length) return null;
+      const patient = heroes.reduce((a, b) => b.hp / b.maxHp < a.hp / a.maxHp ? b : a);
+      Combat.comboPersonalUltimate(nurse, nurse.abilityRanks?.[4] >= 4, patient, d.heal);
+      return patient;
+    },
     extra(x, heroes) {
+      const plumber = x.B?.u;
+      if (plumber?.alive) {
+        const rank = plumber.abilityRanks?.[4] || 0;
+        if (!Game.getPlumberToilet(plumber.id)) Combat.installThrone(plumber, rank >= 4, 1 + rank * 0.18);
+        else if (plumber.cds) plumber.cds[4] = 1.4; // Preserve the chosen mode and normal toggle lockout.
+      }
       // Only dispel tagged afflictions. An untagged slow can be a boss mechanic (Rising Tide).
       for (const u of heroes) {
         if (u.debuffs?.length) u.debuffs = u.debuffs.filter(d => d?.cleansable !== true);
@@ -276243,7 +277038,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
 
   CB.def({id:'code_brown',a:'nurse',b:'plumber',name:'Code Brown',theme:'nurse',color:'#eaa753',
     icon:'<path d="M9 3H15V9H21V15H15V21H9V15H3V9H9Z" fill="currentColor"/>',
-    short:'Heal the party and wash away removable debuffs.',line:'The Nurse and Plumber hook a giant syringe to the Porcelain Throne.',
+    short:'Heal and cleanse the party, boost the weakest hero and install a missing throne.',line:'The Nurse and Plumber hook a giant syringe to the Porcelain Throne.',
     effect:'Restores 30/40/50% of the party’s health, clears removable debuffs and increases healing received by 10/15/20%.',
     dur:END,hitAt:HIT,land:CB.codeBrownLand,build,scene:{start,tick,end}});
 })();
@@ -276627,8 +277422,24 @@ function react(x,t,grab){
     if(!x.live)x.duck((x.full?.48:.31)*r(x.t0,x.t0+.2,t)*(1-r(4.13,x.t1,t)));
   }
   C.def({id:'chain_reaction',icon:'<path d="M2 22 16 8M12 6l10-4-4 10zM3 15l5 1 1 5" stroke="currentColor" fill="none" stroke-width="2"/>',a:'chemist',b:'hunter',name:'Chain Reaction',theme:'chemist',color:'#9ddd44',
-    short:'Make the boss vulnerable with explosive arrows.',line:'Three brews. One spark.',effect:'A volatile mixture makes the boss vulnerable.',
-    dur:END,hitAt:HIT,land: { provider: 'A', lv:[.15,.18,.20].map(bossVuln=>({bossVuln,buff:{}}))},build,scene:{start,tick,end}});
+    short:'Elixir protects the party. The eagle exposes the boss.',line:'Three brews. One spark.',effect:'Philosopher Elixir shields and empowers the party. The eagle dives and grants Deadeye.',
+    dur:END,hitAt:HIT,land: {
+      // P1281. Resolve the rescue even if the opening strike kills the target.
+      provider: 'B',
+      lv: [.15,.16,.17].map((bossVuln,i)=>({dmg:[.02,.023,.025][i],bossVuln,buff:{}})),
+      prepare(a) {
+        if (!a?.alive) return;
+        Combat.resolveElixir(a, a.abilityRanks[4] >= 4, Game.getHealableAllies(),
+          [...Game.players, ...Game.minions].filter(u => u.alive));
+      },
+      extra(x, heroes, boss) {
+        const b = x.B?.u;
+        if (!b?.alive || !boss?.alive) return;
+        const rank = b.abilityRanks[4] || 0;
+        // The combo's exposure replaces Verdict's weaker vulnerability.
+        Combat.resolveVerdict(b, boss, rank >= 4, 1 + rank * .18, undefined, true);
+      }
+    },build,scene:{start,tick,end}});
   const R=Renderer3D,render=R.render;
   R.render=function(){fizz();return render.apply(this,arguments)};
 })();
@@ -277022,10 +277833,22 @@ function react(x,t,grab){
   }
   C.def({id:'danse_macabre',name:'Danse Macabre',a:'bard',b:'fencer',theme:'bard',color:'#e6d39c',
     icon:'<path stroke="currentColor" d="M3 21L21 3M3 13L11 21M15 16V6L20 9"/>',
-    short:'Strike on every chord. The party deals more damage.',
+    short:'Play banked songs and launch Blade Waltz.',
     line:'The Fencer strikes on each chord until the boss’s armour shatters.',
-    effect:'The party deals more damage.',
-    dur:E,hitAt:H,land: { provider: 'A', lv:[.15,.18,.20].map(dmg=>({buff:{dmg}}))},build,scene:{start,tick,end}});
+    effect:'Grand Finale plays your banked songs. Blade Waltz strikes nearby enemies as party damage rises.',
+    dur:E,hitAt:H,land: {
+      // P1282. Pay for each solo once. Preserve the actual song mix and each hero's own Mega rank.
+      provider: 'A',
+      lv: [.04,.05,.06].map((dmg,i)=>({dmg:[.02,.023,.025][i],buff:{dmg}})),
+      extra(x, heroes, boss) {
+        const a = x.A?.u, b = x.B?.u;
+        if (a?.alive) Combat.comboPersonalUltimate(a, a.abilityRanks[4] >= 4, boss);
+        if (b?.alive && Combat.fencerWaltzPool139(b.x, b.z, false).length) {
+          const rank = b.abilityRanks[4] || 0;
+          Combat.beginWaltz(b, rank >= 4, 1 + rank * .18, false);
+        }
+      }
+    },build,scene:{start,tick,end}});
 })();
 /* PATCH_P900_COMBOS_END */
 
