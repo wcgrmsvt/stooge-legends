@@ -1218,7 +1218,7 @@ html body #hud-root [data-hud-front],html body #sl-chat-wrap[data-hud-front]{z-i
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.18.9</small>
+      <small id="mm-version">v2026.12.18.10</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -7830,21 +7830,21 @@ html body #hud-root [data-hud-front],html body #sl-chat-wrap[data-hud-front]{z-i
         palette: { primary: 0x4c1d95, accent: 0x34d399, trim: 0x1e1b4b, ring: 0x10b981 },
         baseHp: 1120, resName: 'Soul Essence', resColor: '#10b981', maxRes: 100, startRes: 45,
         passiveRegen: 2.0, manaRule: false, phylactery: true,
-        passiveDesc: 'Unhealable Timed Undead (excluded from Party Frames). Captures last 1–3 non-boss foes; press [Q] to Lock souls!',
+        passiveDesc: 'Undead cannot be targeted and last until their timers end. Press [Q] to lock the last 1–3 captured souls.',
         abilities: [
           {
             key: '1', name: 'Soul Bolt', icon: '💀', range: 22.0, targetType: 'enemy',
             cost: 0, gen: 22, cd: 1.5, gcd: true, castTime: 0,
-            desc: '+22 Soul Essence. Shadow bolt that extends active undead timers by 0.8s.',
+            desc: '+22 Soul Essence. Shadow bolt that extends active undead timers by 0.35s.',
             megaName: 'Reaper’s Harvest',
-            megaDesc: 'Hits 2 enemies, generates +30 Soul Essence, and extends undead timers by 1.5s.'
+            megaDesc: 'Hits 2 enemies, generates extra Soul Essence, and extends undead timers by 0.6s.'
           },
           {
             key: '2', name: 'Summon Skeletons', icon: '🦴', range: 18.0, targetType: 'self',
             cost: 38, gen: 0, cd: 10.5, gcd: true, castTime: 0,
-            desc: 'Raises 2 timed melee Risen Skeletons (15s) to swarm your target.',
+            desc: 'Raises 2 timed melee Risen Skeletons (12s) to swarm your target.',
             megaName: 'Legion of Dread',
-            megaDesc: 'Raises 3 armored Death Knights (20s) with cleaving shadow strikes.'
+            megaDesc: 'Raises 3 armored Death Knights (15s) with cleaving shadow strikes.'
           },
           {
             key: '3', name: 'Soul Silence', icon: '👻', range: 20.0, targetType: 'enemy',
@@ -7856,15 +7856,15 @@ html body #hud-root [data-hud-front],html body #sl-chat-wrap[data-hud-front]{z-i
           {
             key: '4', name: 'Skeletal Archers', icon: '🏹', range: 20.0, targetType: 'ground', aoeRadius: 5.0,
             cost: 40, gen: 0, cd: 13.5, gcd: true, castTime: 0,
-            desc: 'Raises 2 timed Skeletal Archers (15s) unleashing bone volleys at enemies.',
+            desc: 'Raises 2 timed Skeletal Archers (12s) unleashing bone volleys at enemies.',
             megaName: 'Plaguebone Marksmen',
-            megaDesc: 'Raises 3 Archers (20s) whose arrows explode in AoE shadow blight.'
+            megaDesc: 'Raises 3 Archers (15s) whose arrows explode in AoE shadow blight.'
           },
           {
             key: 'R', name: 'Raise Fallen', icon: '⚰️', range: 20.0, targetType: 'self',
             cost: 34, gen: 0, cd: 30.0, gcd: false, castTime: 0,
             /* PATCH_V3_17_APPLIED */
-            desc: 'Summons 1 to 3 slain non-boss foes from your Soul Phylactery for 15s—wielding their original abilities against your enemies—and empties your phylactery. A lone soul rises as a towering elite; two or three rise as a spectral pack.',
+            desc: 'Raise 1 to 3 foes for 15s, then empty your phylactery. One soul concentrates the full pack’s power with 5% stronger strikes. A group combines different abilities.',
             megaName: 'Lich Lord’s Dominion',
             megaDesc: 'Raised spirits strike 30% harder, linger for 20s, and erupt in a necrotic blast when they expire.'
           }
@@ -23404,18 +23404,20 @@ composer: null,
         const sc = m.scale || 1.0;
 
         this._addContactShadow(root, 0.88 * sc);
-        const ringCol = m.healable ? 0x2dd4bf : 0x10b981;
-        const ringMesh = new THREE.Mesh(
-          new THREE.RingGeometry(0.70 * sc, 0.86 * sc, 32).rotateX(-Math.PI / 2),
-          new THREE.MeshStandardMaterial({
-            color: ringCol, emissive: ringCol, emissiveIntensity: 1.45,
-            roughness: 0.25, transparent: true, opacity: 0.88, side: THREE.DoubleSide, depthWrite: false
-          })
-        );
-        ringMesh.position.y = 0.075;
+        if (m.kind !== 'fallen_subclone') {
+          const ringCol = m.healable ? 0x2dd4bf : 0x10b981;
+          const ringMesh = new THREE.Mesh(
+            new THREE.RingGeometry(0.70 * sc, 0.86 * sc, 32).rotateX(-Math.PI / 2),
+            new THREE.MeshStandardMaterial({
+              color: ringCol, emissive: ringCol, emissiveIntensity: 1.45,
+              roughness: 0.25, transparent: true, opacity: 0.88, side: THREE.DoubleSide, depthWrite: false
+            })
+          );
+          ringMesh.position.y = 0.075;
           ringMesh.renderOrder = 6;
-        root.add(ringMesh);
-        root.userData.ringMesh = ringMesh;
+          root.add(ringMesh);
+          root.userData.ringMesh = ringMesh;
+        }
 
         const body = new THREE.Group();
         body.scale.set(sc, sc, sc);
@@ -23590,7 +23592,7 @@ composer: null,
           });
           root.userData.quadLegs = qLegs;
           body.add(torso, hump, head, snout, nose, tail, collar);
-        } else if (m.kind === 'fallen') {
+        } else if (m.kind === 'fallen' || m.kind === 'fallen_subclone') {
           // Clone the EXACT 3D enemy silhouette (including archetypeId/name-keyed redesigns like Cinder Pyromage & Abyssal Channeler) & apply Faithful Spectral Allied Necromancer Reskin!
           const cleanFallenName = String(m.name || '').replace(/^(?:Giant\s+)?Fallen\s+/i, '').trim();
           const archDef = (m.archetypeId && ENEMY_ARCHETYPES.find(a => a.id === m.archetypeId))
@@ -23684,13 +23686,15 @@ composer: null,
             });
             _oldMats.forEach(om => { if (om && om.dispose) om.dispose(); });
 
-            const soulHalo = new THREE.Mesh(
-              new THREE.RingGeometry(0.62 * sc, 0.80 * sc, 28).rotateX(-Math.PI / 2),
-              new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x10b981, emissiveIntensity: 1.6, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false })
-            );
-            soulHalo.position.y = 0.08;
-            root.userData.soulHalo = soulHalo;
-            root.add(soulHalo);
+            if (m.kind === 'fallen') {
+              const soulHalo = new THREE.Mesh(
+                new THREE.RingGeometry(0.62 * sc, 0.80 * sc, 28).rotateX(-Math.PI / 2),
+                new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x10b981, emissiveIntensity: 1.6, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false })
+              );
+              soulHalo.position.y = 0.08;
+              root.userData.soulHalo = soulHalo;
+              root.add(soulHalo);
+            }
           }
         } else if (m.kind === 'ent') {
           /* PATCH_P31_WC3_ENTS_AND_CIRCLE */
@@ -24456,7 +24460,7 @@ composer: null,
           while (obj && obj.parent !== this.entityGroup) obj = obj.parent;
           if (!obj || !obj.visible || !obj.userData || !obj.userData.entityId) continue;
           const ent = window.Game && Game.findEntityById(obj.userData.entityId);
-          if (!ent || !ent.alive || ent.sarumanInvisible || ent.tagReserve) continue;
+          if (!ent || !ent.alive || ent.timedUndead || ent.sarumanInvisible || ent.tagReserve) continue;
           if (ent.team === 'enemy') return ent.id;
           if (!fallbackAlly) fallbackAlly = ent.id;
         }
@@ -24515,7 +24519,7 @@ composer: null,
           if (e.kind === 'golem') return 'droid_collapse';
           if (e.kind === 'wolf' || e.kind === 'lynx' || e.kind === 'bear') return 'beast_fall';
           if (e.kind === 'skeleton' || e.kind === 'archer') return 'skeleton_crumble';
-          if (e.kind === 'fallen') return 'spectral_dissolve';
+          if (e.kind === 'fallen' || e.kind === 'fallen_subclone') return 'spectral_dissolve';
           return 'hero_fall';
         }
         const sh = e.shape || '';
@@ -25609,7 +25613,7 @@ composer: null,
             (mesh.userData.panzerGroup && mesh.userData.panzerGroup.visible) ||
             (mesh.userData.tigerGroup && mesh.userData.tigerGroup.visible) ||
             mesh.userData.isChessKing ||
-            (!e.isEnt && e.untargetable)
+            (!e.isEnt && !e.timedUndead && e.untargetable)
           );
 
           const isCastingNow = !!e.casting;
@@ -33037,7 +33041,7 @@ composer: null,
       },
 
       addDebuff(target, debuff) {
-        if (!target || !target.alive) return;
+        if (!target || !target.alive || target.timedUndead) return;
         if (!target.debuffs) target.debuffs = [];
         const existing = target.debuffs.find(d => d.id === debuff.id && d.sourceId === debuff.sourceId);
         if (existing) {
@@ -33769,7 +33773,7 @@ composer: null,
         if (!entity.alive) return;
         entity.alive = false;
         entity._deadAt = performance.now();
-        entity.hp = 0;
+        if (!entity.timedUndead) entity.hp = 0;
         entity.stdShield = 0;
         entity.aegisShield = 0;
         entity.casting = null;
@@ -33886,7 +33890,6 @@ composer: null,
               const sc = Game.minions[li];
               if (sc && sc.landParentMinionId === entity.id) {
                 sc.alive = false;
-                sc.hp = 0;
                 VFX.spawnDeathFx(sc, 'spectral_dissolve');
                 Renderer3D.removeMesh(sc.id);
                 Game.minions.splice(li, 1);
@@ -33899,7 +33902,7 @@ composer: null,
             VFX.spawn({ kind: 'ring', x: entity.x, z: entity.z, radius: 6.5, color: 0x10b981, dur: 0.5 });
             for (const e of Game.enemies) {
               if (e.alive && Math.hypot(e.x - entity.x, e.z - entity.z) <= 6.5) {
-                this.dealDamage(nec, e, 240);
+                this.dealDamage(nec, e, 720 / (entity.soulCount || 3));
               }
             }
           }
@@ -36844,7 +36847,7 @@ composer: null,
               for (let i = 0; i < count; i++) {
                 Game.spawnUndeadMinion(unit, 'skeleton', {
                   name: mega ? 'Death Knight' : 'Risen Skeleton',
-                  hp: mega ? 640 : 420, dmg: (mega ? 76 : 52) * rankMult,
+                  dmg: (mega ? 76 : 52) * rankMult,
                   range: 3.4, dur: mega ? 15.0 : 12.0, scale: mega ? 1.12 : 0.95, cleave: mega
                 });
               }
@@ -36863,7 +36866,7 @@ composer: null,
               for (let i = 0; i < count; i++) {
                 Game.spawnUndeadMinion(unit, 'archer', {
                   name: mega ? 'Plaguebone Archer' : 'Skeletal Archer',
-                  hp: mega ? 440 : 300, dmg: (mega ? 70 : 48) * rankMult,
+                  dmg: (mega ? 70 : 48) * rankMult,
                   range: 17.5, dur: mega ? 15.0 : 12.0, scale: 0.92, x: gx, z: gz, splash: mega
                 });
               }
@@ -36873,20 +36876,23 @@ composer: null,
               const souls = (unit.capturedSouls || []).slice(0, 3);
               if (souls.length === 0) break;
               const n = souls.length;
-              const hpScale  = n === 1 ? 2.25 : (n === 2 ? 1.28 : 0.84);
-              const dmgScale = n === 1 ? 2.05 : (n === 2 ? 1.20 : 0.80);
+              // P1254. Budget from the original three-soul pack. Clamp copied spells
+              // per pack member before concentrating power, including on spell-only foes.
+              const power = (3 / n) * (n === 1 ? 1.05 : 1);
               const sizeScale = n === 1 ? 1.65 : (n === 2 ? 1.18 : 0.92);
               const megaDmg = mega ? 1.30 : 1.0;
 
               souls.forEach((archId, i) => {
                 const arch = ENEMY_ARCHETYPES.find(a => a.id === archId) || ENEMY_ARCHETYPES[0];
+                const packMember = Math.min(138, arch.baseDmg) * 0.90 * 0.80 * rankMult * megaDmg;
                 Game.spawnUndeadMinion(unit, 'fallen', {
                   name: n === 1 ? `Giant Fallen ${arch.name}` : `Fallen ${arch.name}`,
-                  /* PATCH_P14_NECRO_AND_SYNC */
-                  hp: Math.round(Math.min(2600, arch.baseHp) * 0.50 * hpScale),
-                  dmg: Math.round(Math.min(138, arch.baseDmg) * 0.90 * dmgScale * rankMult * megaDmg),
-                  /* PATCH_V3_13_APPLIED */
-                  range: arch.pokeAction === 'gengar_donut' ? 8.2 : Math.min(17, arch.range || 12),
+                  soulCount: n,
+                  dmg: Math.round(packMember * power),
+                  spellDmg: Math.round(Math.min(185, Math.max(46, Math.round(packMember))) * power),
+                  // Stop inside the allied spell footprint, which can be shorter than the enemy's.
+                  range: ({ gengar_donut: 8.2, charizard_cone: 11.5, psyduck_migraine: 12.5, bulbasaur_leaf: 14, naga_forked_lightning: 14 })[arch.pokeAction || arch.castEffect]
+                    || Math.min(17, arch.range || 12),
                   dur: mega ? 20.0 : 15.0,
                   scale: +(sizeScale * Math.max(0.84, Math.min(1.24, arch.scale || 1.0))).toFixed(2),
                   shape: arch.shape || 'demon',
@@ -37177,17 +37183,17 @@ composer: null,
         const sh = m.shape || '';
         const act = m.pokeAction || '';
         const pokeLabels = {
-          pikachu_bolt: '⚡ Thunderbolt',
-          charizard_cone: '🔥 Flamethrower',
-          squirtle_water: '💧 Water Gun',
-          bulbasaur_leaf: '🌿 Razor Leaf',
-          gengar_donut: '👻 Shadow Pulse',
-          psyduck_migraine: '🦆 Migraine Psychic Cross',
-          snorlax_slam: '🐻 Body Slam',
-          jigglypuff_sing: '🎵 Sing'
+          pikachu_bolt: 'Thunderbolt',
+          charizard_cone: 'Flamethrower',
+          squirtle_water: 'Water Gun',
+          bulbasaur_leaf: 'Razor Leaf',
+          gengar_donut: Math.hypot(tgt.x - m.x, tgt.z - m.z) < 3.4 ? 'Shadow Ball' : 'Shadow Pulse',
+          psyduck_migraine: 'Migraine Psychic Cross',
+          snorlax_slam: 'Body Slam',
+          jigglypuff_sing: 'Sing'
         };
         const castName = pokeLabels[act]
-          || (m.castName ? ('💀 ' + m.castName) : (sh.startsWith('toon_') ? '🃏 Toon Blast' : (sh.startsWith('chess_') ? '♟️ Royal Gambit' : '💀 Spectral Surge')));
+          || m.castName || (sh.startsWith('toon_') ? 'Toon Blast' : (sh.startsWith('chess_') ? 'Royal Gambit' : 'Spectral Surge'));
         const castDur = m.isPokemon ? 0.85 : 0.90;
         m.facing = Math.atan2(tgt.x - m.x, tgt.z - m.z);
         m.casting = { name: castName, total: castDur, remaining: castDur, targetId: tgt.id };
@@ -37200,9 +37206,8 @@ composer: null,
         const enemies = Game.enemies.filter(e => e.alive && !e.sarumanInvisible);
         if (!enemies.length) return;
         const target = (tgt && tgt.alive) ? tgt : enemies[0];
-        // Tuned-down allied power cap so copied AoEs feel authentic and impactful without one-hitting enemies!
-        const rawBase = m.baseDmg || 80;
-        const base = Math.min(185, Math.max(46, rawBase));
+        // Raised foes already received their share of the capped pack damage.
+        const base = m.spellDmg ?? Math.min(185, Math.max(46, m.baseDmg || 80));
         const ang = Math.atan2(target.x - m.x, target.z - m.z);
         m.facing = ang;
         Renderer3D.triggerSwing(m.id);
@@ -37217,7 +37222,7 @@ composer: null,
             enemies.forEach(e => {
               if (Math.hypot(e.x - target.x, e.z - target.z) <= rad + 0.5) this.dealDamage(m, e, base * 1.24);
             });
-            UI.spawnFloatText(m.x, m.z, '⚡ THUNDERBOLT!', '#facc15', 11);
+            UI.spawnFloatText(m.x, m.z, 'THUNDERBOLT!', '#facc15', 11);
           } else if (act === 'charizard_cone') {
             const rad = 11.5, ha = 0.50;
             VFX.spawn({ kind: 'ally_cone', x: m.x, z: m.z, angle: ang, radius: rad, halfAngle: ha, color: 0xf97316, dur: 0.90 });
@@ -37234,10 +37239,12 @@ composer: null,
                 }
               }
             });
-            UI.spawnFloatText(m.x, m.z, '🔥 FLAMETHROWER!', '#fb923c', 11);
+            UI.spawnFloatText(m.x, m.z, 'FLAMETHROWER!', '#fb923c', 11);
           } else if (act === 'squirtle_water') {
             const len = 18.0, wid = 1.85;
-            [ang - 0.20, ang + 0.20].forEach(a => {
+            // Keep the selected target inside both water jets at range. The displayed lanes and hit tests share these angles.
+            const spread = Math.min(0.20, Math.atan2(wid * 0.42, Math.hypot(target.x - m.x, target.z - m.z)));
+            [ang - spread, ang + spread].forEach(a => {
               VFX.spawn({ kind: 'ally_line', x: m.x, z: m.z, angle: a, length: len, width: wid, color: 0x38bdf8, dur: 0.85 });
               const sx = Math.sin(a), sz = Math.cos(a);
               enemies.forEach(e => {
@@ -37249,7 +37256,7 @@ composer: null,
                 }
               });
             });
-            UI.spawnFloatText(m.x, m.z, '💧 WATER GUN!', '#38bdf8', 11);
+            UI.spawnFloatText(m.x, m.z, 'WATER GUN!', '#38bdf8', 11);
           } else if (act === 'bulbasaur_leaf') {
             const len = 14.0, wid = 5.8;
             VFX.spawn({ kind: 'ally_line', x: m.x, z: m.z, angle: ang, length: len, width: wid, color: 0x34d399, dur: 0.90 });
@@ -37263,7 +37270,7 @@ composer: null,
                 this.addDebuff(e, { id: 'spec_leaf', icon: '🌿', dotTick: Math.round(base * 0.20), remaining: 4.0, sourceId: m.ownerId });
               }
             });
-            UI.spawnFloatText(m.x, m.z, '🌿 RAZOR LEAF!', '#4ade80', 11);
+            UI.spawnFloatText(m.x, m.z, 'RAZOR LEAF!', '#4ade80', 11);
           } else if (act === 'psyduck_migraine') {
             // FALLEN PSYDUCK: Allied Migraine Psychic Cross (safe tuned 1.22x DPS, never one-shots!)
             const len = 12.5, wid = 3.2;
@@ -37278,10 +37285,20 @@ composer: null,
               });
             });
             VFX.spawn({ kind: 'ring', x: m.x, z: m.z, radius: 3.0, color: 0xe879f9, dur: 0.55 });
-            UI.spawnFloatText(m.x, m.z, '🦆 MIGRAINE CROSS!', '#e879f9', 10);
+            UI.spawnFloatText(m.x, m.z, 'MIGRAINE CROSS!', '#e879f9', 10);
             return;
           } else if (act === 'gengar_donut') {
             const innerR = 3.4, outerR = 12.2;
+            // Adapt Gengar's alternate Shadow Ball for targets standing in the safe centre.
+            if (Math.hypot(target.x - m.x, target.z - m.z) < innerR) {
+              const rad = 3.8;
+              VFX.spawn({ kind: 'ally_circle', x: target.x, z: target.z, radius: rad, color: 0x818cf8, dur: 0.90 });
+              enemies.forEach(e => {
+                if (Math.hypot(e.x - target.x, e.z - target.z) <= rad + 0.5) this.dealDamage(m, e, base * 1.18);
+              });
+              UI.spawnFloatText(m.x, m.z, 'SHADOW BALL!', '#c084fc', 11);
+              return;
+            }
             VFX.spawn({ kind: 'ally_donut', x: m.x, z: m.z, innerRadius: innerR, outerRadius: outerR, color: 0x818cf8, dur: 0.90 });
             enemies.forEach(e => {
               const d = Math.hypot(e.x - m.x, e.z - m.z);
@@ -37290,7 +37307,7 @@ composer: null,
                 this.addDebuff(e, { id: 'spec_gengar', icon: '👻', slow: 0.25, remaining: 3.5, sourceId: m.ownerId });
               }
             });
-            UI.spawnFloatText(m.x, m.z, '👻 SHADOW PULSE!', '#c084fc', 11);
+            UI.spawnFloatText(m.x, m.z, 'SHADOW PULSE!', '#c084fc', 11);
           } else if (act === 'snorlax_slam') {
             const rad = 5.0;
             const cl = Renderer3D.clampToArena(target.x + (Math.random() - 0.5) * 1.4, target.z + (Math.random() - 0.5) * 1.4, 1.4);
@@ -37302,7 +37319,7 @@ composer: null,
                 this.addDebuff(e, { id: 'spec_slam', icon: '🐻', slow: 0.28, remaining: 3.5, sourceId: m.ownerId });
               }
             });
-            UI.spawnFloatText(m.x, m.z, '🐻 BODY SLAM!', '#fde68a', 11);
+            UI.spawnFloatText(m.x, m.z, 'BODY SLAM!', '#fde68a', 11);
           } else if (act === 'jigglypuff_sing') {
             const rad = 4.8;
             VFX.spawn({ kind: 'ally_circle', x: target.x, z: target.z, radius: rad, color: 0xf472b6, dur: 0.95 });
@@ -37313,7 +37330,7 @@ composer: null,
                 else this.addDebuff(e, { id: 'spec_sing', icon: '🎵', slow: 0.25, remaining: 3.0, sourceId: m.ownerId });
               }
             });
-            UI.spawnFloatText(m.x, m.z, '🎵 SING!', '#f472b6', 11);
+            UI.spawnFloatText(m.x, m.z, 'SING!', '#f472b6', 11);
           }
           return;
         }
@@ -37334,7 +37351,7 @@ composer: null,
                 this.addDebuff(e, { id: 'fallen_catastravia', icon: '🔥', dotTick: Math.round(base * 0.24), remaining: 4.5, sourceId: m.ownerId });
               }
             });
-            UI.spawnFloatText(m.x, m.z, '🔥 CATASTRAVIA!', '#fb923c', 11);
+            UI.spawnFloatText(m.x, m.z, 'CATASTRAVIA!', '#fb923c', 11);
           } else {
             const len = 15.0, wid = 3.2;
             VFX.spawn({ kind: 'ally_line', x: m.x, z: m.z, angle: ang, length: len, width: wid, color: 0xf97316, dur: 0.85 });
@@ -37347,7 +37364,7 @@ composer: null,
                 this.dealDamage(m, e, base * 1.18);
               }
             });
-            UI.spawnFloatText(m.x, m.z, '🌪️ WALDGOSE!', '#facc15', 11);
+            UI.spawnFloatText(m.x, m.z, 'WALDGOSE!', '#facc15', 11);
           }
           return;
         } else if (eff === 'frieren_kanne') {
@@ -37361,7 +37378,7 @@ composer: null,
               this.addDebuff(e, { id: 'fallen_kanne_soaked', icon: '💧', vuln: 0.10, slow: 0.25, remaining: 5.0, sourceId: m.ownerId });
             }
           });
-          UI.spawnFloatText(m.x, m.z, '💧 WATER SURGE!', '#38bdf8', 11);
+          UI.spawnFloatText(m.x, m.z, 'WATER SURGE!', '#38bdf8', 11);
           return;
         } else if (eff === 'frieren_lawine') {
           // FALLEN LAWINE: Nephtear Ice Spires (erupts 3D Ice Spires on target; +20% Shatter bonus vs enemies soaked by Fallen Kanne!)
@@ -37377,7 +37394,7 @@ composer: null,
               this.addDebuff(e, { id: 'fallen_lawine_chill', icon: '❄️', slow: 0.30, remaining: 4.0, sourceId: m.ownerId });
             }
           });
-          UI.spawnFloatText(m.x, m.z, shattered ? '❄️ ICE SPIRE SHATTER!' : '❄️ NEPHTEAR ICE SPIRE!', '#bae6fd', 11);
+          UI.spawnFloatText(m.x, m.z, shattered ? 'ICE SPIRE SHATTER!' : 'NEPHTEAR ICE SPIRE!', '#bae6fd', 11);
           return;
         } else if (eff === 'frieren_stark') {
           // FALLEN STARK: Lightning Strike Battleaxe Cleave Line (tuned ~1.30x allied DPS + golden-cyan axe fissure VFX!)
@@ -37393,7 +37410,7 @@ composer: null,
               this.dealDamage(m, e, base * 1.30);
             }
           });
-          UI.spawnFloatText(m.x, m.z, '⚡ LIGHTNING STRIKE!', '#fde047', 11);
+          UI.spawnFloatText(m.x, m.z, 'LIGHTNING STRIKE!', '#fde047', 11);
           return;
         } else if (eff === 'frieren_land') {
           // FALLEN LAND (Allied Necromancer Spectre): Alternates Clone Projection (x2) -> Mass Clone Projection (x3),
@@ -37419,11 +37436,11 @@ composer: null,
               occupied.push({ x: pos.x, z: pos.z });
               const sub = Game.spawnUndeadMinion(necroOwner, 'fallen_subclone', {
                 name: 'Allied Land Clone',
-                hp: Math.max(120, Math.round((m.maxHp || 480) * 0.45)),
                 dmg: Math.max(18, Math.round(base * 0.38)),
                 range: 13.5,
                 dur: Math.max(2.5, m.lifeTimer || 10.0),
-                scale: m.scale || 1.15,
+                // Keep the one-soul giant distinct. Four more giants would conceal the party.
+                scale: Math.min(1, m.scale || 1),
                 shape: 'land_clone',
                 color: m.color || 0x2c3330,
                 accent: 0x38bdf8,
@@ -37437,7 +37454,7 @@ composer: null,
                 VFX.spawn({ kind: 'ring', x: sub.x, z: sub.z, radius: 2.2, color: 0x38bdf8, dur: 0.45 });
               }
             }
-            UI.spawnFloatText(m.x, m.z, cyc === 1 ? '👓 MASS CLONE PROJECTION!' : '👓 CLONE PROJECTION!', '#38bdf8', 11);
+            UI.spawnFloatText(m.x, m.z, cyc === 1 ? 'MASS CLONE PROJECTION!' : 'CLONE PROJECTION!', '#38bdf8', 11);
           } else {
             // At allied sub-clone cap (4): fire balanced allied Zoltraak line beam!
             const len = 15.0, wid = 2.8;
@@ -37450,7 +37467,7 @@ composer: null,
                 this.dealDamage(m, e, base * 1.18);
               }
             });
-            UI.spawnFloatText(m.x, m.z, '⚡ ZOLTRAAK!', '#38bdf8', 11);
+            UI.spawnFloatText(m.x, m.z, 'ZOLTRAAK!', '#38bdf8', 11);
           }
           return;
         } else if (eff === 'frieren_eisen') {
@@ -37471,7 +37488,7 @@ composer: null,
                 }
               }
             });
-            UI.spawnFloatText(m.x, m.z, '🪓 IRONBOUND CLEAVE!', '#f97316', 11);
+            UI.spawnFloatText(m.x, m.z, 'IRONBOUND CLEAVE!', '#f97316', 11);
           } else {
             const rad = 5.8;
             VFX.spawn({ kind: 'ally_circle', x: m.x, z: m.z, radius: rad, color: 0xef4444, dur: 0.72 });
@@ -37481,7 +37498,7 @@ composer: null,
                 this.dealDamage(m, e, base * 1.16);
               }
             });
-            UI.spawnFloatText(m.x, m.z, '🌪️ DWARVEN 360° SWIPE!', '#ef4444', 11);
+            UI.spawnFloatText(m.x, m.z, 'DWARVEN 360° SWIPE!', '#ef4444', 11);
           }
           return;
         } else if (eff === 'geonosian_sonic') {
@@ -37497,7 +37514,7 @@ composer: null,
             const proj = rx * sx + rz * sz, perp = Math.abs(rx * sz - rz * sx);
             if (proj >= -0.4 && proj <= len + 0.6 && perp <= wid * 0.5 + 0.6) this.dealDamage(m, e, base * 1.24);
           });
-          UI.spawnFloatText(m.x, m.z, '🪲 SONIC WAVE!', '#4ade80', 10);
+          UI.spawnFloatText(m.x, m.z, 'SONIC WAVE!', '#4ade80', 10);
           return;
         } else if (eff === 'unholy_mending_aoe') {
           // FALLEN CORRUPTED FRIAR: Shadow Blight AoE on foes + gentle party heal pulse!
@@ -37506,10 +37523,10 @@ composer: null,
           enemies.forEach(e => { if (Math.hypot(e.x - target.x, e.z - target.z) <= rad + 0.5) this.dealDamage(m, e, base * 1.15); });
           (Game.players || []).forEach(pl => {
             if (pl && pl.alive && Math.hypot(pl.x - m.x, pl.z - m.z) <= 12.0) {
-              this.healUnit(m, pl, Math.round(pl.maxHp * 0.06));
+              this.applyHeal(m, pl, Math.round(pl.maxHp * 0.06 / (m.soulCount || 1)));
             }
           });
-          UI.spawnFloatText(m.x, m.z, '🕯️ UNHOLY MENDING!', '#f472b6', 10);
+          UI.spawnFloatText(m.x, m.z, 'UNHOLY MENDING!', '#f472b6', 10);
           return;
         } else if (eff === 'frieren_himmel' || eff === 'stone_spear_thrust' || eff === 'solar_pilum_volley' || eff === 'naga_forked_lightning') {
           const len = 14.0, wid = 3.2;
@@ -37521,7 +37538,7 @@ composer: null,
             const proj = rx * sx + rz * sz, perp = Math.abs(rx * sz - rz * sx);
             if (proj >= -0.4 && proj <= len + 0.6 && perp <= wid * 0.5 + 0.6) this.dealDamage(m, e, base * 1.26);
           });
-          const lbl = eff === 'frieren_himmel' ? '⚔️ RADIANT SLASH!' : eff === 'naga_forked_lightning' ? '⚡ FORKED LIGHTNING!' : eff === 'solar_pilum_volley' ? '☀️ SOLAR PILUM!' : '🏛️ SPEAR THRUST!';
+          const lbl = eff === 'frieren_himmel' ? 'RADIANT SLASH!' : eff === 'naga_forked_lightning' ? 'FORKED LIGHTNING!' : eff === 'solar_pilum_volley' ? 'SOLAR PILUM!' : 'SPEAR THRUST!';
           UI.spawnFloatText(m.x, m.z, lbl, '#fde047', 10);
           return;
         } else if (eff === 'nazgul_breath' || eff === 'arachne_venom_brood' || eff === 'dunlending_leap' || eff === 'toon_gear_smash' || eff === 'cinder_quake' || eff === 'chess_flag_fall' || eff === 'chrono_gear_pulse' || eff === 'void_rift_collapse' || eff === 'crimson_whirlwind_cross') {
@@ -37529,21 +37546,21 @@ composer: null,
           const col = eff === 'arachne_venom_brood' ? 0x84cc16 : eff === 'crimson_whirlwind_cross' ? 0xf43f5e : eff === 'void_rift_collapse' ? 0xc084fc : 0x34d399;
           VFX.spawn({ kind: 'ally_circle', x: target.x, z: target.z, radius: rad, color: col, dur: 0.75 });
           enemies.forEach(e => { if (Math.hypot(e.x - target.x, e.z - target.z) <= rad + 0.5) this.dealDamage(m, e, base * 1.22); });
-          UI.spawnFloatText(m.x, m.z, '✨ ' + (m.castName || 'Spectral Burst').toUpperCase() + '!', '#34d399', 10);
+          UI.spawnFloatText(m.x, m.z, (m.castName || 'Spectral Burst').toUpperCase() + '!', '#34d399', 10);
           return;
         }
         if (eff === 'tankBuster') {
           this.dealDamage(m, target, base * 1.28);
           this.addDebuff(target, { id: 'spec_sunder', icon: '🛡️', vuln: 0.08, remaining: 4.5, sourceId: m.ownerId });
           VFX.spawn({ kind: 'ally_circle', x: target.x, z: target.z, radius: 2.5, color: 0x38bdf8, dur: 0.65 });
-          UI.spawnFloatText(m.x, m.z, '⚔️ ' + cLabel + '!', '#38bdf8', 10);
+          UI.spawnFloatText(m.x, m.z, cLabel + '!', '#38bdf8', 10);
         } else if (eff === 'partyBurst') {
           const rad = 6.0;
           VFX.spawn({ kind: 'ally_circle', x: target.x, z: target.z, radius: rad, color: 0x34d399, dur: 0.85 });
           enemies.forEach(e => {
             if (Math.hypot(e.x - target.x, e.z - target.z) <= rad + 0.5) this.dealDamage(m, e, base * 1.12);
           });
-          UI.spawnFloatText(m.x, m.z, '✨ ' + cLabel + '!', '#34d399', 10);
+          UI.spawnFloatText(m.x, m.z, cLabel + '!', '#34d399', 10);
         } else if (eff === 'groundCircle' || eff === 'emberCircles') {
           const rad = 4.2;
           VFX.spawn({ kind: 'ally_circle', x: target.x, z: target.z, radius: rad, color: eff === 'emberCircles' ? 0xf97316 : 0x38bdf8, dur: 0.85 });
@@ -37553,12 +37570,12 @@ composer: null,
               if (eff === 'emberCircles') this.addDebuff(e, { id: 'spec_burn', icon: '🔥', dotTick: Math.round(base * 0.22), remaining: 4.0, sourceId: m.ownerId });
             }
           });
-          UI.spawnFloatText(m.x, m.z, '💥 ' + cLabel + '!', '#38bdf8', 10);
+          UI.spawnFloatText(m.x, m.z, cLabel + '!', '#38bdf8', 10);
         } else if (eff === 'bleedStrike') {
           this.dealDamage(m, target, base * 1.18);
           this.addDebuff(target, { id: 'spec_bleed', icon: '🩸', dotTick: Math.round(base * 0.26), remaining: 4.5, sourceId: m.ownerId });
           VFX.spawn({ kind: 'ring', x: target.x, z: target.z, radius: 2.2, color: 0x34d399, dur: 0.4 });
-          UI.spawnFloatText(m.x, m.z, '🩸 ' + cLabel + '!', '#34d399', 10);
+          UI.spawnFloatText(m.x, m.z, cLabel + '!', '#34d399', 10);
         } else if (eff === 'lineCleave') {
           const len = 13.5, wid = 3.0;
           VFX.spawn({ kind: 'ally_line', x: m.x, z: m.z, angle: ang, length: len, width: wid, color: 0x38bdf8, dur: 0.85 });
@@ -37569,7 +37586,7 @@ composer: null,
             const perp = Math.abs(rx * sz - rz * sx);
             if (proj >= -0.4 && proj <= len + 0.8 && perp <= wid * 0.5 + 0.6) this.dealDamage(m, e, base * 1.18);
           });
-          UI.spawnFloatText(m.x, m.z, '⚔️ ' + cLabel + '!', '#38bdf8', 10);
+          UI.spawnFloatText(m.x, m.z, cLabel + '!', '#38bdf8', 10);
         } else {
           // poisonSnare or fallback enemy spell
           const rad = 5.0;
@@ -37580,7 +37597,7 @@ composer: null,
               this.addDebuff(e, { id: 'spec_venom', icon: '🕸️', slow: 0.30, dotTick: Math.round(base * 0.22), remaining: 4.0, sourceId: m.ownerId });
             }
           });
-          UI.spawnFloatText(m.x, m.z, '🕸️ ' + cLabel + '!', '#34d399', 10);
+          UI.spawnFloatText(m.x, m.z, cLabel + '!', '#34d399', 10);
         }
       },
       performBardSong(unit, songId, ampMult = 1.0, isFinale = false, extraDur = 0, explicitTargetId = null) {
@@ -43990,18 +44007,21 @@ composer: null,
             if (idx >= 0) this.minions.splice(idx, 1);
           }
         }
-        // Strictly UNHEALABLE, UNSHIELDABLE, EXCLUDED from Party Frames!
+        // Undead have a timer instead of health. Keep them in the combat simulation and
+        // out of targeting, including the allies behind their models on guest screens.
         const x = (opts.x !== undefined ? opts.x : necro.x) + (Math.random() - 0.5) * 2.5;
         const z = (opts.z !== undefined ? opts.z : necro.z) + (Math.random() - 0.5) * 2.5;
         const m = {
           id: `min_und_${this.nextEntitySeq++}`,
           ownerId: necro.id, team: 'ally', isMinion: true, healable: false,
+          timedUndead: true, untargetable: true,
           kind, name: opts.name, role: 'dps',
-          alive: true, hp: opts.hp, maxHp: opts.hp, stdShield: 0, aegisShield: 0,
+          alive: true, stdShield: 0, aegisShield: 0,
           baseDmg: opts.dmg, range: opts.range || 3.4, cleave: !!opts.cleave, splash: !!opts.splash,
           lifeTimer: opts.dur || 15.0, maxLife: opts.dur || 15.0,
           x, z, renderX: x, renderZ: z, facing: Math.PI, baseSpeed: 6.4, atkTimer: 0.6,
           scale: opts.scale || 1.0, shape: opts.shape || 'demon', color: opts.color, accent: opts.accent, archetypeId: opts.archetypeId || null,
+          soulCount: opts.soulCount, spellDmg: opts.spellDmg,
           isPokemon: !!opts.isPokemon, noBasicAttack: !!opts.noBasicAttack, pokeAction: opts.pokeAction || null,
           castEffect: opts.castEffect || null, castName: opts.castName || null, castCd: opts.castCd || 7.5,
           specTimer: opts.isPokemon ? (0.45 + Math.random() * 0.45) : (1.8 + Math.random() * 0.9),
@@ -44593,7 +44613,8 @@ composer: null,
           }
 
           // Active player cast completion
-          if (u.casting && u.team === 'ally') {
+          // The minion loop owns the entire Raise Fallen cast, including its haste and completion.
+          if (u.casting && u.team === 'ally' && !u.timedUndead) {
             u.casting.remaining -= dt;
             if (u.casting.remaining <= 0) {
               const c = u.casting; u.casting = null;
@@ -45122,7 +45143,7 @@ composer: null,
           if (!m.healable && m.lifeTimer !== undefined) {
             m.lifeTimer -= dt;
             if (m.lifeTimer <= 0) {
-              const uStyle = (m.kind === 'fallen') ? 'spectral_dissolve' : 'skeleton_crumble';
+              const uStyle = (m.kind === 'fallen' || m.kind === 'fallen_subclone') ? 'spectral_dissolve' : 'skeleton_crumble';
               VFX.spawnDeathFx(m, uStyle);
               AudioSys.playDeathSfx(m, uStyle);
               Combat.handleEntityDeath(m);
@@ -45327,8 +45348,8 @@ composer: null,
               continue;
             }
             m.specTimer = (m.specTimer != null ? m.specTimer : 1.4) - dt * (1 + Combat.getUnitHaste(m));
-            const castReach = m.isPokemon ? Math.max(m.range, 12.0) : Math.max(m.range, 7.5);
-            if (m.specTimer <= 0 && dist <= castReach + 1.2) {
+            const castReach = (m.isPokemon || m.castEffect === 'naga_forked_lightning') ? m.range : Math.max(m.range, 7.5) + 1.2;
+            if (m.specTimer <= 0 && dist <= castReach) {
               m.specTimer = m.isPokemon ? 4.4 : Math.max(5.2, (m.castCd || 8.0) * 0.58);
               Combat.startFallenSpectreCast(m, tgt);
               continue;
@@ -46034,9 +46055,11 @@ composer: null,
           if (seenCnt < 3) Net._sentMinionMeta.set(m.id, seenCnt + 1);
           m._metaDirty = false;
           const obj = {
-            id: m.id, a: m.alive ? 1 : 0, hp: Math.round(m.hp), mhp: m.maxHp,
+            id: m.id, a: m.alive ? 1 : 0,
             x: +m.x.toFixed(2), z: +m.z.toFixed(2), f: +m.facing.toFixed(2), k: m.kind
           };
+          if (m.timedUndead) obj.ud = 1;
+          else { obj.hp = Math.round(m.hp); obj.mhp = m.maxHp; }
           if (sendMeta) {
             obj.o = m.ownerId; obj.n = m.name; obj.h = m.healable ? 1 : 0; obj.tkm = m.isTankMinion ? 1 : 0;
             obj.sc = m.scale || 1;
@@ -46306,7 +46329,7 @@ composer: null,
           let m = this.minions.find(x => x.id === sm.id);
           if (!m) {
             m = {
-              id: sm.id, ownerId: sm.o, kind: sm.k, isToilet: !!sm.it, toiletMode: sm.tm || 'absorb', toiletRange: sm.tr || 9.0, isEnt: !!sm.ie, entForm: sm.ef || 'treant', untargetable: !!sm.ie, empowerTimer: sm.et || 0, onRoyalWoods: !!sm.rw, name: sm.n || 'Minion', team: 'ally', isMinion: true,
+              id: sm.id, ownerId: sm.o, kind: sm.k, isToilet: !!sm.it, toiletMode: sm.tm || 'absorb', toiletRange: sm.tr || 9.0, isEnt: !!sm.ie, entForm: sm.ef || 'treant', timedUndead: !!sm.ud, untargetable: !!(sm.ie || sm.ud), empowerTimer: sm.et || 0, onRoyalWoods: !!sm.rw, name: sm.n || 'Minion', team: 'ally', isMinion: true,
               healable: !!sm.h, isTankMinion: !!sm.tkm, scale: sm.sc || 1.0, shape: sm.sh || 'demon', color: sm.col, accent: sm.acc, archetypeId: sm.aid || null,
               x: sm.x, z: sm.z, renderX: sm.x, renderZ: sm.z, buffs: [], debuffs: []
             };
@@ -46323,7 +46346,12 @@ composer: null,
           m._netVx = Math.abs(dx) < 5 ? (dx / snapDt) : 0;
           m._netVz = Math.abs(dz) < 5 ? (dz / snapDt) : 0;
           m._netAt = nowMs;
-          m.alive = !!sm.a; m.hp = Number.isFinite(sm.hp) ? sm.hp : m.hp; m.maxHp = Math.max(1, sm.mhp || m.maxHp || 1); m.stdShield = sm.ss || 0; m.aegisShield = sm.as || 0; m.stunTimer = sm.st || 0; if (sm.it) { m.isToilet = true; m.toiletMode = sm.tm || 'absorb'; m.toiletRange = sm.tr || 9.0; } if (sm.ie) { m.isEnt = true; m.untargetable = true; m.onRoyalWoods = !!sm.rw; m.empowerTimer = sm.et || 0; m.scale = sm.sc || 1.0; if (sm.ef && m.entForm !== sm.ef) { m.entForm = sm.ef; Renderer3D.removeMesh(m.id); Renderer3D.createMinionMesh(m); } } m.nanoTimer = sm.nb || 0;
+          m.alive = !!sm.a;
+          if (!m.timedUndead) {
+            m.hp = Number.isFinite(sm.hp) ? sm.hp : m.hp;
+            m.maxHp = Math.max(1, sm.mhp || m.maxHp || 1);
+          }
+          m.stdShield = sm.ss || 0; m.aegisShield = sm.as || 0; m.stunTimer = sm.st || 0; if (sm.it) { m.isToilet = true; m.toiletMode = sm.tm || 'absorb'; m.toiletRange = sm.tr || 9.0; } if (sm.ie) { m.isEnt = true; m.untargetable = true; m.onRoyalWoods = !!sm.rw; m.empowerTimer = sm.et || 0; m.scale = sm.sc || 1.0; if (sm.ef && m.entForm !== sm.ef) { m.entForm = sm.ef; Renderer3D.removeMesh(m.id); Renderer3D.createMinionMesh(m); } } m.nanoTimer = sm.nb || 0;
           m.x = sm.x; m.z = sm.z; m.facing = sm.f;
           m.casting = sm.c ? { name: sm.c.n, remaining: sm.c.r, total: sm.c.tot } : null;
         });
@@ -53253,7 +53281,7 @@ composer: null,
         const origMinion = Renderer3D.createMinionMesh.bind(Renderer3D);
         Renderer3D.createMinionMesh = function(m) {
           const root = origMinion(m);
-          try { if (m && m.ownerId) SkinSystem.applyOwnedSummonSkin3D(m.ownerId, m.kind, root); } catch (_e) {}
+          try { if (m && m.ownerId) SkinSystem.applyOwnedSummonSkin3D(m.ownerId, root?.userData?.isFallenClone ? 'fallen' : m.kind, root); } catch (_e) {}
           return root;
         };
         const origDep = Renderer3D.createDeployableMesh.bind(Renderer3D);
@@ -62280,7 +62308,7 @@ composer: null,
              'Restores Soul Essence on interrupt and terrifies nearby enemies for 2s.'],
             ['Summons two Skeletal Archers for 12s to loose bone volleys from afar (max 5 active Skeletons/Archers).',
              'Summons three Plaguebone Archers for 15s whose arrows burst in shadow blight.'],
-            ['Calls forth 1 to 3 slain non-boss foes from your Soul Phylactery to fight beside you for 15s—wielding their original abilities against your enemies—then empties your phylactery. A lone soul rises as a towering elite; two or three rise as a spectral pack.',
+            ['Raise 1 to 3 foes for 15s, then empty your phylactery. One soul concentrates the full pack’s power with 5% stronger strikes. A group combines different abilities.',
              'Raised spirits strike 30% harder, linger for 20s, and erupt in a necrotic blast when they expire.']
           ]
         }
@@ -64641,7 +64669,7 @@ composer: null,
                'Restores Soul Essence on interrupt and terrifies nearby enemies.'],
               ['Summons Skeletal Archers at the target spot to loose bone volleys from afar.',
                'Summons Plaguebone Marksmen whose arrows burst in shadow blight.'],
-              ['Raises 1 to 3 slain foes from your Soul Phylactery to fight beside you with their signature abilities, then empties the phylactery. A lone soul rises as a towering elite.',
+              ['Raise 1 to 3 foes for 15s, then empty your phylactery. One soul concentrates the full pack’s power with 5% stronger strikes. A group combines different abilities.',
                'Raised spirits strike harder, linger longer, and erupt in a necrotic blast when they expire.']
             ]
           },
@@ -70995,7 +71023,7 @@ composer: null,
       //    0-HP entities always die cleanly on Host & Co-op Clients!
       // =====================================================================
       const sanitizeEntityVitals59 = (u) => {
-        if (!u || typeof u !== 'object') return;
+        if (!u || u.timedUndead || typeof u !== 'object') return;
         if (!Number.isFinite(u.maxHp) || u.maxHp <= 0) {
           const cls = u.classId && window.CLASSES && CLASSES[u.classId];
           u.maxHp = Math.max(100, (u._lastGoodMaxHp || (cls && cls.baseHp) || 1200));
@@ -71024,7 +71052,7 @@ composer: null,
         if (typeof Combat.dealDamage === 'function') {
           const origDeal59 = Combat.dealDamage.bind(Combat);
           Combat.dealDamage = function(attacker, target, rawAmt, opts) {
-            if (!target || !target.alive) return 0;
+            if (!target || !target.alive || target.timedUndead) return 0;
             sanitizeEntityVitals59(target);
             if (typeof rawAmt !== 'number' || !Number.isFinite(rawAmt) || rawAmt <= 0) return 0;
             const res = origDeal59(attacker, target, rawAmt, opts);
@@ -117467,7 +117495,7 @@ composer: null,
           }
         },
         necromancer: {
-          passiveDesc: 'Undead Army & Phylactery: [1] Soul Tether directs all undead for bonus damage; [2] Skeletons carve Brittle Bone that [4] Archers shatter in necrotic bursts, and dying foes erupt in Bone Shrapnel. Press [Q] to Lock Phylactery souls for [R].',
+          passiveDesc: 'Undead cannot be targeted. [1] directs their attacks. [2] Skeletons carve Brittle Bone for [4] Archers to shatter. Dying foes burst into shrapnel. Press [Q] to lock souls for [R].',
           ab: {
             0: 'Shadow bolt building Soul Essence, extending undead timers, and binding Soul Tether so all undead focus-fire your target.',
             1: 'Raises timed Risen Skeletons that carve stacking Brittle Bone onto your Soul-Tethered foe.',
@@ -127765,7 +127793,7 @@ composer: null,
               while (obj && obj.parent !== Renderer3D.entityGroup) obj = obj.parent;
               if (!obj || !obj.visible || !obj.userData || !obj.userData.entityId) continue;
               const ent = resolveEntityById101(obj.userData.entityId);
-              if (ent && ent.alive !== false && !ent.sarumanInvisible && !ent.tagReserve) return ent;
+              if (ent && ent.alive !== false && !ent.timedUndead && !ent.sarumanInvisible && !ent.tagReserve) return ent;
             }
           } catch (_e) {}
         }
@@ -127778,7 +127806,7 @@ composer: null,
           if (!Array.isArray(arr)) return;
           for (let i = 0; i < arr.length; i++) {
             const u = arr[i];
-            if (!u || u.alive === false || u.sarumanInvisible || u.tagReserve) continue;
+            if (!u || u.alive === false || u.timedUndead || u.sarumanInvisible || u.tagReserve) continue;
             const wx = u.renderX !== undefined ? u.renderX : (u.x || 0);
             const wz = u.renderZ !== undefined ? u.renderZ : (u.z || 0);
             const wy = u.isBoss ? 1.85 : (u.isMinion ? 0.9 : 1.15);
@@ -142166,7 +142194,7 @@ composer: null,
                   while (obj && obj.parent !== this.entityGroup) obj = obj.parent;
                   if (!obj || !obj.visible || !obj.userData || !obj.userData.entityId) continue;
                   const ent = window.Game && Game.findEntityById(obj.userData.entityId);
-                  if (!ent || !ent.alive || ent.sarumanInvisible || ent.tagReserve) continue;
+                  if (!ent || !ent.alive || ent.timedUndead || ent.sarumanInvisible || ent.tagReserve) continue;
                   if (ent.team === 'enemy') return ent.id;
                   if (!fallbackAlly) fallbackAlly = ent.id;
                 }
@@ -142487,9 +142515,11 @@ composer: null,
 
       const sanitizeUnitCombatState122 = (u) => {
         if (!u) return;
-        if (!Number.isFinite(u.maxHp) || u.maxHp <= 0) u.maxHp = 100;
-        if (!Number.isFinite(u.hp)) u.hp = u.alive ? Math.max(1, u.maxHp) : 0;
-        else u.hp = Math.max(0, Math.min(u.maxHp, u.hp));
+        if (!u.timedUndead) {
+          if (!Number.isFinite(u.maxHp) || u.maxHp <= 0) u.maxHp = 100;
+          if (!Number.isFinite(u.hp)) u.hp = u.alive ? Math.max(1, u.maxHp) : 0;
+          else u.hp = Math.max(0, Math.min(u.maxHp, u.hp));
+        }
         if (!Number.isFinite(u.stdShield) || u.stdShield < 0) u.stdShield = 0;
         if (!Number.isFinite(u.aegisShield) || u.aegisShield < 0) u.aegisShield = 0;
         if (u.maxRes != null) {
@@ -222503,7 +222533,7 @@ window.EnemyKit206 = (function () {
     const origMin = Renderer3D.createMinionMesh.bind(Renderer3D);
     Renderer3D.createMinionMesh = function (m, ...rest) {
       const root = origMin(m, ...rest);
-      try { if (root && m && m.kind === 'fallen') adoptFallen(root, m); } catch (e) { if (window.console) console.warn('[P240 fallen]', e && e.message); }
+      try { if (root && m && root.userData.isFallenClone) adoptFallen(root, m); } catch (e) { if (window.console) console.warn('[P240 fallen]', e && e.message); }
       return root;
     };
   }
@@ -234933,7 +234963,7 @@ window.EnemyKit206 = (function () {
     const prevMin = R.createMinionMesh.bind(R);
     R.createMinionMesh = function (m, ...rest) {
       const root = prevMin(m, ...rest);
-      try { if (FB.enabled && root && m && m.kind === 'fallen' && root.userData && root.userData.isFallenClone && isKit(root) && !restyles(m.ownerId)) spectral(root); }
+      try { if (FB.enabled && root && m && root.userData && root.userData.isFallenClone && isKit(root) && !restyles(m.ownerId)) spectral(root); }
       catch (e) { if (window.console) console.warn('[P484 fallen tint]', e && e.message); }
       return root;
     };
@@ -234991,7 +235021,7 @@ window.EnemyKit206 = (function () {
     if (R._p573Wraith) return; R._p573Wraith = true;
     if (typeof R.createMinionMesh === 'function') {
       const prev = R.createMinionMesh.bind(R);
-      R.createMinionMesh = function (m, ...rest) { const root = prev(m, ...rest); if (m && m.kind === 'fallen') wraithIf(root, m.ownerId); return root; };
+      R.createMinionMesh = function (m, ...rest) { const root = prev(m, ...rest); if (m && root && root.userData.isFallenClone) wraithIf(root, m.ownerId); return root; };
     }
     const SS = window.SkinSystem;
     if (SS && typeof SS.applyOwnedSummonSkin3D === 'function') {
@@ -235012,7 +235042,7 @@ window.EnemyKit206 = (function () {
           ud._p484dying = true;
           // the unit has already left Game.minions: from here it only feeds the mesh. As an 'enemy' the alive->dead transition
           // picks its own creature's death style (topple, crumble, shutdown...) and every motion layer starts its death clip
-          u.alive = false; u.hp = 0; u.moving = false; u.team = 'enemy'; u.isMinion = false;
+          u.alive = false; if (!u.timedUndead) u.hp = 0; u.moving = false; u.team = 'enemy'; u.isMinion = false;
           ud.wasAlive = true;
           if (ud.soulHalo) ud.soulHalo.visible = false;
           FB.dying.set(id, { u, t: 0, mesh, first: true });
