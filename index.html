@@ -1218,7 +1218,7 @@ html body #hud-root [data-hud-front],html body #sl-chat-wrap[data-hud-front]{z-i
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.18.10</small>
+      <small id="mm-version">v2026.12.18.11</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -25089,7 +25089,8 @@ composer: null,
             }
           }
           if (mesh.userData.droidekaShield) {
-            const hasSh = (e.stdShield || 0) > 0;
+            // P1257. Fallen have no shield pool. Keep the copied deflector for their lifetime.
+            const hasSh = e.kind === 'fallen' ? !!e.alive : (e.stdShield || 0) > 0;
             mesh.userData.droidekaShield.forEach(s => { s.visible = hasSh; });
           }
           if (mesh.userData.millenniumEye) {
@@ -49379,7 +49380,21 @@ composer: null,
         const vw = window.innerWidth || 1280, m = 6;
         const x = b.w ? Math.max(b.w / 2 + m, Math.min(vw - b.w / 2 - m, pos.x)) : pos.x;
         const top = this.topClearance1013(x, b.w / 2, m);
-        const y = b.h ? Math.max(b.h + top, pos.y) : pos.y;
+        let y = b.h ? Math.max(b.h + top, pos.y) : pos.y;
+        // P1256. Reserve the active warning stack and nearby plates for voiced barks.
+        if (b.voiced && b.w) {
+          const now = performance.now();
+          if (!b.nextMeasure || now >= b.nextMeasure) {
+            b.nextMeasure = now + 120;
+            b.blocks = Array.from(document.querySelectorAll('#rw790 .rw790-on, .nameplate[data-eid]'),
+              el => el.getBoundingClientRect()).filter(r => r.width && r.height).sort((a,b) => a.top - b.top);
+          }
+          for (const r of b.blocks) {
+            if (r.left < x + b.w/2 + m && r.right > x - b.w/2 - m &&
+                r.top < y + m && r.bottom > y - b.h - m && r.bottom + b.h + m < innerHeight)
+              y = r.bottom + b.h + m;
+          }
+        }
         b.el.style.left = Math.round(x) + 'px';
         b.el.style.top = Math.round(y) + 'px';
       },
@@ -98777,7 +98792,7 @@ composer: null,
             fallbackBtn.className = 'p81-slot-space';
             fallbackBtn.innerHTML =
               '<span id="p81-racial-key">SPC</span>' +
-              '<span id="p81-racial-icon">✨</span>' +
+              '<span id="p81-racial-icon"></span>' +
               '<div id="p81-racial-sweep"></div>' +
               '<div id="p81-racial-cd"></div>';
             fallbackBtn.addEventListener('click', (ev) => {
@@ -98822,7 +98837,11 @@ composer: null,
           const icoEl = document.getElementById('p81-racial-icon');
           const swEl  = document.getElementById('p81-racial-sweep');
           const cdEl  = document.getElementById('p81-racial-cd');
-          if (icoEl && icoEl.textContent !== raceInfo.icon) icoEl.textContent = raceInfo.icon;
+          // P1257. Never overwrite the square racial artwork with the old text icon.
+          if (icoEl && window.getRacialIconSvg && icoEl.dataset.p109Rid !== me.raceId) {
+            icoEl.innerHTML = window.getRacialIconSvg(me.raceId, 34);
+            icoEl.dataset.p109Rid = me.raceId;
+          }
           fallbackBtn.title = '[SPACE] ' + raceInfo.name + ' (' + raceInfo.cd + 's CD) — ' + raceInfo.desc;
 
           const cdRem = readRacialCd81(me);
@@ -252420,15 +252439,66 @@ window.EnemyKit206 = (function () {
     // (gate d r3: the per-shaft red patches are gone - the shafts are his light, not the hazard; the burn is everywhere outside the pool, so
     // the floor field itself is the red danger marker, mech/15_field.js modes 1 and 2)
 
+    // P1256. Send only the cue. Each listener uses their own Effects slider.
+    const lines = {
+      centuries: ['I gave them centuries. They asked for one more day.', 5.3],
+      sun: ['Once, they prayed for this.', 2.7],
+      enough: ['Enough!', 1.7],
+      night: ['You think the dark will save you? It answers to me.', 5]
+    };
+    const clips = new Map();
+    let speaking = null, opening = false, crossed = false;
+    const silence = () => {
+      if (!speaking) return;
+      const { audio, bubble } = speaking;
+      speaking = null;
+      if (bubble) bubble.age = bubble.dur;
+      if (audio) audio.pause();
+    };
+    const syncVoice = () => {
+      if (!speaking) return;
+      const { audio, bubble } = speaking;
+      if (!Game.inRun || !S.boss || !S.boss.alive || !Game.players.some(p => p.alive) ||
+          !bubble.el.isConnected || bubble.age >= bubble.dur || window._slCinematicActive) return silence();
+      if (!audio || audio.ended) return;
+      const volume = AudioSys.muted ? 0 : (window.__PATCH_P168?.get() ?? 0.6);
+      if (audio.volume !== volume) audio.volume = volume;
+      const hold = paused();
+      if (hold === speaking.held) return;
+      speaking.held = hold;
+      if (hold) audio.pause();
+      else audio.play().catch(() => {}); // blocked playback still has the complete caption
+    };
+    const speak = (cue) => {
+      if (!S.boss || !S.boss.alive || !Object.hasOwn(lines, cue)) return;
+      silence();
+      const [text, dur] = lines[cue];
+      bark(text);
+      const bubble = UI.barkItems[UI.barkItems.length - 1];
+      if (!bubble || bubble.entityId !== S.boss.id || bubble.el.textContent !== text) return;
+      bubble.dur = dur; bubble.voiced = true;
+      let audio = clips.get(cue);
+      if (!audio) {
+        audio = new Audio('music/voice_solarius_' + cue + '.mp3');
+        clips.set(cue, audio);
+      } else audio.currentTime = 0;
+      speaking = { audio, bubble, held: null };
+      syncVoice();
+    };
     MECHS.solarius = {
       first: 10, every: 22, tank: { heroic: 0 },
       patterns: ['partyWave', 'solarius_eclipse'],
       summary: 'Sun and Shadow (stay in the moving shadow; at 50%, the moving light) • Out-in eclipse • Acolytes (50%)',
       warm() { field(); decal('sol_shade', 0, shade, 1, { ro: 5 }); decal('sol_pool', 0, pool, 1, { ro: 5, add: true }); sig('p943_crk3'); sig('p943_frost2'); decal('sol_mwash', 0, moonWash, 1, { ro: 5, add: true }); return [column(), rainShaft(), rainStar(), rainHit(), motes()]; },
-      engage(b) { b.mechTimer = 3; }, // opener: the solar flare, then the first noon
+      engage(b) { b.mechTimer = 3; opening = true; crossed = false; S.solarSpoken = null; },
+      leave: silence,
+      idle: syncVoice,
       stop() { P.unwind(S.boss); P.rest(S.boss, 6); if (S.boss) S.boss.patternCursor = 1; }, // the eclipse next, well clear of this: its shadow kills, this one shelters
       // the eclipse's second half (the donut) is still owed while pendingSeq runs: don't start on top of it
       always(dt, b) {
+        // The intro hides overhead speech. Start once control returns.
+        if (opening) { opening = false; emit('voice', 'centuries'); }
+        if (!crossed && phaseOf() >= 1) { crossed = true; emit('voice', 'enough'); }
         P.waitAffix(); if (S.live || S.cd <= 0.7) b.mechTimer = Math.max(b.mechTimer || 0, 0.6); // P110 warns for a pattern even when the base refuses it: never let it try
         const on = (Game.telegraphs || []), ecl = !!b.pendingSeq || on.some((t) => t && t.sourceId === b.id && (t.kind === 'outer_safe' || t.kind === 'donut')), tb = on.some((t) => t && (t.kind === 'tankbuster' || t.kind === 'tank_tower'));
         if (ecl && !S.live) { if (S.cd < 5) S.cd = 5; b.mechTimer = Math.max(b.mechTimer || 0, 3); b._p49bTbCd = Math.max(b._p49bTbCd || 0, 2.5); b._p49bHeroicCd = Math.max(b._p49bHeroicCd || 0, 2.5); } // one thing at a time
@@ -252438,7 +252508,8 @@ window.EnemyKit206 = (function () {
       start(s) {
         const night = phaseOf() >= 1, t = alive().find((p) => p.role === 'tank') || alive()[0], a = t ? Math.atan2(t.z, t.x) + (rnd() - 0.5) * 2.4 : rnd() * TAU;
         s.pub.m = night ? 'night' : 'sun'; s.pub.st = s.pub.m + '_warn'; s.pub.a = +a.toFixed(3); s.pub.d = rnd() < 0.5 ? -1 : 1; s.pub.r = +(Math.min(R() - 8, 6 + rnd() * 2.5)).toFixed(2); s.mem.tk = 0.2;
-        say((night ? 'Follow the sun! (' : 'Follow the moon! (') + WARN.toFixed(1) + 's)', 'soak', WARN); bark(night ? 'I put out the sun. Find what is left of it.' : 'Noon has no mercy. Hide, if you can keep up.');
+        say((night ? 'Follow the sun! (' : 'Follow the moon! (') + WARN.toFixed(1) + 's)', 'soak', WARN);
+        if (!S.solarSpoken || S.solarSpoken !== s.pub.m) { S.solarSpoken = s.pub.m; emit('voice', s.pub.m); }
         P.wind(S.boss, night ? 'Put Out the Sun' : 'Merciless Noon', WARN);
         emit('call', s.pub.m);
       },
@@ -252453,6 +252524,7 @@ window.EnemyKit206 = (function () {
         return t >= WARN + LEN + OUT;
       },
       on: {
+        voice: speak,
         fin(_d, live) { P.sfx('p943_settle', { gain: 0.6, tk: 'p840e' }); P.cleared(live); },
         bite(ids, live) {
           P.bitten(ids, live); const m = M('solarius'), night = live && live.pub.m === 'night', me = P.me();
