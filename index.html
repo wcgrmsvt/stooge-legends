@@ -1218,7 +1218,7 @@ html body #hud-root [data-hud-front],html body #sl-chat-wrap[data-hud-front]{z-i
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.18.8</small>
+      <small id="mm-version">v2026.12.18.9</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -31900,6 +31900,7 @@ composer: null,
           cid: unit.classId,
           slot: slotIdx,
           casterId: unit.id,
+          ...(unit.classId === 'necromancer' && slotIdx === 4 ? { souls: Math.min(3,unit.capturedSouls?.length || 0) } : {}),
           x: +sx.toFixed(2),
           z: +sz.toFixed(2),
           angle: +(unit.facing || 0).toFixed(2),
@@ -36903,7 +36904,7 @@ composer: null,
               // Always wipe the slate clean & auto-unlock the now-empty phylactery so newly slain enemies (like Dooku's B1 Droids!) capture right away
               unit.capturedSouls = [];
               unit.phylacteryLocked = false;
-              VFX.spawn({ kind: 'ffxiv_sanctum_sigil', style: 'necro', x: unit.x, z: unit.z, radius: 7.2, color: 0x10b981, accent: 0xa855f7, dur: 1.75 });
+              // P1253. The R cast draws one soul per Fallen. A separate area spell here used to add four unrelated pillars.
               UI.spawnSpeechBark(unit, n === 1 ? 'Rise, Giant Fallen Titan!' : `Raise Fallen (${n} Souls)!`);
             }
             break;
@@ -113238,6 +113239,15 @@ composer: null,
 
           if (isHostOrSolo) {
             if (bossOnly1177) {
+              // P1252. A direct boss rehearsal skips every chance to fill a
+              // phylactery. Start with two local foes and the gatekeeper.
+              // No simulated kills, and guests receive the usual soul snapshot.
+              for (const p of this.players) {
+                if (p?.classId !== 'necromancer' || p.capturedSouls?.length) continue;
+                const ids = BOSS_WING_THEMES[wingBossId]?.trashIds;
+                if (ids?.length) p.capturedSouls = [ids[1], ids[2], ids[0]].filter(id =>
+                  id && ENEMY_ARCHETYPES.some(a => a.id === id));
+              }
               // Keep the boss dormant until FIGHT, without adding any crawl packs.
               for (const e of this.enemies) if (e.isBoss) {
                 e.dormant85 = true; e.aggroed = false; e.phaseLocked = true;
@@ -151409,6 +151419,14 @@ composer: null,
         for (let s = 0; s < 5; s++) { const k = sm[s] || row[s]; if (k) out.push(k); if (row[s] && NIGHT[row[s]]) out.push(NIGHT[row[s]]); }
         if (classId === 'bard') out.push('bd_finale_epic', 'bd_finale_overture', 'bd_finale_tempo', 'bd_finale_requiem'); // PATCH_P175
         if (unit && SYN.meta('racial_' + unit.raceId)) out.push('racial_' + unit.raceId);
+        // P1251. Prepare only the shared cues of a pair that can actually cast.
+        // A late co-op join also runs this path for the arriving hero.
+        const combos = window.Combo900;
+        if (combos && combos.pairsOf && window.Game && Game.players) {
+          for (const p of combos.pairsOf(classId)) {
+            if (p.warmSounds && Game.players.some(u => u && u.classId === combos.other(p, classId))) out.push(...p.warmSounds);
+          }
+        }
         return out;
       };
 
@@ -152493,13 +152511,31 @@ composer: null,
       ].join('\n');
 
       const SOLID_VS = [
+        'uniform float uVeilAge;',
+        'uniform float uSeed;',
         'varying vec3 vN;',
         'varying vec3 vW;',
         'varying vec2 vUv;',
         'varying vec3 vL;',
         'void main() {',
         '  vUv = uv;',
-        '  vec4 wp = modelMatrix * vec4(position, 1.0);',
+        '  vec3 P = position;',
+        // P1253. The hem trails the torso and a bend travels up the cloth. The soul
+        // has its own phase per cast. All other solids remain in local space.
+        '  if (uVeilAge >= 0.0) {',
+        '    float loose = (1.0-smoothstep(-0.15,2.48,P.y))*uv.y;',
+        '    float phase = P.y*2.96 + uVeilAge*4.6 + uSeed;',
+        '    P.x += loose * (0.26*sin(phase)+0.085*sin(1.57*phase+P.z*4.2));',
+        '    P.z += loose * (0.13*cos(phase)+0.08*sin(P.x*12.0+phase));',
+        '    if(uv.y > 1.5) {',
+        '      float reach = smoothstep(.22,1.48,abs(P.x));',
+        '      float beat = sin(uVeilAge*3.43-1.24);',
+        '      P.y += (.24*beat-.04)*reach;',
+        '      P.x *= 1.0+reach*(.079*beat-.035);',
+        '      P.z += reach*(.14*beat-.045);',
+        '    }',
+        '  }',
+        '  vec4 wp = modelMatrix * vec4(P, 1.0);',
         '  vW = wp.xyz;',
         '  vN = normalize((vec4(normalMatrix * normal, 0.0) * viewMatrix).xyz);', // PATCH_P216: inverse-transpose world normal
         '  vL = position;',
@@ -152507,6 +152543,7 @@ composer: null,
         '}'
       ].join('\n');
       const SOLID_FS = [
+        'uniform float uVeilAge;',
         'uniform sampler2D uNoise;',
         'uniform sampler2D uMap;',
         'uniform vec3 uColor;',
@@ -152522,6 +152559,29 @@ composer: null,
         'varying vec2 vUv;',
         'varying vec3 vL;',
         'void main() {',
+        '  if (uVeilAge >= 0.0) {',
+        // In the shrouds uv.x selects the ink. Gradually lose the weave from
+        // the bottom edge. No opaque rectangles or flickering close to the floor.
+        '    float ink = vUv.x;',
+        '    vec2 st = vec2(vL.x*1.3+vL.z*.93+uSeed, vL.y*.37-uVeilAge*.31);',
+        '    float grain = texture2D(uNoise,st).r*.64 + texture2D(uNoise,st*vec2(2.2,1.46)).r*.36;',
+        '    float veil = smoothstep(.01,1.72,vL.y+grain*.98-.43);',
+        '    float dissolve = grain*.78+smoothstep(.0,3.2,vL.y)*.22-uErode;',
+        '    if (dissolve <= 0.0) discard;',
+        '    float rim = pow(1.0-abs(dot(normalize(vN),normalize(cameraPosition-vW))),2.0);',
+        '    float alpha = (.23+.29*grain+.33*rim) * mix(.46,1.0,veil);',
+        '    vec3 col = uColor*(.74+grain*.41)+uEdge*(rim*.72+grain*.20);',
+        '    if (ink < .5) {',
+        '      float glow = 1.0-smoothstep(.0,.31,length((vL.xy-vec2(.0,2.756))*vec2(1.47,.90)));',
+        '      col = uColor*.56+uEdge*(.23+glow*.47)+vec3(.064+.15*glow);',
+        '      alpha = .14+.16*grain+.09*glow;',
+        '    }',
+        '    else if (ink >= 1.5) { col+=uEdge*(ink<2.5 ? .22:.58); alpha+=.17; }',
+        '    if (ink > 3.5) { col=vec3(.54)+uEdge*.66; alpha=.9; }',
+        '    col += uEdge*(1.0-smoothstep(.0,.11,dissolve))*step(.01,uErode);',
+        '    gl_FragColor=vec4(col, min(.96,alpha)*veil*smoothstep(.0,.12,dissolve)*uFade);',
+        '    return;',
+        '  }',
         '  float n = texture2D(uNoise, vUv * 1.7 + vec2(uSeed, 0.0)).r * 0.75 + texture2D(uNoise, vL.xy * 0.9 + vec2(uSeed)).r * 0.25;',
         '  if (n < uErode) discard;',
         '  float front = 1.0 - smoothstep(0.0, 0.09, n - uErode);',
@@ -152746,7 +152806,7 @@ composer: null,
         for (let i = 0; i < SIZES.solid; i++) {
           const u = {
             uNoise: U_NOISE, uMap: { value: fallbackTex() }, uColor: { value: C3() }, uEdge: { value: C3() },
-            uHeat: { value: 0 }, uErode: { value: 0 }, uSeed: { value: 0 }, uUseMap: { value: 0 }, uGloss: { value: 0.4 }, uFade: { value: 1 }
+            uHeat: { value: 0 }, uErode: { value: 0 }, uSeed: { value: 0 }, uVeilAge: { value: -1 }, uUseMap: { value: 0 }, uGloss: { value: 0.4 }, uFade: { value: 1 }
           };
           const mat = mkShader('P152Solid', SOLID_VS, SOLID_FS, u, THREE.NormalBlending, { depthWrite: true });
           const mesh = new THREE.Mesh(GEO.shard, mat);
@@ -152989,6 +153049,8 @@ composer: null,
         col(u.uColor, o.c1 != null ? o.c1 : (M.solidCol != null ? M.solidCol : M.c1));
         col(u.uEdge, o.edge != null ? o.edge : M.c2);
         u.uUseMap.value = (o.tex || o.gold) ? 1 : 0;
+        u.uVeilAge.value = o.shroud ? 0 : -1;
+        s.mat.depthWrite = !o.shroud;
         u.uMap.value = o.tex || (o.gold ? goldTex() : fallbackTex());
         u.uGloss.value = num(o.gloss, 0.45); u.uSeed.value = rnd() * 10;
         u.uFade.value = 1; u.uErode.value = 0;
@@ -153993,9 +154055,11 @@ composer: null,
         const c = ctReset();
         c.slot = evt.slot | 0; c.mega = evt.mega ? 1 : 0; c.yaw = num(evt.angle, c.yaw);
         c.r = num(cfg && cfg.r, 3) * (evt.mega ? 1.18 : 1);
-        if (evt.cid === 'priest' && c.slot === 4 && window.__PATCH_P154?._int?.ULT?.priest) {
+        if (c.slot === 4 && (evt.cid === 'priest' || evt.cid === 'necromancer') && window.__PATCH_P154?._int?.ULT?.[evt.cid]) {
           const u=evt.casterId && findEnt(evt.casterId);
-          __PATCH_P154._int.ULT.priest(T.M,num(evt.x,0),num(evt.z,0),c.yaw,c.mega?1.15:1,{skinId:u&&u.skinId});
+          __PATCH_P154._int.ULT[evt.cid](T.M,num(evt.x,0),num(evt.z,0),c.yaw,c.mega?1.15:1,{
+            skinId:u?.skinId,mega:!!evt.mega,souls:evt.souls
+          });
         } else H.cast(T, num(evt.x, 0), num(evt.z, 0), c);
         return true;
       };
@@ -156545,7 +156609,6 @@ composer: null,
       Sg('q_pyromancer', true, (K) => { K.b().glow(236, 0.44); crack(K.r(), 9, 50, 236, 6, 7); K.g().ring(60, 8).ring(236, 3); K.r().at('flame', 9, 140, 26, 'stroke', 3, 0); });
       Sg('q_engineer', true, (K) => { K.b().glow(200, 0.26); K.r().ring(236, 4).ring(160, 3).ring(70, 5); K.r().arcs(200, 6, 4, 0.9, PI / 4); K.g(); K.r().path([[-60, 0], [60, 0]], 3).path([[0, -60], [0, 60]], 3); K.g().dots(116, 3, 8, -PI / 2); });
       Sg('q_beastmaster', false, (K) => { K.b().glow(220, 0.36); K.r().at('k_paw', 6, 170, 40, 'fill', 0, 0); K.g().at('claw', 3, 80, 60, 'stroke', 5, PI / 6); K.r().ring(236, 4); jagged(K.g(), 220, 36, 10, 3); });
-      Sg('q_necromancer', true, (K) => { K.b().glow(220, 0.34); K.r().ring(236, 4).ring(222, 1.5); K.r().star(5, 216, 82, 4, -PI / 2); K.g().at('bone', 10, 150, 26, 'stroke', 3, 0); K.r().one('skull', 0, 0, 64, 'stroke', 5); K.g().at('soul', 5, 196, 18, 'fill', 0, -PI / 2, true); });
       Sg('q_fencer', true, (K) => { K.b().glow(226, 0.3); K.r().ring(236, 4); for (let i = 0; i < 4; i++) K.r().one('sword', 0, 0, 220, 'stroke', 3, i * PI / 4); K.g().at('rose', 8, 176, 30, 'stroke', 3, 0); K.r().one('rose', 0, 0, 56, 'stroke', 5); K.g().arcs(206, 2, 16, 0.2, 0); });
       Sg('q_machinegunner', false, (K) => { K.b().glow(200, 0.26); K.r().one('cross', 0, 0, 120, 'stroke', 9, PI / 4); K.g().ring(220, 4).ring(160, 2); K.r().at('casing', 12, 196, 14, 'fill', 0, 0); K.g().grid(110, 55, 1.5); });
       Sg('q_woodland_queen', true, (K) => { K.b().glow(220, 0.32); const c = K.ctx; K.r(); c.lineCap = 'round'; for (let i = 0; i < 7; i++) { const a = i * TAU / 7; c.lineWidth = 7; c.beginPath(); c.moveTo(SC, SC); for (let k = 1; k <= 8; k++) { const r = k * 27, w = Math.sin(k * 1.7 + i) * 0.22; c.lineTo(SC + Math.cos(a + w) * r, SC + Math.sin(a + w) * r); c.lineWidth = 7 - k * 0.7; } c.stroke(); } K.g().at('leaf', 14, 210, 22, 'stroke', 2, 0); K.r().one('crown', 0, 0, 50, 'fill'); });
@@ -157014,13 +157077,202 @@ composer: null,
         later(0.24, () => shake(0.06, 0.12), M, null, 0, 0);
         EM(M, 0.9, 16, G.MOTES, { x, z, r: 1.4, rise: 1.6, cells: K_EMBER, size: 0.2, life: 0.8, c1: 0xef4444, delay: 0.3 });
       };
-      ULT.necromancer = (M, x, z, a, s) => { // Raise Fallen: a grave seal drops, skeletal hands claw out of the ground
-        SG(M, { x, z, r: 3.0 * s, tex: tex('q_necromancer'), motion: 5, spin: 0, w: 0.22, p: 0.7, d: 0.6 });
-        VL(M, { geo: 'funnel', x, z, sx: 1.6, sy: 2.6, motion: 4, fres: 2.2, a: 0.5, scroll: -2, w: 0.06, p: 0.2, d: 0.3 });
-        const n = dens(8);
-        for (let i = 0; i < n; i++) { const p = RP(n, i + rnd() * 0.3, rr(1.4, 2.8) * s); SO(M, { geo: 'bone', mode: 1, x: x + p[0], z: z + p[1], ry: p[2], rx: rr(-0.5, 0.5), scale: 0.9 * s, sy: 1.5, edge: M.c1, gloss: 0.3, w: 0.12, p: 0.6, d: 0.45, delay: 0.26 + i * 0.03 }); }
-        for (let i = 0; i < 3; i++) { const p = RP(3, i, 2.0 * s); VL(M, { geo: 'pillar', x: x + p[0], z: z + p[1], sx: 0.35, sy: 3, motion: 1, fres: 2.2, a: 0.6, w: 0.06, p: 0.3, d: 0.4, delay: 0.3 + i * 0.05 }); }
-        SM(M, x, 0.1, z, 8, { r: 2.4 * s, size: 1.2, rise: 0.4, out: 0.6, life: 1.4, a: 0.35, tint: 0x44403c, delay: 0.4 });
+      // P1253. One escort per captured soul. Each shroud fits in a single pooled solid.
+      const robes1253 = {
+        default:       [0x243048,0x37ffd2,0xb1ffee],
+        m5_bloodlich:  [0x39152e,0xfe3659,0xffbc8d],
+        m8_reliquary:  [0x3b465b,0x9ceeff,0xf4fcff],
+        m10_jade:      [0x13282a,0x24f68c,0xd7ff9d],
+        m12_shepherd:  [0x704933,0xffcd61,0xffffe7],
+        m15_reaper:    [0x14132d,0x42bcff,0xcceaff]
+      };
+      Sg('q_grave_cut',false,K=>{
+        // Two engraved stone lips part around a luminous fault. Broken side cuts
+        // describe the edge of each grave even against a bright polished floor.
+        K.b().glow(237,.77);
+        for(const d of [-1,1]){
+          const stroke=(points,w)=>K.path(points.map(([x,y])=>[d*x,y]),w,false);
+          K.g();stroke([[4,-216],[29,-126],[71,-98],[54,-52],[82,8],[35,49],[36,93],[4,189]],5);
+          stroke([[37,-174],[65,-134],[114,-111],[102,-88],[136,-40]],2);
+          stroke([[117,-10],[103,24],[63,57],[48,132]],3);
+          for(let i=0;i<4;i++){
+            const h=44*i-97,b=143-Math.abs(h)*.43;
+            stroke([[b,h],[b+27,h-8],[b+48,h-33]],5-i*.75);
+          }
+          K.r();stroke([[10,-170],[23,-65],[13,-40],[36,0],[10,63],[7,144]],4);
+          stroke([[43,-48],[81,7],[54,32]],2);
+        }
+        K.g().flare(112,7,0);
+      });
+      const shroud1253 = (T,id) => {
+        const v=[],uv=[],g=new T.BufferGeometry();
+        // The torso, train and cowl use continuous cloth surfaces. UVs on these
+        // meshes store the ink and wind weight, including immobile carried props.
+        const tri=(ink,a,b,c,wind=1)=>{for(const p of [a,b,c]){v.push(...p);uv.push(ink,wind)}};
+        const panel=(ink,a,b,c,d,wind)=>{tri(ink,a,b,d,wind);tri(ink,d,b,c,wind)};
+        const shell=(rows,count,ink)=>{
+          let prev;
+          for(let i=0;i<rows.length;i++){
+            const row=[];
+            for(let j=0;j<count;j++)row.push(rows[i](j*TAU/count,j));
+            if(i)for(let j=0;j<count;j++){const k=(j+1)%count;panel(ink(i,j),prev[j],prev[k],row[k],row[j])}
+            prev=row;
+          }
+        };
+        const strip=(points,ink,width,highlight=ink,wind=1)=>{
+          let last;
+          points.forEach(([x,y,z,r],i)=>{
+            const p=points[Math.max(0,i-1)],q=points[Math.min(points.length-1,i+1)];
+            const dx=q[0]-p[0],dy=q[1]-p[1],f=width*r/(Math.hypot(dx,dy)||1);
+            const row=[[x-dy*f,y+dx*f,z],[x,y,z+width*r*.56],[x+dy*f,y-dx*f,z],[x,y,z-width*r*.46]];
+            if(last)for(let k=0;k<4;k++)panel(k===1?highlight:ink,last[k],last[(k+1)%4],row[(k+1)%4],row[k],wind);
+            last=row;
+          });
+        };
+        const shepherd=id==='m12_shepherd', reaper=id==='m15_reaper', silver=id==='m8_reliquary', jade=id==='m10_jade', blood=id==='m5_bloodlich';
+        // Long body under a bent neck. A staggered hem and a receding train
+        // keep the lower half in motion after the hands come to rest.
+        shell([[.05,.08,.11,-.72,.42],[.31,.12,.15,-.67,.22],[.61,.19,.16,-.53,.02],
+          [.93,.214,.19,-.4,-.12],[1.22,.23,.2,-.35,-.104],[1.54,.25,.18,-.21,-.04],
+          [1.87,.226,.143,-.15,0],[2.18,.247,.16,-.065,0],[2.37,.329,.202,-.024,0],
+          [2.51,.396,.181,.02,0],[2.64,.253,.184,.04,0],[2.73,.158,.18,.08,0]
+        ].map(([y,w,d,z,x],i)=>a=>{
+          const f=1+.177*Math.cos(8*a+i*.31),u=Math.max(0,1-i/5);
+          return [x+w*f*Math.sin(a),y+.35*u*Math.sin(5*a)-.127*(i===9)*Math.abs(Math.sin(a)),z+d*f*Math.cos(a)];
+        }),24,(i,j)=>j%6===0?2:1);
+        for(const d of [-1,1]){
+          const cut=(p,...rest)=>strip(p.map(([x,y,z,f])=>[d*x,y,z,f]),...rest);
+          // Deep sleeves with an open underarm, the forearm held ahead of the face.
+          cut([[.13,2.627,.07,.55],[.39,2.388,.04,1.05],[.471,2.14,.044,.89],[.46,1.88,-.039,.72],
+            [.511,1.55,-.23,.49],[.425,.94,-.48,.16],[.213,.66,-.61,0]],1,.115,2);
+          cut([[.35,2.45,.04,.82],[.466,2.03,.148,.73],[.408,1.64,.06,.43],[.307,1.22,-.14,.31],[.344,.77,-.392,0]],2,.064,3);
+          cut([[.16,2.72,.26,.11],[.24,2.47,.201,.8],[.136,2.13,.136,.82],[.09,1.78,.13,.62],
+            [.142,1.44,.037,.56],[.121,1.14,-.01,.37],[.247,.65,-.18,0]],2,.048,3);
+          if(!(reaper&&d<0)) {
+            cut([[.455,2.091,.08,.88],[.44,1.99,.243,.86],[.32,2.12,.53,.58],[.209,2.195,.746,.48]],1,.082,2,0);
+            for(let j=0;j<3;j++)cut([[.221,2.18,.7,.9],[.145+j*.039,2.214,.846-j*.035,.86],[.11+j*.052,2.35-j*.019,.91-j*.043,.1]],3,.021,4,0);
+          }
+        }
+        // A single translucent lining inside a swept hood. The back stays open to the scene.
+        shell([[-.16,.131,.204],[-.12,.169,.236],[.149,.231,.317],[.346,.217,.341],[.367,.194,.313],[.337,.152,.292],[.242,.127,.199],[.226,.011,.01]].map(([z,w,h],i)=>a=>{
+          const point=Math.max(0,Math.cos(a))**5;
+          return [w*Math.sin(a),2.858+h*Math.cos(a)+.103*point,z+.051*Math.cos(a)-.16*point];
+        }),24,(i,j)=>i===4?3:i>4||i===1?0:j%4?1:2);
+        for(const d of [-1,1]){
+          const cut=(p,...rest)=>strip(p.map(([x,y,z,f])=>[d*x,y,z,f]),...rest);
+          // The soul lights the hollow from inside. Shape the brow, cheek and jaw
+          // of the Reaper around open sockets, and the angel's diadem around a veil.
+          if(shepherd){
+            cut([[0,2.925,.38,.08],[.081,3.006,.371,1],[.201,3.058,.287,.64],[.263,3.207,.212,0]],3,.043,4);
+            cut([[0,2.835,.371,.1],[.059,2.816,.357,1],[.111,2.848,.337,0]],4,.017);
+            cut([[.177,3.113,.184,.1],[.213,2.78,.278,1],[.175,2.584,.265,.75],[.191,2.241,.284,0]],2,.052,4);
+          }else if(reaper){
+            cut([[.01,2.813,.345,.47],[.056,2.874,.362,.95],[.12,2.906,.343,1],[.113,2.966,.312,.93],[0,3.005,.32,.88]],3,.05,4);
+            cut([[.134,2.926,.339,.3],[.154,2.811,.319,.63],[.132,2.755,.363,1],[.065,2.739,.356,.62],[.051,2.692,.343,.68]],3,.034,4);
+            cut([[.1,2.737,.346,.25],[.074,2.622,.343,.74],[0,2.597,.331,.56]],2,.022,3);
+            for(let i=0;i<3;i++)cut([[.012+.025*i,2.71,.376,.94],[.011+.025*i,2.638+.008*i,.365,.41]],4,.011);
+            cut([[.047,2.791,.326,0],[.076,2.800,.321,1],[.091,2.827,.323,.11]],4,.017);
+          }else cut([[.037,2.814,.332,0],[.07,2.833,.327,1],[.101,2.864,.317,.07]],4,.024);
+          if(blood)cut([[.171,2.91,.116,.61],[.283,3.12,.086,1],[.251,3.288,.147,.41],[.155,3.41,.175,0]],1,.063,3);
+          if(jade)for(let j=0;j<2;j++)cut([[.13,2.992-j*.176,.14,0],[.165+j*.092,3.171-j*.137,.1,1],[.18+j*.204,3.474-j*.222,.015,0]],2,.058,3);
+          if(silver){
+            cut([[.371,2.22,.081,.67],[.387,2.588,.018,.94],[.37,2.978,-.052,0]],1,.141,3);
+            cut([[.231,2.465,.11,.26],[.373,2.816,.091,1],[.553,2.459,.048,.21]],3,.032,4);
+            for(let i=0;i<4;i++)cut([[.25,2.427-i*.137,.156,.43],[.135,2.346-i*.136,.221,1],[.015,2.301-i*.143,.213,0]],3,.027,4);
+          }
+          if(shepherd){
+            // High swept primaries, shorter overlapping coverts and a curved leading edge.
+            // Their roots stay attached between the shoulder blades through the downstroke.
+            cut([[.12,2.36,-.08,.6],[.36,2.58,-.15,.92],[.59,2.96,-.24,1],[.97,3.13,-.26,.53],[1.32,3.52,-.35,0]],3,.084,4,2);
+            for(let j=0;j<10;j++){
+              const t=j/9, bend=Math.sin(t*PI), x=.81+.18*bend-.34*t, y=3.055-.74*t, z=-.27-.19*t;
+              const tipX=1.42+.14*bend-.55*t*t, tipY=3.55-2.04*t;
+              cut([[.24,2.48-.135*t,-.11,0],[x*.76,y*.62+.952,z+.083,1],[x,y,z,1.08],
+                [tipX-.14+t*.22,y*.42+tipY*.58,z-.11,.78],[tipX,tipY,z-.19,0]],2,.094,3,2);
+            }
+            for(let j=0;j<7;j++){
+              const t=j/6;
+              cut([[.2,2.44,-.098,0],[.49,2.756-.415*t,-.104,.88],[.712,2.939-.64*t,-.132,1],
+                [.987-.2*t,3.071-.99*t,-.196,0]],3,.067,4,2);
+            }
+          }
+        }
+        if(jade)strip([[0,3.03,.343,.1],[0,3.294,.21,1],[0,3.586,.145,0]],2,.073,4);
+        if(reaper){
+          strip([[-.484,.32,.417,0],[-.498,.605,.44,.89],[-.565,2.18,.512,1],[-.612,3.508,.389,.97],[-.63,3.688,.36,0]],1,.032,3,0);
+          strip([[-.45,2.032,.128,.91],[-.509,2.07,.323,1],[-.563,2.194,.518,.77]],1,.074,2,0);
+          for(let j=0;j<4;j++){
+            const h=2.107+j*.045;
+            strip([[-.502,h,.50,1],[-.578,h,.596,1],[-.617,h+.021,.449,.37]],4,.026,3,0);
+          }
+          strip([[-.784,3.391,.348,0],[-.593,3.531,.375,.92],[-.296,3.593,.318,1],[.054,3.532,.25,.717],[.384,3.352,.177,.47],[.665,2.986,.092,0]],1,.104,3,0);
+          strip([[-.67,3.39,.447,0],[-.391,3.495,.41,1],[-.049,3.49,.333,1],[.303,3.378,.26,.43],[.619,3.051,.116,0]],3,.023,4,0);
+        }
+        g.setAttribute('position',new T.Float32BufferAttribute(v,3));
+        g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+        g.computeVertexNormals(); g.name='Fallen escort '+id;
+        return g;
+      };
+      for(const id of Object.keys(robes1253)) X.addGeo('shroud_'+id,T=>shroud1253(T,id));
+      const ease1253 = v => v<=0?0:v>=1?1:v*v*(3-2*v);
+      // Pool time runs at twice the game clock. After the grip opens the bright core
+      // crosses the last few metres independently while the cloak breaks into dust.
+      const carry1253 = (s,o) => {
+        const m=s.mesh,u=s.mat.uniforms,t=s.age;
+        const lift=1-(1-Math.min(1,t/s.w))**3, send=ease1253((t-s.w-.15)/1.03), bow=ease1253((t-.34)/1.26);
+        const yaw=s.ry+o.side*(.32*(1-lift)-.48*bow);
+        const x=s.x+o.dx*send*.28,z=s.z+o.dz*send*.28,y=s.fl+s.sc*(-2.592+lift*2.68+.27*bow+.57*send);
+        const sc=s.sc*(1-.36*send),sway=.06*Math.sin(t*3.1)*o.side;
+        m.position.set(x,y,z);
+        m.quaternion.setFromEuler(o.rot.set(.25*(1-lift)-.06*lift+.39*send,yaw,sway,'YXZ'));
+        m.scale.set(sc,sc*(.88+.12*lift),sc);
+        u.uErode.value=s.erode*.94;
+        u.uVeilAge.value=t;
+        u.uFade.value=.904-.27*send;
+        // 'fem' anchors also keep the glint and the departing motes together.
+        const reach=sc*(.81-.076*bow),release=ease1253((t-s.w-.12)/1.01);
+        o.cx=(x+Math.sin(yaw)*reach)*(1-release)+o.tx*release;
+        o.cz=(z+Math.cos(yaw)*reach)*(1-release)+o.tz*release;
+        o.cy=(y+sc*(2.241+.12*bow))*(1-release)+o.ty*release+1.17*Math.sin(PI*release);
+        for(const item of o.lights)if(item?.active&&item.fem===o)item.mesh.position.set(o.cx,o.cy,o.cz);
+      };
+      const trail1253 = (em,dt,n) => {
+        const o=em.o.guide;
+        if(!o.soul.active || o.soul.fem!==o)return;
+        carry1253(o.soul,o);
+        if(em.age<.60 || em.age>2.08 || !n || o.cy<o.ground+.1) return;
+        BU(em.M,o.cx,o.cy-floorAt(o.cx,o.cz),o.cz,n,em.o.dust);
+      };
+      const sparks1253 = CL('spark4','spark6','shard2');
+      ULT.necromancer = (M,x,z,a,s,E={}) => {
+        const id=Object.hasOwn(robes1253,E.skinId)?E.skinId:'default', [cloth,edge,light]=robes1253[id];
+        const n=Math.max(1,Math.min(3,(E.souls|0)||3)),sc=s*(n===1?1.225:n===2?1.023:.94),cam=window.Renderer3D?.camera?.position;
+        // Stage at cast time, then keep every grave fixed in the world during camera turns.
+        const turn=cam?Math.atan2(cam.x-x,cam.z-z):a+PI, shepherd=id==='m12_shepherd', reaper=id==='m15_reaper';
+        const ty=floorAt(x,z)+(shepherd?3.1:1.35);
+        for(let i=0;i<n;i++){
+          const side=n===1?-1:(i===0?-1:i===1?1:0);
+          const p=turn+(side?side*(n===1?1.54:1.49):PI),dx=4.69*s*Math.sin(p),dz=4.69*s*Math.cos(p);
+          const px=x+dx,pz=z+dz,delay=.18+i*.085,ground=floorAt(px,pz),yaw=turn-side*.33;
+          const guide={rot:new THREE.Euler(),side,dx:-dx,dz:-dz,tx:x+dx*.13,tz:z+dz*.13,ty,ground,cx:px,cy:ground,cz:pz,lights:[]};
+          const soul=SO(M,{geo:'shroud_'+id,shroud:true,x:px,z:pz,ry:yaw,scale:sc,c1:cloth,edge,heatK:shepherd ? .046:.079,gloss:.06,w:.82,p:.41,d:1.02,delay});
+          if(!soul)continue;
+          guide.soul=soul; soul.fem=guide;
+          GL(M,px,pz,2.31*sc,{c1:edge,c2:light,a:.51,w:.27,p:.63,d:1.04,delay:delay-.18});
+          SG(M,{x:px,z:pz,r:1.78*sc,tex:tex('q_grave_cut'),c1:edge,c2:light,core:light,spin0:p,spin:0,s0:.53,s1:1,a:.77,w:.33,p:.38,d:1.18,delay:delay-.18});
+          const classic=id==='default';
+          guide.lights.push(ND(M,px,0,pz,(classic ? .46:.54)*sc,{a:classic?1.19:shepherd ? .68:.96,c1:edge,c2:light,core:classic?0xffffff:light,fem:guide,spin:0,s0:.32,s1:.82,w:.49,p:.78,d:.62,delay:delay+.34}));
+          guide.lights.push(SG(M,{x:px,z:pz,r:.75*sc,orient:1,tex:tex('u_glow'),c1:edge,c2:light,fem:guide,spin:0,s0:.53,s1:1,a:classic ? .6:shepherd ? .55:.79,w:.56,p:.82,d:.67,delay:delay+.23}));
+          BU(M,px,.13,pz,E.mega?14:8,{cells:sparks1253,spread:'up',spd:2.55,r0:2.84*sc,size:.165,c1:edge,c2:light,grav:2.69,drag:1.46,life:1.06});
+          const dust={cells:sparks1253,spread:'sphere',spd:.98,r0:.13,size:.163,c1:edge,c2:light,grav:1.4,drag:1.8,life:.51};
+          EM(M,soul.dur,extra()?27:13,trail1253,{x:px,z:pz,guide,dust,delay});
+        }
+        const finish=2.09+.085*(n-1);
+        if(reaper)SL(M,{x,z,yaw:turn-1.32,r:3.15*s,span:2.73,thick:.22,trail:3.65,tilt:.26,w:.21,p:.15,d:.57,delay:1.54});
+        if(shepherd && window.__PATCH_P511?.casts?.castLantern) __PATCH_P511.casts.castLantern(M,x,z,a,s);
+        else ND(M,x,1.35,z,1.34*s,{c1:edge,c2:light,core:light,w:.18,p:.21,d:.46,spin:0,delay:finish-.2});
+        flash(M,x,z,3.42*s,1.02,{c1:edge,c2:light,core:light,w:.16,p:.24,d:.64,a:.43,delay:finish-.19});
+        EM(M,.26,extra()?82:41,G.BURST,{x,z,y:ty-floorAt(x,z),cells:sparks1253,c1:edge,c2:light,spread:'sphere',size:E.mega ? .28:.19,spd:5.4,grav:3.8,drag:1.9,life:.88,delay:finish});
       };
       ULT.fencer = (M, x, z, a, s) => { // Blade Waltz: a ballroom sigil unfolds, petals spiral, a closing X flourish
         SG(M, { x, z, r: 5.4, tex: tex('q_fencer'), motion: 1, spin: 0.35, a: 0.75, w: 0.2, p: 1.4, d: 0.5 });
@@ -157115,10 +157367,11 @@ composer: null,
         const M = R.T.M, cu = R.cu, x = num(evt.x, 0), z = num(evt.z, 0), a = num(evt.angle, 0);
         try { if (evt.casterId && (!window.Game || evt.casterId !== Game.localPlayerId) && window.Renderer3D && Renderer3D.triggerClassAnim) Renderer3D.triggerClassAnim(evt.casterId, cid, 4, night); } catch (_e) {}
         const E = { cx: cu ? num(cu.x, x) : x, cz: cu ? num(cu.z, z) : z, mega: !!evt.mega };
-        if (cid === 'priest' && cu) E.skinId = cu.skinId;
+        if ((cid === 'priest' || cid === 'necromancer') && cu) E.skinId = cu.skinId;
+        if (cid === 'necromancer') E.souls = Math.max(1, Math.min(3, (evt.souls|0) || cu?.capturedSouls?.length || 3));
         fn(M, x, z, a, evt.mega ? 1.15 : 1.0, E);
         // Equipped Mythic / Legendary skin: its own signature flourish lands on the climax beat
-        if (cid !== 'priest' && M.skin && !M.customUlt1231 && typeof M.sx === 'function') {
+        if (cid !== 'priest' && cid !== 'necromancer' && M.skin && !M.customUlt1231 && typeof M.sx === 'function') {
           SG(M, { x, z, r: 2.0, s0: 0.3, s1: 1.0, spin: 0.5, a: 0.8, w: 0.08, p: 0.5, d: 0.5, delay: 0.26 }); // the skin's own sigil under the climax
           later(0.26, skinBeat, M, { x, z, a }, 0, 0);
         }
@@ -157832,7 +158085,7 @@ composer: null,
         plumber: 'Porcelain Throne — a warp pipe, a porcelain flash, a water geyser', hunter: 'Trueshot Aura — a reticle snaps shut, arrows of light ascend',
         rogue: 'Vendetta of Shadows — shadows implode into a flat cloak of daggers', mage: 'Arcane Power — three stacked arcane circles, a surge pillar, rune burst',
         pyromancer: 'Cataclysm Meteor — fissure-cracked crater on the real meteor\'s impact frame', engineer: 'Orbital Overdrive — uplink, then a lance on the real strike frame',
-        beastmaster: 'Bestial Wrath — a crimson aura, a roar wall, triple claw rakes', necromancer: 'Raise Fallen — a grave seal drops, skeletal hands claw out',
+        beastmaster: 'Bestial Wrath — a crimson aura, a roar wall, triple claw rakes', necromancer: 'Raise Fallen — hooded spirits lift a soul for every Fallen',
         fencer: 'Blade Waltz — a ballroom sigil, a rose spiral, a closing X flourish', machinegunner: 'Call Panzer IV — signal flare and a tactical smoke screen',
         woodland_queen: 'Awaken the Grove — roots ripple out, two treant spires heave up', equinox: 'High Noon — the sun climbs to zenith and drives a solar lance down',
         equinox_n: 'Full Moon — a moon rises and lays a crescent ward on each ally'
@@ -157868,8 +158121,8 @@ composer: null,
          carries the toll outward while light settles like snow.
        - Skeletal Archers, "Arrows of Dawn": razor sunbeams fall like arrows across the ground circle, each landing
          on a starburst node.
-       - Raise Fallen, "Lantern of the Good Shepherd": the fold sigil kindles, souls are gathered in, a tall Fresnel
-         column of lamp-light peaks white-hot with ringed lantern posts, and the souls ascend as doves and wisps.
+       - Raise Fallen, "Lantern of the Good Shepherd": winged spirits carry the light of each soul to
+         a lantern that opens in a flight of doves.
        Each beat keeps the 3-beat envelope: a tight wind-up, a 0.1-0.25 s white-hot peak, a fast eroding dissolve.
        Every other theme passes straight through. No legacy SkinFidelity58 VH hook existed for this skin. */
     (function applyPatchP511() {
@@ -157986,19 +158239,10 @@ composer: null,
           }
           LI(M, x, z, 0.9, 0.5, R * 2);
         };
-        const castLantern = (M, x, z, a, s) => { // P154 ultimate slot: the Good Shepherd's lantern
-          const R = 3.2 * s;
-          GL(M, x, z, R * 1.15, { c1: AMBER, c2: GOLD, a: 0.55, w: 0.22, p: 0.5, d: 0.6 });
-          SG(M, { x, z, r: R, tex: T_FOLD(), spin: 0.1, s0: 0.45, s1: 1, a: 1, w: 0.22, p: 0.6, d: 0.6 });
-          BU(M, x, 1.0, z, dens(18), { cells: SOULS, r0: R * 1.3, spd: -4.2, grav: 0, drag: 0.25, life: 0.6, size: 0.36, c1: CREAM });
-          VL(M, { geo: 'pillar', x, z, sx: 1.05 * s, sy: 10, motion: 1, fres: 2.8, a: 0.6, scroll: 1.2, w: 0.05, p: 0.18, d: 0.55, delay: 0.2 });
-          SG(M, { x, z, y: 3.1, orient: 1, r: 1.25 * s, tex: T_LAMP(), spin: 0, s0: 0.3, s1: 1, a: 1, w: 0.16, p: 0.3, d: 0.4, delay: 0.06 });
-          ND(M, x, 3.1, z, 2.4 * s, { delay: 0.22, p: 0.12 });
-          const n = dens(6);
-          for (let i = 0; i < n; i++) { const q = L.ringPts(n, i, R * 0.82); VL(M, { geo: 'pillar', x: x + q[0], z: z + q[1], sx: 0.16, sy: 2.4, motion: 1, fres: 2.2, a: 0.6, w: 0.04, p: 0.22, d: 0.35, delay: 0.26 + i * 0.03 }); ND(M, x + q[0], 2.5, z + q[1], 0.55, { delay: 0.28 + i * 0.03 }); }
-          BU(M, x, 1.2, z, dens(14), { cells: SOULS, spread: 'up', r0: R * 0.5, spd: 4.5, grav: -2, drag: 0.6, life: 1.6, size: 0.4, rotv: 0.4, delay: 0.3 });
-          BU(M, x, 3.1, z, dens(12), { cells: MOTES, spread: 'sphere', spd: 5, grav: 2, drag: 1.2, life: 0.8, size: 0.22, delay: 0.24 });
-          LI(M, x, z, 1.4, 0.5, 15);
+        const castLantern = (M, x, z, a, s) => { // P1253. Catch the lifted souls in the lamp and release a flight of doves.
+          SG(M, {x,z,y:3.1,orient:1,r:1.19*s,tex:T_LAMP(),spin0:0,spin:0,s0:.35,s1:1,w:.64,p:1.0,d:1.12,delay:.31,ro:14});
+          ND(M,x,3.1,z,1.01*s,{a:.75,w:.18,p:.28,d:.59,delay:1.89,spin:0});
+          L.emit(M,.46,33,X.G.BURST,{x,y:3.1,z,cells:DOVES,r0:.15,spd:3.7,grav:0,drag:.9,life:1.22,size:.51,c1:CREAM,c2:GOLD,rotv:.74,delay:2.12});
         };
         // the climax flourish P154 plays from the skin motif (and P152's generic paths) stays holy: doves and a crook
         M0.sx = (M, x, z, s) => {
@@ -158042,13 +158286,7 @@ composer: null,
           if (!mine(T)) return oMiss.apply(this, arguments);
           return oMiss.call(this, PT, ax, az, bx, bz, ctx);
         };
-        // P154 Raise Fallen: the grave seal, clawing bones and smoke give way to the lantern for this skin
-        const U = window.__PATCH_P154 && window.__PATCH_P154._int && window.__PATCH_P154._int.ULT;
-        if (U && typeof U.necromancer === 'function' && !U.necromancer.__p511) {
-          const oU = U.necromancer;
-          U.necromancer = function (M, x, z, a, s) { if (M === M0) return castLantern(M0, x, z, a, num(s, 1)); return oU.apply(this, arguments); };
-          U.necromancer.__p511 = true;
-        }
+        // P1253. P154 stages the Shepherd's winged escort, then calls castLantern on the same beat.
         window.__PATCH_P511 = { version: 1, skin: SKIN_ID, casts: { castBolt, castFlock, castHush, castVolley, castLantern } };
         return true;
       };
@@ -188736,9 +188974,13 @@ window.HeroNGKit198 = (function () {
       [['legL', 'kneeL', 1], ['legR', 'kneeR', -1]].forEach(([L, K, sd]) => {
         lb(K, V3(0, -0.02, 0), V3(0, -0.47, -0.01), 0.034, 0.028); b.add(K, BO, taper([V3(sd * 0.04, -0.05, -0.012), V3(sd * 0.038, -0.45, -0.016)], () => 0.012, { n: 3, rad: 6 }));
         b.add(K, BO, sphere(0.03, 9, 7), crM(0, 0.0, 0.045, 0, 0, 0, 1, 1.2, 0.7));
-        b.add(K, BO, loft([{ y: -0.52, rx: 0.04, rzf: 0.05, rzb: 0.05 }, { y: -0.48, rx: 0.038, rzf: 0.035, rzb: 0.045 }], { seg: 12 }), crM(0, 0, -0.025));
-        for (let t = 0; t < 5; t++) { const x = (t - 2) * 0.02; b.add(K, BO, taper([V3(x * 0.6, -0.5, 0.0), V3(x, -0.52, 0.08), V3(x * 1.1, -0.53, 0.14), V3(x * 1.15, -0.535, 0.17)], () => 0.0085, { n: 8, rad: 5 }));
-          b.add(K, BO, sphere(0.0105, 6, 5), crM(x, -0.52, 0.08)); }
+        // P1251. The calf ends at the ankle. Keep the heel and toes on the same
+        // piece of ground while the Colossus drives both shoulders into the blow.
+        const J = sd === 1 ? 'ankleL' : 'ankleR';
+        b.piv(J, K, 0, -0.48, -0.01);
+        b.add(J, BO, loft([{ y: -0.06, rx: 0.04, rzf: 0.05, rzb: 0.05 }, { y: -0.032, rx: 0.042, rzf: 0.052, rzb: 0.05 }, { y: 0.005, rx: 0.035, rzf: 0.035, rzb: 0.04 }], { seg: 12 }), crM(0, 0, -0.015));
+        for (let t = 0; t < 5; t++) { const x = (t - 2) * 0.02; b.add(J, BO, taper([V3(x * 0.6, -0.02, 0.01), V3(x, -0.04, 0.09), V3(x * 1.1, -0.05, 0.15), V3(x * 1.15, -0.052, 0.18)], () => 0.0085, { n: 8, rad: 5 }));
+          b.add(J, BO, sphere(0.0105, 6, 5), crM(x, -0.04, 0.09)); }
         bel(K, [V3(0, -0.05, -0.03), V3(0, -0.16, -0.062), V3(0, -0.3, -0.05), V3(0, -0.42, -0.025)], 0.062, { sy: 1.1 });   // the calf
         bel(K, [V3(sd * 0.022, -0.06, 0.03), V3(sd * 0.026, -0.24, 0.034), V3(sd * 0.024, -0.42, 0.022)], 0.026, { sx: 0.8 }, FD);
         fib(K, V3(0, -0.44, -0.03), V3(0, -0.04, -0.02), 0.05, 8, sd);
@@ -201029,7 +201271,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     GEARB.wrench_staff = (p, pal, slot) => {
       const P = WPN(slot, p), st = gmat('metal', pal.wpnMetal || 0x8e98a3, { rigid: true }), br = gmat('metal', pal.brass || 0xc9a04a, { rigid: true }), cu = gmat('metal', pal.copper || 0xb06a3a, { rigid: true }), lea = gmat('leather', pal.wpnGrip || 0x3a2414), cr = gmat('gem', pal.crystal || pal.gem || 0x7dd3fc, { ei: 0.4 });
       const T = 0.95, B = -0.62;
-      add(P, st, lathe([[0.013, B], [0.0155, B + 0.03], [0.0155, T - 0.06], [0.017, T]], 16));
+      add(P, st, lathe([[0.013, B], [0.0155, B + 0.03], [0.0155, T - 0.06], [0.017, T + 0.022]], 16));
       gripWrap(P, lea, 0.0155, -0.1, 0.1, 6);
       [B + 0.02, -0.12, 0.12, 0.45, T - 0.04].forEach((y) => ferrule(P, br, 0.0155, y, 0.016));
       add(P, br, lathe([[0.001, B - 0.05], [0.012, B - 0.04], [0.016, B - 0.01], [0.014, B + 0.01]], 12));
@@ -269715,6 +269957,14 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     t.core.forEach((m) => { m.userData.ei0 = m.emissiveIntensity; });
     // at titan size a near-black lacquer reads as plastic: lift the iron toward gunmetal so its plate seams, rivets and scuffs carry
     gi.mats.forEach((m) => { if (!m.color || t.core.indexOf(m) >= 0 || !(m.metalness >= 0.3)) return; const c = m.color, l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; if (l < 0.05) c.lerp(new THREE.Color(0x4a5360).convertSRGBToLinear(), cl((0.05 - l) / 0.05, 0, 1) * 0.6); m.metalness = Math.min(m.metalness, 0.42); m.envMapIntensity = 0.45; });
+    // The monster's stitched olive hide disappeared under the gallery roof.
+    // Keep its texture response, with a little reflected light in the deep folds.
+    if (golemTpl.form === 'monster') gi.mats.forEach((m) => {
+      if (!m.color || !m.map || !m.emissive || m.emissive.getHex() !== 0) return;
+      m.color.multiplyScalar(m.metalness >= 0.3 ? 1.4 : 1.85);
+      m.emissive.copy(m.color).multiplyScalar(0.16);
+      m.emissiveIntensity = 1;
+    });
     // the Gatling (right shoulder) and the Mortar (left), the Tesla pylon on a cantilever behind; scaled to the Golem's frame
     const mount = (kind, own, sc, x, y, z, w, d, struts, par, rx) => {
       const tp = depTpl(kind, own); if (!tp) return null;
@@ -270029,7 +270279,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     x.pf = []; x.pk = []; x.vn = 0; x.pitch = null;
     x.tt.root.position.copy(x.at(x.D, 0, 0, v1)); x.tt.root.rotation.set(0, x.faceBoss, 0);
     [x.A, x.B].forEach((a) => { if (!a) return; a.joint('neck', v1); a.hH = cl((v1.y - a.m.position.y) * 1.13, 0.6, 3.6); a.hS = a.hH / 1.8; });
-    { const P = x.P; if (P.wt) { if (P.wt.parent) P.wt.parent.remove(P.wt); try { Renderer3D.disposeObject3D(P.wt); } catch (_e) {} P.wt = null; } try { P.wt = wTool(x); } catch (_e) { P.wt = null; } if (P.wt && P.ratchet && P.ratchet.parent) { P.wt.visible = false; P.ratchet.parent.add(P.wt); } else P.wt = null; }   /* P1010 step 6: the Artificer's own weapon for the close-up's tool */
+    { const P = x.P; if (P.wt) { if (P.wt.parent) P.wt.parent.remove(P.wt); try { Renderer3D.disposeObject3D(P.wt); } catch (_e) {} P.wt = null; } try { P.wt = x.full ? wTool(x) : null; } catch (_e) { P.wt = null; } if (P.wt && P.ratchet && P.ratchet.parent) { P.wt.visible = false; P.ratchet.parent.add(P.wt); } else P.wt = null; }   /* P1010 step 6: the Artificer's own weapon for the close-up's tool */
     // the side with more room for the camera (as Hammer of Dawn does it)
     const room = (sg) => { x.at(x.br + 1.5, sg * 14, 0, v1); const c = Renderer3D.clampToArena(v1.x, v1.z, 1); return Math.hypot(c.x - v1.x, c.z - v1.z); };
     x.sd = room(1) <= room(-1) ? 1 : -1; if (x.myCam) x.ls = room(1) < 2.5 ? 1 : x.sd; /* the rise: from the titan's left, its levelled gun arm on the far side, so neither the arm nor the near pauldron covers its face */
@@ -270067,11 +270317,26 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     { const ta = c01((t - 0.06) / 0.14); x.title(ta * c01((T.ti + 0.04 - t) / 0.16), ease.out3(ta)); }
     // ================================================================ 0: the title, the two before the kneeling titan, its core dark (seen from the boss's side)
     if (t < T.c1) {
+      // This weapon is copied after the prop prewarm. Give its rigid
+      // material a few clipped draws so its first visible shot needn't
+      // wait for a new shader. The held-tool pass moves it onto the grip.
+      if (P.wt && (x.toolWarm || 0) < 3) {
+        x.toolWarm = (x.toolWarm || 0) + 1;
+        P.wt.position.set(x.O.x, x.O.y - 2 * Renderer3D.camera.far, x.O.z);
+        P.wt.visible = true;
+      }
       // the kneeling titan whole and dark, the two small at its knee, upper left of the title card
       const fT = x.D - 0.5 * s, dT = 0.95 * x.H + 2, cf = Math.max(x.br + 1.5, fT - 0.8 * dT), cs = x.sd * Math.max(0.5 * dT, Math.sqrt(Math.max(0, dT * dT - (fT - cf) * (fT - cf)))); /* never inside a giant boss: swing round to the side instead */
       x.at(cf, cs, 0, v3);
-      A.place(x.at(fT - 0.9, -x.sd * (0.5 * s + 0.6), 0, v1), yawTo(v1, v3) - 0.25 * x.sd); A.pose(STAND, t);
-      B.place(x.at(fT - 0.5, -x.sd * (0.5 * s - 0.3), 0, v1), yawTo(v1, v3) + 0.2 * x.sd); B.pose(STAND, t + 0.3);
+      // P1251. Split their marks across the near side of the kneeling machine
+      // in screen space, including when a large boss pushes the lens sideways.
+      const uf = (cf - fT) / dT, us = cs / dT, near = 0.76 * s + 0.36;
+      const place = (a, across, angle, phase) => {
+        const at = x.at(fT + near * uf + across * us * x.sd, near * us - across * uf * x.sd, 0, v1);
+        a.place(at, yawTo(at, v3) + angle * x.sd); a.pose(STAND, t + phase);
+      };
+      place(A, -0.81 * s, -0.42, 0);
+      place(B, -0.18 * s, 0.24, 0.3);
       x.cam(cf - 0.15 * t, cs, 1.2 + 0.05 * x.H, x.D, -x.sd * 0.25 * s, 0.34 * x.H, 50, 0.02 * x.sd);
       fit(x, tPts(x, 1.14).concat(hPts(x), [tt.guns.gat, tt.guns.mor, tt.guns.tes].filter(Boolean).map((g) => g.g.localToWorld(new THREE.Vector3(0, g.top * 1.05, 0)))), 0.12);
     }
@@ -270104,7 +270369,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       const ls = x.ls;
       A.place(x.at(fT - 0.5, -ls * (0.45 * s + 1.0), 0, v1), x.yaw + PI + 0.6 * ls); A.pose(LOOKUP, t - T.rev);
       B.place(x.at(fT + 0.4, -ls * (0.45 * s + 0.2), 0, v1), x.yaw + PI + 0.4 * ls); B.pose(CHEER, t - T.rev);
-      const dR = 0.95 * x.H, fR = fT - 0.85 * dR; let cR = 0.53 * dR; { const bd = Math.hypot(fR, cR); if (bd < x.br + 1.5) cR = Math.sqrt(Math.max(0, (x.br + 1.5) ** 2 - fR * fR)) + 0.2; } /* about 35 degrees off its face, past the boss if need be: the boss small in the foreground, never the lens inside it */ x.cam(fR, ls * cR, 0.4, x.D, 0, lerp(0.5 * x.H, 0.58 * x.H, ease.io(k)), 66, 0.05 * ls); fit(x, tPts(x, lerp(1.05, 1.32, ease.io(c01(k * 2)))).concat(hPts(x)), 0.1); // (the whole titan standing, from low at its feet: the two small in front of it)
+      const dR = 0.95 * x.H, fR = fT - 0.85 * dR; let cR = (P.arcS === 1 ? .18 : .53) * dR; { const bd = Math.hypot(fR, cR); if (bd < x.br + 1.5) cR = Math.sqrt(Math.max(0, (x.br + 1.5) ** 2 - fR * fR)) + 0.2; } /* Keep the monster's raised hand off its face, past the boss if need be: the boss small in the foreground, never the lens inside it */ x.cam(fR, ls * cR, P.arcS === 1 ? 0.26 * x.H : 0.4, x.D, 0, lerp(0.5 * x.H, 0.58 * x.H, ease.io(k)), 66, 0.05 * ls); fit(x, tPts(x, lerp(1.05, 1.32, ease.io(c01(k * 2)))).concat(hPts(x)), 0.1); // (the whole titan standing, from low at its feet: the two small in front of it)
       x.shake((t < T.rev + 0.08 ? 0.3 : 0.03) + (t >= T.up ? 1.4 * Math.exp(-(t - T.up) * 7) : 0)); /* it plants and the ground shakes */
       x.cue(T.up, () => vent(x, 6, T.up)); x.cue(T.up, () => { [-1, 1].forEach((sg) => fx(x, tw(x, null, sg * 0.3, 0.05, 0.1, new THREE.Vector3()), 14, null, { size: 0.12 * s, spd: 2.5 * s, life: 0.35 })); fx(x, tw(x, null, 0, 1.62, 0.3, new THREE.Vector3()), 10, null, { size: 0.08 * s, spd: 1.5 * s, life: 0.3 }); });
     }
@@ -270185,13 +270450,18 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     x.fov = Math.min(80, 2 * Math.atan(tv) * 180 / PI); chatClear(x, pts); };
   // the party chat stays on screen through combo cutscenes (the user, 12 Dec): pan the lens so nothing the shot is about sits under it.
   // Read from the live panel each time, so a player's moved or resized chat is respected
-  const chatRect = () => { try { const el = document.getElementById('sl-chat-panel'), cv = Renderer3D.renderer && Renderer3D.renderer.domElement; if (!el || !cv || el.offsetParent === null) return null; const a = el.getBoundingClientRect(), b = cv.getBoundingClientRect(); if (a.width < 4 || b.width < 4) return null;
+  const chatRect = () => { try {
+    // The party chat keeps a layout box when the cinematic hides it.
+    // Only steer when the player is interacting with it.
+    const wrap = document.getElementById('sl-chat-wrap');
+    if (wrap && document.body.classList.contains('cb900-scene') && !wrap.matches(':hover, :focus-within')) return null;
+    const el = document.getElementById('sl-chat-panel'), cv = Renderer3D.renderer && Renderer3D.renderer.domElement; if (!el || !cv || el.offsetParent === null) return null; const a = el.getBoundingClientRect(), b = cv.getBoundingClientRect(); if (a.width < 4 || b.width < 4) return null;
     return { x0: (a.left - b.left) / b.width, x1: (a.right - b.left) / b.width, y0: (a.top - b.top) / b.height, y1: (a.bottom - b.top) / b.height }; } catch (_e) { return null; } };
-  const chatClear = (x, pts) => { const cr = chatRect(); if (!cr || cr.x0 > 0.5 || cr.y1 < 0.5) return;   /* only the usual lower-left placement is panned around */
+  const chatClear = (x, pts) => { const cr = chatRect(); if (!cr || cr.x0 > 0.5 || cr.y1 < 0.5) return;
     const asp = (Renderer3D.camera && Renderer3D.camera.aspect) || 16 / 9;
-    for (let it = 0; it < 2; it++) { fF.copy(x.look).sub(x.pos); const L = fF.length(); if (L < 0.1) return; fF.multiplyScalar(1 / L); fR.crossVectors(fF, UP).normalize(); fU.crossVectors(fR, fF); const tv = Math.tan(x.fov * PI / 360); let need = 0;
-      for (const p of pts) { if (!p) continue; fD.copy(p).sub(x.pos); const z = fD.dot(fF); if (z < 0.3) continue; const u = 0.5 + 0.5 * fD.dot(fR) / (z * tv * asp), v = 0.5 - 0.5 * fD.dot(fU) / (z * tv); if (v > cr.y0 - 0.02 && u < cr.x1 + 0.02) need = Math.max(need, cr.x1 + 0.03 - u); }
-      if (need <= 0) return; x.look.addScaledVector(fR, -need * 2 * tv * asp * L); /* the lens turns left: the work slides right, clear of the chat */ } };
+    for (let it = 0; it < 4; it++) { fF.copy(x.look).sub(x.pos); const L = fF.length(); if (L < 0.1) return; fF.multiplyScalar(1 / L); fR.crossVectors(fF, UP).normalize(); fU.crossVectors(fR, fF); const tv = Math.tan(x.fov * PI / 360); let need = 0, room = 1;
+      for (const p of pts) { if (!p) continue; fD.copy(p).sub(x.pos); const z = fD.dot(fF); if (z < 0.3) continue; const u = 0.5 + 0.5 * fD.dot(fR) / (z * tv * asp), v = 0.5 - 0.5 * fD.dot(fU) / (z * tv); room = Math.min(room, 0.96 - u); if (v > cr.y0 - 0.02 && u < cr.x1 + 0.02) need = Math.max(need, cr.x1 + 0.03 - u); }
+      need = Math.min(need, 0.65 * room); if (need < 0.001) return; x.look.addScaledVector(fR, -need * 2 * tv * asp * L); } };
   // the titan's outline (its feet, its sides, its top at k of its height) and the two heroes' heads and feet, for fit
   const tPts = (x, k) => { const o = x.tt.root.position, out = []; for (const sg of [-1, 1]) { out.push(new THREE.Vector3().copy(o).addScaledVector(x.Sd, sg * 0.8 * x.s)); out.push(new THREE.Vector3().copy(o).addScaledVector(x.Sd, sg * 0.7 * x.s).addScaledVector(UP, k * x.H)); } return out; };
   const hPts = (x) => { const out = []; [x.A, x.B].forEach((a) => { const p = new THREE.Vector3(); a.joint('neck', p); p.y += 0.2 * a.hH; out.push(p, a.m.position.clone()); }); return out; };
@@ -270205,7 +270475,8 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     if (ys.length < 30) { Renderer3D.disposeObject3D(g); return null; } ys.sort((a, b) => a - b);
     const top = ys[ys.length - 1], bot = ys[0], L = top - bot, cut0 = top - 0.18 * L; let sy = 0, n = 0; for (const y of ys) if (y >= cut0) { sy += y; n++; }
     const hy = n ? sy / n : top; const wk = top - 0.55 * (top - hy);   /* the working end: just past the head's middle, so the head reads beside the bolt instead of buried in it */
-    sock.updateWorldMatrix(true, false); sock.matrixWorld.decompose(v3, q1, s3); const ws = Math.max(1.1, 1.8 * (A.hS || 1)), k = 1.35 * s3.x / ws; const TIP = 0.3;
+    sock.updateWorldMatrix(true, false); sock.matrixWorld.decompose(v3, q1, s3); // A parked weapon has a 0.0001 local scale. Its parent still holds the grip size.
+    const ws = Math.max(1.1, 1.8 * (A.hS || 1)), k = 1.35 * s3.x / (sock.scale.x === 0.0001 ? 0.0001 : 1) / ws; const TIP = 0.3;
     const cutY = wk - (TIP + 0.04) / k;
     /* r10: the haft below the cut is squashed onto the cut plane (a stub into the fist), not dropped by triangles: a haft's long triangles run its
        whole length, so dropping them left the head floating with nothing in hand */
@@ -270214,6 +270485,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
       for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrix); if (v.y < cutY) { v.y = cutY; v.applyMatrix4(Mi); P.setXYZ(i, v.x, v.y, v.z); any = true; } else all = false; }
       if (all) { g.remove(m); G.dispose(); return; } if (any) { P.needsUpdate = true; G.computeBoundingSphere(); } });
     if (!g.children.length) return null;
+    g.children.forEach(m => { m.frustumCulled = false; });
     g.scale.setScalar(k); g.position.y = TIP - wk * k; const W = new THREE.Group(); W.name = 'p1010wt'; W.add(g); W.renderOrder = 34; W.userData.k = k; W.userData.tip = TIP; return W;
   };
   const closeup = (x, a, at, out, side, clip, tc, tool, fov) => {
@@ -270222,12 +270494,15 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     const yw = yawTo(v1, at); a.place(x.at(v2.x, v2.y, 0, v3), yw); a.pose(clip, tc);
     // slide the hero so the working hand meets the part (a hair outside its surface), then the tool in that hand
     a.joint('hand_r', cp0[1]); const so = 0.06 + (tool ? (tool === x.P.plug ? 0.1 : tool === x.P.torch ? 0.42 : tool.userData.tip || 0.3) * Math.max(1.1, 1.8 * (a.hS || 1)) : 0), dx = at.x + out.x * so - cp0[1].x, dz = at.z + out.z * so - cp0[1].z; /* standing off by the tool's length: its tip, not the fist, on the part */ v1.copy(a.m.position); v1.x += dx; v1.z += dz; stage(x, v1, v2); a.place(x.at(v2.x, v2.y, 0, v3), yw); a.pose(clip, tc); inHand(a, 'R', tool);
+    // Angle the lifted staff through the closed fist. The default weapon
+    // socket follows a long upright grip farther down the palm.
+    if (tool && tool === x.P.wt) { a.joint('hand_r',v3); tool.position.lerp(v3,.32); }
     if (tool) { tdir.copy(at).sub(tool.position); if (tdir.lengthSq() < 1e-4) tdir.copy(out).negate(); { const h = Math.hypot(tdir.x, tdir.z) || 1e-3; tdir.y = cl(tdir.y / h, -0.4, 0.4) * h; } tdir.normalize(); q1.setFromUnitVectors(UP, tdir); tool.quaternion.copy(q1);
       // Match the actual socket rather than the wrist joint. The large shoulder
       // and the small grip can put the tool on opposite sides of the fastener.
-      if (tool === x.P.plug || tool === x.P.ratchet) {
+      if (tool === x.P.plug || tool === x.P.ratchet || tool === x.P.wt) {
         const plug = tool === x.P.plug;
-        const reach = (plug ? 0.124 : 0.255) * tool.scale.x;
+        const reach = (plug ? 0.124 : tool.userData.tip || 0.255) * tool.scale.x;
         const withdrawal = plug ? 0.13 * (1 - ease.io(c01((tc - 0.05) / 0.1))) : 0;
         const delta = v4.copy(at).addScaledVector(out, withdrawal).addScaledVector(tdir, -reach).sub(tool.position);
         a.m.position.add(delta);
@@ -270248,7 +270523,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     const bmid = new THREE.Vector3().copy(x.O); bmid.y += 0.6 * x.bh; const ang = (p) => { const u = new THREE.Vector3().copy(c).sub(p).normalize(), w = new THREE.Vector3().copy(bmid).sub(p).normalize(); return Math.acos(cl(u.dot(w), -1, 1)); };
     const rc = CB.ray(), blocked = (p) => { const dv = new THREE.Vector3().copy(p).sub(cp0[0]), L = dv.length(); rc.set(cp0[0], dv.multiplyScalar(1 / L)); /* from the hero's face: nothing of the titan between it and the lens */ rc.far = L; return rc.intersectObject(x.tt.root, true).some((h) => h.object.isMesh && h.object.visible && h.distance > 0.15); };
     const cands = [[side, 0.18], [side, 0.62]].map(([sd, el]) => ({ sd, p: camFor(sd, el) })).map((q) => Object.assign(q, { a: ang(q.p), b: blocked(q.p) }));
-    const pick = cands[0].a >= 0.8 ? cands[0] : (cands.slice(1).find((q) => !q.b && q.a >= 0.8) || cands[0]), sd2 = pick.sd; /* the working side unless the boss stands behind the work */
+    const pick = (tool === x.P.wt || tool === x.P.ratchet) && !cands[1].b ? cands[1] : cands[0].a >= 0.8 ? cands[0] : (cands.slice(1).find((q) => !q.b && q.a >= 0.8) || cands[0]), sd2 = pick.sd; /* the working side unless the boss stands behind the work */
     const cp = pick.p;
     const cs = stage(x, cp, new THREE.Vector3()), ls = stage(x, c, new THREE.Vector3()); x.cam(cs.x, cs.y, cs.z, ls.x, ls.y, ls.z, fov, 0.03 * sd2);
     fit(x, cp0.slice(0, 4), 0.25);
@@ -272447,9 +272722,11 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
 
   // ---------------------------------------------------------------- props
   const NR = 9, NROPE = 4, NDROP = 44, NDRIP = 56, PR = 30, PA = 96;
-  const outline = (a) => 1 + 0.09 * Math.sin(a * 2 + 1.3) + 0.065 * Math.sin(a * 3 + 0.4) + 0.045 * Math.sin(a * 5 + 2.1) + 0.03 * Math.sin(a * 8 + 0.7) + 0.016 * Math.sin(a * 13 + 1.9);
-  // the pool's cross-section: flat across, a rounded meniscus bead standing proud just inside the edge, then down to the floor
-  const prof = (r) => r < 0.8 ? 1 : r < 0.9 ? 1 + 0.13 * Math.sin(PI * (r - 0.8) / 0.1) : Math.sqrt(Math.max(0, 1 - Math.pow((r - 0.9) / 0.1, 2)));
+  // Broken tongues and hollows along the edge of a thin spreading stain.
+  const outline = (a) => 1 + .086*Math.sin(2*a+.3) + .09*Math.sin(3*a+1.2)
+    + .058*Math.sin(7*a+2.4) + .053*Math.sin(11*a+.3) + .028*Math.sin(17*a+2)
+    + .12*Math.pow(Math.max(0, Math.sin(5*a+.7*Math.cos(3*a))),6);
+  const prof = (r) => 1 - r*r*(.55 + .45*r*r);
   /* the colossus for this Necromancer's skin, made once (P1126: with the props, ahead of the first scene, which its sculpting held up 110 ms) */
   const raise = (P, u) => {
     const key = u && u.skinId; if (P.key === key && P.cc) return;
@@ -272457,13 +272734,24 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   };
   const build = (kit, grp) => {
     const out = {}, wet = out.wet = WET();
-    // the pool: a 3D body of blood on a polar grid (an irregular splash outline, a meniscus bead at the rim, ripples), its heights set every frame
+    // A shallow polar surface with an uneven edge and travelling ripples.
     { const pos = new Float32Array((PR + 1) * PA * 3), uv = new Float32Array((PR + 1) * PA * 2), idx = [];
       for (let i = 0; i <= PR; i++) for (let j = 0; j < PA; j++) { const a = j / PA * 2 * PI, r = i / PR * outline(a), q = i * PA + j; pos[q * 3] = Math.cos(a) * r; pos[q * 3 + 2] = -Math.sin(a) * r; uv[q * 2] = Math.cos(a) * r * 1.6; uv[q * 2 + 1] = Math.sin(a) * r * 1.6; }
       for (let i = 0; i < PR; i++) for (let j = 0; j < PA; j++) { const a = i * PA + j, b = i * PA + (j + 1) % PA, c = a + PA, d = b + PA; idx.push(a, c, b, b, c, d); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-      // its own surface, without the cords' fibre map (laid flat it reads as ribbed cloth): smooth wet blood, the ripples and the bead carry the light
-      out.poolMat = new THREE.MeshPhysicalMaterial({ color: 0x170203, emissive: 0x0b0101, roughness: 0.12, metalness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.07, envMapIntensity: 0.35 });
+      // Stain from the middle out. Colour the liquid itself rather than
+      // relying on the underlying marble to break up the surface.
+      const tint = new Float32Array(pos.length);
+      for (let i = 0; i < pos.length; i += 3) {
+        const u = pos[i], v = pos[i+2], r = Math.hypot(u,v);
+        const curl = Math.sin(6*u+4*v) + .55*Math.sin(11*v-5*u);
+        const run = .5 + .5*Math.cos(27*r+4*curl);
+        const red = .27 + .29*c01(r) + .18*run + .18*Math.sin(curl*2+7*v);
+        tint[i] = red; tint[i+1] = red*run; tint[i+2] = .19+red*.39;
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(tint,3));
+      // A low, broad reflection. A hard specular stripe reads as a raised rim.
+      out.poolMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, color: 0x260305, emissive: 0x050000, roughness: .37, metalness: .23, clearcoat: .05, clearcoatRoughness: .32, envMapIntensity: .17, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3 });
       out.pool = new THREE.Mesh(g, out.poolMat); out.pool.renderOrder = 2; out.pool.frustumCulled = false; grp.add(out.pool); }
     out.riv = []; for (let i = 0; i < NR; i++) { const m = new THREE.Mesh(new THREE.BufferGeometry(), wet); grp.add(m); out.riv.push(m); }
     out.ropes = []; for (let i = 0; i < NROPE; i++) { const m = new THREE.Mesh(new THREE.BufferGeometry(), wet); grp.add(m); out.ropes.push(m); }
@@ -272508,9 +272796,8 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   const wr0 = (x) => cl(0.012 * x.hc + 0.05, 0.07, 0.16);
   // a drop let go at p (it hangs under the cord a moment, then falls, stretching along its fall)
   const drip = (P, p, s, n) => { const q = P.di.find((d) => !d.on); if (!q) return; q.on = true; q.p.copy(p); q.p.y -= s * 0.8; q.v.set(0.15 * (hh(n * 3.1) - 0.5), -0.3 * hh(n * 5.7), 0.15 * (hh(n * 4.3) - 0.5)); q.s = s * 0.22; };
-  // the pool's surface this frame: the meniscus profile, a slow heave as it fills, rings running out from the hand once it breaks through
-  // (all in scene seconds; heights in world units, so the bead and the ripples keep their size whatever the pool's width)
-  const poolUpd = (x, t, ps) => { const P = x.P, g = P.pool.geometry, p = g.attributes.position, H = x.poolH, lam = 0.8 + 0.05 * x.hc, kw = 2 * PI / lam, c = 2.4 + 0.1 * x.hc;
+  // Ripples begin at the hand. The surface thins as it drains.
+  const poolUpd = (x, t, ps) => { const P = x.P, g = P.pool.geometry, p = g.attributes.position, H = x.poolH * Math.min(1, ps / x.pr), lam = 0.8 + 0.05 * x.hc, kw = 2 * PI / lam, c = 2.4 + 0.1 * x.hc;
     const th = t - T.hand, A0 = th > 0 ? 0.9 * H * Math.exp(-th * 1.1) + (t > T.rise && t < T.up + 0.3 ? 0.35 * H : 0) : 0, fr = th > 0 ? c * th : 0;
     for (let i = 0; i <= PR; i++) { const r = i / PR, pr = prof(r), inner = 1 - c01((r - 0.7) / 0.15);
       for (let j = 0; j < PA; j++) { const q = i * PA + j, a = j / PA * 2 * PI, d = r * outline(a) * ps;
@@ -272518,6 +272805,53 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
         if (A0 > 0 && d < fr) y += inner * A0 * Math.sin(kw * (fr - d) + 0.8 * Math.sin(a * 3 + d)) * c01((fr - d) / lam) * Math.exp(-0.6 * (fr - d) / lam) / (1 + 0.25 * d);
         p.setY(q, Math.max(0, y)); } }
     p.needsUpdate = true; g.computeVertexNormals(); };
+
+  // P1251. With cutscenes off the player's camera stays where it is. Pick one
+  // flank before the giant rises, never turn the stage in the middle of a hit.
+  // Measure the actual chest, since a wide boss can extend past the whole pool.
+  const flankHeight = (x, fullHeight) => {
+    const cam = Renderer3D.camera, e = cam.matrixWorld.elements;
+    const yaw = Math.atan2(-e[2], e[0]), base = x.O.clone().project(cam);
+    const target = Math.min(fullHeight, cl(0.42 * cam.position.distanceTo(x.O), 5.2, 9));
+    const rc = CB.ray(), o = V(), back = V(), floor = V(), top = V(), caster = V();
+    rc.camera = cam; rc.far = 40;
+    let best = Infinity, height = target;
+    for (const h of [target, target * 0.76]) {
+      const y = Math.min(0.76 * x.bh, 0.42 * h), reach = 0.468 - 0.42 * Math.max(0, 0.33 - y / h);
+      const spread = 0.24 * h + 1.4;
+      for (const side of [1, -1]) for (const turn of [0.62, 0.87, 1.1, 1.38, 1.64, 1.93]) {
+        const a = yaw + side * turn, dx = Math.sin(a), dz = Math.cos(a);
+        back.set(-dx, 0, -dz);
+        o.copy(x.O).addScaledVector(back, -40); o.y += y;
+        rc.set(o, back);
+        const hit = x.bm && rc.first(x.bm, CB.solid);
+        const d = (hit ? 40 - hit.distance : 0.32 * x.br) + reach * h;
+        floor.copy(x.O).addScaledVector(back, -d);
+        const bound = Renderer3D.clampToArena(floor.x, floor.z, 0.22 * h + 1);
+        const wall = Math.hypot(bound.x - floor.x, bound.z - floor.z);
+        top.copy(floor).addScaledVector(UP, h * 1.17).project(cam);
+        let miss = 0;
+        for (const s of [spread, -spread]) {
+          caster.copy(floor).addScaledVector(back, -0.12 * h - 0.6);
+          caster.x -= dz * s; caster.z += dx * s; caster.y += 0.7;
+          caster.project(cam);
+          miss += Math.max(0, Math.abs(caster.x) - 0.87, Math.abs(caster.y) - 0.82);
+        }
+        floor.project(cam);
+        const edge = Math.max(0, Math.abs(top.x) - 0.73, Math.abs(floor.x) - 0.72, top.y - 0.92, -floor.y - 0.66);
+        const gap = Math.abs(floor.x - base.x);
+        const cost = (hit ? 0 : 3) + 7 * wall + 8 * edge + 2.5 * miss +
+          0.23 * (target - h) + 5 * Math.max(0, 0.42 - gap) + Math.abs(floor.y + 0.24) +
+          Math.abs(Math.abs(floor.x) - 0.5) + 0.36 * Math.abs(turn - 1.26) +
+          (top.z > 1 || floor.z > 1 ? 100 : 0);
+        if (cost >= best) continue;
+        best = cost; height = h;
+        x.F.set(dx, 0, dz); x.Sd.set(-dz, 0, dx);
+        x.yaw = a; x.faceBoss = a + PI;
+      }
+    }
+    return height;
+  };
 
   // ---------------------------------------------------------------- the scene
   const start = (x) => {
@@ -272527,7 +272861,8 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     // the colossus in the Necromancer's skin (rebuilt only when his skin changed since the last time)
     raise(P, nec && nec.u);
     // its size: 1.3 boss heights, at least four heroes tall, under the roof
-    const hh0 = Math.max(hem ? hem.hH : 1.9, nec ? nec.hH : 1.9), h0 = Math.max(1.3 * x.bh, 4.5 * hh0, 6.5);
+    const hh0 = Math.max(hem ? hem.hH : 1.9, nec ? nec.hH : 1.9), fullHeight = Math.max(1.3 * x.bh, 4.5 * hh0, 6.5);
+    const h0 = x.myCam ? fullHeight : flankHeight(x, fullHeight);
     x.pf = x.br + 0.55 * h0;
     const pc = x.at(x.pf, 0, 0, V()), roof = ceilAt(x, pc);
     x.hc = Math.min(h0, roof - 1.2); x.pf = x.br + 0.55 * x.hc; x.pc = x.at(x.pf, 0, 0, V());
@@ -272557,14 +272892,18 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     // the tithe: from the pool, in a curve, straight to each hero's chest
     P.tithe.forEach((m, i) => { const h = i ? nec : hem, hp = i ? x.necP : x.hemP, en = V().copy(hp); en.y = fy + 0.9 * (h ? h.hH : 1.8); const st = V().copy(x.pc).addScaledVector(V().copy(hp).sub(x.pc).setY(0).normalize(), 0.6 * x.pr); st.y = fy + 0.05;
       setGeo(m, tubeAlong(wobble(st, en, 32, 0.49, i * 3 + 1, .67), wr * 0.55, 0, 0, false, (u) => (1 - 0.45 * u) * (1 + 0.18 * Math.max(0, Math.sin(u * 31 + i)) + 0.06 * Math.sin(u * 67 + i)))); m.visible = false; });
-    P.pool.position.copy(x.pc).setY(fy + 0.004); P.pool.scale.set(0.001, 1, 0.001); P.pool.visible = true; x.poolH = cl(0.008 * x.hc + 0.035, 0.05, 0.11);
+    // The raised transparent floor painting in Morvath is 0.012 above the stone.
+    P.pool.position.copy(x.pc).setY(fy + 0.024); P.pool.scale.set(0.001, 1, 0.001); P.pool.visible = true; x.poolH = cl(.0015 * x.hc + .009, .016, .03);
     P.ring.visible = false; P.drops.visible = false; P.dv.forEach((q) => { q.on = false; }); P.drip.visible = false; P.di.forEach((q) => { q.on = false; }); x.dn = 0;
     if (P.cc) { P.cc.body.visible = false; knit(P.cc, 0); }
     x.bmVis = x.bm ? x.bm.visible : false;
     x.blowTex = blowTex(); rimSave(x); x.st = null; x.hit = 0; x.fist = null;
   };
 
-  // the colossus's pose. dep: how deep under the floor (in its heights); arm: 0 hauling, 1 both fists high, 2 the blow down;
+  const axX = V(1,0,0), axZ = V(0,0,1);
+  const thigh = Math.hypot(.5,.01), shin = Math.hypot(.48,.01);
+  const thighBias = Math.atan2(.01,.5), shinBias = Math.atan2(.01,.48);
+  // The colossus's pose. Depth under the floor is measured in its own heights.
   // reach: the right arm straight up out of the floor (the hand that breaks out first); lean: forward (+); fall: 0 whole .. 1 come apart
   // Torso rises along +Y but arms hang along -Y, so their forward pitches have opposite signs.
   const pose = (x, dep, arm, reach, lean, t, fall) => {
@@ -272610,11 +272949,26 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     // ankle marks, rather than tipping the entire skeleton around its root.
     b.position.addScaledVector(x.F,-ready*(hipF*x.hc-1.06*s*Math.sin(pitch)));
     b.position.y+=ready*(hipY*x.hc-1.06*s*Math.cos(pitch));
+    // P1251. Solve to fixed ankle marks, including the shorter shins.
+    // Cancel the final pitch and spread to plant both heels and toes.
+    const hipSide = .095, down = hipY * SK_H - .06;
+    const plane = Math.hypot(down, hipSide), spread = ready * Math.atan2(hipSide, down);
     for(const side of ['L','R']){
-      const sign=side==='L'?1:-1, fwd=sign*.063-hipF, down=hipY-.02;
-      const knee=2*Math.acos(cl(Math.hypot(fwd,down)/.44,0,1));
-      set('leg'+side,lerp(.3,-Math.atan2(fwd,down)-knee/2-pitch,ready),0,.11*sign*ready);
-      set('knee'+side,lerp(-.4,knee,ready),0,0);
+      const sign = side === 'L' ? 1 : -1;
+      const forward = (sign * .063 - hipF) * SK_H;
+      const d = Math.hypot(forward, plane);
+      const bend = Math.acos(cl((d*d - thigh*thigh - shin*shin)/(2*thigh*shin), -1, 1));
+      const swing = -Math.atan2(forward,plane) - Math.atan2(shin*Math.sin(bend),thigh+shin*Math.cos(bend));
+      const theta = lerp(.3 + pitch, swing + thighBias, ready);
+      const knee = lerp(-.4, bend - thighBias - shinBias, ready);
+      const l = cc.P.get('leg'+side), j = cc.P.get('ankle'+side);
+      if (l) {
+        l.quaternion.setFromAxisAngle(axX,-pitch);
+        l.quaternion.multiply(Q0.setFromAxisAngle(axZ,sign*spread));
+        l.quaternion.multiply(Q0.setFromAxisAngle(axX,theta));
+      }
+      set('knee'+side, knee, 0, 0);
+      if (j) j.rotation.set(-ready*(theta+knee),0,-sign*spread,'XYZ');
     }
     const curl=ease.io(c01((t-T.c4+.14)/.34))*(1-f);
     if(cc.curl!==curl){
@@ -272678,7 +273032,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     else { const kf = c01((t - T.c5 + 0.15) / 0.55); fall = ease.io(kf); dep = 0.95 * ease.in2(kf); arm = 2; lean = 0.52 - 0.12 * fall; }
     if (P.cc) { if (dep > 1.6) P.cc.body.visible = false; else pose(x, dep, arm, reach, lean, t, fall);
       knit(P.cc, t < T.hit ? c01((t - T.hand + 0.1) / (T.up + 0.2 - T.hand)) : 1 - c01((t - T.c5 + 0.1) / 0.5)); }
-    if (x.bm) x.bm.visible = x.bmVis && !(t >= T.c3 && t < T.c4);
+    if (x.bm) x.bm.visible = x.bmVis && !(x.myCam && t >= T.c3 && t < T.c4);
     // ---- the blow: fists down on the contact frame; the ring of blood thrown out flat along the floor, the spray out of the impact
     if (t >= T.hit && !x.hit) { x.hit = 1; x.shake(1.6); x.fist = fistAt(x, V()); const fp = x.fist; blowFx(x, fp);
       P.dv.forEach((q, i) => { const a = i * 2.399, u = (i % 9) / 9; q.on = true; q.p.copy(fp); const r1 = (i * 0.73) % 1, gout = i % 9 === 4; q.v.set(Math.cos(a) * (3 + 6 * u), 2 + 7 * ((i * 0.37) % 1), Math.sin(a) * (3 + 6 * u)).multiplyScalar((gout ? 0.035 : 0.06) * hc); q.s = (gout ? 0.016 + 0.006 * r1 : 0.003 + 0.009 * r1 * r1) * hc; }); }
@@ -272717,13 +273071,15 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     if (t < T.c3) {
       const k = ease.io(t / T.c3), lift = ease.io(c01((t - T.hand + 0.1) / 0.4));
       x.cam(x.pf + x.pr + 5.6 - 1.4*k, 1.1 - 1.7*k, .54, x.pf, 0, lerp(1.12, .2*hc, lift), 42, .012);
-      fit(x, [x.at(x.pf, 0, 0.26 * hc, V()), x.hemP, x.necP], 0.1);
+      fit(x, [x.at(x.pf, 0, 0.26 * hc, V()), x.hemP, x.necP,
+        x.hemP.clone().addScaledVector(x.Sd, 0.38*A.hH),
+        x.necP.clone().addScaledVector(x.Sd, -0.38*B.hH)], 0.1);
     } else if (t < T.c4) {
       // through the boss's eyes: just outside its face, looking down at the pool, tilting up as the giant rises; slow, a little unsteady.
       // At the hold: the giant from the pool to the skull, the floor line and the tiny heroes in the lower third
       const k = ease.io(c01((t - T.c3) / (T.up - T.c3 + 0.15))), sw = 0.05 * Math.sin(t * 2.3), sw2 = 0.04 * Math.sin(t * 3.1 + 1);
-      x.cam(x.pf - (1.05 + .15*k)*hc, .19*hc + sw, Math.min(.36*hc,.88*x.bh) + sw2,
-        x.pf, 0, lerp(.08*hc,.68*hc,k), lerp(49,56,k), .012*Math.sin(t*1.7));
+      x.cam(x.pf - (1.05 + .315*k)*hc, .19*hc + sw, Math.min(.36*hc,.88*x.bh) + sw2,
+        x.pf, 0, lerp(.08*hc,.625*hc,k), lerp(49,65,k), .012*Math.sin(t*1.7));
     } else if (t < T.c5) {
       const k = c01((t - T.c4) / (T.c5 - T.c4));
       const drop=ease.io(c01((t-T.rear-.12)/.35)), span=Math.max(hc,x.bh);
@@ -272745,6 +273101,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     line: 'The Hemomancer pulls the blood out of the boss and the floor; the Necromancer raises a giant of bone in it, and both its fists come down.',
     effect: 'Crimson Colossus: healing from the damage you deal.',
     dur: unwarp(T.dur), hitAt: unwarp(T.hit),
+    warmSounds: [...new Set(SFX.map(cue => cue[1]))],
     land: { healer: 'A',  lv: [{ buff: { leech: 0.15 } }, { buff: { leech: 0.18 } }, { heal: 0.15, buff: { leech: 0.2 } }] },
     build, scene: { start, tick, end }
   });
