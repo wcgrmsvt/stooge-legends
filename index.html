@@ -1309,7 +1309,7 @@ html body #hud-root [data-hud-front],html body #sl-chat-wrap[data-hud-front]{z-i
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.19.4</small>
+      <small id="mm-version">v2026.12.19.5</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -7094,16 +7094,16 @@ html body #hud-root [data-hud-front],html body #sl-chat-wrap[data-hud-front]{z-i
         passiveDesc: 'Always-Active Sacred Aura (⚔️ Sanctity / 🛡️ Devotion / ⚡ Crusader) affects Party & Minions.',
         abilities: [
           {
-            key: '1', name: 'Holy Shock', icon: '⚡', range: 20.0, targetType: 'dual',
+            key: '1', name: 'Holy Shock', icon: '⚡', range: 20.0, allyRange: 10, targetType: 'dual',
             cost: 0, gen: 11, cd: 1.6, gcd: true, castTime: 0,
-            desc: '+11 Mana. Dual-target: bursts ally heal OR sears enemy + grants +8% Haste for 4s.',
+            desc: 'Heal an ally within 10m or sear an enemy within 20m. Gain 12 Mana and 8% Haste for 4s.',
             megaName: 'Avenging Prism',
             megaDesc: 'Simultaneously splashes 55% heal to lowest ally when damaging (or damage to nearest foe when healing).'
           },
           {
             key: '2', name: 'Word of Glory', icon: '✨', range: 20.0, targetType: 'ally',
-            cost: 24, gen: 0, cd: 2.8, gcd: true, castTime: 0,
-            desc: 'Instant radiant heal scaling stronger the lower the ally’s HP%.',
+            cost: 24, gen: 0, cd: 6.0, gcd: false, castTime: 0,
+            desc: 'Instantly heal an ally, even during the global cooldown. Heals more at lower health.',
             megaName: 'Eternal Verdict',
             megaDesc: 'Also heals a second injured ally for 60% and grants a 14% Max HP holy shield.'
           },
@@ -9739,7 +9739,7 @@ const SandsLand=(()=>{
               vec3 right=normalize(vec3(viewDir.z,0.,-viewDir.x)+vec3(.00001,0.,0.));
               vec2 local=vec2(dot(rel,right),dot(rel,cross(viewDir,right)))/max(.07,t);
               // Clear the nearby party across the path, retaining a low rock sill.
-              float dist=length(vec2(local.x*.47,min(local.y,0.)*1.38));
+              float dist=length(vec2(local.x*.375,min(local.y,0.)*.98));
               float noiseRock=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005838))));
               if(dist<4.1+noiseRock*.17)discard;
             }
@@ -39036,6 +39036,8 @@ composer: null,
 
         const ownerId = attacker ? (attacker.ownerId || attacker.id) : null;
         let dmg = baseAmt;
+        // Scale incoming enemy hits before mitigation and encounter safety caps.
+        if (attacker?.team === 'enemy' && target.team === 'ally') dmg *= Game.wingBalance.damage;
 
         // 1) Attacker self-scaling + External Damage, Output, Crit, Haste & Leech Provider Tracking
         let critChance = opts.forceCrit ? 1.0 : 0.12;
@@ -40673,7 +40675,7 @@ composer: null,
                 this.addBuff(unit, { id: 'eq_solar_aegis', icon: '☀️', dr: mega ? 0.22 : 0.16, remaining: 5.5, sourceId: unit.id });
                 VFX.spawn({ kind: 'ffxiv_celestial_orb', night: false, phalanx: true, x: unit.x, z: unit.z, radius: rad, dur: 1.05 });
                 if (mega) {
-                  VFX.spawn({ kind: 'zone', x: unit.x, z: unit.z, radius: 7.2, color: 0xf59e0b, dur: 5.0, allyDmg: true, flames: true });
+                  VFX.spawn({ kind: 'zone', x: unit.x, z: unit.z, radius: 7.2, color: 0xf59e0b, dur: 5.0, allyDmg: true, zenith: true, ownerId: unit.id });
                   Game.addGroundZone({ x: unit.x, z: unit.z, radius: 7.2, dur: 5.0, tickCd: 1.0, ownerId: unit.id, kind: 'equinox_zenith', rankMult });
                 }
                 UI.spawnSpeechBark(unit, '🔥 Zenith Charge!');
@@ -44521,7 +44523,7 @@ composer: null,
         const candidates = Game.players.filter(p => p.alive && p.role !== 'tank' && !Game.enemies.some(c => c.alive && c.isCocoon && c.trappedId === p.id));
         const victim = candidates.length ? candidates[Math.floor(Math.random() * candidates.length)] : Game.players.find(p => p.alive);
         if (!victim) return;
-        const hp = Math.round(baseHp * tier.hpMult);
+        const hp = Math.round(baseHp * tier.hpMult * Game.wingBalance.hp);
         const coc = {
           id: 'coc_' + (Game._allocSeq ? Game._allocSeq() : (Game.nextEntitySeq++)),
           team: 'enemy', isBoss: false, isCocoon: true, trappedId: victim.id, cocoonTimer: 10.5,
@@ -44576,7 +44578,7 @@ composer: null,
 
       spawnDookuB1Droids(boss, tier, count) {
         const isBigWave = count >= 18;
-        const hp = Math.round((isBigWave ? 130 : 190) * tier.hpMult);
+        const hp = Math.round((isBigWave ? 130 : 190) * tier.hpMult * Game.wingBalance.hp);
         const dmg = isBigWave ? 6 : 9;
         for (let i = 0; i < count; i++) {
           const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.12;
@@ -46664,6 +46666,14 @@ composer: null,
           if (p.aiThinkTimer > 0) continue;
           const _aiGcdRem = Math.max(p.gcd || 0, p._p65Gcd || 0, p._p75Gcd || 0, p._p84Gcd || 0);
           if (_aiGcdRem > 0.04) {
+            // Only Word of Glory may interrupt this wait. Keep other AI actions gated.
+            if (p.classId === 'paladin' && Game.combatActive && !p.casting && !p.bloodPoolTimer &&
+                p.res >= CLASSES.paladin.abilities[1].cost && !(p.cds[1] > 0)) {
+              const ally = Game.getHealableAllies().filter(a => a.hp < .78 * a.maxHp)
+                .sort((a,b) => a.hp/a.maxHp - b.hp/b.maxHp)
+                .find(a => Combat.canCast(p, 1, a.id).ok);
+              if (ally) Combat.startAbility(p, 1, ally.id);
+            }
             p.aiThinkTimer = Math.min(0.24, _aiGcdRem + 0.04);
             continue;
           }
@@ -47453,7 +47463,10 @@ composer: null,
           if (p.paladinAura !== wantAura && tryCast(3)) return;
           if ((avgHp < 0.78 || lowAllyPct < 0.52) && tryCast(4)) return;
           if (lowestAlly && lowAllyPct < 0.78 && resPct > 0.24 && tryCast(1, lowestAlly.id)) return;
-          const hsTgt = (lowestAlly && lowAllyPct < 0.84) ? lowestAlly.id : (enemy ? enemy.id : null);
+          const wounded = livingAllies.filter(a => a.hp < .84 * a.maxHp &&
+            Math.hypot(a.x-p.x, a.z-p.z) <= cls.abilities[0].allyRange + .35)
+            .sort((a,b) => a.hp/a.maxHp - b.hp/b.maxHp);
+          const hsTgt = wounded[0]?.id || enemy?.id;
           if (hsTgt && tryCast(0, hsTgt)) return;
           return;
         }
@@ -49000,6 +49013,13 @@ composer: null,
        17. MAIN GAME STATE, RUN FLOW, CLIENT PREDICTION & CONTROLS
        ========================================================================= */
     const Game = {
+      // P1360. Relative adjustments on top of the key and existing wing HP.
+      // Derive from the active wing so retries and transitions never compound.
+      wingCurve: [
+        {hp:.96, damage:.95}, {hp:.99, damage:.98},
+        {hp:1.01, damage:1.02}, {hp:1.04, damage:1.06}
+      ],
+      get wingBalance() { return this.wingCurve[(this.wing || 1) - 1] || this.wingCurve[0]; },
       inRun: false,
       combatActive: false,
       countdownTimer: 0,
@@ -49664,7 +49684,7 @@ composer: null,
 
       spawnEnemyFromArchetype(arch, x, z, wingMult = 1.0) {
         const tier = MYTHIC_TIERS[this.keystone] || MYTHIC_TIERS[1];
-        const hp = Math.round(arch.baseHp * tier.hpMult * wingMult);
+        const hp = Math.round(arch.baseHp * tier.hpMult * wingMult * Game.wingBalance.hp);
         const e = {
           id: 'en_' + (this._allocSeq ? this._allocSeq() : (this.nextEntitySeq++)),
           team: 'enemy',
@@ -49700,7 +49720,7 @@ composer: null,
       spawnBoss(bDef) {
         const tier = MYTHIC_TIERS[this.keystone] || MYTHIC_TIERS[1];
         const wingMult = 1 + (this.wing - 1) * 0.16;
-        const hp = Math.round(bDef.baseHp * tier.hpMult * KEYSTONE891.bossHp(this.keystone) * wingMult); // PATCH_P895
+        const hp = Math.round(bDef.baseHp * tier.hpMult * KEYSTONE891.bossHp(this.keystone) * wingMult * Game.wingBalance.hp); // PATCH_P895
         const boss = {
           id: 'boss_' + (this.nextEntitySeq++),
           team: 'enemy',
@@ -55264,7 +55284,10 @@ composer: null,
           // Preserve the previous side and offset on camera pans. Move only
           // if a label is blocked or the speaker moves too far.
           const travel = carry ? (x-old.x)**2 + (y-old.y)**2 : 0;
-          const cost = d + Math.min(160000, travel * 3) + (y > ay ? (y-ay)*32 : 0);
+          // Speech belongs to its speaker. Search vertically before changing columns.
+          const speech = b.entityId != null;
+          const cost = d + (speech ? 7*(x-ax)**2 : 0) +
+            Math.min(160000, travel * (speech ? .45 : 3)) + (y > ay ? (y-ay)*32 : 0);
           if (cost < min) {
             min = cost;
             best = { x, y, ax, ay, W, H, rank, left:x-half, right:x+half, top:y-height, bottom:y, level:1 };
@@ -55277,7 +55300,8 @@ composer: null,
             if ((x-ax)**2 >= min) return;
             let floor = gap + height;
             for (const r of blocks) {
-              if (r.level > rank || x-half >= r.right+gap || x+half <= r.left-gap) continue;
+              if (r.level > rank || (r.reserve && b.entityId != null) ||
+                  x-half >= r.right+gap || x+half <= r.left-gap) continue;
               const ceil = Math.floor(r.top-gap);
               if (floor <= ceil) consider(x, clamp(ay, floor, ceil), rank);
               floor = Math.max(floor, Math.ceil(r.bottom+gap+height));
@@ -55288,9 +55312,10 @@ composer: null,
           if (carry) {
             const x = clamp(old.x + ax - old.ax, minX, maxX);
             const y = clamp(old.y + ay - old.ay, gap+height, H-gap);
-            if (!blocks.some(r => r.level <= rank && r.left < x+half+gap && r.right > x-half-gap &&
+            if (!blocks.some(r => !(r.reserve && b.entityId != null) && r.level <= rank && r.left < x+half+gap && r.right > x-half-gap &&
                 r.top < y+gap && r.bottom > y-height-gap)) {
               consider(x,y,rank);
+              if (b.entityId != null && (x !== ax || Math.abs(y-ay)>6)) column(ax);
               return best;
             }
             column(old.x);
@@ -71868,7 +71893,7 @@ composer: null,
                 '<div>' +
                   '<div class="text-[13.5px] font-extrabold text-amber-200 leading-snug">[' + ab.key + '] ' + ab.icon + ' ' + ab.name + '</div>' +
                   '<div class="text-[11.5px] font-semibold text-sky-300 mt-1">' +
-                    (ab.range > 0 ? (ab.allyRange ? ab.allyRange + 'm heal / ' + ab.range + 'm jab' : ab.range <= 5.5 ? 'Melee' : ab.range + 'm') : 'Self') + ' • ' +
+                    (ab.range > 0 ? (ab.allyRange ? ab.allyRange + 'm heal / ' + ab.range + (ab.name === 'Holy Shock' ? 'm damage' : 'm jab') : ab.range <= 5.5 ? 'Melee' : ab.range + 'm') : 'Self') + ' • ' +
                     (ab.castTime > 0 ? (ab.castTime + 's Cast • ') : '') +
                     (ab.cost > 0 ? (ab.cost + ' ' + cls.resName) : (ab.gen > 0 ? ('+' + ab.gen + ' ' + cls.resName) : 'Free')) + ' • ' +
                     ab.cd + 's CD' +
@@ -122903,7 +122928,7 @@ composer: null,
           1: 'Channels a potent surge of sacred light that heavily mends your ally and leaves a lingering soothing heal over time.'
         },
         paladin: {
-          1: 'Calls down a weighty burst of Holy Light that restores substantial health and leaves a lingering radiant mend.'
+          1: 'Heal instantly, even during the global cooldown, and leave a lingering Radiant Mend.'
         },
         shaman: {
           1: 'Weaves a surging wave of healing water that chains across injured allies and leaves a soothing tidal mend.'
@@ -126161,9 +126186,9 @@ composer: null,
           gens:  [12,   null, null, null, null]
         },
         paladin: {
-          cds:   [null, 7.5,  null, 6.0,  null],
+          cds:   [null, 6.0,  null, 6.0,  null],
           mult:  [1.00, 7.5/6.0, 1.00, 1.00, 1.00],
-          costs: [null, 26,   null, 0,    34],
+          costs: [null, 24,   null, 0,    34],
           gens:  [12,   null, null, null, null]
         },
         shaman: {
@@ -134732,7 +134757,7 @@ composer: null,
           abWrap.className = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-2.5';
           abWrap.innerHTML = cls.abilities.map((ab, idx) => {
             const ico = getAbSvg ? getAbSvg(cls.id, ab.key, 24) : '';
-            const rangeStr = ab.range > 0 ? (ab.allyRange ? ab.allyRange + 'm heal / ' + ab.range + 'm jab' : ab.range <= 5.5 ? 'Melee' : ab.range + 'm') : 'Self';
+            const rangeStr = ab.range > 0 ? (ab.allyRange ? ab.allyRange + 'm heal / ' + ab.range + (ab.name === 'Holy Shock' ? 'm damage' : 'm jab') : ab.range <= 5.5 ? 'Melee' : ab.range + 'm') : 'Self';
             const castStr = ab.castTime > 0 ? (ab.castTime + 's Cast • ') : '';
             const costStr = ab.cost > 0 ? (ab.cost + ' ' + cls.resName) : (ab.gen > 0 ? ('+' + ab.gen + ' ' + cls.resName) : 'Free');
             const metaLine = rangeStr + ' • ' + castStr + costStr + ' • ' + ab.cd + 's CD';
@@ -136111,7 +136136,7 @@ composer: null,
           abWrap.className = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-2.5';
           abWrap.innerHTML = cls.abilities.map((ab, idx) => {
             const ico = getAbSvg ? getAbSvg(cls.id, ab.key, 24) : '';
-            const rangeStr = ab.range > 0 ? (ab.allyRange ? ab.allyRange + 'm heal / ' + ab.range + 'm jab' : ab.range <= 5.5 ? 'Melee' : ab.range + 'm') : 'Self';
+            const rangeStr = ab.range > 0 ? (ab.allyRange ? ab.allyRange + 'm heal / ' + ab.range + (ab.name === 'Holy Shock' ? 'm damage' : 'm jab') : ab.range <= 5.5 ? 'Melee' : ab.range + 'm') : 'Self';
             const castStr = ab.castTime > 0 ? (ab.castTime + 's Cast • ') : '';
             const costStr = ab.cost > 0 ? (ab.cost + ' ' + cls.resName) : (ab.gen > 0 ? ('+' + ab.gen + ' ' + cls.resName) : 'Free');
             const metaLine = rangeStr + ' • ' + castStr + costStr + ' • ' + ab.cd + 's CD';
@@ -137877,7 +137902,7 @@ composer: null,
         'biome_dooku_grievous.mp3': [[0,0],[25,3],[56,3],[64,10],[76,10],[82,0]],
         'biome_dooku_count.mp3': [[0,7],[80,7],[94,2],[168,2],[183,4],[240,4],[250,0],[260,-1.5],[280,-1.5],[333,0],[340,-4]],
         'biome_valkorath_sith_lords.mp3': [[0,10],[17,10],[24,6],[30,0],[56,3],[105,3],[130,0],[150,0],[155,-3]],
-        'biome_zilean_skyfall.mp3': [[0,3],[5,3],[10,14],[56,16],[74,10],[81,0]],
+        'biome_zilean_skyfall.mp3': [[0,3],[5,3],[10,17],[22,18],[46,19],[56,17],[62,14],[74,12],[81,1],[92,0],[115,0],[122,1.5],[136,1.5],[141,0]],
         'boss_kaelthyr_davy_jones.mp3': [[0,28],[33,28],[40,20],[71.5,20],[73.65,0],[154,0],[159,26]],
         'biome_frieren_1.mp3': [[0,4],[21,4],[26,-4],[36,-4],[42,4],[62,4],[67,-4],[85,-4],[91,4],[129,4],[134,-4]],
         'boss_malakor.mp3': [[0,9],[10,9],[16,0],[120,0],[128,3],[140,3],[148,0]],
@@ -158858,6 +158883,27 @@ composer: null,
         u_node: (K) => { K.b().glow(160, 0.7); K.r().flare(250, 14, 0).flare(170, 8, Math.PI / 4); K.g().glow(70, 1); },
         u_glow: (K) => { K.b().glow(255, 1); K.g().glow(150, 0.5); },
         // Friendly Flame Patch. Paired party silhouettes interrupt a fine, stationary blue hem.
+        // P1363. The eclipse crest opens into split rays with a dark crescent.
+        u_zenith: (K) => {
+          const c=K.ctx;
+          c.save(); c.translate(SC,SC);
+          for(let i=0;i<12;i++){
+            c.rotate(Math.PI/6);
+            const high=i%3===0, tip=high?242:209;
+            K.g(); c.lineWidth=3;
+            c.beginPath(); c.arc(0,0,246,.042,.482); c.stroke();
+            K.g(); c.beginPath(); c.moveTo(0,tip);
+            c.quadraticCurveTo(4,163,high?17:10,119);
+            c.lineTo(0,137); c.lineTo(-6,121); c.closePath(); c.fill();
+            K.r();c.lineWidth=2;c.beginPath();c.moveTo(1,tip-12);c.lineTo(3,149);c.stroke();
+            K.g(); c.lineWidth=2;
+            c.beginPath(); c.moveTo(-7,tip-23); c.quadraticCurveTo(-10,139,-22,112); c.stroke();
+            c.beginPath(); c.moveTo(22,93); c.lineTo(27,112); c.lineTo(31,92); c.closePath(); c.fill();
+          }
+          K.r(); c.lineWidth=4; c.beginPath(); c.arc(0,0,86,0,TAU); c.stroke();
+          K.g(); c.beginPath(); c.arc(0,0,69,-1.12,2.02); c.bezierCurveTo(24,30,34,-18,30,-62); c.fill();
+          c.restore();
+        },
         u_partyfire: (K) => {
           const c=K.ctx;
           c.save();c.translate(SC,SC);
@@ -159413,6 +159459,7 @@ composer: null,
           varying float p15Y;
           uniform float uAge;
           uniform float uOut;
+          uniform float uParty;
           uniform float uStyle;
           varying vec4 vFire;
           varying vec2 vBed;
@@ -159446,7 +159493,7 @@ composer: null,
             float exposed=smoothstep(0.13,0.45,dist);
             vHeat=(0.92+0.16*gust+0.16*flare)*front*crest*(0.52+0.48*exposed);
             float lift=h*fire.w*(0.87+0.13*draft+0.25*flare)*front*(1.0-uOut);
-            p.y+=lift*(0.62+0.38*exposed);
+            p.y+=lift*(0.62+0.38*exposed)*(1.0-0.13*uParty);
             p.xz+=lift*lean;
             // Reuse the warning's exact per-pixel tread test on the bed only.
             // The flames are already elevated and must retain their actual depth.
@@ -159461,6 +159508,7 @@ composer: null,
           uniform sampler2D uAsh;
           uniform float uAge;
           uniform float uOut;
+          uniform float uParty;
           uniform float uStyle;
           uniform vec3 uColor;
           uniform vec3 uCore;
@@ -159508,7 +159556,7 @@ composer: null,
               float centre=smoothstep(.18,.42,r);
               // Leave unburnt floor between hot spots instead of a filled damage disk.
               float islands=smoothstep(.34,.74,fire+.49*coarse.y+.24*chips.x);
-              alpha=arrive*cover*(.11+.67*islands*centre+.18*contact)*(1.0-smoothstep(.78,.97,r));
+              alpha=(1.0-.64*uParty)*arrive*cover*(.11+.67*islands*centre+.18*contact)*(1.0-smoothstep(.78,.97,r));
               alpha*=1.0-smoothstep(.08,1.,uOut+.38*coarse.x+.21*chips.y);
             }else{
               // The first flow rolls the rising sheet. The second breaks its edge at a finer scale.
@@ -159537,11 +159585,14 @@ composer: null,
               vec3 rim=uColor.b>uColor.r ? vec3(0.5,0.67,1.0) : vec3(0.96,0.47,0.42);
               rgb=mix(uColor*rim,mix(uCore,vec3(1.0,0.94,0.78),flash*0.47),inner);
               rgb+=uCore*0.19*a*grain;
+              rgb+=uParty*inner*inner*vec3(.42,.31,.12);
               // Break up and soften the join to the ground, including the second
               // front when viewed across the field at a low camera angle.
               float root=smoothstep(0.0,0.19,h+0.13*(grain-0.5));
               float exposed=smoothstep(0.20,0.41,length(vBed));
-              alpha=a*(0.55+0.42*inner)*(0.32+0.68*exposed)*edge*root*
+              // Keep crossings open between flame clusters for teammates.
+              float crossing=smoothstep(.025,.19,min(abs(vBed.x),abs(vBed.y)));
+              alpha=mix(1.,.18+.73*crossing,uParty)*a*(0.55+0.42*inner)*(0.32+0.68*exposed)*edge*root*
                     (1.0-smoothstep(0.62,0.99,h))*(1.0-uOut)*smoothstep(0.01,0.17,vHeat);
             }
             alpha*=smoothstep(0.65,0.99,vSupport);
@@ -159686,7 +159737,7 @@ composer: null,
             g.setAttribute('support',support);
             g.setAttribute('fire',layer.data);
             g.setIndex(layer.index);
-            const u=Object.assign(baseU(),{uFuel:{value:layer.fuel},uAsh:{value:ashMap},uAge:{value:0},uOut:{value:0},uStyle:{value:0},uDrape:{value:0}});
+            const u=Object.assign(baseU(),{uFuel:{value:layer.fuel},uAsh:{value:ashMap},uAge:{value:0},uOut:{value:0},uStyle:{value:0},uParty:{value:0},uDrape:{value:0}});
             const mat=mkShader('P1335Fire',vs,fs,u,THREE.NormalBlending);
             const mesh=new THREE.Mesh(g,mat);
             mesh.visible=false;mesh.frustumCulled=false;mesh.renderOrder=4;
@@ -159752,6 +159803,7 @@ composer: null,
           s.pos.needsUpdate=true;
           u.uFuel.value=layer.fuel;
           u.uStyle.value=style;
+          u.uParty.value=other?1:0;
           col(u.uColor,paint[0]);col(u.uCore,paint[1]);
           u.uAge.value=0;
           s.mesh.position.set(x,fy+.078,z);
@@ -160882,6 +160934,19 @@ composer: null,
         },
         field(T, x, z, r, life, evt) {
           const M = T.M;
+          if (evt.zenith) {
+            hitring(M,x,z,r,life,{tex:getSigilTex('u_zenith'),spin0:0,spin:0,c1:0xffaf31,c2:0xffeda1,core:0xffcc5e,a:.70});
+            // One pooled emitter feeds all twelve points of the crown.
+            emit(M,life-.62,PERF?15:32,(s,dt,n)=>{
+              for(let i=0;i<n;i++){
+                const k=Math.floor(rnd()*12), a=k*Math.PI/6, d=r*(k%3===0?.76:.58);
+                s.cx=x+Math.cos(a)*d; s.cz=z+Math.sin(a)*d;
+                G_MOTES(s,dt,1);
+              }
+            },{x,z,r:.32,rise:1.72,up:.55,jit:.21,h:.1,size:.32,life:.76,str:.33,
+               cells:[C.spark6,C.spark4],c1:0xffdc72,c2:0xfff4ce,followGround:true});
+            return;
+          }
           const partyFire = evt.flames && (M.base || M.key) === 'pyromancer';
           hitring(M, x, z, r, life, partyFire ? {tex:getSigilTex('u_partyfire'),spin:0,c1:0x11beff,c2:0xd2fcff} : readout(evt));
           const fx = Math.min(r, 7);
@@ -168060,7 +168125,7 @@ composer: null,
         const emberM = mkGlow('geoFurnace', 0xff7a1a, 0.55);
         const redM = mkGlow('geoKyber', 0xff2a2a, 0.55, 0x2a0505);
         const eggM = mkMat('geoEgg', { color: 0xcaa47e, rough: 0.36, metal: 0.04, env: 0.3, envHi: 0.8, clearcoat: 0.6 });
-        const resinM = mkMat('geoResin', { tex: 'hive', color: 0xffb060, metal: 0.05, env: 0.4, envHi: 1.0, clearcoat: 0.9, ns: 0.4 });
+
         const crowdM = mkMat('geoCrowd', { color: 0xffffff, rough: 0.82, metal: 0.04, env: 0.2 });
         const sandRing = mkMat('geoDesert', { tex: 'sand_floor', color: 0xd8b090, metal: 0.03, env: 0.15, envHi: 0.3, ns: 0.6 });
         ANIM.conveyorTex = null;
@@ -168222,13 +168287,11 @@ composer: null,
           }
         });
         instanced(wingG, eggG, eggM, eggs);
-        const pools = [];
+        // Keep the seeded placements downstream unchanged after retiring the resin discs.
         for (let k = 0; k < (isLow ? 2 : 5); k++) {
           const a = rng() * TAU, rr = 4 + rng() * 7, x = c2.x + Math.sin(a) * rr, z = c2.z + Math.cos(a) * rr;
-          if (L.pillars.some(p => Math.hypot(p.x - x, p.z - z) < p.r + 2.6)) continue;
-          pools.push([x, hy + 0.03, z, rng() * TAU, 0, 0, 1.4 + rng() * 1.2, 1, 1, 0.7 + rng() * 0.5]);
+          if (!L.pillars.some(p => Math.hypot(p.x - x, p.z - z) < p.r + 2.6)) { rng(); rng(); rng(); }
         }
-        instanced(wingG, shareGeo('resinPool', () => new THREE.CircleGeometry(1, 18).rotateX(-Math.PI / 2)), resinM, pools);
 
         // --- Hive Mouth: root columns, the sky oculus
         const P8k = window.__PATCH_P180 && window.__PATCH_P180.kit, colM = P8k && P8k.cutV730 ? P8k.cutV730(mkMat('p1018rootCol', { tex: 'hive', color: 0xb08060, metal: 0.05, env: 0.3, envHi: 0.7, ns: 1.0 })) : ribM; /* PATCH_P1018: the 17 u root columns stood between the lens and the party as a huge orange pillar; they open in the camera's cone now, like P730's columns */
@@ -173798,6 +173861,17 @@ composer: null,
       R.ffxiv_celestial_orb = (evt) => {
         const night = !!evt.night, TT = P152.themeOf(night ? 'c:equinox_n' : 'c:equinox'), M = TT.M;
         const x = num(evt.x, 0), z = num(evt.z, 0), r = num(evt.radius, 3.2), life = Math.min(8, num(evt.dur, 1.4));
+        if (evt.phalanx && !night) {
+          // Dawn breaks in staggered shafts. Keep the solar crest and feet exposed.
+          for(let i=0;i<8;i++){
+            const a=i*Math.PI/4, d=r*(i%2?.54:.69);
+            VL(M,{geo:'pillar',x:x+Math.cos(a)*d,z:z+Math.sin(a)*d,
+              sx:i%2?.17:.26,sy:i%2?1.8:3.1,motion:1,scroll:1.8,bands:3,
+              a:.42,w:.08,p:.075,d:.34,delay:i%2?.04:.11});
+          }
+          BU(M,x,.42,z,20,{cells:cells('spark6','spark4'),spread:'up',spd:4.8,grav:3.6,size:.26,life:.64});
+          return true;
+        }
         SG(M, { x, z, r, spin: night ? -0.8 : 0.8, motion: 1, a: 0.85, w: 0.1, p: Math.max(0.1, life - 0.5), d: 0.4 });
         if (evt.phalanx) {
           VL(M, { geo: 'domeFacet', x, z, sx: r * 0.95, sy: r * 0.6, fres: 2.6, a: 0.45, w: 0.12, p: Math.max(0.1, life - 0.5), d: 0.4 });
