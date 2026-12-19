@@ -669,6 +669,14 @@ html,body{background-color:#050403;background-image:url("data:image/svg+xml,%3Cs
 }
 /* P1178. The party's result sheet lives outside the scaled home screen. */
 #end-modal:not(.hidden){display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#150e0b96,#040303eb);z-index:2147483600!important;color:var(--mm-ink);font:500 14px/1.4 var(--mm-font-body);text-align:center;padding:14px}
+    /* P1374. Keep both report actions outside scrolling result text. */
+    .report1374{display:grid;grid-template-columns:1.45fr 1fr;gap:0 8px;margin:10px auto 0;width:100%;max-width:360px;flex:none}
+    .report1374 button{background:#172237;color:#dbeafe;border:1px solid #526786;border-radius:6px;padding:8px 4px;font:700 13px system-ui;cursor:pointer}
+    #end-modal .report1374 button{color:#ffe5ad;background:linear-gradient(#36281c,#1b140e);border-color:#876842;border-radius:2px}
+    .report1374 button:hover,.report1374 button:focus-visible{filter:brightness(1.35);outline:1px solid #ffe5ad}
+    .report1374 output{grid-column:1/-1;font:12px/1.3 system-ui;text-align:center;color:#f5e3be}
+    .report1374 output:not(:empty){margin-top:5px}
+    html body #p78-pause-banner{top:50%!important;transform:translate(-50%,-50%)!important;max-height:calc(100dvh - 16px);overflow-y:auto}
 #end-modal .run-ledger{--seal:#741b14;position:relative;width:min(530px,100%);max-height:calc(100dvh - 30px);display:flex;flex-direction:column;align-items:stretch;padding:22px 26px;box-shadow:0 20px 70px #000,inset 0 0 50px #0009;background:radial-gradient(ellipse at top,#956b302b,transparent 60%),linear-gradient(#100e0ccd,#0e0c0aee),var(--mm-u-hide,linear-gradient(#332e25,#16110b)) center/cover;border:1px solid #957242}
 #end-modal .run-ledger:after{content:"";position:absolute;inset:-5px;pointer-events:none;border:26px solid transparent;border-image:var(--mm-u-frame,none) 40/26px}
 #end-modal .run-page{overflow:auto;overscroll-behavior:contain;padding:0 5px;scrollbar-color:#896c46 #18140e}
@@ -1309,7 +1317,7 @@ html body #hud-root [data-hud-front],html body #sl-chat-wrap[data-hud-front]{z-i
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.19.5</small>
+      <small id="mm-version">v2026.12.19.6</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -7192,8 +7200,8 @@ html body #hud-root [data-hud-front],html body #sl-chat-wrap[data-hud-front]{z-i
           },
           {
             key: '2', name: 'Aegis Barrier', icon: '💠', range: 22.0, targetType: 'ally',
-            cost: 26, gen: 0, cd: 5.0, gcd: true, castTime: 0,
-            desc: 'Wraps ally in a 30% Max HP Aegis Shield (consumes Prism Resonance for up to +30% extra shield). Slowly regenerates HP over time while the shield holds.',
+            cost: 26, gen: 0, cd: 5.0, gcd: false, castTime: 0,
+            desc: 'Off the global cooldown. Wraps ally in a 30% Max HP Aegis Shield (consumes Prism Resonance for up to +30% extra shield). Slowly regenerates HP over time while the shield holds.',
             megaName: 'Prism of Permanence',
             megaDesc: 'Boosts Aegis Barrier by +35%, accelerates passive HP regeneration while shielded, and grants -12% DR while active.'
           },
@@ -38459,7 +38467,7 @@ composer: null,
         id: 'ash', name: 'ASH KETCHUM', title: 'Pokémon Master of Pallet Town',
         mechSummary: 'Indigo Stadium • Balanced Pokéball Waves (Pull: 2, 75%: 4, 50%: 6, 25%: 8) • Unavoidable Z-Move Raid Blast & Aura Sphere Buster!',
         shape: 'ash_ketchum', scale: 1.88, color: 0x2563eb, accent: 0xef4444,
-        baseHp: 14800, baseDmg: 118, range: 13.5, speed: 3.5, atkCd: 2.30,
+        baseHp: 14000, baseDmg: 118, range: 13.5, speed: 3.5, atkCd: 2.30,
         phases: [], phaseLockAdds: false, addId: 'poke_pikachu', addCount: 0,
         soakReq: 2, tetherMode: 'spread', tetherCount: 2,
         patterns: ['ash_aura_sphere', 'ash_zmove', 'ash_pokeball_reinforce', 'ash_aura_sphere', 'ash_zmove'],
@@ -38469,7 +38477,7 @@ composer: null,
         id: 'saruman', name: 'SARUMAN THE WHITE', title: 'Lord of Isengard & the White Hand',
         mechSummary: 'Tower of Isengard • "To War!" Uruk-hai & Warg Waves (75%/25%) • Invisible + Wormtongue Side-Boss (50%) • Caradhras Mountain Avalanche (Safe Spot) • Fireball & Voice of Saruman',
         shape: 'saruman', scale: 1.95, color: 0xf8fafc, accent: 0xf97316,
-        baseHp: 14600, baseDmg: 152, range: 11.5, speed: 3.4, atkCd: 2.15,
+        baseHp: 13000, baseDmg: 152, range: 11.5, speed: 3.4, atkCd: 2.15,
         phases: [0.75, 0.50, 0.25], phaseLockAdds: false, addId: 'uruk_berserker', addCount: 0,
         soakReq: 3, tetherMode: 'spread', tetherCount: 2,
         /* PATCH_P15_SARUMAN_FIRE */ patterns: ['saruman_fireball', 'saruman_avalanche', 'saruman_fireball', 'saruman_voice', 'saruman_duel_blast', 'saruman_fireball', 'soak'],
@@ -38522,6 +38530,146 @@ composer: null,
        12. LIVE rDPS & eHPS METER ENGINE (AMPLIFICATION, SHIELDS & DR CREDIT)
        ========================================================================= */
     /* PATCH_V2_7_APPLIED */
+    // P1374. Local snapshots only. Never serialize players, profile data, chat or network payloads.
+    window.RunReport1374 = (() => {
+      const fields = ['dmgDirect','dmgAmp','healDirect','shieldAbsorb','drMitigated','interrupts'];
+      const sec = n => Math.max(0,n || 0).toFixed(1)+'s';
+      const num = n => Math.round(n || 0);
+      let wings, finalText, last;
+      function reset() {
+        wings = new Map();
+        finalText = '';
+        last = -1;
+        document.querySelectorAll('.report1374 output').forEach(o=>o.textContent='');
+      }
+      function meters() {
+        return Game.players.map(p=>{
+          const row = Meters.buckets.run.stats.get(p.id);
+          return fields.map(k=>row?.[k] || 0);
+        });
+      }
+      function builds() {
+        return Game.players.map((p,i)=>{
+          const cls = CLASSES[p.classId], ranks = p.abilityRanks || [];
+          const mega = ranks.flatMap((n,j)=>n>=4 ? [cls?.abilities[j]?.megaName || ['1','2','3','4','R'][j]] : []);
+          const extras = [p.cardRanks,p.recipeRanks].flatMap(map=>Object.entries(map || {}).filter(([,n])=>n>0).map(([key,n])=>key+'='+num(n)));
+          const bonus = [p.boonPotency,p.boonHaste,p.boonRegen].map(n=>num(100*n));
+          return '#'+(i+1)+' '+(p.id===Game.localPlayerId?'You':p.isAI?'AI':'Player')+' '+p.classId+' / '+p.raceId+
+            ' | HP '+num(p.hp)+'/'+num(p.maxHp)+' | ranks '+ranks.join('/')+
+            (mega.length?' | Mega: '+mega.join(', '):'')+(extras.length?' | '+extras.join(', '):'')+
+            (bonus.some(Boolean)?' | output/haste/regen % '+bonus.join('/'):'');
+        });
+      }
+      function sample(event) {
+        if (!wings || finalText) return;
+        try {
+          const c=window.Crawl85, t=Game.elapsedSec || 0;
+          if (!c?.active || !c.bossId || (!event && t>=last && t-last<.25)) return;
+          last=t;
+          let w=wings.get(c.wing);
+          if (!w || w.id!==c.bossId) {
+            w={id:c.bossId, start:t, bosses:new Map(), blocked:0};
+            wings.set(c.wing,w);
+          }
+          if (w.end!=null) return;
+          if (event || w.phase!==c.phase) {
+            const p=window.Crawl85P2;
+            w.mods=[c.activePortalBonus?.label,p?.activeRelic?.name,p?.cursedWing?'Cursed':'',
+              ...(p?.activeAnomalyIds || []).map(id=>p.getAnomalyDef?.(id)?.name || id)].filter(Boolean).join(', ');
+          }
+          w.phase=c.phase;
+          w.forces=num(c.enemyForces);
+          w.seed=num(c.wingSeed);
+          w.time=t;
+          if (c.phase==='boss' && w.pull==null) {
+            w.pull=t;
+            w.base=meters();
+            w.build=builds();
+          }
+          if (w.pull==null) return;
+          const bosses=Game.enemies.filter(b=>b.isBoss && b.maxHp>0);
+          // Multiple actors can share a fight. Stop only after the last enemy dies.
+          if (Game.enemies.some(e=>e.alive)) w.lastHit=null;
+          else if (bosses.length && w.lastHit==null) w.lastHit=t;
+          if (w.locked && w.lastHit==null) w.blocked+=Math.max(0,t-w.previous);
+          w.previous=t;
+          const mechanic=window.__P840?.S, ward=mechanic?.live?.pub;
+          const protectedBoss=mechanic?.key==='saruman' && (ward?.st==='run'||ward?.st==='linger') && !ward.broke;
+          w.locked=bosses.some(b=>b.alive) && bosses.every(b=>!b.alive || b.tagReserve || b.phaseLocked ||
+            b.untargetable || b.sarumanInvisible || (protectedBoss && b===mechanic.boss));
+          for (const b of bosses) {
+            w.bosses.set(b.id, (b.bossDef?.name || b.name)+' '+num(b.alive?b.hp:0)+'/'+num(b.maxHp));
+          }
+          if (event==='clear'||event==='won'||c.phase==='portals') w.end=t;
+          if (w.lastHit===t || (w.lastHit==null && (event || w.end!=null))) w.totals=meters();
+        } catch (err) { console.warn('Run report snapshot unavailable',err); }
+      }
+      function stats(rows,base) {
+        return rows.map((r,i)=>'#'+(i+1)+' '+r.map((n,j)=>{
+          const d=n-(base?.[i]?.[j]||0);
+          return d<0?'?':num(d);
+        }).join(' / ')).join('\n');
+      }
+      function report(result) {
+        if(finalText)return finalText;
+        sample(result || 'export');
+        const practice=Game.practice1177, guest=Net.connected && !Net.isHost;
+        const out=['STOOGE LEGENDS | '+document.getElementById('mm-version').textContent+' | +'+Game.keystone+
+          ' | '+(practice?(practice.bossOnly?'Practice boss':'Practice dungeon'):'Dungeon run')+' | '+(result || 'In progress'),
+          'Run clock '+sec(Game.elapsedSec)+' | Wing '+Game.wing+' | '+(guest?'Guest snapshot (estimates, some upgrades unavailable)':Net.connected?'Host':'Solo'),
+          'Ability ranks: 1/2/3/4/R. Meter columns: direct damage / amp / healing / absorbed / mitigated / interrupts.',
+          'Boss windows include adds. Times use the game clock. Meter resets can affect totals.',
+          '', 'Party at export',...builds(),'Run meters',stats(meters())];
+        for(const [i,w] of wings || []) {
+          out.push('', 'Wing '+i+' | '+wingDisplayName601(w.id)+' | '+(w.end!=null?'cleared':w.phase)+' | forces '+w.forces+'% | seed '+w.seed+
+            ' | wing time '+sec(w.time-w.start));
+          if(w.mods)out.push(w.mods);
+          if(w.pull==null)continue;
+          const duration=(w.lastHit ?? w.time)-w.pull;
+          out.push('Boss pull at '+sec(w.pull)+' | '+(w.end!=null?'cleared in ':'elapsed ')+sec(duration)+' | HP '+[...w.bosses.values()].join(', '),
+            'Boss unavailable (approx.) '+sec(w.blocked),
+            'At pull',...w.build);
+          if(w.totals) {
+            const dmg=w.totals.reduce((v,r,j)=>v+r[0]-(w.base[j]?.[0]||0),0);
+            out.push('Boss window meters'+(duration>0 && dmg>=0?' | party direct DPS '+num(dmg/duration):''), stats(w.totals,w.base));
+          }
+        }
+        return out.join('\n');
+      }
+      function finish(win) {
+        try { finalText=report(win?'won':'defeated'); } catch(err) { console.warn('Run report unavailable',err); }
+      }
+      function mount(parent, before) {
+        const box=document.createElement('div');
+        box.className='report1374';
+        box.innerHTML='<button type="button">Copy run report</button><button type="button">Save .txt</button><output role="status"></output>';
+        parent.insertBefore(box,before);
+        const status=box.querySelector('output');
+        box.onclick=async e=>{
+          if(e.target.tagName!=='BUTTON')return;
+          e.stopPropagation();
+          try {
+            const text=report();
+            if(e.target===box.firstElementChild) {
+              try { await navigator.clipboard.writeText(text); status.textContent='Copied. Paste into chat.'; }
+              catch { status.textContent='Clipboard blocked. Use Save .txt instead.'; }
+            } else {
+              const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));
+              const a=document.createElement('a');
+              a.href=url;
+              a.download='Stooge-Legends-plus'+Game.keystone+'-wing'+Game.wing+'-'+Date.now()+'.txt';
+              a.click();
+              setTimeout(()=>URL.revokeObjectURL(url),30000);
+              status.textContent='Download started.';
+            }
+          } catch { status.textContent='Unable to export this run.'; }
+        };
+      }
+      const ledger=document.querySelector('#end-modal .run-ledger');
+      mount(ledger,ledger.lastElementChild);
+      return {reset,sample,finish,mount};
+    })();
+
     const Meters = {
       buckets: {
         chamber: { time: 0, stats: new Map() },
@@ -44647,7 +44795,8 @@ composer: null,
         if (Net.connected && Net.isHost) Net.queueVfx({ kind: 'poke_sfx', sfx: 'pop', x: pb.x, z: pb.z });
         VFX.spawn({ kind: 'pokeball_burst', x: pb.x, z: pb.z });
         const pokeIds = ['poke_pikachu', 'poke_charizard', 'poke_squirtle', 'poke_bulbasaur', 'poke_gengar', 'poke_snorlax', 'poke_jigglypuff'];
-        const waveMult = pb.waveTotal >= 8 ? 0.26 : (pb.waveTotal >= 6 ? 0.32 : (pb.waveTotal >= 4 ? 0.36 : 0.44));
+        // P1375. Shorter waves only for Ash's summons. Stadium packs keep their normal HP.
+        const waveMult = pb.waveTotal >= 8 ? 0.20 : (pb.waveTotal >= 6 ? 0.24 : (pb.waveTotal >= 4 ? 0.27 : 0.33));
         const dmgScale = pb.waveTotal >= 8 ? 0.80 : (pb.waveTotal >= 6 ? 0.90 : 1.0);
         const activeMons = Game.enemies.filter(e => e.alive && e.isPokemon).length;
         const spawnCap = Math.max(0, Math.min(pb.count, 8 - activeMons));
@@ -44922,7 +45071,7 @@ composer: null,
             boss.phaseLocked = true;
             boss.casting = null;
             if (Game.selectedTargetId === boss.id) Game.selectedTargetId = null;
-            const wtHp = Math.round(boss.maxHp * 0.22); // PATCH_P868: was 0.28 (the fight stands still for him)
+            const wtHp = Math.round(boss.maxHp * 0.16); // P1375. Keep the interrupt during the forced target switch.
             const wtPos = Renderer3D.clampToArena(boss.x, Math.min(6.0, boss.z + 3.2), 2.5);
             const wt = {
               id: 'wt_' + (Game._allocSeq ? Game._allocSeq() : (Game.nextEntitySeq++)),
@@ -44954,7 +45103,7 @@ composer: null,
             const rosterIds = isGrand
               ? ['uruk_berserker', 'uruk_shieldbearer', 'moria_goblin', 'warg_rider', 'uruk_berserker', 'uruk_crossbow', 'orc_underling']
               : ['uruk_berserker', 'uruk_shieldbearer', 'uruk_crossbow', 'moria_goblin', 'warg_rider'];
-            const addHpScale = isGrand ? 0.23 : 0.22; // was 0.34 : 0.42 (the two armies stalled the fight for about 50 s); PATCH_P1049: first army 0.28 -> 0.22 (it still wiped AI parties at +12 with the hold)
+            const addHpScale = isGrand ? 0.18 : 0.17; // P1375. Preserve both army formations and the boss attack hold.
             // PATCH_P868: the last army comes in two ranks, the second once the first is nearly down (or 22 s on), and he holds his
             // own attacks while three or more are up (12 s at most); seven at once landed together with his fireballs and a tank attack
             // PATCH_P1049: that hold now covers his auto attacks and his P868 / P87 rotation too (the army plus his rotation wiped AI parties at +12)
@@ -49324,6 +49473,7 @@ composer: null,
         this.inRun = true;
         this.combatActive = false;
         this.elapsedSec = 0;
+        RunReport1374.reset();
         this.wing = 1;
         this.chamber = 1;
         this.chambersCleared = 0;
@@ -51312,6 +51462,7 @@ composer: null,
         // 6) Check Chamber Clear or Party Wipe
         const livingEnemies = this.enemies.filter(e => e.alive);
         const livingPlayers = this.players.filter(p => p.alive);
+        if (!livingEnemies.length && !this.chamberClearDelay && window.Crawl85?.phase==='boss') RunReport1374.sample('last');
         if (livingPlayers.length === 0) {
           this.finishRun(false, 'The Party has fallen in the Dungeon.');
           return;
@@ -54282,7 +54433,7 @@ composer: null,
           win.classList.remove('hidden');
           const pr = me.prismResonance || 0;
           title.textContent = '🔮 PRISM RESONANCE';
-          extra.textContent = `${pr}/3 (+${pr * 10}% [2])`;
+          extra.textContent = ''; // P1369. The three charge bars already show progress.
           const nextAwHtml = `<div class="flex items-center justify-center gap-2 py-0.5">${[1, 2, 3].map(n => `<div class="w-12 h-3 rounded ${pr >= n ? 'bg-cyan-400 shadow shadow-cyan-400/60' : 'bg-slate-800 border border-slate-700'}"></div>`).join('')}</div>`;
           if (nextAwHtml !== this._lastClassHudHtml) { this._lastClassHudHtml = nextAwHtml; body.innerHTML = nextAwHtml; }
         } else if (me.classId === 'rogue' || me.classId === 'mage' || me.classId === 'pyromancer') {
@@ -101451,6 +101602,7 @@ composer: null,
               '<div style="margin-top:9px;font-size:11px;color:#94a3b8;">Party Chat remains active while paused.</div>';
             document.body.appendChild(card);
 
+            RunReport1374.mount(card,card.lastElementChild);
             document.getElementById('p78-unpause-btn').addEventListener('click', (ev) => {
               ev.preventDefault();
               ev.stopPropagation();
@@ -117671,6 +117823,7 @@ composer: null,
             }
           });
 
+          RunReport1374.sample('pull');
           if (mainBoss && mainBoss.bossDef) {
             UI.showBossBanner(mainBoss.bossDef.name, mainBoss.bossDef.title, mainBoss.bossDef.mechSummary);
             if (Net.connected && Net.isHost) {
@@ -118576,7 +118729,10 @@ composer: null,
             const crests = p.options.map(opt=>Renderer3D.projectToScreen(opt.x,2.65,opt.z));
             const cache = UI.hudSpace1331(!this._portalSpace);
             const left = reverse ? 1 : 0;
-            if (this._portalSpace !== cache || this._portalLeft !== left) {
+            const anchor = crests.map((c,i)=>c.visible && feet[i].visible
+              ? [Math.round(c.x),Math.round(c.y),Math.round(feet[i].x),Math.round(feet[i].y)].join(',') : '-').join('|');
+            if (this._portalSpace !== cache || this._portalLeft !== left || this._portalAnchor !== anchor) {
+              this._portalAnchor = anchor;
               this._portalSpace = cache;
               this._portalLeft = left;
               const obstacles = cache.boxes.filter(r=>!r.reserve);
@@ -118585,13 +118741,20 @@ composer: null,
               const touched = new Set();
               const inset = Math.min(24,Math.max(8,W*.0115));
               const columns = cards.map((bb,i)=>{
-                const w=bb.offsetWidth, h=bb.offsetHeight, x=i===left ? inset : W-inset-w;
+                const w=bb.offsetWidth, h=bb.offsetHeight, c=crests[i], f=feet[i];
+                const gap=Math.max(72,Math.min(190,Math.abs(f.y-c.y)*1.5));
+                const track=c.visible && f.visible && Number.isFinite(c.x+c.y+f.x+f.y);
+                const x=i===left ? (track ? Math.max(inset,Math.min(W/2-w-8,Math.min(c.x,f.x)-gap-w)) : inset)
+                  : (track ? Math.min(W-inset-w,Math.max(W/2+8,Math.max(c.x,f.x)+gap)) : W-inset-w);
                 return {w,h,x,rows:obstacles.filter(r=>r.left < x+w+4 && r.right > x-4)};
               });
               const fixed = r=>['win-topbar','crawl85-hud','sl-chat-wrap','dbm-warning','win-action-bar','win-player'].includes(r.id);
               // Choose a common baseline in open space. Prefer to preserve
               // health and controls, then the remaining combat panels.
-              const target = Math.max(126,Math.round(H*.146)), choices = [target];
+              const visible = crests.filter(c=>c.visible && Number.isFinite(c.y));
+              const maxH=Math.max(...columns.map(c=>c.h));
+              const mid=visible.length ? visible.reduce((sum,c)=>sum+c.y,0)/visible.length : H*.33;
+              const target = Math.max(8,Math.min(H-maxH-8,Math.round(mid-maxH/2))), choices = [target];
               for (const {h,rows} of columns) {
                 for (const r of rows) choices.push(Math.ceil(r.bottom+6),Math.floor(r.top-h-6));
               }
@@ -118641,7 +118804,7 @@ composer: null,
                     fit(side,obstacles.filter(r=>r.left<side+w+4 && r.right>side-4));
                 }
                 bb.dataset.side = i===left ? 'left' : 'right';
-                bb.style.left = atX===x ? '' : atX+'px';
+                bb.style.left = Math.round(atX)+'px';
                 bb.style.top = y+'px';
                 bb._rect = {left:atX,right:atX+w,top:y,bottom:y+h,level:0};
                 for (const r of covered) {
@@ -119528,6 +119691,7 @@ composer: null,
           this.countdownTimer = isFirstCountdown ? 5.0 : 3.0;
           this.lastCountdownInt = Math.ceil(this.countdownTimer) + 1;
           AudioSys.startMusic(false, wingBossId, bossStage.shapeName);
+          RunReport1374.sample("wing");
           Crawl85.updateHud();
         };
 
@@ -119610,6 +119774,7 @@ composer: null,
         const origOnClear85 = Game.onChamberCleared.bind(Game);
         Game.onChamberCleared = function() {
           if (!Crawl85.active) return origOnClear85();
+          RunReport1374.sample('clear');
           this.combatActive = false;
           Meters.inCombat = false;
           this.chambersCleared = (this.chambersCleared || 0) + 1;
@@ -120152,6 +120317,7 @@ composer: null,
         const origUiHud85 = UI.updateHud.bind(UI);
         UI.updateHud = function(dt) {
           const out = origUiHud85(dt);
+          if (Game.inRun && Crawl85.active) RunReport1374.sample();
           Crawl85.updateHud();
           return out;
         };
@@ -137019,11 +137185,8 @@ composer: null,
 
         // Class-specific idiomatic & visual overhauls
         if (me.classId === 'aegisweaver') {
-          const pr = me.prismResonance || 0;
           setHtml132(title, clsIcon + '<span>PRISM RESONANCE</span>');
-          setText132(extra, pr === 0
-            ? 'Weave Prism Bolt'
-            : (pr >= 3 ? '' : 'Barrier Empowered'));
+          setText132(extra, '');
           return;
         }
 
@@ -168019,6 +168182,10 @@ composer: null,
           lc.push({ x: 6, z: 28.8, y: -0.04, nx: -0.7071, nz: -0.7071 });
           for (let x = 5.5; x > -6; x -= 0.5) { if (!open(x, 29.2)) break; lc.push({ x, z: 28.8, y: -0.04, nx: 0, nz: -1 }); }
           if (lc.length > 2) chs.push(lc); }
+        // P1368. The summit gate box is excluded from boundary sampling.
+        // Join the west landing rail to the arch, outside the walkable deck.
+        chs.push([28.1, 27, 25.9, 24.8, 23.6].map(z =>
+          ({ x: -6, z, y: -0.04, nx: 1, nz: 0 })));
         const gbP = GB();
         parapet(gbP, chs, 1.15, 0.5, { off: 0.12, tile: 3, depth: 1.0 });
         addMesh(wingG, gbP.build(), trimM, { name: 'p155_orth_balustrade' });
@@ -175079,7 +175246,7 @@ composer: null,
        Separate Music and Sound Effects volume, each with its own icon, in the top-left in-run bar and in the lobby:
          - 🎵 Music: the existing music slider (MP3 tracks and the Tone.js fallback); its button now shows a note
            instead of a speaker so the two controls read apart;
-         - 🔔 Effects: a new slider (0-100 %, default 100 %, saved in localStorage). Clicking the bell mutes or
+         - 🔔 Effects: a new slider (0-100 %, default 70 %, saved in localStorage). Clicking the bell mutes or
            restores effects. It sets Tone.js's own master volume property (no node is chained onto the
            destination), so every synthesized effect follows it, while the MP3 music stays on the music slider.
            Only when an MP3 track is missing does the synthesized fallback music also follow this slider.
@@ -184598,7 +184765,11 @@ composer: null,
           if (P.id === 'grotto') return foreCool; // PATCH_P1021: was the moonstone tiles
           return foreM; // PATCH_P188: veined ashlar marble (was the plain white-grid marble)
         };
-        navFloors(N, bt, floorOf, { tile: 4, skirtD: 1.0 });
+        // P1372. Recess the last flat treads under the diagonal courtyard joint.
+        // Keep the walking surface and stair heights used by combat intact.
+        const paving = N.prims.map(P => P.id === 'hours'
+          ? { ...P, y: P.y.map((y,i) => i >= P.n-4 ? y-0.035 : y) } : P);
+        navFloors({prims:paving}, bt, floorOf, { tile: 4, skirtD: 1.0 });
         { const Pm = N.prims.find((P) => P.id === 'moonpool'); if (Pm) { const g = bt.gb(foreCool, { floor: true }); ringTop(g, Pm.x, Pm.z, 4.95, Pm.r + 0.25, Pm.y, 4, 72); K.ringSkirt(g, Pm.x, Pm.z, Pm.r + 0.25, Pm.y, 1.0, 4); } } /* PATCH_P1018: the Moonpool room's floor was a whole disc laid over its own pool (0.3 u above the dark mirror), so the curb held plain paving and the lotus stood on nothing; the floor is a ring now, open inside the curb */
         N.prims.filter((P) => P.k === 2 && !P.gate).forEach((P) => {
           [-1, 1].forEach((sd) => {
@@ -202993,7 +203164,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     // staff and a rolled blueprint
     eng_heimer: { helmet: { id: 'hat_afro', p: { tall: 0.62, goggles: false, band: false, clean: true, swept: 1.25 } }, chest: { id: 'coat', p: { len: 'thigh', collar: 'lapel', front: 'single', buttons: 3, mat: 'wool' } },
       belt: { id: 'belt_leather', p: { col: 'strap' } }, gloves: { id: 'leather_gloves', p: { col: 'glove' } }, legs: { id: 'trousers', p: { tuck: true } }, feet: { id: 'leather_boots', p: { s: 'strapped', h: 0.27 } },
-      mainhand: 'wrench_staff', offhand: { id: 'blueprint_roll', p: { palm: true } }, grip: true,
+      mainhand: 'wrench_staff', grip: true, gripL: true,
       pal: { coat: 0x2f6f8a, facing: 0xd4a438, lining: 0x1e3a4a, button: 0xd4a438, afro: 0xefe6c8, hatBand: 0x5a3a20, goggle: 0xc9a04a, lens: 0x9ad4f0, strap: 0x5a3a20, glove: 0x8a5a32, pants: 0x3b4650, boot: 0x4a301c,
         trimMetal: 0xc9a04a, gem: 0xfff3b0 } },
     // the marshal of the frontier (an homage): deep-blue powered plate over a dark undersuit, short hair and stubble, a gauss carbine and a grenade
@@ -203238,7 +203409,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     // ---- HYDROMANCER namesake skins
     // Firefighter: a lacquered fire helmet with its leather shield, a navy turnout coat with reflective stripes, banded trousers, boots, the hose
     hydro_fireman: { helmet: 'hat_fire', chest: { id: 'coat', p: { len: 'thigh', collar: 'stand', front: 'single', hivis: true, buttons: 4, mat: 'hide' } }, legs: 'trousers',
-      gloves: { id: 'leather_gloves', p: { col: 'glove' } }, feet: { id: 'leather_boots', p: { s: 'combat', h: 0.34 } }, belt: { id: 'belt_leather', p: { col: 'strap' } }, mainhand: 'hose_nozzle', grip: true,
+      gloves: { id: 'leather_gloves', p: { col: 'glove' } }, feet: { id: 'leather_boots', p: { s: 'combat', h: 0.34 } }, belt: { id: 'belt_leather', p: { col: 'strap' } }, mainhand: 'hose_nozzle', grip: true, gripL: true,
       pal: { hat: 0xe8b416, badge: 0x9a1c1c, coat: 0x23324a, facing: 0x1b2638, stripe: 0xe8e4b0, button: 0xc9a04a, pants: 0x23324a, glove: 0x6b4a2a, boot: 0x111216, leather: 0x111216,
         strap: 0x2a1c12, trimMetal: 0xc9a04a, hose: 0x8a2418 } },
     // Aquaman (an homage): a shirt of orange-gold scales, green scale-tinted leggings and boots, a gold belt, the golden trident
@@ -217982,6 +218153,19 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     return { d: def.d || T[n - 1], n, T, V, M, S, full: !!def.full, hit: def.hit || 0, out: def.out == null ? 0.22 : def.out, loop: !!def.loop, name: def.name || '', lockFeet: !!def.lockFeet, wpn: def.wpn, piv: def.piv || 0 };
   }
   HM.compile = compile;
+
+  // P1367. Start relaxing after the last strike or recoil. An empty last
+  // key inherits the pose, even if only root travel or hand weight resets.
+  function basicAttack(def, stance) {
+    const clip = compile(def, stance);
+    if (!clip || def.loop || def.full || def.k.length < 3) return clip;
+    const last = def.k[def.k.length - 1];
+    if (Object.keys(last).some(k => !['t', 's', 'rt', 'sh'].includes(k))) return clip;
+    const follow = def.k[def.k.length - 2].t;
+    const start = Math.max(follow + .025, clip.d * .48);
+    if (clip.d - start >= .12) clip.recover = start;
+    return clip;
+  }
   // PATCH_P309: forearm roll (pronation) is an angle from atan2: keep it within half a turn of the previous key (or the stance), so a
   // clip that starts from a pose rolled the other way round turns the short way instead of spinning the weapon through a full turn
   function unwrapPr(v, P, po) {
@@ -218040,7 +218224,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     unwrapPose(idle, stance);
     const runV = unwrapPose(poseVec(stance, D.run && D.run.k), stance);
     const P = { cid, D, stance, idle, relax, run: D.run || {}, runV, cast: D.cast ? unwrapPose(poseVec(stance, D.cast.k), stance) : null, castD: D.cast || null,
-      auto: (D.auto || []).map((c) => compile(c, stance)), ab: SLOTS.map((s) => compile(D[s], stance)), night: D.night ? D.night.map((c) => compile(c, stance)) : null,
+      auto: (D.auto || []).map((c) => basicAttack(c, stance)), ab: SLOTS.map((s) => compile(D[s], stance)), night: D.night ? D.night.map((c) => compile(c, stance)) : null,
       draw: compile(D.draw, stance), sheathe: compile(D.sheathe, idle), fidget: (D.fidget || []).map((c) => compile(c, idle)),
       hit: compile(D.hit || HM.GEN.hit, stance), death: compile(D.death || HM.GEN.death, stance), castName: {} };
     // cast stances per slot (some classes have several cast-time abilities)
@@ -218480,6 +218664,13 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
       if (h.clip) evalClip(K, Math.min(h.ct, fin), h.K);
       if (h.snapW > 0) { h.snapW = Math.max(0, h.snapW - dt / (h.snapT || 0.09)); const f = sm(h.snapW); rvMix(h.K, C.uaR, h.K, C.uaR, h.snap, C.uaR, f); rvMix(h.K, C.uaL, h.K, C.uaL, h.snap, C.uaL, f); for (let c = 0; c < NCH; c++) if (c < C.uaL || c >= C.uaL + 3) { if (c < C.uaR || c >= C.uaR + 3) h.K[c] += (h.snap[c] - h.K[c]) * f; } cw = Math.max(cw, f); }
     }
+    // Blend to the current locomotion pose, preserving the event clock,
+    // visual-effect envelope and separately authored enemy animations.
+    const actionWeight = cw;
+    if (h.clip?.recover != null && h.ct > h.clip.recover && !inst.skinId?.startsWith('en:')) {
+      const end = h.clip.d + Math.min(.08, h.clip.out);
+      cw = Math.min(cw, 1 - sm((h.ct - h.clip.recover) / (end - h.clip.recover)));
+    }
     h.cw = cw;
     const clip = h.clip, full = !!(clip && (clip.full || h.kind === 'death'));
 
@@ -218529,7 +218720,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     const V = h.V;
     const castW = h.cast * (1 - (clip ? cw : 0));
     ud.liveCast = Math.max(castW, clip && typeof h.kind === 'string' && h.kind.charAt(0) === 'a' && h.kind !== 'auto' ? cw : 0);
-    ud.liveAct = Math.max(castW, clip && typeof h.kind === 'string' && h.kind.charAt(0) === 'a' ? cw : 0);   // P1022 attacks and casts alike (the water lash)   // P970 read by living effects that answer a cast (LiveMesh)
+    ud.liveAct = Math.max(castW, clip && typeof h.kind === 'string' && h.kind.charAt(0) === 'a' ? actionWeight : 0);   // P1022 attacks and casts alike (the water lash)   // P970 read by living effects that answer a cast (LiveMesh)
     const kw = Math.max(cw, castW);
     for (let c = 0; c < NCH; c++) {
       let k = h.K[c];
@@ -218827,29 +219018,39 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
   const W_ST = { sp: [0.12, -0.3, 0], nk: [-0.04, 0.28, 0], pel: [0, -0.22, 0],
     aR: G([0.55, -0.5, 0.35], [0.1, 0.75, 0.65], [-0.15, 0.85, -0.5]), aL: SH_GUARD,
     pp: [0, -0.1, 0], fL: [0.06, 0, 0.2], fR: [0.08, 0, -0.17] };
+  function ready(t) {
+    return { t, sp: [0.1,-0.12,0], pp: [0,-0.07,0],
+      aR: G([0.32,-0.88,0.25], [0.12,-0.45,0.88], [0.02,0.86,0.5]),
+      aL: G([0.3,-0.62,0.72], [-0.86,0.28,0.42], [0.25,0.95,0.12]) };
+  }
   HM.def('warrior', {
     heavy: 1,
     stance: W_ST,
     run: { k: { aR: G([0.3, -0.9, -0.3], [0.2, -0.6, 0.75], [0.1, 0.3, -0.95]), aL: G([0.35, -0.55, 0.7], [-0.8, 0.3, 0.45], [0.3, 0.9, 0.1]), sp: [0.2, -0.12, 0] }, ampR: 0.3, ampL: 0.08 },
     auto: [
-      // forehand: hand cocked by the ear, a diagonal cut from high right to low left with a step in
+      // P1366. Keep the planted guard underneath each turn. The empty final
+      // key would inherit the overextended strike until the clip faded.
+      // Diagonal cut. The elbow leads and the tip catches up at extension.
       { d: 0.62, k: [{ t: 0 },
-        { t: 0.08, sp: [0.02, 0.5, 0], aR: G([0.6, 0.55, -0.2], [-0.25, 0.9, 0.1], [0.35, 0.3, -0.88]), pp: [0, -0.08, -0.05] },
-        { t: 0.17, sp: [0.32, -0.62, 0.05], aR: G([-0.2, -0.25, 0.95], [-0.45, -0.35, 0.82], [-0.75, -0.4, 0.45]), pp: [0, -0.16, 0.1], fL: [0.06, 0, 0.34], rt: [0, 0, 0.15] },
-        { t: 0.3, sp: [0.3, -0.72, 0.05], aR: G([-0.45, -0.6, 0.65], [-0.6, -0.65, 0.45], [-0.55, -0.6, -0.55]) },
-        { t: 0.62 }] },
-      // backhand: blade laid flat, a wide horizontal return out to the weapon side
+        { t: 0.09, sp: [0.02, 0.32, -0.06], aR: G([0.94,0.04,0.2], [0.42,0.79,0.46], [0.91,0.36,-0.17]), pp: [0,-0.1,-0.04] },
+        { t: 0.17, sp: [0.19,-0.08,0.03], aR: G([0.23,-0.12,0.96], [-0.24,0.04,0.97], [-0.12,0.18,0.98]), pp: [0,-0.13,0.045] },
+        { t: 0.26, sp: [0.24,-0.36,0.05], aR: G([0.16,-0.38,0.9], [-0.32,-0.14,0.92], [-0.68,-0.16,0.72]), pp: [0,-0.15,0.06] },
+        { t: 0.43, sp: [0.15,-0.29,0], aR: G([0.45,-0.8,0.32], [0.12,-0.48,0.85], [-0.29,-0.25,0.92]), pp: [0,-0.09,0.01] },
+        ready(0.62)] },
+      // Backhand. Sweep through the front and fold the elbow back under the blade.
       { d: 0.62, k: [{ t: 0 },
-        { t: 0.08, sp: [0.1, -0.65, 0], aR: G([-0.45, 0.05, 0.9], [-0.95, 0.1, -0.2], [-0.5, 0.05, -0.85]), pp: [0, -0.1, 0] },
-        { t: 0.17, sp: [0.22, 0.55, 0], aR: G([0.85, 0.05, 0.5], [0.8, 0.05, 0.6], [0.35, 0, 0.94]), pp: [0, -0.15, 0.08], fR: [0.12, 0, 0.06], rt: [0.25, 0, 0.12] },
-        { t: 0.3, sp: [0.2, 0.72, 0], aR: G([1, 0.1, -0.1], [0.9, 0.1, -0.4], [0.5, 0, -0.85]) },
-        { t: 0.62 }] },
-      // shield punch, then an overhead chop that drops the body behind it
+        { t: 0.08, sp: [0.13,-0.39,0.06], aR: G([0.24,-0.7,0.67], [-0.58,0.16,0.79], [-0.8,0.23,0.52]), pp: [0,-0.14,-0.02] },
+        { t: 0.17, sp: [0.16,-0.05,0], aR: G([0.25,-0.36,0.89], [-0.12,0.15,0.98], [-0.14,0.01,0.99]), pp: [0,-0.12,0.05] },
+        { t: 0.28, sp: [0.09,0.34,-0.06], aR: G([0.9,-0.12,0.4], [0.73,0.26,0.6], [0.9,0.19,0.39]), pp: [0,-0.06,0.04] },
+        { t: 0.44, sp: [0.06,0.16,-0.02], aR: G([0.73,-0.63,0.2], [0.35,0.12,0.93], [0.67,0.62,0.4]), pp: [0,-0.05,0] },
+        ready(0.62)] },
+      // Shield first, then a committed overhead blow. Keep P517's shield key indices.
       { d: 0.85, k: [{ t: 0 },
-        { t: 0.07, aL: G([0.1, -0.05, 1], [-1, 0.15, 0.1], [0, 1, 0]), sp: [0.2, -0.45, 0], aR: G([0.25, 0.95, -0.15], [0.1, 0.5, -0.85], [0.05, -0.85, -0.5]), rt: [0, 0, 0.12] },
-        { t: 0.18, aL: G([0.45, -0.6, 0.35], [-0.6, 0.5, 0.6], [0.3, 0.9, 0.1]), aR: G([0.1, -0.2, 1], [0.05, -0.35, 0.94], [0, -0.25, 0.97]), sp: [0.5, 0.05, 0], pp: [0, -0.24, 0.12], fL: [0.05, 0, 0.36], fR: [0.08, 0, -0.25], rt: [0, 0, 0.25] },
-        { t: 0.38, aR: G([0.1, -0.45, 0.9], [0.05, -0.62, 0.8], [0, -0.8, 0.6]), sp: [0.48, 0.05, 0] },
-        { t: 0.85 }] }
+        { t: 0.09, aL: G([0.1,-0.05,1], [-1,0.15,0.1], [0,1,0]), sp: [0.06,-0.23,0], aR: G([0.31,0.88,0.34], [-0.24,0.94,0.22], [0.05,0.89,-0.44]), pp: [0,-0.04,0] },
+        { t: 0.18, aL: SH_GUARD, aR: G([0.18,0.14,0.98], [0.03,0.18,0.98], [0,0.36,0.93]), sp: [0.25,0.03,0], pp: [0,-0.12,0.07] },
+        { t: 0.29, aR: G([0.25,-0.1,0.95], [0.04,0.13,0.98], [0,0.08,0.99]), sp: [0.3,-0.07,0], pp: [0,-0.19,0.09] },
+        { t: 0.5, aR: G([0.38,-0.55,0.74], [0.13,-0.05,0.97], [0.06,-0.04,0.99]), sp: [0.26,-0.16,0], pp: [0,-0.14,0.04] },
+        ready(0.85)] }
     ],
     // [1] Shield Slam: the shield coiled back to the hip, then the whole body driven through it in one explosive lunge
     ab0: { d: 0.9, k: [{ t: 0 },
@@ -221396,7 +221597,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
       const o = { idle: P(B.idle, { aR: R.idle || B.idle.aR, aL: L.idle }), stance: P(B.stance, { aR: R.ready || B.stance.aR, aL: L.ready, sh: 0 }) };
       o.idle.sh = 0;
       if (R.two != null) {   // two-handed: the free fist on the handle in the guard (and in the idle for long hafts); every clip inherits it
-        o.sup = { item: R.two }; o.stance.sh = 1; o.stance.aL = TWO_FREE; if (R.idleTwo) { o.idle.sh = 1; o.idle.aL = TWO_FREE; }
+        o.sup = { item: R.two, braced: true, shareReach: true }; o.stance.sh = 1; o.stance.aL = TWO_FREE; if (R.idleTwo) { o.idle.sh = 1; o.idle.aL = TWO_FREE; }
         o.run = { k: P(B.run && B.run.k, { aR: R.ready, aL: TWO_FREE, sh: 1 }), ampR: 0.08, ampL: 0.08 };
       } else {
         o.sup = null;
@@ -221465,8 +221666,26 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
   const WAND_CAST = { aR: G([0.26, -0.1, 0.96], [0.05, 0.7, 0.71], [0.02, -0.2, 0.98]), aL: [0.3, -0.55, 0.7, 1.1], sp: [0.06, -0.12, 0], nk: [-0.02, 0.1, 0] };
   def('mage', ['m8_potter', 'm10_dumbledore'], hold('holly_wand', 'none', (B, o) => ({ auto: WAND_AUTO, cast: { k: P(o.stance, WAND_CAST) }, castSlot: null })));
   // Pyromancer Zuko: the dao in the right hand, the left fist for firebending (signature below)
-  // Engineer Heimer: a wrench staff (no carbine to steady); the free hand takes the haft when a clip brings it in
-  def('engineer', 'm10_heimer', hold('wrench_staff', 'none', { sup: { item: -0.28 } }));
+  // The long wrench is a lever. Lead with the head, then pull it back
+  // with the lower hand. Preserve the class's double and single beats.
+  def('engineer', 'm10_heimer', hold('haft2', 'none', {
+    sup: { item: -.24, braced: true, shareReach: true },
+    auto: [
+      { d: .5, k: [{ t: 0 },
+        { t: .05, aR: G([.3,-.55,.73],[-.31,.04,.94],[.16,.48,.86]), sp: [.17,-.12,0] },
+        { t: .1, aR: TWO_GUARD, sp: [.02,.04,0] },
+        { t: .17, aR: G([.27,-.46,.82],[-.27,.16,.94],[-.12,.38,.91]), sp: [.22,-.22,0] },
+        { t: .26, sp: [.14,-.14,0] }, { t: .5 }] },
+      { d: .5, k: [{ t: 0 },
+        { t: .06, aR: TWO_SHOULDER, sp: [.02,.32,-.04] },
+        { t: .14, aR: G([.23,-.5,.82],[-.43,.12,.87],[-.38,.25,.88]), sp: [.18,-.22,.04] },
+        { t: .23, sp: [.2,-.32,.02] }, { t: .5 }] },
+      { d: .75, k: [{ t: 0 },
+        { t: .09, aR: G([.49,.25,.81],[-.36,.79,.45],[.04,.98,-.12]), sp: [-.04,.12,0] },
+        { t: .19, aR: G([.25,-.28,.89],[-.32,.16,.91],[.04,.18,.98]), sp: [.21,-.05,0] },
+        { t: .31, sp: [.3,-.14,0], pp: [0,-.15,.03] }, { t: .75 }] }
+    ]
+  }));
   // Engineer Space Marine (P1078): the bolter in both hands like the class's carbine (the reference), so the class motion serves; no override
   // Beastmaster Mononoke: a bone spear and a dagger
   def('beastmaster', 'm15_mononoke', hold('bone_spear', 'dagger'));
@@ -221480,7 +221699,21 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     ['cast', 'draw', 'sheathe', 'hit', 'ab0', 'ab1', 'ab2', 'ab3', 'ab4'].forEach((n) => { if (B[n]) o[n] = diskKeys(B[n]); }); ['auto', 'fidget', 'night'].forEach((n) => { if (B[n]) o[n] = B[n].map(diskKeys); }); return o; });
   // Gandalf: the staff in the right hand and Glamdring in the left (signature cast below)
   // Hydromancer Fireman: the hose held in both hands
-  def('hydromancer', 'm8_fireman', hold('hose_nozzle', 'none', { sup: { item: -0.16 } }));
+  def('hydromancer', 'm8_fireman', hold('hose_nozzle', 'none', (B, o) => {
+    // Aim at chest height. The other hand wraps the hose just below the coupling.
+    const aim = G([.24,-.79,.56], [-.38,.08,.92], [.04,.12,.99]);
+    const brace = { aR: aim, aL: TWO_FREE, sh: 1, sp: [.09,-.09,0] };
+    const burst = (d, t, side, lift) => ({ d, k: [
+      { t: 0 }, { t: t * .5, pp: [0,-.12,.045], sp: [.17,side*.45,0], aR: aim },
+      { t, pp: [0,-.16,-.04], sp: [.04,side,0],
+        aR: G([.28,-.84,.4], [-.37,.26,.87], [side,lift,.96]) },
+      { t: t + .16, pp: [0,-.12,0], sp: [.14,side*.5,0], aR: aim },
+      { t: d }
+    ] });
+    return { sup: { item: -.16, ix: .012, iz: -.007, braced: true, shareReach: true },
+      stance: P(o.stance, brace), run: { ...o.run, k: P(o.run.k, brace) },
+      auto: [burst(.6,.16,-.18,.25), burst(.6,.18,.21,.2), burst(.85,.24,0,.41)] };
+  }));
 
   // ================================================================ P471 signature motion
   // ---------------------------------------------------------------- Hemomancer (every skin): the blood orb hovers over the open left
@@ -269333,7 +269566,7 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
   // still breaks the ward: at +15 the runner holds 4.5% of his health, more than a party can cut down in its 14 s fuse,
   // so leading it into him is the play and killing it there is the clean version that spares the party the blast). Tank extra kept: the life tether.
   (function () {
-    const ID = 'saruman', FUSE = 14, NEAR = 7, TOUCH = 1.5, SPEED = 4.8, WARD = 0, LINGER = 2.5, VULN = 0.16, HP = 0.045;
+    const ID = 'saruman', FUSE = 14, NEAR = 7, TOUCH = 1.5, SPEED = 4.8, WARD = 0, LINGER = 2.5, VULN = 0.30, HP = 0.045;
     const FIRE = { c1: 0xff5a0a, core: 0xfff3c4 };
     const mot = () => { try { return __PATCH_P152.motifs.b_saruman; } catch (_e) { return null; } };
     const unit = (id) => Game.players.find((p) => p && p.id === id);
@@ -269874,8 +270107,8 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
     const VN0 = 'float h20(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float vn0(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h20(i), h20(i+vec2(1.0,0.0)), f.x), mix(h20(i+vec2(0.0,1.0)), h20(i+vec2(1.0,1.0)), f.x), f.y); } float fb0(vec2 p){ return vn0(p)*0.55 + vn0(p*2.13+7.0)*0.3 + vn0(p*4.4+3.0)*0.15; }';
     const VP = 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
     const seaMat = () => mat('p866sea', () => new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 } }, toneMapped: false, vertexShader: VP,
-      fragmentShader: 'varying vec3 vW; uniform float uT; ' + VN + ` void main(){
-        vec2 p = vW.xz; float r = length(p), zz = p.y, riv = 1.0 - smoothstep(-54.0, -44.0, zz); p = mix(p, vec2(p.x * 1.1, p.y * 0.7 + uT * 1.1), riv); /* PATCH_P1057: 0.42 stretched it into wood grain seen from the ledge */ /* PATCH_P1044: in the gorge the lava runs: its veins drawn out along the flow */ vec2 w = vec2(vn(p * 0.11 + uT * 0.05), vn(p * 0.11 + 9.0 - uT * 0.04)) - 0.5;
+      fragmentShader: 'varying vec3 vW; uniform float uT; ' + VN + ` vec3 melt(vec2 p,float riv){
+        float r = length(vW.xz), zz = vW.z; vec2 w = vec2(vn(p * 0.11 + uT * 0.05), vn(p * 0.11 + 9.0 - uT * 0.04)) - 0.5;
         float big = vn(p * 0.06 + vec2(uT * 0.03, -uT * 0.02)), a = fb(p * 0.2 + w * 2.4 + vec2(0.0, -uT * 0.06)), b = fb(p * 0.55 + w * 3.0 + vec2(uT * 0.05, uT * 0.03)); float gr = fb(p * 1.5 + w * 2.0); a += (gr - 0.5) * 0.07;
         float v1 = 1.0 - smoothstep(0.0, 0.075 + big * 0.05, abs(a - 0.5)), v2 = 1.0 - smoothstep(0.0, 0.05, abs(b - 0.5)), pool = smoothstep(0.6, 0.72, big + (b - 0.5) * 0.5) * smoothstep(0.45, 0.6, gr);
         vec3 c = mix(vec3(0.05, 0.008, 0.004), vec3(0.3, 0.035, 0.006), smoothstep(0.35, 0.8, b));
@@ -269887,6 +270120,17 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
         /* PATCH_P1044 (review 1): calm, crusted lava under and beside the ledge, so the boss's red markers out there read against it */
         float calm = (1.0 - smoothstep(13.0, 24.0, abs(vW.x))) * (1.0 - smoothstep(-23.0, -15.0, zz)) * smoothstep(-56.0, -46.0, zz) /* GLSL smoothstep needs edge0 < edge1 */;
         c = mix(c, vec3(0.04, 0.011, 0.006) * (0.75 + 0.5 * gr) + vec3(0.9, 0.22, 0.02) * pow(v1, 3.0) * 0.32, calm * 0.94); /* black crust, only its hottest seams glow */
+        return c;
+      }
+      void main(){
+        // P1370. Blend colours here. Interpolating the moving coordinates
+        // compressed hundreds of seconds of river travel into ten metres.
+        float flow = 1.0 - smoothstep(-54.0, -44.0, vW.z);
+        vec2 river = vec2(vW.x * 1.1, vW.z * 0.7 + uT * 1.1);
+        vec3 c;
+        if (flow <= 0.0) c = melt(vW.xz,0.0);
+        else if (flow >= 1.0) c = melt(river,1.0);
+        else c = mix(melt(vW.xz,0.0),melt(river,1.0),flow);
         gl_FragColor = vec4(c, 1.0); }` }));
     const fallMat = () => mat('p1057fall', () => new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 } }, toneMapped: false, side: THREE.DoubleSide,
       vertexShader: 'varying vec2 vU; attribute float aS; varying float vS; varying vec3 vW, vN; void main(){ vU = uv; vS = aS; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }',
@@ -270053,8 +270297,9 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
       {
         const n = isLow ? 30 : 56, R = isLow ? 9 : 15, P3 = [], U = [], G = [], I = [], NR = R + 5;
         // the river: the gorge's whole floor, its edges tucked under the walls
+        // Extend the first submerged row under the irregular lip (nearest z = -40).
         const RP = [], RI = [];
-        for (let i = 0; i <= n; i++) { const t = i / n, z = GZ0 + (GZ1 - GZ0) * t, c = gCX(t), w = gHW(t) + 3, y = gRY(t); RP.push(c - w, y, z, c + w, y, z); if (i < n) { const k = i * 2; RI.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); /* faces up: wound downward it was culled, and the gorge showed the black sky below */ } }
+        for (let i = 0; i <= n; i++) { const t = i / n, z = i === 0 ? LIP + 4 : GZ0 + (GZ1 - GZ0) * t, c = gCX(t), w = gHW(t) + 3, y = gRY(t); RP.push(c - w, y, z, c + w, y, z); if (i < n) { const k = i * 2; RI.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); /* faces up: wound downward it was culled, and the gorge showed the black sky below */ } }
         const rg = build3(RP); rg.setIndex(RI); noCam(addMesh(hold, rg, seaMat(), { noRecv: true, name: 'p1044_river' }));
         // the walls: an inner face that leans back as it climbs, split into jointed buttresses and ledges, a broken crest, a short fall away behind
         [-1, 1].forEach((sd) => {
@@ -290553,6 +290798,7 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
   },start);
   const end = G.showEndState, back = G.returnToLobby;
   G.showEndState = Object.assign(function(victory) {
+    RunReport1374.finish(victory);
     const p = this.practice1177;
     if (!p) return end.apply(this,arguments);
     this.combatActive = false;
