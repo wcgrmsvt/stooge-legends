@@ -1309,7 +1309,7 @@ html body #hud-root [data-hud-front],html body #sl-chat-wrap[data-hud-front]{z-i
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.19.3</small>
+      <small id="mm-version">v2026.12.19.4</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -7276,9 +7276,9 @@ html body #hud-root [data-hud-front],html body #sl-chat-wrap[data-hud-front]{z-i
         passiveDesc: 'Combat Fairy Medic: Wields an oversized syringe for crisp burst healing, flies atop it to reach injured allies, stacks venom and booster serums, and supercharges teammates with electric-blue Miracle Injections.',
         abilities: [
           {
-            key: '1', name: 'Bandage / Syringe Jab', icon: '🩹', range: 5.5, targetType: 'dual',
+            key: '1', name: 'Bandage / Syringe Jab', icon: '🩹', range: 5.5, allyRange: 7, targetType: 'dual',
             cost: 0, gen: 12, cd: 1.5, gcd: true, castTime: 0,
-            desc: 'Close-quarters triage (5.5m) that restores Mana. Wraps an ally in a crisp Bandage heal and stacks Booster Serum HoT, or jabs a nearby foe to stack Hemotoxin.',
+            desc: 'Bandage an ally within 7m to heal and stack Booster Serum, or jab an enemy within 5.5m to stack Hemotoxin. Both restore Mana.',
             megaName: 'Miracle Bandage',
             megaDesc: 'Restores extra Mana. Bandaging heals much more and cleanses slows or bleeds; Syringe Jab stacks twice the Hemotoxin and splashes a heal to an injured ally nearby.'
           },
@@ -9097,6 +9097,9 @@ const SandsRoute=(()=>{
         p4:{x:-9,z:104},p6:{x:-21,z:77},p7:{x:-4,z:48}},
       patrolRoute:[{x:16,z:119},{x:10,z:115},{x:10,z:122},{x:16,z:126}],
       alcoveCenter:{...shrine},bypassMidPos:null,waypoints,doorways:[],
+      // Include the banks beyond the playable strip for spells centred at its edge.
+      groundBounds:{x0:Math.min(...rows.map(r=>r[1]-r[2]))-24,x1:cave[cave.length-1][0]+24,
+        z0:-radius-24,z1:last+24},
       rects:[],rectMap:{},floorZones:null
     };
   }
@@ -9122,7 +9125,7 @@ if(typeof module!=='undefined')module.exports=SandsRoute;
 // Start ride only after the camera returns. A null state means idle / defer.
 const SandsWorm = (() => {
   const T=typeof module!=='undefined'?require('./terrain'):SandsTerrain;
-  const thumper=2, listenUntil=9, reaction=1.25, half=13, travel=1.8, rest=1.2;
+  const thumper=3, listenUntil=thumper+9, reaction=1.25, rideReaction=1, half=13, travel=1.8, rest=1.2;
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
   // The AI and the moving front must agree even one rounding error from the edge.
   const inLane=(side,pad=0)=>Math.abs(side)<=half+pad+1e-8;
@@ -9130,7 +9133,7 @@ const SandsWorm = (() => {
     .sort((a,b)=>String(a.id)<String(b.id)?-1:String(a.id)>String(b.id)?1:0);
   const positions=heroes=>heroes.map(h=>({id:h.id,x:h.x,z:h.z}));
   const valid=(h,rocks)=>Number.isFinite(h.speed) && h.speed>0 && T.clear(h,rocks);
-  const budget=(h,p)=>Math.ceil(4*(reaction+distance(h,p)/h.speed))/4;
+  const budget=(h,p,delay=reaction)=>Math.ceil(4*(delay+distance(h,p)/h.speed))/4;
 
   // The first shelf on a direct route is itself a safe destination.
   function stone(h,rocks){
@@ -9276,18 +9279,18 @@ const SandsWorm = (() => {
     for(let i=0;i<60;i++){
       const adjust=3*Math.ceil(i/2)*(i%2?1:-1);
       const a=(heading+adjust)*Math.PI/180;
-      const lane={id:target.id,ux:Math.cos(a),uz:Math.sin(a),offset:0,warning:2.5};
+      const lane={id:target.id,ux:Math.cos(a),uz:Math.sin(a),offset:0,warning:2.25};
       const side=across(lane,target);
       const offset=Math.sign(side)*Math.max(Math.min(4.5,Math.abs(side)),Math.abs(side)-half+.75);
       for(const shift of [0,1,-1,2,-2,3,-3,4,-4,5,-5,6,-6]){
         lane.offset=offset+shift;
         if(Math.abs(lane.offset)>8 || Math.abs(side-lane.offset)>=half)continue;
-        lane.warning=2.5;
+        lane.warning=2.25;
         const safe=team.every(h=>{
           if(!inLane(across(lane,h)))return true;
           const p=dodge(lane,h,rocks);
           if(!p)return false;
-          lane.warning=Math.max(lane.warning,budget(h,p));
+          lane.warning=Math.max(lane.warning,budget(h,p,rideReaction));
           return true;
         });
         if(safe)return {kind:'ride',t:0,seed,pass,lane,hit:[],prev:positions(team)};
@@ -9349,7 +9352,7 @@ const SandsWorm = (() => {
     return {...spot,side,end,at,start:T.radius*(2*at/travel-1),
       air:1.038,yaw:Math.atan2(-spot.x,-spot.z)};
   }
-  return {call,ride,step,goal,threatened,wake,bite,thumper,listenUntil,half,travel,rest,reaction,landing};
+  return {call,ride,step,goal,threatened,wake,bite,thumper,listenUntil,half,travel,rest,reaction,rideReaction,landing};
 })();
 if(typeof module!=='undefined')module.exports=SandsWorm;
 
@@ -9498,7 +9501,7 @@ const SandsEncounter=(()=>{
       // The final warning always allows the slowest assigned hero to arrive.
       const travel=Math.max(...plan.party.map(route=>route.seconds));
       v.warning=Math.max(5.8-1.8*s.pressure,Math.ceil(4*(1.25+travel))/4);
-      v.duration=4.5;
+      v.duration=6;
       s.nextTick=s.t+v.warning+.45;
       party.forEach((h,i)=>s.paths.set(h.id,plan.party[i].path));
     }else{
@@ -9544,7 +9547,7 @@ const SandsEncounter=(()=>{
           if(!T.stone(h,v.rocks))events.push({kind:'tremor',id:h.id});
           else if(s.openingCall)events.push({kind:'rumble',id:h.id});
         }
-        s.nextTick+=2.35;
+        s.nextTick+=(W.listenUntil-W.thumper)/3;
       }
       const next=W.step(before,dt,team,v.rocks);
       events.push(...next.events);
@@ -9631,7 +9634,9 @@ const SandsLand=(()=>{
     const g=new THREE.BufferGeometry();
     g.setAttribute('position',new THREE.Float32BufferAttribute(faces,3));
     g.computeVertexNormals();
-    return mesh(group,name,g,colour);
+    const o=mesh(group,name,g,colour);
+    o.userData.drapeGround=['sands_floor','sands_bank','sands_ridges','sands_shrine'].includes(name);
+    return o;
   }
   // Lower the foreground rock across a whole ledge instead of punching a
   // moving bubble through props. Background walls and the altar stay intact.
@@ -9685,6 +9690,7 @@ const SandsLand=(()=>{
     const pos=obj.geometry.attributes.position,key=new Uint8Array(pos.count);
     const boxes=[],mask=new Float32Array(ends.length);
     const focus=new THREE.Vector3(),point=focus.clone(),hit=focus.clone();
+    const cut={value:focus},cinematic={value:0};
     const ray=new THREE.Ray(),padding=new THREE.Vector3(1.66,.52,1.66);
     let start=0;
     ends.forEach((end,i)=>{
@@ -9706,13 +9712,38 @@ const SandsLand=(()=>{
     obj.geometry.setAttribute('sandsBlock',new THREE.BufferAttribute(key,1));
     obj.onBeforeRender=(renderer,scene,camera)=>{
       const held=camera.userData.sandsGate?.blocks;
+      cinematic.value=held?1:0;
       if(held){mask.set(held);return}
       setFocus(focus);
       focus.y+=.48;
-      trace(mask.fill(0),focus,camera.position);
+      // Reserve whole-formation removal for the fixed Worm Ride composition.
+      mask.fill(0);
     };
     obj.material.onBeforeCompile=sh=>{
       sh.uniforms.sandsHidden={value:mask};
+      sh.uniforms.rockFocus=cut;
+      sh.uniforms.rockFlight=cinematic;
+      sh.vertexShader='varying vec3 rockPoint;\n'+sh.vertexShader.replace('#include <project_vertex>',
+        '#include <project_vertex>\n rockPoint=(modelMatrix*vec4(transformed,1.)).xyz;');
+      // Keep the cliff on either side. Only clear fragments directly
+      // between the camera and the hero, feathering the edge in screen space.
+      sh.fragmentShader='varying vec3 rockPoint; uniform vec3 rockFocus; uniform float rockFlight;\n'+
+        sh.fragmentShader.replace('#include <clipping_planes_fragment>',`
+          #include <clipping_planes_fragment>
+          if(rockFlight<.5){
+            vec3 axis=rockFocus+vec3(0.,.52,0.)-cameraPosition;
+            vec3 rel=rockPoint-cameraPosition;
+            float t=dot(rel,axis)/max(.001,dot(axis,axis));
+            if(t>0. && t<1.){
+              vec3 viewDir=normalize(axis);
+              vec3 right=normalize(vec3(viewDir.z,0.,-viewDir.x)+vec3(.00001,0.,0.));
+              vec2 local=vec2(dot(rel,right),dot(rel,cross(viewDir,right)))/max(.07,t);
+              // Clear the nearby party across the path, retaining a low rock sill.
+              float dist=length(vec2(local.x*.47,min(local.y,0.)*1.38));
+              float noiseRock=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005838))));
+              if(dist<4.1+noiseRock*.17)discard;
+            }
+          }`);
       sh.vertexShader='uniform float sandsHidden['+mask.length+'];\nattribute float sandsBlock;\n'+
         sh.vertexShader.replace('#include <project_vertex>',
           '#include <project_vertex>\n if(sandsHidden[int(sandsBlock)]>.5)gl_Position=vec4(2.,2.,2.,1.);');
@@ -10396,7 +10427,12 @@ const SandsCraft=(()=>{
     // the fight. Show its top rail as a sill. Keep trim and inlay tied to
     // that rail, without touching the real opening travel or collision.
     const focus={value:new THREE.Vector3()};
+    // The intro and combat cameras test the group's origin against the lens.
+    // Anchor it on the sill and keep the authored vertices in the same world positions.
+    gate.position.z=z;
     for(const piece of gate.children){
+      piece.position.z-=z;
+      piece.updateMatrix();
       piece.userData.noCamCollide=true;
       piece.onBeforeRender=()=>SandsLand.setFocus(focus.value);
       piece.material.onBeforeCompile=sh=>{
@@ -10405,9 +10441,10 @@ const SandsCraft=(()=>{
         sh.vertexShader='uniform vec3 sandsFocus; uniform float sandsGateZ;\n'+
           sh.vertexShader.replace('#include <begin_vertex>',
           `#include <begin_vertex>
-            float reverse=smoothstep(.0,1.85,sandsGateZ-cameraPosition.z);
-            float nearSeal=1.-smoothstep(4.2,9.5,sandsFocus.z-sandsGateZ);
-            transformed.y-=2.72*reverse*nearSeal;`);
+            float playerSide=sandsFocus.z-sandsGateZ;
+            float opposite=(sandsGateZ-cameraPosition.z)*sign(playerSide);
+            float nearSeal=1.-smoothstep(4.2,9.5,abs(playerSide));
+            transformed.y-=2.72*smoothstep(.0,1.85,opposite)*nearSeal;`);
       };
       piece.material.customProgramCacheKey=()=>'sands_seal_reverse';
     }
@@ -12208,7 +12245,26 @@ function makeSandsShelter(P){
     P.field(g,'sands_stone_and_lee',.024,mat,13.2);
     slots.push({g,wall,u:mat.uniforms});
   }
+  // Move rigid strata through the sand. Camera clearance scales the whole
+  // stroke, so a low foreground crag cannot jump up as it disappears.
+  let settling=-1;
+  function lower(slot,fraction){
+    const {wall,u}=slot;
+    wall.position.y=-5.1*(1-fraction)*wall.scale.y;
+    u.rise.value=fraction;
+  }
+  function settle(dt){
+    if(settling<0)return;
+    settling+=dt;
+    root.visible=settling<.86;
+    if(!root.visible){settling=-1;return}
+    for(let i=0;i<slots.length;i++){
+      const slot=slots[i];
+      if(slot.g.visible)lower(slot,slot.rest*(1-ease(.024*i,.68+.024*i,settling)));
+    }
+  }
   function draw(v,t,p){
+    settling=-1;
     const storm=v.kind==='storm';
     const preview=!v.formed&&SandsEncounter.hasSpice(p);
     root.visible=(storm||v.kind==='call')&&(preview||!!v.formed);
@@ -12220,7 +12276,7 @@ function makeSandsShelter(P){
     }
     const cam=Renderer3D.camera.position;
     const dx=cam.x-p.x,dz=cam.z-p.z,span=max(.01,Math.hypot(dx,dz));
-    const since=t-(v.formedAt??t),rise=preview?1:ease(-.025,.46,since);
+    const since=t-(v.formedAt??t),rise=preview?1:ease(-.02,.78,since);
     for(let i=0;i<slots.length;i++){
       const {g,wall,u}=slots[i],r=v.rocks[i];
       g.visible=!!r;if(!r)continue;
@@ -12229,14 +12285,17 @@ function makeSandsShelter(P){
       const along=(dx*x+dz*z)/span,across=abs((x*dz-z*dx)/span);
       const cover=ease(.15,1.7,along)*(1-ease(1.76,3.07,across))*(1-ease(3.75,7.65,along));
       wall.visible=!preview;
-      wall.scale.y=max(.002,rise*(1-.83*cover));
-      wall.position.y=-.28*(1-rise);
+      wall.scale.y=1-.83*cover;
+      const height=preview?1:ease(0,1,rise+.10*sin(rise*Math.PI)-.018*i*(1-rise));
+      slots[i].rest=height;
+      if(!preview)settling=0;
+      lower(slots[i],height);
       u.age.value=t;u.formed.value=+!!v.formed;u.storm.value=+storm;
       u.centre.value.set(r.x,r.z);u.axis.value.set(cos(v.wind),sin(v.wind));
-      u.shelf.value=r.shelf;u.wall.value=r.wall;u.rise.value=rise;
+      u.shelf.value=r.shelf;u.wall.value=r.wall;
     }
   }
-  return {draw};
+  return {draw,settle};
 }
 
 // paul/wind.js
@@ -12350,8 +12409,8 @@ function makeSandsWind(P){
       gl_FragColor=vec4(c,alpha*gain*taper);
     }`);
   P.field(root,'sands_wind_paths',.02,ground,43,43,1);
-  // A local veil, composited against the world before the HUD. Keep enough
-  // of the ground visible to recover after losing sight of the party.
+  // A local veil, composited against the world before the HUD. Open sand becomes opaque, while
+  // shelter keeps a view of nearby party members through blowing grit.
   const haze=P.paint({clock:0,gain:0,dir:new THREE.Vector2(),scale:1.77},`
     varying vec2 q;
     uniform float gain,clock,scale;
@@ -12362,9 +12421,11 @@ function makeSandsWind(P){
       vec2 p=vec2(dot(r,dir),dot(r,vec2(-dir.y,dir.x)));
       float sand=grit(vec2(p.x*4.-clock*5.1,p.y*8.+.4*cos(clock)));
       float bands=grit(vec2(p.x*8.-clock*9.3,p.y*72.+sand*2.));
-      float a=gain*(.69+.18*sand+.14*bands+.24*smoothstep(.09,.78,length(r)));
+      float streak=grit(vec2(p.x*12.-clock*14.,p.y*244.+bands*3.+sand));
+      float a=gain*(.83+.14*sand+.11*bands+.18*smoothstep(.09,.78,length(r)));
       vec3 c=mix(vec3(.51,.23,.09),vec3(1.,.78,.51),sand*.56+bands*.44);
-      gl_FragColor=vec4(c,min(a,.984));
+      c*=.79+.28*streak+.18*smoothstep(.66,.9,streak);
+      gl_FragColor=vec4(c,min(a,1.));
     }`,`
     varying vec2 q;
     void main(){q=uv;gl_Position=vec4(position.xy,0.,1.);}`,{side:THREE.FrontSide,depthTest:false,fog:false});
@@ -12393,10 +12454,10 @@ function makeSandsWind(P){
     const view=Renderer3D.camera.matrixWorldInverse.elements;
     h.dir.value.set(view[0]*c+view[8]*s,view[1]*c+view[9]*s).normalize();
     h.scale.value=Renderer3D.camera.aspect;h.clock.value=t;
-    h.gain.value=safe ? .41*force : v.active ? maxFade(etc,v.duration) : .12*force;
+    h.gain.value=safe ? .69*force : v.active ? maxFade(etc,v.duration) : .12*force;
     screen.visible=h.gain.value>.005;
   }
-  function maxFade(t,length){return .64+.36*ease(0,.22,t)*(1-ease(length-.45,length,t))}
+  function maxFade(t,length){return .22+1.02*ease(0,.28,t)*(1-ease(length-.38,length,t))}
   return {draw};
 }
 
@@ -13718,12 +13779,13 @@ const SandsView=(()=>{
     if(field)field.P.layer.visible=false;
     active=null;
   }
-  function idle(b,t){
+  function idle(b,t,dt){
     if(!b?.alive||!Renderer3D.scene||!Renderer3D.arenaGroup)return reset();
     const f=ensure();
     reveal();active=b;
     if(f.worm?.root.visible)f.worm.reset();
     for(const o of f.P.layer.children)o.visible=o.name==='sands_spice';
+    f.rocks.settle(dt);
     spiceStatus(null,Game.getLocalUnit());
     f.spice.draw(null,t);
   }
@@ -13883,7 +13945,7 @@ function installSandsFight({S,P,MECHS,hurt,say,bark,publish,emit,isClient,paused
     switch(e.kind){
       case 'rise':
         if(v.kind==='storm')warnAt('Shelter downwind!',v.warning);
-        else warnAt(v.pits?.length?'Leave sinking sand, then freeze!':'Hold still on sand!',v.warning);
+        else warnAt(v.pits?.length?'Leave sinking sand!':'Hold still on sand!',v.warning);
         break;
       case 'shieldPulse':if(p?.alive)strike(.045,.16,'paul_barrier');break;
       case 'collapse':if(p?.alive)strike(.19,.46,'paul_sink');break;
@@ -13896,7 +13958,7 @@ function installSandsFight({S,P,MECHS,hurt,say,bark,publish,emit,isClient,paused
           }
         }
         if(e.kind==='drum')break;
-        warnAt('Hold still! Sand pulses!',SandsWorm.listenUntil-SandsWorm.thumper);
+        warnAt('Freeze on sand!',SandsWorm.listenUntil-SandsWorm.thumper);
         break;
       case 'clear':
         if(v.worm?.active==null){
@@ -14027,9 +14089,9 @@ function installSandsFight({S,P,MECHS,hurt,say,bark,publish,emit,isClient,paused
         if(p&&isClient()){p.x=d.x;p.z=d.z;p.renderX=d.x;p.renderZ=d.z}
       }
     },
-    idle(){
+    idle(dt){
       if(!current()){SandsView.reset();SandsDrum.stop()}
-      else if(!S.live){SandsView.idle(actor(),S.runT);SandsDrum.stop()}
+      else if(!S.live){SandsView.idle(actor(),S.runT,paused()?0:dt);SandsDrum.stop()}
     },
     draw(v,t,dt){
       if(v.kind&&current()){
@@ -39765,9 +39827,9 @@ composer: null,
         }
         /* PATCH_P28A_NURSE_AB1_CORE */
         if (slotIdx === 0) {
-          // [1] Bandage / Syringe Jab (5.5m): NEVER silently override an explicit living target!
+          // [1] Bandage (7m) / Syringe Jab (5.5m): NEVER silently override an explicit living target!
           if (rawTarget && rawTarget.alive) return rawTarget;
-          const nearHurt = allies.filter(a => distTo(a) <= 5.8 && (a.hp / Math.max(1, a.maxHp)) < 0.99)
+          const nearHurt = allies.filter(a => distTo(a) <= CLASSES.nurse.abilities[0].allyRange + 0.35 && (a.hp / Math.max(1, a.maxHp)) < 0.99)
             .sort((a, b) => (a.hp / Math.max(1, a.maxHp)) - (b.hp / Math.max(1, b.maxHp)));
           if (nearHurt.length) return nearHurt[0];
           const nearEn = enemies.filter(e => {
@@ -39868,14 +39930,14 @@ composer: null,
         if (unit.classId === 'nurse' && slotIdx === 0) {
           const _nTgt = (typeof targetId === 'string') ? Game.findEntityById(targetId) : targetId;
           if (!_nTgt || !_nTgt.alive) {
-            return { ok: false, reason: 'Select an ally or enemy within 5.5m for Bandage / Jab!' };
+            return { ok: false, reason: 'Select an ally within 7m or an enemy within 5.5m!' };
           }
           const _nPad = _nTgt.team === 'enemy' ? (_nTgt.shape === 'kitava' ? 4.8 : (_nTgt.isBoss ? 1.2 : 0.6)) : 0.6;
-          if (Math.hypot((_nTgt.x || 0) - (unit.x || 0), (_nTgt.z || 0) - (unit.z || 0)) > 5.5 + _nPad) {
+          if (Math.hypot((_nTgt.x || 0) - (unit.x || 0), (_nTgt.z || 0) - (unit.z || 0)) > (_nTgt.team === 'enemy' ? ab.range : ab.allyRange) + _nPad) {
             return {
               ok: false,
               reason: _nTgt.team === 'ally'
-                ? 'Ally out of Bandage range (5.5m) — move closer or use [2] Triage Dash!'
+                ? 'Ally out of Bandage range (7m) — move closer or use [2] Triage Dash!'
                 : 'Enemy out of Syringe Jab range (5.5m)!'
             };
           }
@@ -39914,7 +39976,7 @@ composer: null,
             const dist = Math.hypot(tgt.x - unit.x, tgt.z - unit.z);
             const mountedReachBonus = ((unit.classId === 'commander' && slotIdx === 0 && (unit.permMounted || (unit.mountTimer || 0) > 0)) ? 1.4 : 0) + ((unit.classId === 'equinox' && slotIdx === 0 && this.isEquinoxNight(unit)) ? 0.8 : 0);
             const reachBonus = ((tgt.shape === 'kitava') ? 5.8 : 0) + mountedReachBonus;
-            if (dist > ab.range + reachBonus + 0.35) return { ok: false, reason: 'Out of Range!' };
+            if (dist > (tgt.team === unit.team && ab.allyRange || ab.range) + reachBonus + 0.35) return { ok: false, reason: 'Out of Range!' };
           }
         }
         return { ok: true };
@@ -47456,11 +47518,12 @@ composer: null,
           const foesInVolley = livingEnemies.filter(e => Math.hypot(e.x - p.x, e.z - p.z) <= volleyRad + (e.shape === 'kitava' ? 4.5 : 0.6)).length;
           if (hurtInVolley >= 2 && resPct > 0.24 && tryCast(3)) return;
 
-          // [2] Triage Dash (broom-fly!) to any injured ally below 82% HP who is outside 5.5m Bandage range
-          if (lowestAlly && lowAllyPct < 0.82 && Math.hypot(lowestAlly.x - p.x, lowestAlly.z - p.z) > 5.2 && resPct > 0.22 && tryCast(1, lowestAlly.id)) return;
+          // Save the dash when Bandage can already reach the patient.
+          const bandageReach = CLASSES.nurse.abilities[0].allyRange + 0.35;
+          if (lowestAlly && lowAllyPct < 0.82 && Math.hypot(lowestAlly.x - p.x, lowestAlly.z - p.z) > bandageReach && resPct > 0.22 && tryCast(1, lowestAlly.id)) return;
 
-          // [1] Close-quarters Bandage (5.5m) on nearby injured ally
-          const nearHurt = livingAllies.filter(a => (a.hp / a.maxHp) < 0.94 && Math.hypot(a.x - p.x, a.z - p.z) <= 5.5)
+          // [1] Close-quarters Bandage (7m) on nearby injured ally
+          const nearHurt = livingAllies.filter(a => (a.hp / a.maxHp) < 0.94 && Math.hypot(a.x - p.x, a.z - p.z) <= bandageReach)
             .sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
           if (nearHurt && tryCast(0, nearHurt.id)) return;
 
@@ -54389,7 +54452,7 @@ composer: null,
           } else if (ab.range > 0 && ab.targetType !== 'ground') {
             const tgt = Combat.resolveTargetForCast(me, ab, Game.mouseoverId || Game.selectedTargetId);
             const mntExtra = ((me.classId === 'commander' && i === 0 && (me.permMounted || (me.mountTimer || 0) > 0)) ? 1.4 : 0) + ((me.classId === 'equinox' && i === 0 && Combat.isEquinoxNight(me)) ? 0.8 : 0);
-            if (tgt && Math.hypot(tgt.x - me.x, tgt.z - me.z) > ab.range + mntExtra + (tgt.shape === 'kitava' ? 5.8 : 0) + 0.35) oor = true;
+            if (tgt && Math.hypot(tgt.x - me.x, tgt.z - me.z) > (tgt.team === me.team && ab.allyRange || ab.range) + mntExtra + (tgt.shape === 'kitava' ? 5.8 : 0) + 0.35) oor = true;
           }
           btn.classList.toggle('out-of-range', oor);
         });
@@ -68563,7 +68626,7 @@ composer: null,
         nurse: {
           passiveDesc: 'Combat Fairy Medic: Wields an oversized syringe for crisp burst healing, flies atop it to reach injured allies, stacks venom and booster serums, and supercharges teammates with electric-blue Miracle Injections.',
           ab: [
-            ['Close-quarters triage (5.5m) that restores Mana. Wraps an ally in a crisp Bandage heal and stacks Booster Serum HoT, or jabs a nearby foe to stack Hemotoxin.',
+            ['Bandage an ally within 7m to heal and stack Booster Serum, or jab an enemy within 5.5m to stack Hemotoxin. Both restore Mana.',
              'Restores extra Mana. Bandaging heals much more and cleanses slows or bleeds; Syringe Jab stacks twice the Hemotoxin and splashes a heal to an injured ally nearby.'],
             ['Leaps astride your oversized syringe like a broomstick and flies straight to your target ally—delivering a strong burst heal and a gentle stacking Triage HoT on arrival.',
              'Greatly boosts arrival healing, hastens movement for both you and your patient for 3s, and wraps them in a sterile protective barrier.'],
@@ -70433,7 +70496,7 @@ composer: null,
           nurse: {
             passiveDesc: 'Combat Fairy Medic: Wields an oversized syringe for close-quarters triage, flies atop it to reach injured allies, stacks serums and toxins, and supercharges teammates with Miracle Injections.',
             ab: [
-              ['Close-quarters triage that restores Mana—bandaging an ally with stacking Booster Serum, or jabbing a foe to stack Hemotoxin.',
+              ['Bandage an ally within 7m to heal and stack Booster Serum, or jab an enemy within 5.5m to stack Hemotoxin. Both restore Mana.',
                'Restores extra Mana. Bandaging heals more and cleanses slows or bleeds; Syringe Jab stacks extra Hemotoxin and splashes a nearby heal.'],
               ['Mounts your oversized syringe like a broomstick to fly to your ally, delivering a burst heal and stacking Triage heal-over-time.',
                'Boosts arrival healing, hastens both you and your patient, and wraps them in a sterile barrier.'],
@@ -71805,7 +71868,7 @@ composer: null,
                 '<div>' +
                   '<div class="text-[13.5px] font-extrabold text-amber-200 leading-snug">[' + ab.key + '] ' + ab.icon + ' ' + ab.name + '</div>' +
                   '<div class="text-[11.5px] font-semibold text-sky-300 mt-1">' +
-                    (ab.range > 0 ? (ab.range <= 5.5 ? 'Melee' : ab.range + 'm') : 'Self') + ' • ' +
+                    (ab.range > 0 ? (ab.allyRange ? ab.allyRange + 'm heal / ' + ab.range + 'm jab' : ab.range <= 5.5 ? 'Melee' : ab.range + 'm') : 'Self') + ' • ' +
                     (ab.castTime > 0 ? (ab.castTime + 's Cast • ') : '') +
                     (ab.cost > 0 ? (ab.cost + ' ' + cls.resName) : (ab.gen > 0 ? ('+' + ab.gen + ' ' + cls.resName) : 'Free')) + ' • ' +
                     ab.cd + 's CD' +
@@ -119213,7 +119276,7 @@ composer: null,
               return;
             }
             const outRet = origSetReticle85(active, x, z, radius);
-            const inCrawlElev = !!(active && Crawl85.active && Crawl85.phase === 'crawl');
+            const inCrawlElev = !!(active && Crawl85.active && (Crawl85.phase === 'crawl' || (Crawl85.phase === 'boss' && Crawl85.layout?.groundBounds)));
             if (inCrawlElev) {
               const mx = me ? (me.renderX ?? me.x) : x;
               const mz = me ? (me.renderZ ?? me.z) : z;
@@ -119257,6 +119320,10 @@ composer: null,
                 const rOut = maxR + band * 0.5;
                 const gateMinZ85 = Crawl85.gateOpen ? 17.5 : ((Crawl85.layout && Crawl85.layout.gateZ) || 22.5);
                 const sampleRingY = (px, pz) => {
+                  if (Crawl85.layout?.groundBounds && window.__P1015?.ready()) {
+                    const ground = __P1015.sample(px, pz);
+                    if (ground && ground.v < .5) return ground.y + .16;
+                  }
                   if (!Crawl85.isRawPointInWalkableUnion(px, pz, gateMinZ85)) return fyMe + 0.16;
                   const ry = Crawl85.getFloorY(px, pz);
                   // Prevent snapping onto an unrelated spiral tier far above/below the caster
@@ -134665,7 +134732,7 @@ composer: null,
           abWrap.className = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-2.5';
           abWrap.innerHTML = cls.abilities.map((ab, idx) => {
             const ico = getAbSvg ? getAbSvg(cls.id, ab.key, 24) : '';
-            const rangeStr = ab.range > 0 ? (ab.range <= 5.5 ? 'Melee' : ab.range + 'm') : 'Self';
+            const rangeStr = ab.range > 0 ? (ab.allyRange ? ab.allyRange + 'm heal / ' + ab.range + 'm jab' : ab.range <= 5.5 ? 'Melee' : ab.range + 'm') : 'Self';
             const castStr = ab.castTime > 0 ? (ab.castTime + 's Cast • ') : '';
             const costStr = ab.cost > 0 ? (ab.cost + ' ' + cls.resName) : (ab.gen > 0 ? ('+' + ab.gen + ' ' + cls.resName) : 'Free');
             const metaLine = rangeStr + ' • ' + castStr + costStr + ' • ' + ab.cd + 's CD';
@@ -136044,7 +136111,7 @@ composer: null,
           abWrap.className = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-2.5';
           abWrap.innerHTML = cls.abilities.map((ab, idx) => {
             const ico = getAbSvg ? getAbSvg(cls.id, ab.key, 24) : '';
-            const rangeStr = ab.range > 0 ? (ab.range <= 5.5 ? 'Melee' : ab.range + 'm') : 'Self';
+            const rangeStr = ab.range > 0 ? (ab.allyRange ? ab.allyRange + 'm heal / ' + ab.range + 'm jab' : ab.range <= 5.5 ? 'Melee' : ab.range + 'm') : 'Self';
             const castStr = ab.castTime > 0 ? (ab.castTime + 's Cast • ') : '';
             const costStr = ab.cost > 0 ? (ab.cost + ' ' + cls.resName) : (ab.gen > 0 ? ('+' + ab.gen + ' ' + cls.resName) : 'Free');
             const metaLine = rangeStr + ' • ' + castStr + costStr + ' • ' + ab.cd + 's CD';
@@ -158790,6 +158857,26 @@ composer: null,
         // ---------- utility textures ----------
         u_node: (K) => { K.b().glow(160, 0.7); K.r().flare(250, 14, 0).flare(170, 8, Math.PI / 4); K.g().glow(70, 1); },
         u_glow: (K) => { K.b().glow(255, 1); K.g().glow(150, 0.5); },
+        // Friendly Flame Patch. Paired party silhouettes interrupt a fine, stationary blue hem.
+        u_partyfire: (K) => {
+          const c=K.ctx;
+          c.save();c.translate(SC,SC);
+          for(let i=0;i<4;i++){
+            c.rotate(Math.PI/2);
+            K.g();c.lineWidth=4;c.beginPath();c.arc(0,0,246,.145,Math.PI/2-.145);c.stroke();
+            for(const side of [-1,1]){
+              c.save();c.scale(side,1);
+              c.beginPath();c.moveTo(22,232);c.quadraticCurveTo(53,232,78,220);
+              c.quadraticCurveTo(55,238,28,240);c.fill();c.restore();
+            }
+            K.r();
+            for(const [x,y,s] of [[-12,224,1.12],[12,222,.92]]){
+              c.beginPath();c.arc(x,y-9*s,6*s,0,TAU);c.fill();
+              c.beginPath();c.arc(x,y+9*s,10*s,Math.PI,TAU);c.fill();
+            }
+          }
+          c.restore();
+        },
         u_hitring: (K) => { K.r().ring(246, 5).g().ring(234, 2); }
       };
 
@@ -159406,10 +159493,10 @@ composer: null,
               float fire=clamp(.22+.36*bed.b+.26*bed.g+.14*bed.r+.30*coarse.x,0.,1.);
               // An open, broken rim of coals, with occasional sparks through the centre.
               float contact=smoothstep(.22,.82,fire+.39*(breath-.5)+.30*(slag.b-.5));
-              float split=slag.r*(.30+.76*grit+.21*ash.b);
+              float split=slag.r*smoothstep(.57,.81,grit+.21*ash.b);
               float chip=ash.r*smoothstep(.24,.8,slag.b+.46*(grit-.5));
               float ember=smoothstep(.59,.86,flake+.22*(ash.b-.5))*ash.a;
-              float glow=clamp(.11*fire+.32*slag.a+.13*ash.a+.94*split+.62*chip+.75*ember,0.,1.7);
+              float glow=clamp(.05*fire+.09*slag.a+.06*ash.a+.12*split+.22*chip+1.12*ember,0.,1.7);
               glow*=.32+.80*contact+.25*breath;
               float key=.60*slag.g+.25*ash.g+.15*flake;
               float rock=(.27+.83*key+.41*slag.b+.28*chips.x)*(1.-.46*slag.a);
@@ -159419,7 +159506,9 @@ composer: null,
               rgb=mix(rgb,uCore,smoothstep(.77,1.38,glow));
               float cover=max(charred,fire*(1.0-smoothstep(.66,.99,edge)));
               float centre=smoothstep(.18,.42,r);
-              alpha=arrive*cover*(.58+.31*centre+.11*contact)*(1.0-smoothstep(.87,1.0,r));
+              // Leave unburnt floor between hot spots instead of a filled damage disk.
+              float islands=smoothstep(.34,.74,fire+.49*coarse.y+.24*chips.x);
+              alpha=arrive*cover*(.11+.67*islands*centre+.18*contact)*(1.0-smoothstep(.78,.97,r));
               alpha*=1.0-smoothstep(.08,1.,uOut+.38*coarse.x+.21*chips.y);
             }else{
               // The first flow rolls the rising sheet. The second breaks its edge at a finer scale.
@@ -159611,7 +159700,10 @@ composer: null,
           const owner=findEnt(evt.ownerId);
           const skin=M.skin || (owner && owner.classId==='pyromancer' && owner.skinId);
           const style=skin==='m15_zuko' ? 1 : 0,layer=variants[style];
-          const paint=palettes[skins[skin]]||palettes[0];
+          // Preserve the caster's palette. Teammates see a cool flame rooted in the party border.
+          const local=window.Game?.getLocalUnit?.();
+          const other=owner && local && owner.id!==local.id && owner.team===local.team;
+          const paint=other ? [0x049de8,0xc2fffb] : (palettes[skins[skin]]||palettes[0]);
           const g=s.mesh.geometry,ar=s.pos.array,u=s.mat.uniforms;
           g.setIndex(layer.index);
           g.setAttribute('fire',layer.data);
@@ -160790,7 +160882,8 @@ composer: null,
         },
         field(T, x, z, r, life, evt) {
           const M = T.M;
-          hitring(M, x, z, r, life, readout(evt));
+          const partyFire = evt.flames && (M.base || M.key) === 'pyromancer';
+          hitring(M, x, z, r, life, partyFire ? {tex:getSigilTex('u_partyfire'),spin:0,c1:0x11beff,c2:0xd2fcff} : readout(evt));
           const fx = Math.min(r, 7);
           // PATCH_P153_SEAM: skin motifs may draw their own persistent field; the crisp gameplay ring above stays
           if (typeof M.fieldFx === 'function') { M.fieldFx(M, x, z, fx, life, evt, T); return; }
@@ -165959,7 +166052,7 @@ composer: null,
         const pillars = [];
         // Foundry press columns, hatchery egg clusters, hive-mouth root pillars (all inside chambers, clear of the doors)
         [[40, 8.5], [120, 9.0], [205, 8.8], [300, 8.5]].forEach(a => { const p = polar(a[0], a[1]); pillars.push({ x: +(c1.x + p.x).toFixed(2), z: +(c1.z + p.z).toFixed(2), r: 1.25 }); });
-        [[70, 8.2], [200, 8.0], [325, 8.4]].forEach(a => { const p = polar(a[0], a[1]); pillars.push({ x: +(c2.x + p.x).toFixed(2), z: +(c2.z + p.z).toFixed(2), r: 2.5 }); }); // PATCH_P165: was 1.6, enemies clipped into the eggs
+        [[70, 8.2], [200, 8.0], [325, 8.4]].forEach(a => { const p = polar(a[0], a[1]); pillars.push({ x: +(c2.x + p.x).toFixed(2), z: +(c2.z + p.z).toFixed(2), r: 2.5, noLos: true }); }); // Eggs keep their walking footprint but are low enough to cast over.
         [[20, 7.6], [250, 7.2]].forEach(a => { const p = polar(a[0], a[1]); pillars.push({ x: +(c0.x + p.x).toFixed(2), z: +(c0.z + p.z).toFixed(2), r: 1.15 }); });
         // Conveyor housing across the foundry's north side
         const cvA = 300 * D2R;
@@ -176839,7 +176932,7 @@ composer: null,
         EM(M, life, 3 + R * 0.7, G.MOTES, { x, z, r: R * 0.8, y0: 0.3, h: 0.9, rise: 0.35, jit: 0.3, cells: cells('bubble'), c1: 0xbbf7d0, c2: 0x86efac, size: 0.14, life: 2.2, a: 0.55, hot: 0.08, sw: 0 });
         return true;
       });
-      // P1335. The target field carries the whole impact. Keep its true-radius hitring.
+      // Flame Patch carries the whole impact inside the party border.
       wrapFieldAll('pyromancer', (M, x, z, fx, life, evt) => {
         if (!evt.flames) return false;
         const R = Math.min(10, num(evt.radius, fx));
@@ -182510,6 +182603,7 @@ composer: null,
         LOBBY_CASES.forEach((a) => addHoleCircle(N, -30 + Math.sin(a) * 10.4, 216 + Math.cos(a) * 10.4, 0.95));
         [172, 184, 196].forEach((z) => addHoleBox(N, -30, z, 1.2, 2.0, 0));
         addHoleCircle(N, -30, 128, 5.2);
+        N.holes[N.holes.length - 1].see = true; // P1359: the open gear pit stops movement only.
         addHoleBox(N, -60.5, 128, 0.9, 3.2, 0); addHoleBox(N, -56, 121.8, 2.6, 0.8, 0);
         addHoleBox(N, 0, 123.7, 14.5, 0.65, 0); addHoleBox(N, 0, 132.3, 14.5, 0.65, 0);
         [[19, 135], [33.5, 121.5], [34, 136]].forEach(([x, z]) => addHoleBox(N, x, z, 1.0, 1.0, 0));
@@ -189196,7 +189290,7 @@ composer: null,
       if (window.__PATCH_P189) return;
       const UP = new THREE.Vector3(0, 1, 0), NRM = new THREE.Vector3(), QT = new THREE.Quaternion(), MT = new THREE.Matrix4(), VA = new THREE.Vector3();
       const MAXC = Math.cos(40 * Math.PI / 180), MINC = Math.cos(2 * Math.PI / 180);
-      const onCrawl = () => !!(window.Crawl85 && Crawl85.active && Crawl85.phase === 'crawl' && typeof Crawl85.getFloorY === 'function');
+      const onCrawl = () => !!(window.Crawl85 && Crawl85.active && (Crawl85.phase === 'crawl' || (Crawl85.phase === 'boss' && Crawl85.layout?.groundBounds)) && typeof Crawl85.getFloorY === 'function');
       const F = (x, z) => { const y = Crawl85.getFloorY(x, z); return Number.isFinite(y) ? y : 0; };
       // floor normal at (x, z) from central differences, dropping a side that crosses a step
       const floorNormal = (x, z, f0, out) => {
@@ -189362,7 +189456,7 @@ composer: null,
     (function () {
       if (window.__P1015 || typeof THREE === 'undefined') return;
       const MARK = 2048, CELL = 0.25, UPT = 0.4, DNT = 0.7, BLK = 8, LAYER = 30;
-      const onCrawl = () => !!(window.Crawl85 && Crawl85.active && Crawl85.phase === 'crawl' && typeof Crawl85.getFloorY === 'function');
+      const onCrawl = () => !!(window.Crawl85 && Crawl85.active && (Crawl85.phase === 'crawl' || (Crawl85.phase === 'boss' && Crawl85.layout?.groundBounds)) && typeof Crawl85.getFloorY === 'function');
       const F = (x, z) => { try { const y = Crawl85.getFloorY(x, z); return Number.isFinite(y) ? y : 0; } catch (_e) { return 0; } };
       const shared = (o) => { if (o) (o.userData || (o.userData = {})).shared = true; return o; };
       const mkTex = (data, w, h) => {
@@ -189705,7 +189799,11 @@ composer: null,
         if (!M.gl2 || !L) return;
         let x0, z0, x1, z1;
         const P = L.p155;
-        if (P && P.gnx > 0 && P.gnz > 0) { x0 = P.gx0 - 8; z0 = P.gz0 - 8; x1 = P.gx0 + P.gnx * 5 + 8; z1 = P.gz0 + P.gnz * 5 + 8; }
+        // P1353. Curved routes supply bounds and explicit ground meshes.
+        // Baking only those keeps the height of roofs and props out of decals.
+        const groundOnly = L.groundBounds;
+        if (groundOnly) ({x0,z0,x1,z1}=groundOnly);
+        else if (P && P.gnx > 0 && P.gnz > 0) { x0 = P.gx0 - 8; z0 = P.gz0 - 8; x1 = P.gx0 + P.gnx * 5 + 8; z1 = P.gz0 + P.gnz * 5 + 8; }
         else if (Array.isArray(L.rects) && L.rects.length) {
           x0 = z0 = Infinity; x1 = z1 = -Infinity;
           L.rects.forEach((q) => { if (!q) return; x0 = Math.min(x0, q.xMin); x1 = Math.max(x1, q.xMax); z0 = Math.min(z0, q.zMin); z1 = Math.max(z1, q.zMax); });
@@ -189722,7 +189820,7 @@ composer: null,
         const tagged = [];
         const walk = (o) => {
           if (!o.visible || skip.has(o)) return;
-          if (o.isMesh && !o.isSkinnedMesh && solid(o.material)) { o.layers.enable(LAYER); tagged.push(o); }
+          if (o.isMesh && !o.isSkinnedMesh && (groundOnly ? o.userData.drapeGround : solid(o.material))) { o.layers.enable(LAYER); tagged.push(o); }
           const ch = o.children;
           for (let i = 0; i < ch.length; i++) walk(ch[i]);
         };
@@ -189754,7 +189852,8 @@ composer: null,
         }
         if (!read) return;
         // 2) checked against the walkable floor
-        const walkOK = typeof Crawl85.isRawPointInWalkableUnion === 'function' ? (x, z) => { try { return !!Crawl85.isRawPointInWalkableUnion(x, z); } catch (_e) { return true; } } : () => true;
+        // Bake both sides of a closed gate. The visible floor survives phase changes.
+        const walkOK = typeof Crawl85.isRawPointInWalkableUnion === 'function' ? (x, z) => { try { return !!Crawl85.isRawPointInWalkableUnion(x, z, groundOnly ? -Infinity : undefined); } catch (_e) { return true; } } : () => true;
         // texel: R mean floor height, G drop share (+2 where a riser was found), B lowest and A highest floor in the texel
         const data = new Float32Array(W * H * 4), cnt = new Uint8Array(W * H), FW = new Float32Array(W * H); // PATCH_P1029: FW, the walkable floor per texel
         let hits = 0, walks = 0;
@@ -189766,7 +189865,7 @@ composer: null,
             for (let q = 0; q < 4; q++) {
               const k = ((H2 - 1 - (j * 2 + (q >> 1))) * W2 + i * 2 + (q & 1)) * 4, hit = buf[k + 1] > 0.5, ry = buf[k];
               let y = f, v = 0;
-              if (hit) { anyHit = true; if (ry <= f + UPT && ry >= f - DNT) y = ry; else if (ry < f - DNT && !wk) v = 1; }
+              if (hit) { anyHit = true; if (groundOnly || (ry <= f + UPT && ry >= f - DNT)) y = ry; else if (ry < f - DNT && !wk) v = 1; }
               else if (!wk) v = 1;
               sv += v; if (!v) { sy += y; sn++; if (y < lo) lo = y; if (y > hi) hi = y; }
             }
@@ -189817,7 +189916,7 @@ composer: null,
           const y = hAt(i, j), xp = hAt(i + 1, j) - y, xm = y - hAt(i - 1, j), zp = hAt(i, j + 1) - y, zm = y - hAt(i, j - 1);
           const st = (p, m) => (Math.abs(p) > 0.06 && Math.abs(m) < 0.02) || (Math.abs(m) > 0.06 && Math.abs(p) < 0.02);
           const o = (j * W + i) * 4;
-          if (st(xp, xm) || st(zp, zm) || data[o + 3] - data[o + 2] > 0.1) data[o + 1] += 2;
+          if (!groundOnly && (st(xp, xm) || st(zp, zm) || data[o + 3] - data[o + 2] > 0.1)) data[o + 1] += 2;
         }
         // 4) which 2u blocks are not plain level floor (only decals over those are draped)
         const bw = Math.ceil(W / BLK), bh = Math.ceil(H / BLK), rough = new Uint8Array(bw * bh);
@@ -261182,7 +261281,7 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
     capHero: 0.45, capTank: 0.60                           // no unavoidable hit takes more than this
   };
   (function () {
-    const RAD = 3.2, N = 6, FIRE = 3.6, LANES = 8, STEP = 0.17, OUT = 1.6, END = FIRE + LANES * STEP;
+    const RAD = 3.2, N = 6, FIRE = 2.8, LANES = 8, STEP = 0.17, OUT = 1.6, END = FIRE + LANES * STEP;
     const ease = (v) => { const k = clamp01(v); return k * k * (3 - 2 * k); };
     const sfx = (k, x, z) => { try { AudioSys.playFrierenSfx(k, x, z); } catch (_e) {} }; // P1091: a spot or 'wide', else at the caster
     // lane i runs along pub.a, offset o across it; (px, pz) is the lane's middle, len its half length
