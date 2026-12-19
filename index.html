@@ -1309,7 +1309,7 @@ html body #hud-root [data-hud-front],html body #sl-chat-wrap[data-hud-front]{z-i
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.19.1</small>
+      <small id="mm-version">v2026.12.19.2</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -8838,12 +8838,12 @@ const SandsTerrain = (() => {
       return Math.hypot(a.x+dx*t-r.x,a.z+dz*t-r.z)>=r.wall+body;
     });
   }
-  function formations(seed,heroes) {
+  function formations(seed,heroes,count) {
     let state=seed>>>0;
     const roll=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
     const wind=roll()*tau, start=roll()*tau, rocks=[];
-    for(let i=0;i<6;i++){
-      const a=start+i*tau/6;
+    for(let i=0;i<count;i++){
+      const a=start+i*tau/count;
       for(let j=0;j<16;j++){
         const p=offset({x:0,z:0},a+(roll()-.5)*.44,9+roll()*4.5);
         const rock={...p,wall:2.15,shelf:4.3};
@@ -8895,13 +8895,13 @@ const SandsTerrain = (() => {
   }
   // Assign distinct shelter slots. A flexible hero must not take the only
   // reachable slot from a slow or poorly positioned party member.
-  function plan(seed,heroes,warning,reaction=1.25,forecast=null) {
+  function plan(seed,heroes,warning,reaction=1.25,forecast=null,count=6) {
     if(!heroes.length||heroes.length>5||!Number.isFinite(warning)||warning<=0||
        !Number.isFinite(reaction)||reaction<0||reaction>=warning||
        heroes.some(h=>!inside(h)||!(h.speed>0)||!Number.isFinite(h.speed)))return null;
     for(let attempt=0;attempt<(forecast?1:8);attempt++){
-      const {rocks,wind}=forecast||formations(seed+attempt,heroes);
-      if(rocks.length<4)continue;
+      const {rocks,wind}=forecast||formations(seed+attempt,heroes,count);
+      if(rocks.length<Math.min(4,forecast?3:count))continue;
       const paths=routes(heroes,rocks,wind);
       if(!paths)continue;
       const choices=paths.map((list,i)=>list.map((route,id)=>({...route,id,seconds:route.length/heroes[i].speed}))
@@ -9089,7 +9089,7 @@ if(typeof module!=='undefined')module.exports=SandsRoute;
 // Start ride only after the camera returns. A null state means idle / defer.
 const SandsWorm = (() => {
   const T=typeof module!=='undefined'?require('./terrain'):SandsTerrain;
-  const thumper=2, listenUntil=6, reaction=1.25, half=3.5, travel=1.8, rest=1.2;
+  const thumper=2, listenUntil=9, reaction=1.25, half=13, travel=1.8, rest=1.2;
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
   // The AI and the moving front must agree even one rounding error from the edge.
   const inLane=(side,pad=0)=>Math.abs(side)<=half+pad+1e-8;
@@ -9219,6 +9219,7 @@ const SandsWorm = (() => {
       // A pure sidestep can leave the basin near either end. Cut inwards
       // along the rim, looking past the stone if the shortest path is blocked.
       const limit=Math.sqrt((T.radius-T.body-.1)**2-(l.offset+b)**2);
+      if(!Number.isFinite(limit))continue;
       for(const shift of [0,1,-1,2,-2,3,-3,4,-4]){
         const a=Math.max(-limit,Math.min(limit,along(l,h)+shift));
         const p=point(l,a,b);
@@ -9237,7 +9238,9 @@ const SandsWorm = (() => {
       const a=(seed%360+pass*140+(i%3)*60+Math.floor(i/3)*5)*Math.PI/180;
       const lane={id:target.id,ux:Math.cos(a),uz:Math.sin(a),offset:0,warning:2.5};
       lane.offset=across(lane,target);
+      // Keep both escape arcs usable even when the target hugs the rim.
       if(Math.abs(lane.offset)>T.radius/2)continue;
+      lane.offset=Math.max(-4.5,Math.min(4.5,lane.offset));
       const safe=team.every(h=>{
         if(!inLane(across(lane,h)))return true;
         const p=dodge(lane,h,rocks);
@@ -9298,7 +9301,7 @@ const SandsWorm = (() => {
   // On the third pass Paul releases both hooks after crossing the
   // middle, lands inside the basin and faces the party again.
   function landing(l){
-    const side=l.offset>0?-4.95:4.95,end=10.85,at=1.032;
+    const side=l.offset>0?-14.3:14.3,end=9.4,at=1.032;
     const spot=point(l,end,side);
     return {...spot,side,end,at,start:T.radius*(2*at/travel-1),
       air:1.038,yaw:Math.atan2(-spot.x,-spot.z)};
@@ -9370,15 +9373,17 @@ const SandsEncounter=(()=>{
     }
     return best;
   }
-  function begin(kind,seed,team,boss){
+  const pressure=(key=1)=>Math.min(1,Math.max(0,(key-1)/19));
+  function begin(kind,seed,team,boss,key=1){
     if(!sequence.includes(kind)||!team.length)return null;
     const v={kind,rocks:[],formed:false,active:false,warning:0,duration:0};
-    const state={view:v,t:0,seed,paths:new Map(),damaged:new Map(),nextTick:0};
+    const state={view:v,pressure:pressure(key),t:0,seed,paths:new Map(),damaged:new Map(),nextTick:0};
     if(kind==='storm'||kind==='call'){
       if(team.some(h=>h.forced||!(h.speed>0)))return null;
-      const plan=T.plan(seed,team,8);
+      const count=key>=12?3:key>=6?4:5;
+      const plan=T.plan(seed,team,8,1.25,null,count)||T.plan(seed,team,10,1.25,null,count);
       if(!plan)return null;
-      Object.assign(v,{wind:plan.wind,rocks:plan.rocks,forecast:2,warning:kind==='storm'?6:W.thumper});
+      Object.assign(v,{wind:plan.wind,rocks:plan.rocks,forecast:3,warning:kind==='storm'?6:W.thumper});
     }else if(kind==='ride'){
       const ride=W.ride(team,[],seed);
       if(!ride)return null;
@@ -9412,16 +9417,17 @@ const SandsEncounter=(()=>{
     const v=s.view,party=team.map(h=>({...h,...clamp(h,v.rocks,1.2)}));
     if(party.some(h=>h.forced||!(h.speed>0)))return false;
     if(v.kind==='storm'){
-      const plan=T.plan(s.seed,party,9,1.25,v);
+      const plan=T.plan(s.seed,party,10,1.25,v);
       if(!plan)return false;
       // The final warning always allows the slowest assigned hero to arrive.
       const travel=Math.max(...plan.party.map(route=>route.seconds));
-      v.warning=Math.max(6,Math.ceil(4*(1.25+travel))/4);
+      v.warning=Math.max(5.8-1.8*s.pressure,Math.ceil(4*(1.25+travel))/4);
       v.duration=4.5;
       s.nextTick=s.t+v.warning+.45;
       party.forEach((h,i)=>s.paths.set(h.id,plan.party[i].path));
     }else{
       s.worm=W.call(party,v.rocks);
+      s.nextTick=W.thumper+1.15;
       if(!s.worm)return false;
       v.worm=publicWorm(s.worm,s.t);
     }
@@ -9451,6 +9457,11 @@ const SandsEncounter=(()=>{
       if(s.t>=v.forecast&&!emerge(s,team,events))s.done=true;
     }else if(s.worm){
       const before=s.worm;
+      // A stationary party still has to heal through the vibrations.
+      if(v.kind==='call')while(s.nextTick<=Math.min(W.listenUntil,before.t+dt)){
+        for(const h of team)if(!h.untargetable&&!T.stone(h,v.rocks))events.push({kind:'tremor',id:h.id});
+        s.nextTick+=2.35;
+      }
       const next=W.step(before,dt,team,v.rocks);
       events.push(...next.events);
       s.worm=next.state;
@@ -9468,7 +9479,7 @@ const SandsEncounter=(()=>{
       if(elapsed>=0&&!v.active){v.active=true;events.push({kind:'activate'})}
       if(v.active&&v.kind==='storm'){
         while(s.t>=s.nextTick&&s.nextTick<=v.formedAt+v.warning+v.duration){
-          for(const h of team)if(!sheltered(v,h)&&!h.untargetable)events.push({kind:'storm',id:h.id});
+          for(const h of team)if(!h.untargetable)events.push({kind:sheltered(v,h)?'sheltered':'storm',id:h.id});
           s.nextTick+=.75;
         }
       }else if(v.active&&v.kind!=='shield'){
@@ -9503,12 +9514,12 @@ const SandsEncounter=(()=>{
     const bucket=s.damaged.get(owner.id)||{sum:0,recent:[]};
     while(bucket.recent.length&&s.t-bucket.recent[0].t>=1)bucket.recent.shift();
     const rolling=bucket.recent.reduce((sum,hit)=>sum+hit.amount,0);
-    const amount=Math.floor(Math.min(.14*dealt,.065*owner.maxHp-rolling,.25*owner.maxHp-bucket.sum));
+    const amount=Math.floor(Math.min((.23+.22*s.pressure)*dealt,(.10+.11*s.pressure)*owner.maxHp-rolling,(.38+.43*s.pressure)*owner.maxHp-bucket.sum));
     if(amount<1)return 0;
     bucket.sum+=amount;bucket.recent.push({t:s.t,amount});s.damaged.set(owner.id,bucket);
     return amount;
   }
-  return {sequence,advanceRide,spice,hasSpice,begin,step,goal,speed,reflect,clamp,sheltered};
+  return {pressure,sequence,advanceRide,spice,hasSpice,begin,step,goal,speed,reflect,clamp,sheltered};
 })();
 if(typeof module!=='undefined')module.exports=SandsEncounter;
 
@@ -11453,7 +11464,7 @@ const SandsDrum=(()=>{
     const bus=AudioSys.nodes?.sfxBus;
     if(!bus||!window.Tone||player||loading)return;
     try{
-      const p=player=new Tone.Player({fadeIn:0,fadeOut:.008}).connect(bus);
+      const p=player=new Tone.Player({volume:5,fadeIn:0,fadeOut:.008}).connect(bus);
       loading=true;
       p.load('music/paul_thumper.mp3?v=1311').catch(()=>{
         // Do not retry a failed network request every frame.
@@ -11984,50 +11995,48 @@ function makeSandsShelter(P){
   const feet=Array.from({length:5},()=>new THREE.Vector2());
   const shader=`
     varying vec2 q;
-    uniform float age,seed,formed,storm,shelf,wall,ok,rise;
+    uniform float age,seed,formed,storm,shelf,wall,rise;
     uniform sampler2D strata;
     uniform vec2 centre,axis,feet[5];
     ${noise}
     void main(){
       vec2 v=(q-.5)*vec2(13.2,-13.2);
       float d=length(v);
-      float lee=min(min(v.x,shelf+2.-v.x),min(wall-abs(v.y),d-wall));
       float stoneDist=shelf-d;
-      if(stoneDist<-.25 && (storm<.5 || lee<-.1))discard;
+      if(stoneDist<-.02)discard;
       vec2 u=v+seed;
-      float n=grit(u*1.36)+.32*grit(u*4.);
-      float fracture=grit(u*vec2(.43,.6));
-      vec2 vRock=(v+.34*fracture+.08*n)*vec2(.25,.17);
-      float ray=abs(fract(vRock.x+vRock.y+fracture*.14)-.5);
-      float seam=1.-smoothstep(.002,.013,ray);
-      float grain=texture2D(strata,vRock).r;
-      float day=.11+.46*grain+.13*n+.18*fracture;
-      vec3 shade=mix(vec3(.155,.105,.115),vec3(.63,.53,.48),day);
-      shade*=mix(.52,1.,smoothstep(wall,wall+1.25,d))*(1.-.34*seam);
-      shade+=.14*smoothstep(.68,.94,fracture);
-      // Sand caught in broken seams, mostly where the cliff sheds chips.
-      float crumble=(1.-smoothstep(wall+.06,wall+1.67,d))*.74;
-      float chip=grit(v*7.+n);
-      shade*=.84+.24*n+.08*chip;
-      shade=mix(shade,vec3(.53,.34,.21),crumble*smoothstep(.22,.69,chip));
-      shade+=.17*crumble*smoothstep(.71,.83,chip);
-      float wave=1.-smoothstep(.03,.42,abs(d-shelf*sqrt(rise)));
-      float safe=mix(stoneDist,lee,storm);
-      float edge=(1.-smoothstep(.004,.095,abs(safe)))*step(.0,safe);
-      float onSide=step(.0,safe);
-      // Ripple broad highlights into the wind shadow, keeping its true edge crisp.
-      float drift=sin(4.5*v.x+v.y*v.y*.48+n*1.6-age*4.1);
-      vec3 signal=mix(vec3(.09,.67,.62),vec3(.29,.88,.71),ok);
+      float n=grit(u*4.7), dust=grit(u*21.);
+      float fracture=cloud(u*1.17);
       if(formed<.5){
         float ember=pow(max(0.,sin(5.4*v.x+2.1*v.y-age*4.+n*3.)),4.);
-        float alpha=step(.0,stoneDist)*(.24+.3*ember);
-        gl_FragColor=vec4(vec3(1.,.73,.27),alpha+edge*.77);return;
+        gl_FragColor=vec4(vec3(1.,.73,.27),.37+.41*ember);return;
       }
-      float s=storm*.66+.34;
-      shade=mix(shade,signal,onSide*s*(.53+.12*drift+.15*ok));
-      shade+=edge*vec3(.44,.81,.65)+.14*onSide*n*s;
-      shade+=vec3(1.,.67,.31)*wave*(1.-smoothstep(.24,.95,rise));
-      float alpha=max(step(.0,stoneDist)*(.94-.08*n),onSide*(.72+.21*edge));
+      // Broken bedding planes. Use the two nearest stone centres to
+      // cut seams and pick the sun-facing side of each fracture.
+      vec2 p=vec2(u.x+.37*u.y,u.y)*vec2(.62,1.12)+.36*fracture+.068*n;
+      vec2 base=floor(p),f=fract(p);
+      float a=9.,b=9.,tone=0.,light=0.;
+      for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+        vec2 c=vec2(float(i),float(j));
+        float id=hash(base+c);
+        vec2 delta=c+.09+.82*vec2(id,hash(base+c+7.2))-f;
+        float r=dot(delta,delta);
+        if(r<a){b=a;a=r;tone=id;light=dot(delta,vec2(.51,.86));}
+        else b=min(b,r);
+      }
+      float seam=b-a;
+      float face=smoothstep(.008,.085,seam);
+      float bevel=(1.-smoothstep(.055,.21,seam))*face;
+      float grain=texture2D(strata,u*vec2(.17,.32)+.05*fracture).r;
+      vec3 shade=mix(vec3(.28,.133,.087),vec3(.78,.515,.34),
+        .42*tone+.28*grain+.32*fracture+.11*n);
+      shade*=.86+.22*dust+.16*light;
+      shade*=.68+.32*face+.43*bevel*light;
+      shade*=mix(.52,1.,smoothstep(wall-.23,wall+1.,d));
+      float sand=smoothstep(.48,.91,fracture+.18*n+.14*dust-.46*stoneDist);
+      float alpha=(1.-sand)*smoothstep(-.02,.09,stoneDist);
+      if(storm>.5)alpha*=smoothstep(.04,1.35,stoneDist+.7*fracture);
+      shade+=vec3(.24,.16,.08)*(1.-smoothstep(.01,.36,abs(d-shelf*sqrt(rise))))*(1.-rise);
       // Let the hero's contact shadow read through the marking.
       vec2 at=centre+vec2(dot(v,vec2(axis.x,-axis.y)),dot(v,axis.yx));
       float foot=1.;
@@ -12036,7 +12045,7 @@ function makeSandsShelter(P){
         foot=min(foot,dot(q,q));
       }
       float dark=1.-smoothstep(.09,.88,foot);
-      shade*=1.-.46*dark*(1.-edge);
+      shade*=1.-.46*dark;
       gl_FragColor=vec4(shade,alpha*rise);
     }`;
   const slots=[];
@@ -12044,7 +12053,7 @@ function makeSandsShelter(P){
     const g=P.group('sands_ledge_'+i,root);
     const wall=P.part(g,'sands_rising_rock',ledge(i),rock);
     wall.receiveShadow=true;
-    const mat=P.paint({age:0,seed:i*1.43,formed:0,storm:0,shelf:4.3,wall:2.15,ok:0,rise:1,strata:clay||null,feet,centre:new THREE.Vector2(),axis:new THREE.Vector2()},shader);
+    const mat=P.paint({age:0,seed:i*1.43,formed:0,storm:0,shelf:4.3,wall:2.15,rise:1,strata:clay||null,feet,centre:new THREE.Vector2(),axis:new THREE.Vector2()},shader);
     P.field(g,'sands_stone_and_lee',.024,mat,13.2);
     slots.push({g,wall,u:mat.uniforms});
   }
@@ -12074,7 +12083,6 @@ function makeSandsShelter(P){
       u.age.value=t;u.formed.value=+!!v.formed;u.storm.value=+storm;
       u.centre.value.set(r.x,r.z);u.axis.value.set(cos(v.wind),sin(v.wind));
       u.shelf.value=r.shelf;u.wall.value=r.wall;u.rise.value=rise;
-      u.ok.value=+(storm?SandsTerrain.shelter(p,r,v.wind):Math.hypot(x,z)<=r.shelf);
     }
   }
   return {draw};
@@ -12082,7 +12090,7 @@ function makeSandsShelter(P){
 
 // paul/wind.js
 // P1317. Wind, skimming dust and the visible head of the storm all move
-// down the same host-selected axis. The cliff's lee is quiet and teal.
+// down the same host-selected axis. The cliff's lee is quiet and unmarked.
 function makeSandsWind(P){
   const {sin,cos}=Math,{noise,ribbons,ease}=SandsArt;
   const standard=Renderer3D.quality!=='low',root=P.group('sands_storm');
@@ -12147,7 +12155,7 @@ function makeSandsWind(P){
     void main(){
       float n=cloud(at.zy*vec2(.22,.38)+vec2(.2,-1.66)*clock+at.x*.035);
       float billow=grit(at.zy*.51-vec2(.16,.62)*clock);
-      float edge=smoothstep(0.,.14,at.y)*(1.-smoothstep(2.9+n*5.,6.7+n*4.,at.y));
+      float edge=smoothstep(0.,1.35+n,at.y)*(1.-smoothstep(2.9+n*5.,6.7+n*4.,at.y));
       float a=gain*(.23+.34*n+.19*billow)*edge;
       a*=mix(openAir(at.xz),1.,smoothstep(.78,3.5,at.y));
       vec3 c=mix(vec3(.24,.09,.06),vec3(.99,.7,.39),.4*n+.26*billow+min(.48,at.y*.056));
@@ -12177,14 +12185,14 @@ function makeSandsWind(P){
       // that becomes incorrect as soon as the player rotates the view.
       float a=abs(fract(v.y/6.)-.5)*6.;
       float streak=abs(fract((v.x-5.4*clock+.83*a)/6.7)-.5);
-      float arrow=(1.-smoothstep(.012,.044,streak))*(1.-smoothstep(.42,.98,a));
+      float arrow=(1.-smoothstep(.022,.054,streak))*(1.-smoothstep(.86,1.32,a));
       float cloudbank=grit(vec2(.28*v.x-3.7*clock+grain*.33,v.y*.6+hue));
       float daylight=clamp(.7*grain+.34*hue+.29*cloudbank,0.,1.);
       float blow=clamp(squall*(.4+.26*grain+.31*cloudbank),0.,1.);
-      float alpha=max(blow,grain*(.12+.37*hue)+.57*arrow)*openAir(v);
+      float alpha=max(blow,grain*(.12+.37*hue)+.99*arrow)*openAir(v);
       vec3 c=mix(vec3(.99,.78,.43),vec3(1.,.94,.72),arrow);
       vec3 curtain=mix(vec3(.25,.085,.054),vec3(1.,.81,.47),smoothstep(.31,.96,daylight));
-      c=mix(c,curtain,squall*(1.-.65*arrow));
+      c=mix(c,curtain,squall*(1.-.91*arrow));
       // The current loses strength against irregular dunes. A circular
       // end at arena radius projected an artificial edge into the distance.
       float taper=1.-smoothstep(14.6+3.18*hue,21.,length(v));
@@ -12203,9 +12211,9 @@ function makeSandsWind(P){
       vec2 p=vec2(dot(r,dir),dot(r,vec2(-dir.y,dir.x)));
       float sand=grit(vec2(p.x*4.-clock*5.1,p.y*8.+.4*cos(clock)));
       float bands=grit(vec2(p.x*8.-clock*9.3,p.y*72.+sand*2.));
-      float a=gain*(.42+.22*sand+.15*bands+.33*smoothstep(.09,.78,length(r)));
+      float a=gain*(.69+.18*sand+.14*bands+.24*smoothstep(.09,.78,length(r)));
       vec3 c=mix(vec3(.51,.23,.09),vec3(1.,.78,.51),sand*.56+bands*.44);
-      gl_FragColor=vec4(c,min(a,.934));
+      gl_FragColor=vec4(c,min(a,.984));
     }`,`
     varying vec2 q;
     void main(){q=uv;gl_Position=vec4(position.xy,0.,1.);}`,{side:THREE.FrontSide,depthTest:false,fog:false});
@@ -12230,14 +12238,14 @@ function makeSandsWind(P){
     bank.visible=etc>-1.53&&etc<1.91;
     ground.uniforms.clock.value=t;
     ground.uniforms.squall.value=force;
-    ground.uniforms.gain.value=(v.formed?1:.55)*(.85+.15*force);
+    ground.uniforms.gain.value=(v.formed?1:.55)*(1.);
     const view=Renderer3D.camera.matrixWorldInverse.elements;
     h.dir.value.set(view[0]*c+view[8]*s,view[1]*c+view[9]*s).normalize();
     h.scale.value=Renderer3D.camera.aspect;h.clock.value=t;
-    h.gain.value=safe ? .14*force : v.active ? maxFade(etc,v.duration) : .12*force;
+    h.gain.value=safe ? .41*force : v.active ? maxFade(etc,v.duration) : .12*force;
     screen.visible=h.gain.value>.005;
   }
-  function maxFade(t,length){return .36+.64*ease(0,.28,t)*(1-ease(length-.45,length,t))}
+  function maxFade(t,length){return .64+.36*ease(0,.22,t)*(1-ease(length-.45,length,t))}
   return {draw};
 }
 
@@ -12863,8 +12871,8 @@ function makeSandsWake(P,track){
       float front=smoothstep(0.,1.19,u);
       float fill=smoothstep(-2.45,-.64,y0+p.w);
       float fade=k*front*fill*lift;
-      float width=mix(p.w*1.83,6.5,wind);
-      float arc=mix(.51*apron,.49,wind)+.091*wave;
+      float width=mix(p.w*1.83,22.,wind);
+      float arc=mix(.51*apron,.55,wind)+.091*wave;
       float roll=1.-smoothstep(.016,.24,abs(wd-arc));
       float lip=(.21+1.56*wave)*roll*(1.-smoothstep(p.w*.52,p.w,y0));
       float rise=lip*fade*mix(1.,.65,wind);
@@ -12918,7 +12926,7 @@ function makeSandsWake(P,track){
         float high=max(0.,p.w+p.y);
         float reach=sqrt(max(0.,p.w*p.w-p.y*p.y));
         float height=mix(.87,max(0.,high-.44),tumble);
-        float outwards=mix(mix(reach+.26,2.6,wind),p.w*(.54+.25*r.x),tumble);
+        float outwards=mix(mix(reach+.26,11.8,wind),p.w*(.54+.25*r.x),tumble);
         float curl=sin(age*4.+r.w*6.28)*(.15+.58*r.x);
         p.z+=signZ*(outwards+(.64+r.z*3.15)*age+curl);
         p.x+=mix(1.-r.w*2.,-3.1*age,wind)-(2.36+3.46*r.x)*age;
@@ -12963,8 +12971,8 @@ function makeSandsWake(P,track){
     }
     set(m.t,ease(.74,1.461,m.t)*(1-ease(7.68,8.53,m.t)),0);
   }
-  function charge(t,d,rise){
-    for(let i=0;i<16;i++)path[i].set(d+1.2-i*1.77,-7.28-.003*(i-6)**2,0,8.45);
+  function charge(t,d,rise,h,radius){
+    for(let i=0;i<16;i++)path[i].set(d+1.2-i*1.77,h-.003*(i-6)**2,0,radius);
     set(t,rise,1);
   }
   function breach(t,rise){
@@ -13217,8 +13225,10 @@ function makeSandsWorm(P){
     course(x,z,Math.atan2(-l.uz,l.ux));
     const d=SandsTerrain.radius*(2*dt/SandsWorm.travel-1);
     const rise=ease(-.38,.02,dt)*(1-ease(1.8,2.43,dt));
-    const h=-Math.sqrt(R*R-SandsWorm.half**2)-(1-rise)*5;
-    const along=u=>({x:d+seat-u,y:h-(u<seat?.067:.0042)*(u-seat)**2,z:0,axis:[1,0,0],up:[0,1,0],side:[0,0,1],r:R});
+    // Keep the crown low enough to see over. The shoulder and wake together fill the lane.
+    const radius=R*1.84,depth=radius-3.3;
+    const h=-depth-(1-rise)*5;
+    const along=u=>({x:d+seat-u,y:h-(u<seat?.11:.052)*(u-seat)**2,z:0,axis:[1,0,0],up:[0,1,0],side:[0,0,1.24],r:radius});
     const s=along(seat);
     if(rise>.04)beast.bend(along,1,.54,1);
     if(w.pass===3&&dt>.747){
@@ -13228,7 +13238,7 @@ function makeSandsWorm(P){
         // Keep a little forward momentum from the mount at takeoff.
         const go=1-(1-k)**2.32;
         p.x=SandsPath.mix(leave.start,leave.end,go);
-        p.y=(R-Math.sqrt(R*R-SandsWorm.half**2))*(1-k)+11.71*k*(1-k);
+        p.y=(radius-depth)*(1-k)+11.71*k*(1-k);
         p.z=leave.side*(1-(1-k)**1.33);
       }
       leave.tick=dt;
@@ -13236,7 +13246,7 @@ function makeSandsWorm(P){
     }else if(rise>.04)pose(o,SandsPath.onScale(s),s,3.65+Math.min(2.55,dt+.42),1);
     else hide(o);
     paint.draw(w,clock,d);
-    effects.charge(clock,d,rise);
+    effects.charge(clock,d,rise,h,radius);
   }
   function draw(v,t,p,b,freeze){
     if(v.kind!=='ride'&&v.kind!=='call'){
@@ -13294,7 +13304,7 @@ function makeSandsFlight({S,isClient,publish,paused,view,pass}){
     const fx=[R.vfxGroup,window.Crawl85P2?.fxGroup,
       ...['p152_vfx_root','p119_vfx_pool_root','p215_mech_root','p840'].map(n=>R.scene.getObjectByName(n))].filter(Boolean);
     shot={b:S.bossId,id:v.id,pos:c.position.clone(),rot:c.quaternion.clone(),up:c.up.clone(),to,fov:c.fov,
-      last:performance.now(),age:v.mount.age,posted:v.mount.age,seen:v.mount,fx};
+      last:performance.now(),age:v.mount.age,posted:v.mount.age,seen:v.mount,fx,nearRim:['sands_outcrops','sands_talus','sands_stone_skirts'].map(n=>R.arenaGroup?.getObjectByName(n))};
     const yaw=v.mount.yaw;
     // Choose the side of the orbit once. A rear course may be almost
     // exactly opposite the player's camera. Straight interpolation there
@@ -13393,6 +13403,17 @@ function makeSandsFlight({S,isClient,publish,paused,view,pass}){
     c.updateProjectionMatrix();c.updateMatrixWorld(true);
     if(R.skyMesh)R.skyMesh.position.copy(c.position);
   }
+  // Keep both escape arcs in view while retaining the player's yaw.
+  const follow=R.updateCamera;
+  R.updateCamera=function(target,yaw,pitch,dist){
+    const v=view();
+    if(v?.kind!=='ride'||v.mount||!v.worm||!target)return follow.apply(this,arguments);
+    const w=v.worm,age=S.t-w.at;
+    const k=(w.pass===1?ease(0,1.15,age):1)*
+      (w.pass===3?1-ease(w.lane.warning+1.9,w.lane.warning+3,age):1);
+    const focus={x:target.x*(1-.61*k),y:target.y,z:target.z*(1-.61*k)};
+    return follow.call(this,focus,yaw,mix(pitch,Math.max(1.03,pitch),k),mix(dist,Math.max(40,dist),k));
+  };
   const old=R.render;
   R.render=function(){
     if(!shot&&S.key!=='paul'){
@@ -13408,11 +13429,11 @@ function makeSandsFlight({S,isClient,publish,paused,view,pass}){
         const block=worm.position(v,shot?.age,S.t,o);
         if(shot&&block){
           compose(v,shot.age,block);
-          // Keep companions as scale cues on the pullback. No ally,
-          // summon or weapon may pass between the lens and the takeoff.
+          // Restore before the first playable warning, even on an interrupted shot.
+          for(const rim of shot.nearRim)worm.hide(rim);
           for(const [id,other] of R.meshMap){
             if(id!==S.bossId&&other){
-              if(shot.age<3.75)worm.hide(other);
+              worm.hide(other);
               for(const k of ['ringMesh','selRing','targetRing','targetArrow'])worm.hide(other.userData[k]);
             }
           }
@@ -13453,6 +13474,22 @@ function makeSandsFlight({S,isClient,publish,paused,view,pass}){
 const SandsView=(()=>{
   let active=null,field=null,style=null;
   const hidden=new Map();
+  let spiceHint;
+  function spiceStatus(v,p){
+    const show=p?.alive&&SandsEncounter.hasSpice(p)&&!v?.formed&&v?.kind!=='ride';
+    if(show&&!spiceHint){
+      spiceHint=document.createElement('div');
+      spiceHint.id='sands-spice-status';
+      spiceHint.style.cssText='position:fixed;left:50%;top:24%;transform:translateX(-50%);pointer-events:none;z-index:50;background:#251609e8;color:#ffe197;font:bold 14px Georgia;padding:7px 14px;border:1px solid #ad7c37;border-radius:5px';
+      document.body.appendChild(spiceHint);
+    }
+    if(!spiceHint)return;
+    spiceHint.hidden=!show;
+    if(show){
+      const text=v?.forecast?(v.kind==='storm'?'Spice  \u00b7  Wind and rock forecast':'Spice  \u00b7  Rock forecast'):'Spice  \u00b7  Early sight of wind and rising rocks';
+      if(spiceHint.textContent!==text)spiceHint.textContent=text;
+    }
+  }
   function reveal(blind=false,away=false){
     if(document.body.classList.contains('sands-away')!==away)document.body.classList.toggle('sands-away',away);
     if(document.body.classList.contains('sands-blind')!==blind)document.body.classList.toggle('sands-blind',blind);
@@ -13496,6 +13533,7 @@ const SandsView=(()=>{
     const p=Game.getLocalUnit();if(!p)return reset();
     const away=v.kind==='storm'&&v.active,blind=away&&!SandsEncounter.sheltered(v,p);
     const f=ensure();reveal(blind,away||v.kind==='ride');active=b;
+    spiceStatus(v,p);
     f.spice.draw(v,window.__P840?.S.runT??t);
     f.rocks.draw(v,t,p);f.wind.draw(v,t,p);
     f.orders.draw(v,t);f.shield.draw(v,t,b);f.drum.draw(v,t,b);
@@ -13520,6 +13558,7 @@ const SandsView=(()=>{
     return {x:at,y:Math.min(pos.y,height.y)};
   }
   function reset(){
+    if(spiceHint)spiceHint.hidden=true;
     reveal();
     if(!active)return;
     field?.worm?.reset();
@@ -13532,6 +13571,7 @@ const SandsView=(()=>{
     reveal();active=b;
     if(f.worm?.root.visible)f.worm.reset();
     for(const o of f.P.layer.children)o.visible=o.name==='sands_spice';
+    spiceStatus(null,Game.getLocalUnit());
     f.spice.draw(null,t);
   }
   function release(arena){
@@ -13539,6 +13579,7 @@ const SandsView=(()=>{
     reset();
     if(!field)return;
     field.shield.clear();field.P.drop();field=null;
+    spiceHint?.remove();spiceHint=null;
     style?.remove();style=null;
   }
   return {draw,reset,release,idle,prepare,caption,track:()=>field?.worm};
@@ -13603,7 +13644,12 @@ function installSandsFight({S,P,MECHS,hurt,say,bark,publish,emit,isClient,paused
     const result=remote.apply(this,arguments);track(p,x,z);return result;
   };
   const can=Combat.canCast,start=Combat.startAbility;
-  Combat.canCast=function(u){
+  Combat.canCast=function(u,slot,targetId){
+    if(u?.isAI&&S.key===ID&&view()?.kind==='shield'&&view().active){
+      const type=CLASSES[u.classId]?.abilities[slot]?.targetType;
+      if(type==='enemy'||(type==='dual'&&targetId===S.bossId)||
+        (type==='ground'&&u.role==='dps'))return {ok:false,reason:'Reflecting'};
+    }
     if(S.key===ID&&quiet(u))return {ok:false,reason:'The Voice — Silence'};
     return can.apply(this,arguments);
   };
@@ -13677,13 +13723,17 @@ function installSandsFight({S,P,MECHS,hurt,say,bark,publish,emit,isClient,paused
   }
   function event(e,v){
     const p=e.id!=null?player(e.id):null;
+    const strike=(low,high,tag)=>{
+      const portion=low+(high-low)*E.pressure(Game.keystone);
+      hurt(p,portion,portion,tag);
+    };
     switch(e.kind){
       case 'rise':
         if(v.kind==='storm')warnAt('Shelter downwind!',v.warning);
-        else warnAt('Stop on sand!',v.warning);
+        else warnAt('Reach stone or stop!',v.warning);
         break;
       case 'listen':
-        warnAt('Stay still on sand!',SandsWorm.listenUntil-SandsWorm.thumper);
+        warnAt('Hold still! Sand pulses!',SandsWorm.listenUntil-SandsWorm.thumper);
         break;
       case 'clear':
         if(v.worm?.active==null){
@@ -13697,18 +13747,27 @@ function installSandsFight({S,P,MECHS,hurt,say,bark,publish,emit,isClient,paused
       case 'lock':pass(v);break;
       case 'charge':
         if(p?.alive){
-          hurt(p,.27,.43,'paul_charge');
+          strike(.36,.72,'paul_charge');
           if(p.alive)push(p,E.clamp({x:p.x+e.dx,z:p.z+e.dz},[],1.25));
         }break;
       case 'activate':
+        // The spoken command lands once. Obeying avoids the separate penalty.
+        if(v.anchor)for(const h of Game.players){
+          if(!h.alive||h.untargetable||h.isMinion)continue;
+          const tank=(h.role||CLASSES[h.classId]?.role)==='tank';
+          const impact=E.pressure(Game.keystone)*(tank?.29:.15)+(tank?.18:.085);
+          hurt(h,impact,impact,'paul_command');
+        }
         if(v.kind==='storm'){setAway(actor());warnAt('Stay in shelter!',v.duration)}
         else if(v.kind==='shield')warnAt('Damage reflects!',v.duration,'info');
         else if(v.kind==='run'||v.kind==='come')say(v.kind==='come'?'Stay close!':'Stay clear!',v.kind==='come'?'soak':'move',v.duration);
         break;
-      case 'storm':if(p?.alive)hurt(p,.060,.114,'paul_storm');break;
+      case 'storm':if(p?.alive)strike(.105,.228,'paul_storm');break;
+      case 'sheltered':if(p?.alive)strike(.026,.068,'paul_sheltered');break;
+      case 'tremor':if(p?.alive)strike(.056,.163,'paul_tremor');break;
       case 'disobey':
         if(p?.alive){
-          hurt(p,.115,.245,'paul_voice');
+          strike(.21,.48,'paul_voice');
           if(e.command==='silence')p.casting=null;
           if(e.command==='kneel')p.stunTimer=Math.max(p.stunTimer||0,.65);
         }break;
@@ -13719,7 +13778,9 @@ function installSandsFight({S,P,MECHS,hurt,say,bark,publish,emit,isClient,paused
     first:3.5,every:4.5,tank:{},patterns:['partyWave'],
     commands:{kneel:['Kneel!',2.45],come:['Come!',2.45],run:['Run!',2.45],silence:['Silence!',2.45]},
     summary:'Obey the Voice • Take cover downwind • Stop on sand when the worm listens',
-    engage(){count=0;opening=null;seed=(Crawl85.wingSeed||1)>>>0;restore();SandsDrum.prepare()},
+    engage(){
+      MECHS[ID].every=3.9-1.7*E.pressure(Game.keystone);
+      count=0;opening=null;seed=(Crawl85.wingSeed||1)>>>0;restore();SandsDrum.prepare()},
     // Arc Charge sends the carrier away from everyone. Finish any existing
     // spread first, and keep a new one pending through a mandatory command,
     // a storm or worm movement. The other bosses keep their own cadence.
@@ -13736,7 +13797,7 @@ function installSandsFight({S,P,MECHS,hurt,say,bark,publish,emit,isClient,paused
     },
     start(live){
       const kind=opening?.[count]||E.sequence[count%E.sequence.length];
-      const s=live.sands=E.begin(kind,(seed+S.n*7919)>>>0,party(),actor());
+      const s=live.sands=E.begin(kind,(seed+S.n*7919)>>>0,party(),actor(),Game.keystone);
       if(!s)return;
       count++;
       const v=s.view;
@@ -53555,6 +53616,8 @@ composer: null,
         (me.debuffs || []).forEach(d => debuffs.push(d));
 
         this._statusCache = { buffs, debuffs };
+        // The compact grid owns this container, including when only the aura changes.
+        if (this._p96EffectsGridInstalled) return;
 
         // Memoize by 1s timer buckets so hovering tooltips never flicker or drop!
         const sig = buffs.map(b => `${b.id}:${b.passive ? 'P' : Math.ceil(b.remaining || 0)}:${b.customName || ''}`).join('|')
@@ -129627,7 +129690,7 @@ composer: null,
           ];
           this._p96StatusEntries = entries;
 
-          const sig = entries.map(e => `${e.isDebuff ? 'D' : 'B'}:${e.item.id}:${e.item.stacks || 1}:${e.item.passive ? 'P' : Math.ceil(e.item.remaining || 0)}`).join('|');
+          const sig = entries.map(e => `${e.isDebuff ? 'D' : 'B'}:${e.item.id}:${e.item.icon || ""}:${e.item.customName || ""}:${e.item.stacks || 1}:${e.item.passive ? 'P' : Math.ceil(e.item.remaining || 0)}`).join('|');
           if (sig !== this._p96LastStatusSig) {
             this._p96LastStatusSig = sig;
             if (!entries.length) {
@@ -137467,7 +137530,9 @@ composer: null,
         'intro_paul_dream.mp3': [-13, 0.6],
         'shared_brine_king.mp3': [-15.3, -0.7],
         'shared_one_ring.mp3': [-25, -9.8],
-        'biome_aurelia.mp3': [-14.2, -3.2],
+        'biome_aurelia_light_of_the_seven.mp3': [-13.1, 0],
+        'biome_aurelia_dark_ruins.mp3': [-15.1, -1.5],
+        'biome_aurelia_necromancy.mp3': [-15.8, -0.6],
         'biome_ash_1.mp3': [-13.0, 0.7], 'biome_ash_2.mp3': [-12.9, 0.5], 'biome_ash_3.mp3': [-12.8, 0.6], 'biome_ash_4.mp3': [-11.7, 0.6],
         'biome_frieren_1.mp3': [-19.6, -0.2], 'biome_pegasus.mp3': [-18.0, -4.7], 'frieren_shared.mp3': [-12.1, 1.1], 'lobby.mp3': [-17.7, -4.5],
         'boss_ash.mp3': [-15.5, -0.5], 'boss_aurelia.mp3': [-13.3, 0.4], 'boss_chronos.mp3': [-10.8, 2.3], 'boss_dooku.mp3': [-16.4, 0.6],
@@ -137484,6 +137549,7 @@ composer: null,
       // cinematic and the climax lands as the fight begins. Biome and lobby tracks start at introStart.
       // Every value can be nudged by ear here.
       const MUSIC_CUES = {
+        'biome_aurelia_dark_ruins.mp3': { introStart: 0.6 },
         'boss_ash.mp3':       { introStart: 0,    dropAt: 2.2,  loopStart: 0 },
         'boss_aurelia.mp3':   { introStart: 0.9,  dropAt: 3.7,  loopStart: 0 },
         'boss_chronos.mp3':   { introStart: 0,    dropAt: 8.25, loopStart: 0 },
@@ -137514,6 +137580,9 @@ composer: null,
       // length of the overlap. Listen through the musical decay and skip encoder
       // padding. Kept per recording as some end at full volume, others on a rest.
       const MUSIC_JOINS = {
+        'biome_aurelia_light_of_the_seven.mp3': [152.45, 2.55],
+        'biome_aurelia_dark_ruins.mp3': [194.4, 2.9],
+        'biome_aurelia_necromancy.mp3': [165.15, 3.2],
         'biome_dooku_count.mp3': [367.55, 2.35],
         'biome_dooku_grievous.mp3': [240.7, 2.25],
         'biome_kaelthyr_merveil.mp3': [93.3, 3.2],
@@ -137554,11 +137623,26 @@ composer: null,
       // Sparse musical gain moves in [seconds, dB]. A single integrated trim
       // leaves the opening drum hits 12 dB hot and the music box barely audible.
       const MUSIC_RIDES = {
-        'biome_paul_beginnings.mp3': [[0,-8],[13,-8],[19,0],[409,0],[428,-3],[507,-3],[520,0]],
-        'boss_kaelthyr_davy_jones.mp3': [[0,12],[33,12],[40,8],[71.5,8],[73.65,0],[154,0],[158,12]],
-        'biome_orthanc_white.mp3': [[0,5],[7,5],[11,0],[225,0],[236,-4]],
-        'biome_dooku_count.mp3': [[333,0],[340,-4]],
-        'biome_valkorath_sith_lords.mp3': [[0,4],[2,4],[6,0],[150,0],[155,-3]]
+        'biome_aurelia_light_of_the_seven.mp3': [[0,5],[42,5],[51,2],[65,2],[72,-2],[110,-2],[129,0],[147,0],[152,-4]],
+        'biome_aurelia_dark_ruins.mp3': [[0,3],[5,5],[12,5],[19,0],[78,0],[82,5],[88,4],[94,0],[187,0],[194,-1]],
+        'biome_aurelia_necromancy.mp3': [[0,4],[10,4],[20,1],[37,1],[46,-1],[67,-1],[72,11],[84,11],[89,3],[96,2],[105,-1],[144,-1],[149,4],[164,4]],
+        // Seconds and dB relative to whole-track matching. Follow phrases, never individual hits.
+        'biome_paul_worm_ride.mp3': [[0,4],[34,4],[40,3],[47,-1],[110,-1],[126,0]],
+        'biome_paul_beginnings.mp3': [[0,-8],[13,-8],[19,0],[27,8],[40,11],[60,12],[155,12],[175,9],[210,9],[230,4],[297,4],[316,2],[363,2],[375,1],[409,0],[428,-3],[507,-3],[520,0]],
+        'boss_paul_resurrection.mp3': [[0,4],[6,3],[11,-4],[25,-4],[31,0],[39,4],[48,5],[56,1],[62,0],[68,8],[74,6],[77,0],[87,0],[92,3],[113,3],[125,0]],
+        'boss_paul_lisan_al_gaib.mp3': [[0,3],[82,3],[99,4],[141,3],[155,0],[224,0],[248,-1.5],[306,-1.5],[320,0]],
+        'biome_malakor_nazgul.mp3': [[0,7],[48,9],[55,0],[60,-4],[74,-4],[82,8],[94,13]],
+        'biome_orthanc_white.mp3': [[0,13],[7,13],[11,0],[32,0],[41,10],[64,13],[90,10],[125,7],[138,0],[154,0],[164,5],[198,5],[208,0],[225,0],[236,-4]],
+        'biome_morvath_shelob.mp3': [[0,9],[60,9],[67,3],[105,3],[114,0]],
+        'biome_solarius_innocence.mp3': [[0,8],[10,6],[15,0],[30,2],[52,2],[65,12],[75,12],[85,0]],
+        'biome_dooku_grievous.mp3': [[0,0],[25,3],[56,3],[64,10],[76,10],[82,0]],
+        'biome_dooku_count.mp3': [[0,7],[80,7],[94,2],[168,2],[183,4],[240,4],[250,0],[260,-1.5],[280,-1.5],[333,0],[340,-4]],
+        'biome_valkorath_sith_lords.mp3': [[0,10],[17,10],[24,6],[30,0],[56,3],[105,3],[130,0],[150,0],[155,-3]],
+        'biome_zilean_skyfall.mp3': [[0,3],[5,3],[10,14],[56,16],[74,10],[81,0]],
+        'boss_kaelthyr_davy_jones.mp3': [[0,28],[33,28],[40,20],[71.5,20],[73.65,0],[154,0],[159,26]],
+        'biome_frieren_1.mp3': [[0,4],[21,4],[26,-4],[36,-4],[42,4],[62,4],[67,-4],[85,-4],[91,4],[129,4],[134,-4]],
+        'boss_malakor.mp3': [[0,9],[10,9],[16,0],[120,0],[128,3],[140,3],[148,0]],
+        'shared_one_ring.mp3': [[0,2]],
       };
       const rideFor = (url, time) => {
         const pts = MUSIC_RIDES[fileOf(url)];
@@ -137673,7 +137757,7 @@ composer: null,
         morvath: { title: 'Arachnid Web Lair', tracks: ['music/biome_morvath_shelob.mp3'] },
         chronos_ix: { title: 'Grand Chronometer Vault', tracks: ['music/biome_zilean_skyfall.mp3'] },
         pegasus: { title: 'Duelist Kingdom', tracks: ['music/biome_pegasus.mp3', 'music/biome_pegasus_get_card.mp3'] },
-        aurelia:      { title: "A Litany Unmade", tracks: ['music/biome_aurelia.mp3'] },
+        aurelia:      { title: "A Litany Unmade", tracks: ['music/biome_aurelia_light_of_the_seven.mp3', 'music/biome_aurelia_dark_ruins.mp3', 'music/biome_aurelia_necromancy.mp3'] },
         ash:          { title: 'Ash Ketchum Biome',                    tracks: ['music/biome_ash_1.mp3', 'music/biome_ash_2.mp3', 'music/biome_ash_3.mp3', 'music/biome_ash_4.mp3'] },
         frieren_fern: { title: 'Frieren & Fern — Northern Plateau',    tracks: ['music/biome_frieren_1.mp3', 'music/frieren_shared.mp3'] },
         frieren:      { title: 'Frieren & Fern — Northern Plateau',    tracks: ['music/biome_frieren_1.mp3', 'music/frieren_shared.mp3'] }
@@ -138057,6 +138141,7 @@ composer: null,
               syncActiveMp3Volume();
             }
           }
+          if (!plan) return; // Level changes only. Keep the original ended handler.
           const index = findPlayableIndex(tracks, nextIndex);
           if (index < 0) return;
           const next = tracks[index], left = plan[0] - el.currentTime;
@@ -138094,7 +138179,7 @@ composer: null,
         const url = tracks[resolvedIdx];
         const join = MUSIC_JOINS[fileOf(url)];
         const queued = takeNext(url);
-        const blend = !!(join || entry.at != null || mp3State.activeAudio?._joinTick);
+        const blend = !!(join || entry.at != null || mp3State.activeAudio?._plannedJoin);
         if (mp3State.activeAudio && blend) mp3State.activeAudio._blend = true;
         const isSingleTrack = (tracks.length === 1);
         mp3State.playlistIndex[zoneKey] = resolvedIdx;
@@ -138178,7 +138263,8 @@ composer: null,
         // Apply a cinematic offset on entrance only. Every repeat includes
         // the full recording except explicit trims, including TiK ToK at 7s.
         const startAt264 = Math.max(join ? firstNote(url) : 0, resolvedIdx === trackIdx ? Number(startAt) || 0 : 0);
-        if (join) {
+        el._plannedJoin = !!join;
+        if (join || MUSIC_RIDES[fileOf(url)]) {
           el._p260Trim *= rideFor(url, startAt264);
           applyRouteGain263(el, isMusicMuted);
           watchJoin(el, url, join, tracks, nextIdx, advance);
@@ -159045,6 +159131,390 @@ composer: null,
         uFade: { value: 0 }, uHeat: { value: 0 }, uErode: { value: 0 }, uSeed: { value: 0 }
       });
 
+      // PATCH_P1335. Flame Patch and the empowered crater share the game's field clock.
+      // A single mesh carries the cracked hearth and the moving flame fronts. Each
+      // front follows the same path painted into its bed. Vertices at the root stay
+      // planted when the tips roll in the draft. No delayed out-of-zone bursts.
+      // P1338. A height sample can still see paving under a fountain, pool
+      // or planter. Consult its footprint for the burn and the ember origins.
+      const pyreBlocked = (nav,x,z) => nav && window.__PATCH_P155?._kit?.inHole(nav,x,z);
+      const pyre1335 = (() => {
+        const fronts = [], variants = [];
+        let ashMap;
+        const skins = { m5_blueflame:1, m8_moltengold:2, m10_fireopal:3, m12_hellfire:4, m15_zuko:5 };
+        const palettes = [
+          [0xff3704,0xffdf68], [0x1141ff,0x92f5ff], [0xf68605,0xfff79e],
+          [0xf34314,0xffb934], [0xde0413,0xff7949], [0xff2606,0xffec91]
+        ];
+        const vs = `
+          attribute vec4 fire;
+          attribute float support;
+          uniform float uDrape;
+          varying vec4 p15V;
+          varying float p15Y;
+          uniform float uAge;
+          uniform float uOut;
+          uniform float uStyle;
+          varying vec4 vFire;
+          varying vec2 vBed;
+          varying float vHeat;
+          varying float vSupport;
+          void main(){
+            vec3 p = position;
+            vBed = p.xz;
+            vFire = fire;
+            vSupport = support;
+            float h = max(0.0,fire.y);
+            float seed = fire.z;
+            float dist=length(vBed);
+            // The descending stroke hands its heat into a tighter return curl.
+            float hook=uStyle*step(16.0,seed);
+            float clock=uAge-mix(0.28*dist,0.10+0.24*fire.x+0.17*hook,uStyle);
+            float front=smoothstep(-0.03,0.12,clock);
+            float flare=front*(1.0-smoothstep(0.13,0.31,clock));
+            float gust=sin(seed+3.1*uAge+4.9*fire.x);
+            float draft=sin(5.7*uAge-4.1*h+seed-5.2*fire.x);
+            float crest=1.0;
+            vec2 lean=vec2(0.014,0.0)+vec2(draft,cos(seed+fire.x*2.8+h-3.5*uAge))*0.039;
+            if(uStyle>0.5){
+              float surge=cos(4.25*fire.x-4.60*uAge+1.32+hook*3.56);
+              float tip=sin(3.14159*fire.x);
+              crest=(0.91+0.54*surge)*(0.83+0.29*tip);
+              vec2 pivot=hook*vec2(.51,-.13)*sign(vBed.x);
+              vec2 arm=vBed-pivot;
+              lean+=vec2(arm.y,-arm.x)*(0.11+0.15*hook+0.042*draft);
+            }
+            float exposed=smoothstep(0.13,0.45,dist);
+            vHeat=(0.92+0.16*gust+0.16*flare)*front*crest*(0.52+0.48*exposed);
+            float lift=h*fire.w*(0.87+0.13*draft+0.25*flare)*front*(1.0-uOut);
+            p.y+=lift*(0.62+0.38*exposed);
+            p.xz+=lift*lean;
+            // Reuse the warning's exact per-pixel tread test on the bed only.
+            // The flames are already elevated and must retain their actual depth.
+            vec4 wp=modelMatrix*vec4(p,1.0);
+            p15V=vec4(wp.xz,wp.y-0.078,fire.y<0.0 ? uDrape : 0.0);
+            p15Y=wp.y;
+            gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);
+          }`;
+        const fs = `
+          uniform sampler2D uNoise;
+          uniform sampler2D uFuel;
+          uniform sampler2D uAsh;
+          uniform float uAge;
+          uniform float uOut;
+          uniform float uStyle;
+          uniform vec3 uColor;
+          uniform vec3 uCore;
+          varying vec4 vFire;
+          varying vec2 vBed;
+          varying float vHeat;
+          varying float vSupport;
+          float noiseAt(vec2 q){return texture2D(uNoise,q).r;}
+          void main(){
+            float t=uAge;
+            float h=vFire.y;
+            vec3 rgb;
+            float alpha;
+            if(h<0.0){
+              float r=length(vBed);
+              vec2 tex=vBed*0.5+0.5;
+              float grit=noiseAt(tex*9.8);
+              float rough=noiseAt(tex*2.7);
+              float flake=noiseAt(tex*17.1+rough*0.31+grit*0.07);
+              vec2 coarse=vec2(rough,noiseAt(tex*2.8+0.64))-.5;
+              vec2 chips=vec2(grit,flake)-.5;
+              vec2 st=tex*1.38+.068*coarse+.017*chips;
+              vec4 slag=texture2D(uAsh,st);
+              vec4 ash=texture2D(uAsh,mat2(1.30,-2.16,2.16,1.30)*st+coarse*.075);
+              vec3 bed=texture2D(uFuel,tex+.056*coarse+.009*chips).rgb;
+              float edge=r+.35*coarse.y+.22*chips.x+.13*chips.y;
+              float arrive=smoothstep(-.05,.26,t-edge*.24);
+              float charred=1.0-smoothstep(.54,1.02,edge);
+              float breath=noiseAt(vBed*.84+vec2(.087*t,-.147*t));
+              float fire=clamp(.22+.36*bed.b+.26*bed.g+.14*bed.r+.30*coarse.x,0.,1.);
+              // An open, broken rim of coals, with occasional sparks through the centre.
+              float contact=smoothstep(.22,.82,fire+.39*(breath-.5)+.30*(slag.b-.5));
+              float split=slag.r*(.30+.76*grit+.21*ash.b);
+              float chip=ash.r*smoothstep(.24,.8,slag.b+.46*(grit-.5));
+              float ember=smoothstep(.59,.86,flake+.22*(ash.b-.5))*ash.a;
+              float glow=clamp(.11*fire+.32*slag.a+.13*ash.a+.94*split+.62*chip+.75*ember,0.,1.7);
+              glow*=.32+.80*contact+.25*breath;
+              float key=.60*slag.g+.25*ash.g+.15*flake;
+              float rock=(.27+.83*key+.41*slag.b+.28*chips.x)*(1.-.46*slag.a);
+              rgb=vec3(.103,.078,.078)*rock + vec3(.085,.076,.068)*smoothstep(.46,.87,key);
+              rgb+=uColor*vec3(.38,.19,.29)*contact*(.54*key+.37*breath);
+              rgb=mix(rgb,uColor*vec3(.95,.73,.76),smoothstep(.22,.88,glow));
+              rgb=mix(rgb,uCore,smoothstep(.77,1.38,glow));
+              float cover=max(charred,fire*(1.0-smoothstep(.66,.99,edge)));
+              float centre=smoothstep(.18,.42,r);
+              alpha=arrive*cover*(.58+.31*centre+.11*contact)*(1.0-smoothstep(.87,1.0,r));
+              alpha*=1.0-smoothstep(.08,1.,uOut+.38*coarse.x+.21*chips.y);
+            }else{
+              // The first flow rolls the rising sheet. The second breaks its edge at a finer scale.
+              float s=vFire.x;
+              float w=0.31*noiseAt(vec2(s*0.49+vFire.z,t*0.36));
+              vec2 q=vec2(s+vFire.z,h*0.44-0.44*t);
+              float roll=noiseAt(q*0.87+w);
+              float shear=0.09*sin(3.85*t-7.0*h+vFire.z)+0.37*(roll-0.5);
+              float tongue=noiseAt(vec2(q.x+shear*h,q.y-t*0.11)*vec2(2.08,1.14));
+              float grain=noiseAt(q*vec2(4.5,2.05)+tongue*0.39+vec2(0.0,-t*0.34));
+              float edge=smoothstep(0.0,0.23,min(s,1.0-s));
+              float fuel=0.37+0.95*(roll-0.5)+0.73*(tongue-0.5)+0.36*(grain-0.5);
+              fuel=fuel*vHeat*edge-0.91*h-0.35*uOut;
+              float a=smoothstep(-0.04,0.22,fuel);
+              float inner=smoothstep(0.075,0.58+uStyle*0.28,fuel);
+              if(uStyle>0.5){
+                // Split the hot white face as it rolls to expose the darker wake.
+                float strand=1.0-smoothstep(0.016,0.135,abs(h-0.11-0.09*roll-0.06*sin(7.0*s-4.6*t)));
+                float stroke=0.5+0.5*cos(4.25*s-4.60*t+1.32+step(16.0,vFire.z)*3.56);
+                inner*=0.54+0.46*smoothstep(0.35,0.76,tongue);
+                inner=max(inner,strand*stroke*0.9);
+                a*=0.57+0.43*smoothstep(0.21,0.74,grain);
+                a=max(a,strand*stroke*0.85);
+              }
+              float flash=1.0-smoothstep(0.14,0.35,t-0.28*length(vBed));
+              vec3 rim=uColor.b>uColor.r ? vec3(0.5,0.67,1.0) : vec3(0.96,0.47,0.42);
+              rgb=mix(uColor*rim,mix(uCore,vec3(1.0,0.94,0.78),flash*0.47),inner);
+              rgb+=uCore*0.19*a*grain;
+              // Break up and soften the join to the ground, including the second
+              // front when viewed across the field at a low camera angle.
+              float root=smoothstep(0.0,0.19,h+0.13*(grain-0.5));
+              float exposed=smoothstep(0.20,0.41,length(vBed));
+              alpha=a*(0.55+0.42*inner)*(0.32+0.68*exposed)*edge*root*
+                    (1.0-smoothstep(0.62,0.99,h))*(1.0-uOut)*smoothstep(0.01,0.17,vHeat);
+            }
+            alpha*=smoothstep(0.65,0.99,vSupport);
+            if(alpha<0.008)discard;
+            gl_FragColor=vec4(rgb,alpha);
+          }`;
+        const N = 24, S = N + 1, LEN = 16, HIGH = 6;
+        // Distances to the two closest seeds give the fracture and its bevel.
+        // Bake this tile once. Coarse clinkers and their smaller chips sample it
+        // at unrelated angles, so a fracture can taper off under a cooled face.
+        function carbon(){
+          const side=256, cells=14;
+          let state=30091;
+          const rnd=()=>(state=state*16807%2147483647)/2147483647;
+          const buf=new Uint8Array(4*side*side);
+          const seeds=Array.from({length:cells*cells},()=>[.07+.86*rnd(),.07+.86*rnd(),rnd()]);
+          for(let j=0,k=0;j<side;j++)for(let i=0;i<side;i++,k+=4){
+            const x=i*cells/side,y=j*cells/side;
+            let first=9,second=9,dot=0,level=0;
+            for(let v=(y|0)-1;v<=(y|0)+1;v++)for(let u=(x|0)-1;u<=(x|0)+1;u++){
+              const p=seeds[((v+cells)%cells)*cells+(u+cells)%cells];
+              const dx=x-u-p[0],dy=y-v-p[1],d=dx*dx+dy*dy;
+              if(d<first){
+                second=first;first=d;
+                dot=dx*.74+dy*.57;
+                level=p[2];
+              }else if(d<second)second=d;
+            }
+            const dist=Math.sqrt(second)-Math.sqrt(first);
+            const seam=clamp01(1-dist*5.9);
+            const bevel=clamp01(1-dist*2.6);
+            buf[k]=Math.round(255*seam);
+            buf[k+1]=Math.round(255*clamp01(.48+(1.66*bevel+.29)*dot));
+            buf[k+2]=Math.round(255*level);
+            buf[k+3]=Math.round(255*bevel);
+          }
+          const t=new THREE.DataTexture(buf,side,side,THREE.RGBAFormat);
+          t.wrapS=t.wrapT=THREE.RepeatWrapping;
+          t.magFilter=THREE.LinearFilter;
+          t.minFilter=THREE.LinearMipmapLinearFilter;
+          t.generateMipmaps=true;
+          t.needsUpdate=true;
+          return shared(t);
+        }
+        function layout(style) {
+          let state = 90173 + style * 3041;
+          const rnd = () => (state = state * 16807 % 2147483647) / 2147483647;
+          const cv = mkCanvas(384,384), c=cv.getContext('2d');
+          c.fillStyle='#000'; c.fillRect(0,0,384,384);
+          c.translate(192,192); c.scale(192,-192);
+          c.lineJoin=c.lineCap='round';
+          c.globalCompositeOperation='lighter';
+          const line = (pts,col,w) => {
+            c.beginPath(); c.moveTo(pts[0][0],pts[0][1]);
+            for(let j=1;j<pts.length;j++)c.lineTo(pts[j][0],pts[j][1]);
+            c.lineWidth=w; c.strokeStyle=col; c.stroke();
+          };
+          const base=[],data=[],indices=[];
+          const surface=(nx,ny,fn)=>{
+            const start=base.length/3;
+            for(let j=0;j<=ny;j++) for(let i=0;i<=nx;i++){
+              fn(i/nx,j/ny,i);
+              if(i>=nx||j>=ny)continue;
+              const a=start+j*(nx+1)+i,b=a+nx+1;
+              indices.push(a,b,a+1,b,b+1,a+1);
+            }
+          };
+          surface(N,N,(u,v)=>{base.push(2*u-1,0,2*v-1);data.push(0,-1,0,0);});
+          // The ordinary hearth is a spread of broken seams. The +15 cast crosses
+          // two currents, each with a sweeping crest and split, returning tips.
+          const paths=[];
+          for(let i=0;i<(style ? 16 : 17);i++){
+            const a=i*2.39996+.46*rnd(), d=Math.sqrt((i+.4)/17)*.78;
+            const x=d*Math.cos(a),z=d*Math.sin(a);
+            const dir=a+(i%3===0 ? .55 : 1.08)+rnd()*1.2;
+            const len=.42+rnd()*.29, amp=.037+rnd()*.064;
+            const points=[];
+            const stroke=i>>1, side=i%2 ? -1 : 1;
+            const height=style ? 1.44+1.33*(1-stroke/8) : 1.55+rnd()*1.05;
+            for(let j=0;j<=LEN;j++){
+              const u=j/LEN,l=(u-.5)*len;
+              const bend=amp*Math.sin(6*u+i)+.040*(rnd()-.5);
+              let px=x+Math.cos(dir)*l-Math.sin(dir)*bend, pz=z+Math.sin(dir)*l+Math.cos(dir)*bend;
+              if(style){
+                // A long brush stroke fanning into tapered, inward curling tips.
+                const tip=stroke%4, back=stroke>=4;
+                const v=u*(1-u), w=u*u;
+                const fork=(tip-1.5)*.138;
+                if(back){
+                  const hook=.28-4.53*u+fork*1.15;
+                  const width=.38-.30*u+fork*(.49-.37*u);
+                  px=side*(.51+width*Math.cos(hook)+.12*bend);
+                  pz=side*(-.13+width*Math.sin(hook)+.20*bend);
+                }else{
+                  px=side*(-.34+1.13*u+1.72*v+fork*(.23+u)+.38*bend);
+                  pz=side*(.65-1.14*w+.25*v+fork*(1-u)+.35*bend);
+                }
+              }
+              const m=Math.max(1,Math.hypot(px,pz)/.90);
+              points.push([px/m,pz/m]);
+            }
+            paths.push({points,seed:style ? (stroke>=4 ? 16 : 0)+rnd()*10 : rnd()*16,height});
+          }
+          // The drawn paths only control fuel and local temperature. The
+          // cracks themselves come from the material, independent of the strokes.
+          for(const s of paths){
+            for(let w=7;w>0;w--)line(s.points,'#00000f',w*.061);
+            for(let w=5;w>0;w--)line(s.points,'#002300',w*.038);
+            line(s.points,'#b00000',.052);
+          }
+          // Scattered pockets of heat bridge the two halves of the +15 cast.
+          if(style)for(let i=0;i<10;i++){
+            const a=i*2.4,r=.46*rnd(),x=r*Math.cos(a),z=r*Math.sin(a);
+            for(let w=4;w>0;w--)line([[x,z],[x+.10,z-.07]],'#191914',w*.09);
+          }
+          // Lay the second front at a different angle and let it peak out of phase.
+          let half=0;
+          for(let layer=0;layer<2;layer++){
+            for(const s of paths)surface(LEN,HIGH,(u,h,j)=>{
+              const p=s.points[j],p2=s.points[Math.min(j+1,LEN)];
+              const angle=Math.atan2(p2[1]-p[1],p2[0]-p[0]);
+              const off=layer ? .065*Math.sin(u*8+s.seed) : 0;
+              base.push(p[0]+off*Math.sin(angle),0,p[1]-off*Math.cos(angle));
+              data.push(u,h,s.seed+layer*4.8,s.height*(layer ? .72 : 1));
+            });
+            if(!layer)half=indices.length;
+          }
+          return {base:new Float32Array(base),data:new THREE.Float32BufferAttribute(data,4),
+            index:new THREE.Uint16BufferAttribute(indices,1),fuel:texFrom(cv,false),half};
+        }
+        function init(root){
+          ashMap=carbon();
+          variants.push(layout(0),layout(1));
+          for(let i=0;i<12;i++){
+            const g=shared(new THREE.BufferGeometry());
+            const layer=variants[0];
+            const pos=new THREE.BufferAttribute(new Float32Array(layer.base.length),3);
+            pos.setUsage(THREE.DynamicDrawUsage);
+            const support=new THREE.BufferAttribute(new Float32Array(layer.base.length/3),1);
+            support.setUsage(THREE.DynamicDrawUsage);
+            g.setAttribute('position',pos);
+            g.setAttribute('support',support);
+            g.setAttribute('fire',layer.data);
+            g.setIndex(layer.index);
+            const u=Object.assign(baseU(),{uFuel:{value:layer.fuel},uAsh:{value:ashMap},uAge:{value:0},uOut:{value:0},uStyle:{value:0},uDrape:{value:0}});
+            const mat=mkShader('P1335Fire',vs,fs,u,THREE.NormalBlending);
+            const mesh=new THREE.Mesh(g,mat);
+            mesh.visible=false;mesh.frustumCulled=false;mesh.renderOrder=4;
+            root.add(mesh);
+            fronts.push({kind:'pyre',active:false,age:0,dur:1,mesh,mat,pos,support});
+          }
+        }
+        function cast(M,x,z,r,life,evt){
+          const s=grab(fronts);
+          if(!s)return false;
+          const owner=findEnt(evt.ownerId);
+          const skin=M.skin || (owner && owner.classId==='pyromancer' && owner.skinId);
+          const style=skin==='m15_zuko' ? 1 : 0,layer=variants[style];
+          const paint=palettes[skins[skin]]||palettes[0];
+          const g=s.mesh.geometry,ar=s.pos.array,u=s.mat.uniforms;
+          g.setIndex(layer.index);
+          g.setAttribute('fire',layer.data);
+          g.setDrawRange(0,PERF?layer.half:layer.index.count);
+          const fy=floorY(x,z),visible=s.support.array;
+          ar.set(layer.base);
+          visible.fill(1);
+          u.uDrape.value=0;
+          // Sample terrain once, then drape each row above the same triangulated surface.
+          if(window.Crawl85?.active && Crawl85.phase==='crawl'){
+            // Use the same tread heights and void coverage as ground warnings.
+            // In the first frames before the bake, fall back to the route itself.
+            const C=window.Crawl85, gate=C.gateOpen ? 17.5 : (C.layout?.gateZ||0);
+            const floor=window.__P1015?.ready() ? window.__P1015 : null, nav=C.layout?.p155;
+            if(floor && u.p15Tex && floor.needs(x,z,r+.3))u.uDrape.value=1;
+            for(let i=0;i<3*S*S;i+=3){
+              const dx=ar[i]*r,dz=ar[i+2]*r,px=x+dx,pz=z+dz;
+              const cell=floor && floor.sample(px,pz);
+              const dy=(cell ? cell.y : floorY(px,pz))-fy;
+              const gap=cell ? cell.v>=.5 : C.layout && !C.isRawPointInWalkableUnion(px,pz,gate);
+              if(gap || pyreBlocked(nav,px,pz) || Math.abs(dy)>1.2+.68*Math.hypot(dx,dz))visible[i/3]=0;
+              else ar[i+1]=dy;
+            }
+            for(let i=3*S*S;i<layer.base.length;i+=3){
+              // Each column shares one planted point. Copy its coverage and
+              // height up the flame instead of checking the obstacle seven times.
+              if(layer.data.array[(i/3)*4+1]>0){
+                const prev=i-3*(LEN+1);
+                visible[i/3]=visible[prev/3];ar[i+1]=ar[prev+1];
+                continue;
+              }
+              if(pyreBlocked(nav,x+ar[i]*r,z+ar[i+2]*r)){visible[i/3]=0;continue;}
+              const a=clamp01(ar[i]*.5+.5)*N,b=clamp01(ar[i+2]*.5+.5)*N;
+              const ix=Math.min(N-1,a|0),iz=Math.min(N-1,b|0),k=(ix+S*iz)*3+1;
+              const dx=a-ix,dz=b-iz,j=ix+S*iz;
+              if(dx+dz<=1){
+                visible[i/3]=visible[j]*(1-dx-dz)+visible[j+1]*dx+visible[j+S]*dz;
+                ar[i+1]=ar[k]*(1-dx-dz)+ar[k+3]*dx+ar[k+3*S]*dz;
+              }else{
+                visible[i/3]=visible[j+S+1]*(dx+dz-1)+visible[j+1]*(1-dz)+visible[j+S]*(1-dx);
+                ar[i+1]=ar[k+3*S+3]*(dx+dz-1)+ar[k+3]*(1-dz)+ar[k+3*S]*(1-dx);
+              }
+            }
+          }
+          s.support.needsUpdate=true;
+          s.pos.needsUpdate=true;
+          u.uFuel.value=layer.fuel;
+          u.uStyle.value=style;
+          col(u.uColor,paint[0]);col(u.uCore,paint[1]);
+          u.uAge.value=0;
+          s.mesh.position.set(x,fy+.078,z);
+          s.mesh.scale.set(r,1,r);
+          s.mesh.visible=false;
+          setTiming(s,{w:.10,p:Math.max(.1,life-.57),d:.46,gt:true},0,0,0);
+          s.active=true;
+          return paint;
+        }
+        function tick(s,dt){
+          const u=s.mat.uniforms;
+          // A zone cancelled early jumps into the dissolve. Keep the flames moving continuously.
+          u.uAge.value=Math.min(s.age,u.uAge.value+dt);
+          u.uOut.value=clamp01((s.age-s.w-s.p)/s.d);
+          s.mesh.visible=true;
+        }
+        function warm(renderer){
+          if(renderer.capabilities.isWebGL2 && window.__P1015?.prepareField){
+            for(const s of fronts)if(!s.mat.uniforms.p15Tex)window.__P1015.prepareField(s.mat);
+          }
+          if(!renderer.initTexture)return;
+          renderer.initTexture(ashMap);
+          for(const v of variants)renderer.initTexture(v.fuel);
+        }
+        return {fronts,init,cast,tick,warm};
+      })();
+
       const mkPSys = (cap, alpha) => {
         const S = { cap, n: 0, alpha };
         ['px', 'py', 'pz', 'vx', 'vy', 'vz', 'age', 'life', 's0', 's1', 'rot', 'rotv', 'cr', 'cg', 'cb', 'ca', 'cell', 'drag', 'grav', 'str', 'sw', 'cx', 'cz', 'hot', 'gr', 'gg', 'gb', 'up', 'curve', 'fl']
@@ -159110,6 +159580,8 @@ composer: null,
           root.add(mesh);
           P.vol.push({ kind: 'vol', active: false, age: 0, dur: 1, mesh, mat });
         }
+        pyre1335.init(root);
+        P.pyre = pyre1335.fronts;
         for (let i = 0; i < SIZES.solid; i++) {
           const u = {
             uNoise: U_NOISE, uMap: { value: fallbackTex() }, uColor: { value: C3() }, uEdge: { value: C3() },
@@ -159153,10 +159625,11 @@ composer: null,
       const warmPrograms = () => {
         const R = window.Renderer3D;
         if (!P.ready || !R || !R.renderer || !R.scene || !R.camera || typeof R.renderer.compile !== 'function') return;
-        const lists = [P.sig, P.beam, P.vol, P.solid, P.slash];
+        const lists = [P.sig, P.beam, P.vol, P.solid, P.slash, P.pyre];
         const shown = [];
         lists.forEach((l) => { if (l[0] && !l[0].mesh.visible) { l[0].mesh.visible = true; shown.push(l[0].mesh); } });
         [P.add, P.alp].forEach((S) => { if (!S.mesh.visible) { S.mesh.visible = true; shown.push(S.mesh); } });
+        try { pyre1335.warm(R.renderer); } catch (_e) {}
         try { R.renderer.compile(R.scene, R.camera); P.warmed = true; } catch (_e) {}
         shown.forEach((m) => { m.visible = false; });
       };
@@ -159592,6 +160065,11 @@ composer: null,
           tpReset();
           const a = rnd() * TAU, rad = num(o.r, 1.5) * Math.sqrt(rnd());
           TP.x = s.cx + Math.cos(a) * rad; TP.z = s.cz + Math.sin(a) * rad; TP.y = s.cy + num(o.y0, 0.2) + rnd() * num(o.h, 0.4);
+          if (o.followGround && window.Crawl85?.active && Crawl85.phase === 'crawl') {
+            const cell = window.__P1015?.ready() && __P1015.sample(TP.x, TP.z);
+            if ((cell && cell.v >= .5) || pyreBlocked(Crawl85.layout?.p155,TP.x,TP.z)) continue;
+            TP.y += (cell ? cell.y : floorY(TP.x, TP.z)) - s.cy;
+          }
           TP.vy = num(o.rise, 1.4) * (0.6 + rnd() * 0.8); TP.vx = (rnd() - 0.5) * num(o.jit, 0.5); TP.vz = (rnd() - 0.5) * num(o.jit, 0.5);
           TP.up = num(o.up, 0); TP.sw = num(o.sw, 0); TP.cx = s.cx; TP.cz = s.cz; TP.drag = num(o.drag, 0.6);
           TP.life = num(o.life, 1.2) * (0.7 + rnd() * 0.6); TP.s0 = num(o.size, 0.3) * (0.7 + rnd() * 0.5); TP.s1 = TP.s0 * num(o.shrink, 0.5);
@@ -160066,6 +160544,8 @@ composer: null,
         // Class cast (ffxiv_140): wind-up sigil + signature move; the ultimate slot adds light + floor glow
         cast(T, x, z, ctx) {
           const M = T.M, slot = ctx.slot | 0, r = num(ctx.r, 3), big = slot >= 4 || ctx.mega;
+          // P1335. Flame Patch ignites at the target, including on a Mega cast.
+          if (slot === 3 && (M.base || M.key) === 'pyromancer') return;
           // Sanctuary already projects the complete window at the chosen point.
           // A second caster-sized sigil and Mega flash obscure a self-cast.
           if(slot===3 && (M.base==='priest'||M.key==='priest')){
@@ -160379,7 +160859,7 @@ composer: null,
       /* PATCH_P1142: a zone's effect goes into its own fade now (its emitters stop; what they already threw dies by itself) */
       const endZone1142 = (zid) => {
         if (!zid || !P.ready) return;
-        ['sig', 'beam', 'vol', 'solid', 'slash'].forEach((k) => P[k].forEach((s) => { if (s.active && s.zid === zid) { if (s.age < 0) release(s); else s.age = Math.max(s.age, s.w + s.p); } }));
+        LISTS.forEach((k) => P[k].forEach((s) => { if (s.active && s.zid === zid) { if (s.age < 0) release(s); else s.age = Math.max(s.age, s.w + s.p); } }));
         P.em.forEach((s) => { if (s.active && s.zid === zid) { s.end = null; s.age = s.dur; } });
         ZONE1144.ends.forEach((fn) => { try { fn(zid); } catch (_e) {} });
       };
@@ -160387,7 +160867,7 @@ composer: null,
          is already gone, and a list of functions to call when a zone is ended early */
       const ZONE1144 = {
         id: () => ZID1142,
-        over: (zid) => !!zid && !['sig', 'beam', 'vol', 'solid', 'slash', 'em'].some((k) => P[k].some((s) => s.active && s.zid === zid && (k === 'em' || s.age < s.w + s.p))),
+        over: (zid) => !!zid && !['sig', 'beam', 'vol', 'solid', 'slash', 'pyre', 'em'].some((k) => P[k].some((s) => s.active && s.zid === zid && (k === 'em' || s.age < s.w + s.p))),
         ends: []
       };
       const route = (evt) => {
@@ -160438,8 +160918,8 @@ composer: null,
       // ======================= 15. FRAME TICK =======================
       let warned = false;
       const warnOnce = (e) => { if (warned) return; warned = true; try { console.warn('[P152] VFX error (falling back to legacy visuals for that effect)', e); } catch (_e) {} };
-      const UPD = { sig: updSigil, beam: updBeam, vol: updVol, solid: updSolid, slash: updSlash };
-      const LISTS = ['sig', 'beam', 'vol', 'solid', 'slash'];
+      const UPD = { sig: updSigil, beam: updBeam, vol: updVol, solid: updSolid, slash: updSlash, pyre: pyre1335.tick };
+      const LISTS = ['sig', 'beam', 'vol', 'solid', 'slash', 'pyre'];
       const PACE1069 = 2; // PATCH_P1069
       const tickList = (list, fn, d, d0) => {
         for (let i = 0; i < list.length; i++) {
@@ -160667,7 +161147,7 @@ composer: null,
             GEO_EXT.push([name, build]);
             if (P.ready) { try { GEO[name] = shared(build(THREE)); } catch (_e) {} }
           },
-          L: { SG, BM, VL, SO, SL, BU, SM, emit, node, glow, hitring, light, ringPts, dens, rnd, rr, num, clamp01, TAU },
+          L: { pyre: pyre1335.cast, SG, BM, VL, SO, SL, BU, SM, emit, node, glow, hitring, light, ringPts, dens, rnd, rr, num, clamp01, TAU },
           D: { ink, line, circ, soft, pathStar, pathPoly, setHole, unsetHole },
           getSigilTex,
           G: { CLOUD: G_CLOUD, BURST: G_BURST, MOTES: G_MOTES, RAIN: G_RAIN },
@@ -164748,32 +165228,51 @@ composer: null,
         }
         N.cells = new Array(tmp.length);
         for (let i = 0; i < tmp.length; i++) N.cells[i] = tmp[i] ? Int32Array.from(tmp[i].sort((a, b) => a - b)) : null;
-        // P1294. Certify only whole subcells inside a non-gated route. A
-        // vertex within the minimum half-width proves the nearest segment
-        // is close enough too. Flat ends can veto that test, so skip their
-        // entire cells. Holes are still checked live, heights use full query.
-        const safe = N.walkInterior = new Uint16Array(tmp.length);
-        const step = CELL / 4, inset = Math.SQRT1_2 * step + 1e-6;
-        for (const P of N.prims) {
-          if (P.k !== 0 || P.gate || P.n < 2) continue;
-          let radius = Infinity;
-          for (let j = 0; j < P.n; j++) radius = Math.min(radius, P.w[j]);
-          radius -= inset;
-          if (!(radius > 0)) continue;
-          const base = P.idx << SEGBITS;
-          for (let j = 0; j < P.n - 1; j++) {
-            const x = P.x[j] - N.gx0, z = P.z[j] - N.gz0;
-            for (let v = Math.floor((z-radius)/step); v <= (z+radius)/step; v++) {
-              const dz = (v+0.5)*step-z;
-              for (let u = Math.floor((x-radius)/step); u <= (x+radius)/step; u++) {
-                const dx = (u+0.5)*step-x;
-                if (dx*dx + dz*dz >= radius*radius) continue;
-                const ci = (v >> 2)*N.gnx + (u >> 2), list = N.cells[ci];
-                const bit = 1 << ((v & 3)*4 + (u & 3));
-                if ((safe[ci] & bit) || !list || !list.includes(base | j)) continue;
-                if ((!P.capA && list.includes(base)) || (!P.capB && list.includes(base | (P.n-2)))) continue;
-                safe[ci] |= bit;
+        // P1337. A subcell is free only when one ungated primitive covers the
+        // entire square. Blockers stay live. Heights still use the exact query.
+        // Two words per 5-unit cell, one bit per 1/8 by 1/8 subdivision.
+        const safe = N.walkInterior = new Uint32Array(tmp.length * 2);
+        const step = CELL / 8, inset = Math.SQRT1_2 * step + 1e-6;
+        for (let ci = 0; ci < N.cells.length; ci++) {
+          const list = N.cells[ci];
+          if (!list) continue;
+          const x0 = N.gx0 + (ci % N.gnx)*CELL, z0 = N.gz0 + Math.floor(ci/N.gnx)*CELL;
+          for (let bit = 0; bit < 64; bit++) {
+            const x = x0 + ((bit & 7)+.5)*step, z = z0 + ((bit >> 3)+.5)*step;
+            let i = 0;
+            while (i < list.length) {
+              const pi = list[i] >> SEGBITS, P = N.prims[pi];
+              if (P.gate) { do { i++; } while (i < list.length && (list[i] >> SEGBITS) === pi); continue; }
+              if (P.k === 0) {
+                // Nearest distance anywhere in the square is at most near + inset.
+                // Every possible winner needs more width than that upper bound.
+                let near = Infinity, clearance = Infinity;
+                while (i < list.length && (list[i] >> SEGBITS) === pi) {
+                  const s = list[i++] & SEGMASK, ax = P.x[s], az = P.z[s];
+                  const dx = P.x[s+1]-ax, dz = P.z[s+1]-az, len2 = dx*dx + dz*dz;
+                  const dot = (x-ax)*dx+(z-az)*dz;
+                  const t = len2 > 1e-9 ? Math.max(0,Math.min(1,dot/len2)) : 0;
+                  const a = ax+t*dx-x, b = az+t*dz-z, d = Math.sqrt(a*a+b*b);
+                  near = Math.min(near, d);
+                  let w = Math.min(P.w[s], P.w[s+1]);
+                  if ((!s && !P.capA && dot <= inset*Math.sqrt(len2)) ||
+                      (s === P.n-2 && !P.capB && dot >= len2-inset*Math.sqrt(len2))) w = 0;
+                  // A segment too narrow for the square is harmless only if it
+                  // cannot win (d - inset exceeds the bound). Treat flat caps as zero width.
+                  clearance = Math.min(clearance, Math.max(w, d-inset));
+                }
+                if (!(near+inset < clearance)) continue;
+              } else if (P.k === 1) {
+                i++;
+                const dx = x-P.x, dz = z-P.z, r = P.r-inset;
+                if (!(r > 0 && dx*dx+dz*dz < r*r)) continue;
+              } else {
+                i++;
+                const dx = x-P.cx, dz = z-P.cz;
+                if (!(Math.abs(dx*P.s+dz*P.c)+inset < P.hd && Math.abs(dx*P.c-dz*P.s)+inset < P.hw)) continue;
               }
+              safe[ci*2+(bit >> 5)] |= 1 << (bit & 31);
+              break;
             }
           }
         }
@@ -164876,9 +165375,11 @@ composer: null,
       };
       const rawWalk = (N, x, z, open) => {
         if (N && N.walkInterior) {
-          const u = Math.floor((x-N.gx0)/(CELL/4)), v = Math.floor((z-N.gz0)/(CELL/4));
-          if (u >= 0 && v >= 0 && u < N.gnx*4 && v < N.gnz*4 &&
-              (N.walkInterior[(v >> 2)*N.gnx + (u >> 2)] & (1 << ((v & 3)*4 + (u & 3))))) return !inHole(N, x, z);
+          const u = Math.floor((x-N.gx0)/(CELL/8)), v = Math.floor((z-N.gz0)/(CELL/8));
+          if (u >= 0 && v >= 0 && u < N.gnx*8 && v < N.gnz*8) {
+            const ci = (v >> 3)*N.gnx + (u >> 3), bit = (v & 7)*8 + (u & 7);
+            if (N.walkInterior[ci*2 + (bit >> 5)] & (1 << (bit & 31))) return !inHole(N, x, z);
+          }
         }
         return query(N, x, z, open) >= 0 && !inHole(N, x, z);
       };
@@ -176166,51 +176667,15 @@ composer: null,
         EM(M, life, 3 + R * 0.7, G.MOTES, { x, z, r: R * 0.8, y0: 0.3, h: 0.9, rise: 0.35, jit: 0.3, cells: cells('bubble'), c1: 0xbbf7d0, c2: 0x86efac, size: 0.14, life: 2.2, a: 0.55, hot: 0.08, sw: 0 });
         return true;
       });
-      // PATCH_P175: Pyromancer Flame Patch - cracked molten ground, a field of uneven flickering flame tongues, flare-ups
-      // that keep re-erupting for the whole duration, rising embers and a low pall of smoke
-      let LSEED = 3;
-      const lrn = () => { LSEED = (LSEED * 16807) % 2147483647; return LSEED / 2147483647; };
-      SIGILS.p175_lava = (K) => {
-        LSEED = 3;
-        K.b().glow(240, 0.5);
-        for (let i = 0; i < 11; i++) {
-          let a = i / 11 * TAU + lrn() * 0.4, r = 16 + lrn() * 20;
-          const pts = [];
-          while (r < 244) { pts.push([Math.cos(a) * r, Math.sin(a) * r]); r += 14 + lrn() * 24; a += (lrn() - 0.5) * 0.55; }
-          K.r().path(pts, i % 3 ? 3.5 : 5.5, false);
-          if (pts.length > 4) {
-            const m = pts[Math.floor(pts.length / 2)], b = a + (lrn() < 0.5 ? 0.7 : -0.7), br = [m];
-            for (let k = 1; k < 4; k++) br.push([m[0] + Math.cos(b + (lrn() - 0.5) * 0.6) * k * 18, m[1] + Math.sin(b + (lrn() - 0.5) * 0.6) * k * 18]);
-            K.g().path(br, 2.2, false);
-          }
-        }
-        const c = K.ctx;
-        K.g();
-        for (let i = 0; i < 38; i++) { const a = lrn() * TAU, r = 30 + lrn() * 200, s = 3 + lrn() * 9; c.beginPath(); c.ellipse(SC + Math.cos(a) * r, SC + Math.sin(a) * r, s, s * (0.5 + lrn() * 0.5), lrn() * PI, 0, TAU); c.fill(); }
-        K.b().glow(80, 0.35);
-      };
+      // P1335. The target field carries the whole impact. Keep its true-radius hitring.
       wrapFieldAll('pyromancer', (M, x, z, fx, life, evt) => {
         if (!evt.flames) return false;
-        const R = Math.min(8.5, num(evt.radius, fx)), hold = Math.max(0.2, life - 0.8), core = 0xfbbf24;
-        SG(M, { x, z, r: R * 0.98, tex: tex('p175_lava'), spin: 0, a: 0.9, c1: 0xea580c, c2: 0xfde68a, core: 0xf97316, w: 0.35, p: hold, d: 0.8 });
-        GL(M, x, z, R, { c1: 0xf97316, c2: 0xb91c1c, a: 0.3, w: 0.4, p: hold, d: 0.8 });
-        const n = Math.min(18, Math.round(6 + R * 1.4));
-        for (let i = 0; i < n; i++) {
-          const a = i * 2.39996 + rnd() * 0.5, d = R * 0.9 * Math.sqrt((i + 0.5) / n), tall = (i % 4) === 0;
-          VL(M, { geo: 'flame', x: x + Math.sin(a) * d, z: z + Math.cos(a) * d, sx: tall ? rr(0.6, 0.85) : rr(0.28, 0.5), sy: tall ? rr(2.2, 3.1) : rr(0.8, 1.6), motion: 1, wobble: 0.45, fres: 1.4, scroll: rr(1.5, 2.3), a: rr(0.62, 0.85), core, w: 0.22 + rnd() * 0.2, p: Math.max(0.2, hold - i * 0.04), d: 0.5, delay: i * 0.035 });
-        }
-        const t0 = performance.now(), zid = X.ZONE.id();
-        const flare = () => {
-          if ((performance.now() - t0) * 0.001 > life - 0.9 || X.ZONE.over(zid)) return; /* PATCH_P1144 */
-          const a = rnd() * TAU, d = Math.sqrt(rnd()) * R * 0.85, px = x + Math.sin(a) * d, pz = z + Math.cos(a) * d;
-          VL(M, { geo: 'flame', x: px, z: pz, sx: rr(0.55, 0.8), sy: rr(2.4, 3.6), motion: 1, wobble: 0.5, fres: 1.3, scroll: 2.4, a: 0.85, core, w: 0.08, p: 0.22, d: 0.45 });
-          BU(M, px, 0.4, pz, 7, { cells: cells('ember', 'spark4'), spread: 'up', spd: 4.5, sw: 1.5, grav: -0.6, drag: 1.2, life: 0.9, size: 0.15, hot: 0.6 });
-          later(rr(0.3, 0.55), flare);
-        };
-        later(0.5, flare);
-        EM(M, life, 20 + R * 4, G.MOTES, { x, z, r: R * 0.9, rise: 2.4, up: 1.4, jit: 0.3, cells: cells('ember'), size: 0.15, life: 1.3, str: 0.02, a: 0.9, hot: 0.55 });
-        EM(M, Math.max(0.3, life - 0.9), 2 + R * 0.45, G.CLOUD, { x, z, y: 2.4, r: R * 0.7, h: 1.2, size: 2.6, rise: 0.55, out: 0.08, life: 3.0, a: 0.26, rotv: 0.02, tint: 0x292524, glow: 0xf97316, glowK: 0.28, sw: 0, drag: 1.0 });
-        LI(M, x, z, 1.0, 0.45, R * 2);
+        const R = Math.min(10, num(evt.radius, fx));
+        const paint = L.pyre(M, x, z, R, life, evt);
+        if (!paint) return false;
+        EM(M, Math.max(.2,life-.77), 8 + R * 2.6, G.MOTES, { x, z, r: R * .83, y: .12, y0: .06, rise: 2.45, up: 1.15, jit: .76,
+          cells: cells('ember'), c1: paint[1], c2: paint[0], size: .215, life: 1.02, str: .042, a: .96, hot: .63, followGround: true });
+        LI(M, x, z, 0.31, 0.36, R * 1.5);
         return true;
       });
 
@@ -189586,6 +190051,17 @@ composer: null,
       window.__P1015 = {
         take,
         needs, // PATCH_P1133
+        // P1335. A single draw contains floor and elevated parts. Its vertex
+        // shader supplies p15V / p15Y instead of lifting the entire mesh.
+        prepareField(mat) {
+          const fragment=pf(mat.fragmentShader);
+          if(!fragment)return;
+          mat.fragmentShader=fragment;
+          mat.uniforms.p15Tex=U_TEX;
+          mat.uniforms.p15Map=U_MAP;
+          mat.userData._p15=0;
+          mat.needsUpdate=true;
+        },
         ready: () => !!(M.ok && onCrawl() && window.Crawl85 && Crawl85.layout === M.layout),
         state: M,
         sample: (x, z) => { if (!M.ok) return null; const i = Math.floor((x - M.x0) / M.cell), j = Math.floor((z - M.z0) / M.cell); if (i < 0 || j < 0 || i >= M.w || j >= M.h) return null; const o = (j * M.w + i) * 4; return { y: M.data[o], v: M.data[o + 1] % 2, riser: M.data[o + 1] >= 2, lo: M.data[o + 2], hi: M.data[o + 3] }; },
@@ -216438,6 +216914,30 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     pumpOn();
   };
 
+  // P1339. Body and outfit surfaces deform with the skeleton. In r128
+  // an attached leaf at local identity only needs its parent's current
+  // world matrix and the inverse of that matrix. Keep both copies private.
+  // Reuse one inverse for consecutive parts on the same moving parent.
+  const skinWorld = new THREE.Matrix4(), skinInverse = new THREE.Matrix4();
+  function followSkinParent(force) {
+    const p = this.position, q = this.quaternion, s = this.scale;
+    if (!this.matrixAutoUpdate || this.updateMatrix !== THREE.Object3D.prototype.updateMatrix ||
+        this.children.length || this.bindMode !== 'attached' || !this.parent ||
+        p.x !== 0 || p.y !== 0 || p.z !== 0 || q.x !== 0 || q.y !== 0 || q.z !== 0 || q.w !== 1 ||
+        s.x !== 1 || s.y !== 1 || s.z !== 1) {
+      return THREE.SkinnedMesh.prototype.updateMatrixWorld.call(this, force);
+    }
+    const parent = this.parent.matrixWorld;
+    if (!skinWorld.equals(parent)) {
+      skinWorld.copy(parent);
+      skinInverse.copy(parent).invert();
+    }
+    this.matrix.identity();
+    this.matrixWorld.copy(parent);
+    this.matrixWorldNeedsUpdate = false;
+    this.bindMatrixInverse.copy(skinInverse);
+  }
+
   function instance(tpl) {
     const K = tpl.K, c = K.root.clone(true);
     const by = {}; c.traverse((o) => { if (o.name && !by[o.name]) by[o.name] = o; });
@@ -216450,7 +216950,11 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     const own = (m) => { if (!m) return m; if (mm.has(m)) return mm.get(m); const x = m.clone(); x.userData.shared = false; mm.set(m, x); return x; };
     const heads = [];
     c.traverse((o) => {
-      if (o.isSkinnedMesh) o.bind(o.name === 'tail' ? tsk : sk, o.bindMatrix);
+      if (o.isSkinnedMesh) {
+        o.bind(o.name === 'tail' ? tsk : sk, o.bindMatrix);
+        if (THREE.REVISION === '128' && o.updateMatrixWorld === THREE.SkinnedMesh.prototype.updateMatrixWorld)
+          o.updateMatrixWorld = followSkinParent;
+      }
       if (o.material) o.material = Array.isArray(o.material) ? o.material.map(own) : own(o.material);
       if (o.isMesh || o.isPoints) { o.userData.ng198 = true; o.userData._p118HasOutline = true; }
       if (/^head\d:(skin|lashes)$/.test(o.name) && o.morphTargetInfluences) heads.push(o);   // P525 lashes blink with the lid
@@ -217455,15 +217959,75 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     Q1.setFromEuler(E1);
     foot.quaternion.slerp(Q2.multiply(Q1), w);
   }
-  function applyStride(inst, a, m, style, w) {
+  // P1340. Match the visible steps. The game and camera still travel on
+  // the continuous walkable slope. Read the same baked heights as the
+  // ground spells, without raycasts or new objects in the animation loop.
+  function soleLevel(map, x, z, floor) {
+    const sx = (x - map.x0) / map.cell - .5, sz = (z - map.z0) / map.cell - .5;
+    const i = Math.floor(sx), j = Math.floor(sz);
+    if (i < 0 || j < 0 || i + 1 >= map.w || j + 1 >= map.h) return NaN;
+    const d = map.data, a = (j * map.w + i) * 4, b = a + map.w * 4;
+    if (d[a+1] % 2 || d[a+5] % 2 || d[b+1] % 2 || d[b+5] % 2) return NaN;
+    const u = sx - i, v = sz - j;
+    const lo = Math.min(d[a], d[a+4], d[b], d[b+4]);
+    const hi = Math.max(d[a], d[a+4], d[b], d[b+4]);
+    const y = (d[a] + (d[a+4] - d[a]) * u) * (1-v) + (d[b] + (d[b+4] - d[b]) * u) * v;
+    // At a riser the weight should settle on either tread, not halfway
+    // through the lip. Keep ramps and flat landings continuous.
+    if (hi - lo > .45 || Math.abs(y - floor) > .52) return NaN;
+    return hi - lo > .14 ? lo + (hi - lo) * sm(((y - lo) / (hi - lo) - .12) / .66) : y;
+  }
+  function fitSole(map, inst, m, target, pitch, yaw, floor) {
+    const root = inst.rootMesh, shape = inst.tpl.K.root.scale, world = inst.worldScale || 1;
+    const sx = shape.x * root.scale.x * world, sy = shape.y * root.scale.y * world, sz = shape.z * root.scale.z * world;
+    const c = Math.cos(root.rotation.y), s = Math.sin(root.rotation.y);
+    const x = root.position.x + c * sx * target.x + s * sz * target.z;
+    const z = root.position.z - s * sx * target.x + c * sz * target.z;
+    const f = Math.sin(yaw) * m.ls * sx, g = Math.cos(yaw) * m.ls * sz;
+    const dx = c*f + s*g, dz = -s*f + c*g;
+    const heel = soleLevel(map, x - dx*.085, z - dz*.085, floor);
+    // A sideways plant can put one side of the boot on the upper step.
+    const sole = Math.max(
+      soleLevel(map, x + dx*.07 - dz*.045, z + dz*.07 + dx*.045, floor),
+      soleLevel(map, x + dx*.07 + dz*.045, z + dz*.07 - dx*.045, floor));
+    const toe = soleLevel(map, x + dx*.25, z + dz*.25, floor);
+    if (!(sy > .1) || !Number.isFinite(heel + sole + toe)) return pitch;
+    if (Math.max(Math.abs(heel - floor), Math.abs(sole - floor), Math.abs(toe - floor)) < .01) return pitch;
+    const unit = sy * m.ls;
+    // Turn the ankle on the slope, keep the sole clear of a higher tread.
+    // Ease out of contact on the free leg to preserve the original kick.
+    const free = sm((target.y - m.pel.y - m.ankle) / (.16 * m.ls));
+    const tilt = cl((heel - toe) / (.335 * unit), -.32, .32);
+    const edge = unit * Math.sin(tilt);
+    const support = Math.max(heel - .085 * edge, sole + .07 * edge, toe + .25 * edge);
+    const height = support + (Math.max(sole, floor) - support) * free * .68;
+    target.y += cl((height - floor) / sy, -.32 * m.ls, .45 * m.ls);
+    return pitch + tilt * (1 - free);
+  }
+
+  function gradeAt(map, x, z, floor) {
+    // Sample across a whole step so a planted foot crossing a lip cannot
+    // drive the body up and down. Treat a drop beside a ledge as level.
+    const dx = soleLevel(map, x + .65, z, floor) - soleLevel(map, x - .65, z, floor);
+    const dz = soleLevel(map, x, z + .65, floor) - soleLevel(map, x, z - .65, floor);
+    return sm((Math.max(Math.abs(dx) || 0, Math.abs(dz) || 0) - .06) / .26);
+  }
+  function applyStride(inst, a, m, style, w, map, floor, dt) {
     const J = inst.J, pel = J.pelvis.position, ls = m.ls, f = a.side;
-    const l = stepTarget(a, m, style, false, V3);
-    const r = stepTarget(a, m, style, true, V4);
+    let l = stepTarget(a, m, style, false, V3);
+    let r = stepTarget(a, m, style, true, V4);
+    if (map) {
+      l = fitSole(map, inst, m, V3, l, a.xDir * .25 - .05, floor);
+      r = fitSole(map, inst, m, V4, r, a.xDir * .25 + .05, floor);
+    }
+    const grade = map ? gradeAt(map, a.x, a.z, floor) : 0;
+    a.grade = (a.grade || 0) + (grade - (a.grade || 0)) * (1 - Math.exp(-dt * 14));
+    if (a.grade < .001) a.grade = 0;
     const spring = a.swing * a.swing;
-    const rise = spring * spring * (.052 + .075 * a.run) * (1 - .32 * f);
+    const rise = spring * spring * (.052 + .075 * a.run) * (1 - .32 * f) * (1 - .68 * a.grade);
     pel.x += (m.pel.x - ls * .03 * a.sway - pel.x) * w;
     pel.z += (m.pel.z - pel.z) * w;
-    pel.y += (m.pel.y + ls * (-.089 - .027 * f + rise) - pel.y) * w;
+    pel.y += (m.pel.y + ls * (-.089 - .027 * f - .065 * a.grade + rise) - pel.y) * w;
     const p = J.pelvis.rotation;
     p.y += (.12 * a.swing * a.zDir - p.y) * w;
     p.z += (-.026 * a.sway - p.z) * w;
@@ -217476,7 +218040,12 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
       H.copy(side ? m.hipR : m.hipL).applyQuaternion(QP).add(pel).sub(to);
       down = Math.max(down, H.y - Math.sqrt(Math.max(0, reach * reach - H.x * H.x - H.z * H.z)));
     }
-    pel.y -= Math.min(.08 * ls, down) * w;
+    // Let the supporting knee take the drop to a lower step. Ease the
+    // extra compression back out instead of bouncing the torso at toe-off.
+    const extra = Math.min(down, .15 * ls) * a.grade;
+    const prev = a.drop || 0;
+    a.drop = prev + cl(extra - prev, -dt * .75 * ls, dt * 1.35 * ls);
+    pel.y -= (Math.min(.08 * ls, down) * (1 - a.grade) + a.drop) * w;
     legIK(inst, m, 0, V3, w, inst.REST);
     legIK(inst, m, 1, V4, w, inst.REST);
     placeBoot(J.thigh_l, J.calf_l, J.foot_l, l, a.xDir * .25 - .05, w);
@@ -217569,11 +218138,18 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     h.cw = cw;
     const clip = h.clip, full = !!(clip && (clip.full || h.kind === 'death'));
 
-    let walk = null;
+    let walk = null, map = null, floor = 0;
     if (J.foot_l && J.foot_r) {
       J.foot_l.quaternion.identity(); J.foot_r.quaternion.identity();
       const ground = !F && alive && !stun && !seated && !u?.untargetable && window.Game?.players?.includes(u);
       walk = stride(inst, h, dt, mb, S, ground);
+      if (!walk.weight) walk.drop = walk.grade = 0;
+      const field = window.__P1015, pos = inst.rootMesh.position;
+      if (ground && !full && field?.ready() && field.needs(pos.x, pos.z, 1.6)) {
+        // Crawl height may be added to the visual root after this pose.
+        floor = Crawl85.getFloorY(pos.x, pos.z);
+        if (Number.isFinite(floor)) map = field.state;
+      }
     }
     // ---- class base: stance (combat, idle) and run carry
     const A = h.A, st = P.stance, rv = P.runV, rn = P.run, id = P.idle;
@@ -217665,11 +218241,22 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
       QP.copy(J.pelvis.quaternion);
       const rest = R;
       V3.set(m.hipL.x + V[C.fL] * ls, m.ankle + V[C.fL + 1] * ls * (V[C.fL + 1] > 0 ? lift : 1), m.hipL.z + V[C.fL + 2] * ls).add(base0);
-      legIK(inst, m, 0, V3, lowW, rest);
       V4.set(m.hipR.x + V[C.fR] * ls, m.ankle + V[C.fR + 1] * ls * (V[C.fR + 1] > 0 ? lift : 1), m.hipR.z + V[C.fR + 2] * ls).add(base0);
+      const planted = map && !clip && walk.weight < 1;
+      const left = planted ? fitSole(map, inst, m, V3, 0, -.05, floor) : 0;
+      const right = planted ? fitSole(map, inst, m, V4, 0, .05, floor) : 0;
+      legIK(inst, m, 0, V3, lowW, rest);
       legIK(inst, m, 1, V4, lowW, rest);
+      if (planted) {
+        const incline = sm(Math.max(Math.abs(left), Math.abs(right),
+          Math.abs(V3.y - V4.y) / ls, Math.abs(floor - soleLevel(map, walk.x, walk.z, floor)) || 0) / .12);
+        if (incline > 0) {
+          placeBoot(J.thigh_l, J.calf_l, J.foot_l, left, -.05, lowW * incline);
+          placeBoot(J.thigh_r, J.calf_r, J.foot_r, right, .05, lowW * incline);
+        }
+      }
     }
-    if (walk?.weight > .001) applyStride(inst, walk, m, S, walk.weight * (full ? 1 - cw : 1));
+    if (walk?.weight > .001) applyStride(inst, walk, m, S, walk.weight * (full ? 1 - cw : 1), map, floor, dt);
     // ---- root motion (visual only: spins, leaps, lunges, falls)
     const rw = clip ? (full ? Math.max(cw, h.kind === 'death' ? 1 : 0) : cw * (1 - mb)) * (seated ? 0 : 1) : 0;
     const ro = inst.root;
@@ -275037,7 +275624,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     for (const [key, m] of Object.entries(MECHS)) if (m.commands) cast[key] = m.commands;
     const clips = new Map(), spoken = new Set();
     function getClip(key, cue) {
-      const url = 'music/voice_' + key + '_' + cue + '.mp3?v=' + (MECHS[key].commands ? '1311' : '1280');
+      const url = 'music/voice_' + key + '_' + cue + '.mp3?v=' + (MECHS[key].commands ? '1341' : '1280');
       if (!clips.has(url)) clips.set(url, new Audio(url));
       return clips.get(url);
     }
