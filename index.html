@@ -1309,7 +1309,7 @@ html body #hud-root [data-hud-front],html body #sl-chat-wrap[data-hud-front]{z-i
     <section id="mm-home" class="mm-scr mm-on">
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
-      <small id="mm-version">v2026.12.19.2</small>
+      <small id="mm-version">v2026.12.19.3</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -8639,11 +8639,16 @@ const SandsPatrol=(()=>{
     return true;
   }
   function basic(e,tgt){
-    const k=e.archDef.sands;
+    const k=e.shape==='paul'?'paul':e.archDef.sands;
     if(k==='ion'||k==='rifle'){
       VFX.spawn({kind:'beam',x1:e.x,z1:e.z,x2:tgt.x,z2:tgt.z,
-        color:k==='ion'?0x66d6ff:0xffe49b,width:k==='ion'?.078:.042,dur:.16,style:k==='ion'?'lightning':'blaster'});
+        color:k==='ion'?0x66d6ff:0xffe49b,width:k==='ion'?.105:.068,dur:.23,style:k==='ion'?'lightning':'blaster'});
     }else if(k==='wind')VFX.spawn({kind:'projectile',x1:e.x,z1:e.z,x2:tgt.x,z2:tgt.z,color:0xe1eddc});
+    else if(k==='knife'||k==='club'||k==='paul'){
+      const dx=tgt.x-e.x,dz=tgt.z-e.z;
+      SandsFlurry.emit(k==='knife'?'cut':k==='club'?'crush':'crys',{
+        x:e.x,z:e.z,angle:Math.atan2(dx,dz),length:Math.hypot(dx,dz)});
+    }
   }
   function finish(e,c,tier){
     const k=c.sands,zones=[];
@@ -8684,7 +8689,7 @@ if(typeof module!=='undefined')module.exports=SandsPatrol;
 // and disposal are managed by VFX like other short attacks.
 const SandsFlurry=(()=>{
   const {sin,cos,PI}=Math;
-  const durations={knife:.51,club:.71,rifle:.33,wind:.91,ion:.64,tremor:.74};
+  const durations={knife:.51,club:.71,rifle:.33,wind:.91,ion:.64,tremor:.74,cut:.37,crush:.49,crys:.48};
   const vertexShader=`
     attribute vec3 dye;
     attribute vec4 ribbon;
@@ -8711,6 +8716,14 @@ const SandsFlurry=(()=>{
     VFX.spawn({kind:'sands_trail',style,x:z.x,z:z.z,length:z.length,angle:z.angle,
       width:z.width,radius:z.radius,halfAngle:z.halfAngle,dur:durations[style]});
   }
+  function material(progress){
+    return new THREE.ShaderMaterial({uniforms:{progress},vertexShader,fragmentShader,
+      transparent:true,side:THREE.DoubleSide,depthWrite:false,toneMapped:false});
+  }
+  function prepare(P){
+    // Retain one program reference between strikes. The pool owns its lifetime.
+    P.field(P.layer,'sands_flurry_preload',0,material({value:0}),1).visible=false;
+  }
   function create(sys,e){
     if(!durations[e.style]||!Renderer3D.vfxGroup)return;
     const low=Renderer3D.quality==='low',noise=SandsPaint.random(8243+Math.round(e.x*40+e.z*13));
@@ -8735,15 +8748,36 @@ const SandsFlurry=(()=>{
         }
       }
     }
-    function grit(x,z,count,distance,depth){
+    function grit(x,z,count,distance,depth,delay=0){
       for(let i=0;i<(low?count*.53:count);i++){
         const spin=noise()*2*PI,r=(.41+.59*noise())*distance,drop=noise()*.74+.12;
-        const phase=.17*noise(),size=.019+noise()*.047;
+        const phase=delay+.17*noise(),size=(delay?1.75:1)*(.019+noise()*.047);
         stroke(6,t=>[x+cos(spin)*r*t,.044+4*t*(1-t)*drop,z+(sin(spin)*r+depth)*t],
-          size,noise()<.44?0x8b4632:0xffdc8d,.91,phase,.53,.14+size,noise()*.79);
+          size,noise()<.44?0x8b4632:0xffdc8d,.91,phase,.53-delay*.7,.14+size,noise()*.79);
       }
     }
-    if(e.style==='wind'){
+    if(e.style==='cut'||e.style==='crys'){
+      // The Fedaykin cut across the target. Paul's high backhand follows
+      // the first stroke, with a longer spice-blue glint along the edge.
+      const royal=e.style==='crys',d=Math.max(.65,e.length),w=royal?1.76:1.38;
+      for(let j=0;j<=(royal?1:0);j++){
+        const path=t=>[(j?-1:1)*w*(2*t-1),j?.66+1.62*t:2.35-1.52*t,
+          d-.32-.72*(2*t-1)**2+.24*sin(t*PI)];
+        stroke(18,path,royal?.31:.23,royal?0x168cf3:0x986044,.94,j*.24,.26,.59,.88);
+        stroke(18,path,royal?.115:.099,royal?0xbfffff:0xfff4ce,1,j*.24,.26,.46,.88);
+      }
+      for(let i=0;i<(low?5:9);i++){
+        const x=(noise()-.5)*2.6,h=noise()*1.75-.8;
+        stroke(4,t=>[x*t,1.28+t*h-.43*t*t,d-.24+.45*t],.04,
+          royal?0x7edfff:0xffd89b,.98,.16+noise()*.13,.39,.19,.38);
+      }
+    }else if(e.style==='crush'){
+      const d=Math.max(.6,e.length)-.26;
+      const drop=t=>[-1.54*(1-t*t),2.55-2.43*t*t,d-1.12*(1-t)**2];
+      stroke(14,drop,.22,0x9d4c25,.86,0,.24,.33);
+      stroke(14,drop,.13,0xffedbb,1,0,.24,.37);
+      grit(0,d,40,1.67,.18,.19);
+    }else if(e.style==='wind'){
       const len=e.length||e.radius||12,width=e.width||4.74;
       for(let i=0;i<(low?10:17);i++){
         const a=(noise()-.5)*width*.79,h=noise()*.68+.37,seed=noise()*6;
@@ -8802,15 +8836,14 @@ const SandsFlurry=(()=>{
     geo.setIndex(index);
     for(const [k,a,n] of [['position',pts,3],['dye',ink,3],['ribbon',uv,4]])
       geo.setAttribute(k,new THREE.Float32BufferAttribute(a,n));
-    const mat=new THREE.ShaderMaterial({uniforms:{progress},vertexShader,fragmentShader,
-      transparent:true,side:THREE.DoubleSide,depthWrite:false});
+    const mat=material(progress);
     const mesh=new THREE.Mesh(geo,mat);
     mesh.name='sands_'+e.style;mesh.userData._p85NoLift=true;
     mesh.position.set(e.x,base,e.z);mesh.renderOrder=13;
     Renderer3D.vfxGroup.add(mesh);
     sys.items.push({kind:e.kind,mesh,progress,age:0,dur:e.dur});
   }
-  return {create,emit};
+  return {create,emit,prepare};
 })();
 
 // paul/terrain.js
@@ -9184,7 +9217,7 @@ const SandsWorm = (() => {
     }
     // Count actual steps during the listening window. Casting, pushing into
     // walls, idle corrections and knockbacks do not feed the thumper.
-    const seconds=Math.min(s.t,listenUntil)-Math.max(s.t-dt,thumper);
+    const seconds=Math.min(s.t,listenUntil)-Math.max(s.t-dt,thumper+(s.settle||0));
     s.prev=team.map(h=>{
       const p={id:h.id,x:h.x,z:h.z}, old=s.prev.find(q=>q.id===h.id);
       if(!old || seconds<=0 || T.stone(h,rocks) ||
@@ -9232,23 +9265,33 @@ const SandsWorm = (() => {
   function lock(team,rocks,seed,pass){
     if(!team.length || !team.every(h=>!h.forced && valid(h,rocks)))return null;
     const target=team[(seed+pass-1)%team.length];
-    // Try three widely spaced headings before finer adjustments. Rotating
-    // the set each pass also varies the attack on a solo hero near the rim.
-    for(let i=0;i<36;i++){
-      const a=(seed%360+pass*140+(i%3)*60+Math.floor(i/3)*5)*Math.PI/180;
+    // A seeded triangle gives three distinct crossings even if the party
+    // dodges to the same edge each time. Keep the angle and shift the lane.
+    const turn=seed%2?120:-120;
+    const heading=seed%360+140+(pass-1)*turn;
+    // A lane near the rim may leave only the inward route. Test the actual
+    // travel budget for everyone, including the selected target.
+    // Current rides clear all rocks. For obstructed test layouts, search
+    // outward from the preferred heading until a direct exit is available.
+    for(let i=0;i<60;i++){
+      const adjust=3*Math.ceil(i/2)*(i%2?1:-1);
+      const a=(heading+adjust)*Math.PI/180;
       const lane={id:target.id,ux:Math.cos(a),uz:Math.sin(a),offset:0,warning:2.5};
-      lane.offset=across(lane,target);
-      // Keep both escape arcs usable even when the target hugs the rim.
-      if(Math.abs(lane.offset)>T.radius/2)continue;
-      lane.offset=Math.max(-4.5,Math.min(4.5,lane.offset));
-      const safe=team.every(h=>{
-        if(!inLane(across(lane,h)))return true;
-        const p=dodge(lane,h,rocks);
-        if(!p)return false;
-        lane.warning=Math.max(lane.warning,budget(h,p));
-        return true;
-      });
-      if(safe)return {kind:'ride',t:0,seed,pass,lane,hit:[],prev:positions(team)};
+      const side=across(lane,target);
+      const offset=Math.sign(side)*Math.max(Math.min(4.5,Math.abs(side)),Math.abs(side)-half+.75);
+      for(const shift of [0,1,-1,2,-2,3,-3,4,-4,5,-5,6,-6]){
+        lane.offset=offset+shift;
+        if(Math.abs(lane.offset)>8 || Math.abs(side-lane.offset)>=half)continue;
+        lane.warning=2.5;
+        const safe=team.every(h=>{
+          if(!inLane(across(lane,h)))return true;
+          const p=dodge(lane,h,rocks);
+          if(!p)return false;
+          lane.warning=Math.max(lane.warning,budget(h,p));
+          return true;
+        });
+        if(safe)return {kind:'ride',t:0,seed,pass,lane,hit:[],prev:positions(team)};
+      }
     }
     return null;
   }
@@ -9358,7 +9401,7 @@ const SandsEncounter=(()=>{
     if(v.kind==='silence')return null;
     if(v.kind==='come'){
       if(d<=v.range-.7)return {x:h.x,z:h.z};
-      return {x:b.x+(h.x-b.x)*(v.range-1.4)/d,z:b.z+(h.z-b.z)*(v.range-1.4)/d};
+      return {x:b.x+(h.x-b.x)*(v.range-.85)/d,z:b.z+(h.z-b.z)*(v.range-.85)/d};
     }
     if(d>=v.range+1)return {x:h.x,z:h.z};
     // Test directions around the boss. A hero at the rim can run diagonally
@@ -9394,13 +9437,16 @@ const SandsEncounter=(()=>{
       v.warning=1.8;v.duration=4.8;
     }else{
       v.anchor={x:boss.x,z:boss.z};
-      v.range=kind==='come'?9:11;
-      v.warning=kind==='silence'?2.8:2.5;
+      const gather=kind==='come';
+      v.range=gather?5.5-2*state.pressure:11;
+      v.warning=gather?2.1-.65*state.pressure:kind==='silence'?2.8:2.5;
       for(const h of team){
         if(kind==='kneel'||kind==='silence')break;
         const dest=voiceGoal(v,h);
         if(!dest||h.forced||!(h.speed>0))return null;
-        v.warning=Math.max(v.warning,Math.ceil(4*(1.25+distance(h,dest)/h.speed))/4);
+        const reaction=gather?.85-.4*state.pressure:1.25;
+        const resolution=gather?10:4;
+        v.warning=Math.max(v.warning,Math.ceil(resolution*(reaction+distance(h,dest)/h.speed))/resolution);
       }
       v.duration=.85;
     }
@@ -9412,6 +9458,36 @@ const SandsEncounter=(()=>{
     // position history or simulating a second worm on each guest.
     return s.kind==='call'?{kind:s.kind,at:t-s.t,active:s.active,next:s.next,due:s.due,trail:s.trail,first:s.hunted[0]}:
       {kind:s.kind,at:t-s.t,lane:s.lane,pass:s.pass};
+  }
+  // Ground stays locked to the first beat. All overlapping patches count once.
+  function sinking(v,h,pad=0){
+    return !T.stone(h,v.rocks)&&v.pits.some(p=>distance(h,p)<v.pitRadius+pad);
+  }
+  function exitSand(v,h){
+    if(!sinking(v,h,.35))return h;
+    for(let d=v.pitRadius+.55;d<=h.speed*(W.thumper-.64);d+=.35){
+      for(let i=0;i<40;i++){
+        const a=Math.atan2(-h.z,-h.x)+i*Math.PI/20;
+        const p={x:h.x+d*Math.cos(a),z:h.z+d*Math.sin(a)};
+        if(T.open(h,p,v.rocks)&&!sinking(v,p,.45))return p;
+      }
+    }
+  }
+  function markSand(s,party){
+    const v=s.view;
+    v.pits=party.filter(h=>!h.untargetable&&!T.stone(h,v.rocks))
+      .map(h=>({x:+h.x.toFixed(2),z:+h.z.toFixed(2)}));
+    s.worm.settle=.4;
+    for(let r=2.4+.8*s.pressure;r>=1;r-=.25){
+      v.pitRadius=+r.toFixed(2);
+      const exits=party.map(h=>exitSand(v,h));
+      if(exits.every(Boolean)){
+        party.forEach((h,i)=>s.paths.set(h.id,exits[i]));
+        return;
+      }
+    }
+    // Extremely slow or pinned party. Keep the listening phase fair.
+    v.pits=[];
   }
   function emerge(s,team,events){
     const v=s.view,party=team.map(h=>({...h,...clamp(h,v.rocks,1.2)}));
@@ -9429,6 +9505,7 @@ const SandsEncounter=(()=>{
       s.worm=W.call(party,v.rocks);
       s.nextTick=W.thumper+1.15;
       if(!s.worm)return false;
+      markSand(s,party);
       v.worm=publicWorm(s.worm,s.t);
     }
     v.formed=true;v.formedAt=s.t;
@@ -9437,6 +9514,7 @@ const SandsEncounter=(()=>{
       if(distance(h,team[i])>.001)events.push({kind:'lift',id:h.id,x:h.x,z:h.z});
     }
     events.push({kind:'rise'});
+    if(s.openingCall)events.push({kind:'drum'});
     return true;
   }
   function voiceFailed(v,h){
@@ -9457,9 +9535,15 @@ const SandsEncounter=(()=>{
       if(s.t>=v.forecast&&!emerge(s,team,events))s.done=true;
     }else if(s.worm){
       const before=s.worm;
+      if(v.kind==='call'&&before.t<W.thumper&&before.t+dt>=W.thumper){
+        for(const h of team)if(!h.untargetable&&sinking(v,h))events.push({kind:'collapse',id:h.id});
+      }
       // A stationary party still has to heal through the vibrations.
       if(v.kind==='call')while(s.nextTick<=Math.min(W.listenUntil,before.t+dt)){
-        for(const h of team)if(!h.untargetable&&!T.stone(h,v.rocks))events.push({kind:'tremor',id:h.id});
+        for(const h of team)if(!h.untargetable){
+          if(!T.stone(h,v.rocks))events.push({kind:'tremor',id:h.id});
+          else if(s.openingCall)events.push({kind:'rumble',id:h.id});
+        }
         s.nextTick+=2.35;
       }
       const next=W.step(before,dt,team,v.rocks);
@@ -9482,7 +9566,13 @@ const SandsEncounter=(()=>{
           for(const h of team)if(!h.untargetable)events.push({kind:sheltered(v,h)?'sheltered':'storm',id:h.id});
           s.nextTick+=.75;
         }
-      }else if(v.active&&v.kind!=='shield'){
+      }else if(v.active&&v.kind==='shield'){
+        // Three spaced beats, independent of the owner's reflection budget.
+        while(s.nextTick<v.duration&&elapsed>=s.nextTick){
+          for(const h of team)if(!h.untargetable)events.push({kind:'shieldPulse',id:h.id});
+          s.nextTick+=1.6;
+        }
+      }else if(v.active){
         for(const h of team){
           if(!h.untargetable&&!s.damaged.has(h.id)&&voiceFailed(v,h)){
             s.damaged.set(h.id,true);events.push({kind:'disobey',id:h.id,command:v.kind});
@@ -9496,6 +9586,11 @@ const SandsEncounter=(()=>{
   function goal(s,h){
     if(!s||s.done||h.forced)return null;
     const v=s.view;
+    if(s.worm?.kind==='call'&&s.worm.t<W.thumper&&!h.untargetable){
+      if(!sinking(v,h,.25))return {x:h.x,z:h.z};
+      const dest=s.paths.get(h.id);
+      return dest&&T.open(h,dest,v.rocks)?dest:exitSand(v,h);
+    }
     if(s.worm)return W.goal(s.worm,h,v.rocks);
     if(v.kind==='storm'&&v.formed){
       const path=s.paths.get(h.id);
@@ -11752,11 +11847,11 @@ function makeSandsShield(P){
       float streak=pow(1.-abs(band*2.-1.),8.);
       float line=1.-smoothstep(.0,.018,abs(band-.38));
       float aura=pow(max(.0,edge),1.93);
-      float s=clamp(.17+streak*.47+line*.58+aura*1.08,0.,1.);
+      float s=clamp(.125+streak*.49+line*.62+aura*1.29,0.,1.);
       vec3 cold=mix(vec3(.12,.48,1.),vec3(.43,.99,1.),s);
       vec3 hot=mix(vec3(.76,.02,.015),vec3(1.,.36,.16),s);
       vec3 response=mix(cold,hot,armed)+.36*flash*(.36+.64*aura)+line*.43;
-      gl_FragColor=vec4(response,gain*min(.95,.94*s+.29*flash));
+      gl_FragColor=vec4(response,gain*min(.95,.91*s+.18*flash));
     }`,`
     #include <common>
     #include <skinning_pars_vertex>
@@ -11773,7 +11868,7 @@ function makeSandsShield(P){
       vec4 v=modelViewMatrix*vec4(transformed,1.);
       p=(modelMatrix*vec4(transformed,1.)).xyz-vec3(0.,height,0.);
       edge=1.-max(0.,dot(n,normalize(-v.xyz)));
-      v.xyz+=n*(.023+.027*flash+.004*sin(10.*time+p.y));
+      v.xyz+=n*(.045+.048*flash+.005*sin(10.*time+p.y));
       gl_Position=projectionMatrix*v;
     }`,{side:THREE.FrontSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
   const skin=P.own(mat.clone());
@@ -11912,7 +12007,63 @@ function makeSandsThumper(P){
   P.part(dust,'sands_drum_spray',ribbons(65,4,6331),grit,6).frustumCulled=false;
   const aim=new THREE.Vector3();
   let planted=false,id=null;
+  // A single field keeps overlapping hollows from stacking opacity.
+  const sink=P.paint({pits:new Float32Array(10),shelves:new Float32Array(15),size:0,age:0},`
+    uniform vec2 pits[5];
+    uniform vec3 shelves[5];
+    uniform float size,age;
+    varying vec2 q;
+    ${noise}
+    void main(){
+      vec2 p=(q-.5)*vec2(42.,-42.);
+      float d=100.,rock=100.;
+      vec2 delta=vec2(0.);
+      float weight=0.;
+      for(int i=0;i<5;i++){
+        vec2 ray=p-pits[i];
+        float dist=length(ray);
+        d=min(d,dist);
+        float w=max(0.,size+.7-dist);
+        delta+=ray*w*w;
+        weight+=w*w;
+        rock=min(rock,length(p-shelves[i].xy)-shelves[i].z);
+      }
+      if(d>size+.22||rock<0.||length(p)>21.)discard;
+      float grain=grit(p*36.),sand=cloud(p*3.);
+      float lip=min(size-d,rock),edge=lip+.16*(sand-.5);
+      // Sand streams inward along uneven gullies, breaking up into grains.
+      delta/=max(weight,.001);
+      vec2 slope=delta*inversesqrt(dot(delta,delta)+1.4);
+      vec2 flow=p+slope*(age+age*age*.8);
+      float channels=cloud(p*1.15+sand*.35);
+      float drift=cloud(flow*2.7+channels*.38);
+      float ridges=smoothstep(.40,.84,drift)*(.32+grain)*(.45+channels);
+      float scarp=abs(d-size*.66+.76*(channels-.5)+.3*(sand-.5));
+      float depth=smoothstep(0.,size,lip+.49*(channels-.5));
+      vec3 c=mix(vec3(.65,.21,.06),vec3(.16,.046,.03),depth);
+      c*=.22+.64*sand+.28*grain+.62*channels;
+      c+=vec3(.64,.37,.12)*ridges;
+      c*=.62+.38*smoothstep(.0,.15,scarp);
+      c+=vec3(.9,.55,.24)*smoothstep(.91,1.,age)*(1.-smoothstep(.0,.1,abs(edge-.12)));
+      c=mix(c,vec3(1.,.66,.32),1.-smoothstep(.015,.095,abs(edge-.08)));
+      float end=smoothstep(1.,1.17,age);
+      c=mix(c,vec3(.92,.56,.23)*(.45+sand),end);
+      gl_FragColor=vec4(c,smoothstep(-.09,.02,edge)*smoothstep(0.,.055,age)*(1.-end)*.95);
+    }`);
+  const hollow=P.field(P.layer,'sands_sink',.062,sink,42,42,6);
+  hollow.visible=false;
   function draw(v,t,b){
+    const ageSink=(t-v.formedAt)/v.warning;
+    hollow.visible=!!(v.kind==='call'&&v.formed&&v.pits?.length&&ageSink<1.17);
+    if(hollow.visible){
+      const u=sink.uniforms;
+      u.age.value=ageSink;u.size.value=v.pitRadius;
+      for(let i=0;i<5;i++){
+        const p=v.pits[i],r=v.rocks[i],a=u.pits.value,c=u.shelves.value;
+        a[i*2]=p?.x??99;a[i*2+1]=p?.z??99;
+        c[i*3]=r?.x??99;c[i*3+1]=r?.z??99;c[i*3+2]=r?.shelf??0;
+      }
+    }
     root.visible=v.kind==='call'&&t>=.46;
     if(!root.visible)return;
     if(id!==v.id){planted=false;id=v.id}
@@ -13490,7 +13641,8 @@ const SandsView=(()=>{
       if(spiceHint.textContent!==text)spiceHint.textContent=text;
     }
   }
-  function reveal(blind=false,away=false){
+  function reveal(blind=false,away=false,call=false){
+    if(document.body.classList.contains('sands-call')!==call)document.body.classList.toggle('sands-call',call);
     if(document.body.classList.contains('sands-away')!==away)document.body.classList.toggle('sands-away',away);
     if(document.body.classList.contains('sands-blind')!==blind)document.body.classList.toggle('sands-blind',blind);
     if(hidden.size){
@@ -13507,10 +13659,11 @@ const SandsView=(()=>{
     if(!field){
       if(!style){
         style=document.createElement('style');
-        style.textContent='.sands-blind #overlay-layer,.sands-away .nameplate.boss-plate,body.sands-mount #win-topbar,body.sands-mount #sl-chat-wrap{visibility:hidden!important}';
+        style.textContent='.sands-call #dbm-warning .rw790-out{visibility:hidden!important}.sands-blind #overlay-layer,.sands-away .nameplate.boss-plate,body.sands-mount #win-topbar,body.sands-mount #sl-chat-wrap{visibility:hidden!important}';
         document.head.appendChild(style);
       }
       const P=SandsArt.pool();
+      SandsFlurry.prepare(P);
       field={P,arena:Renderer3D.arenaGroup,spice:makeSandsSpice(P),rocks:makeSandsShelter(P),
         wind:makeSandsWind(P),orders:makeSandsCommands(P),shield:makeSandsShield(P),drum:makeSandsThumper(P),
         worm:typeof makeSandsWorm==='function'?makeSandsWorm(P):null};
@@ -13532,7 +13685,7 @@ const SandsView=(()=>{
   function draw(v,t,dt,b,freeze){
     const p=Game.getLocalUnit();if(!p)return reset();
     const away=v.kind==='storm'&&v.active,blind=away&&!SandsEncounter.sheltered(v,p);
-    const f=ensure();reveal(blind,away||v.kind==='ride');active=b;
+    const f=ensure();reveal(blind,away||v.kind==='ride',v.kind==='call');active=b;
     spiceStatus(v,p);
     f.spice.draw(v,window.__P840?.S.runT??t);
     f.rocks.draw(v,t,p);f.wind.draw(v,t,p);
@@ -13609,7 +13762,7 @@ function installSandsFight({S,P,MECHS,hurt,say,bark,publish,emit,isClient,paused
       forced:!!(p.stunTimer>0||p.bladeWaltz||p.syringeDash||p._sandsPush>S.runT),
       casting:!!(p.casting||(casts.get(p)??-100)+.12>=S.runT)};
   }
-  const party=()=>Game.players.filter(p=>p.alive).map(tell);
+  const party=()=>Game.players.filter(p=>p.alive&&!p.isMinion).map(tell);
   const actor=()=>S.boss;
   const quiet=p=>{
     const v=view();
@@ -13730,9 +13883,19 @@ function installSandsFight({S,P,MECHS,hurt,say,bark,publish,emit,isClient,paused
     switch(e.kind){
       case 'rise':
         if(v.kind==='storm')warnAt('Shelter downwind!',v.warning);
-        else warnAt('Reach stone or stop!',v.warning);
+        else warnAt(v.pits?.length?'Leave sinking sand, then freeze!':'Hold still on sand!',v.warning);
         break;
+      case 'shieldPulse':if(p?.alive)strike(.045,.16,'paul_barrier');break;
+      case 'collapse':if(p?.alive)strike(.19,.46,'paul_sink');break;
+      case 'drum':
       case 'listen':
+        if(state()?.openingCall)for(const h of Game.players){
+          if(h.alive&&!h.untargetable&&!h.isMinion){
+            const portion=.055+.135*E.pressure(Game.keystone);
+            hurt(h,portion,portion,'paul_drum');
+          }
+        }
+        if(e.kind==='drum')break;
         warnAt('Hold still! Sand pulses!',SandsWorm.listenUntil-SandsWorm.thumper);
         break;
       case 'clear':
@@ -13755,16 +13918,23 @@ function installSandsFight({S,P,MECHS,hurt,say,bark,publish,emit,isClient,paused
         if(v.anchor)for(const h of Game.players){
           if(!h.alive||h.untargetable||h.isMinion)continue;
           const tank=(h.role||CLASSES[h.classId]?.role)==='tank';
-          const impact=E.pressure(Game.keystone)*(tank?.29:.15)+(tank?.18:.085);
+          const k=E.pressure(Game.keystone);
+          const impact=k*(tank?.29:.15)+(tank?.18:.085)+(count===1?.04+.13*k:0);
           hurt(h,impact,impact,'paul_command');
         }
         if(v.kind==='storm'){setAway(actor());warnAt('Stay in shelter!',v.duration)}
-        else if(v.kind==='shield')warnAt('Damage reflects!',v.duration,'info');
+        else if(v.kind==='shield')warnAt('Reflecting! Heal pulses!',v.duration,'info');
         else if(v.kind==='run'||v.kind==='come')say(v.kind==='come'?'Stay close!':'Stay clear!',v.kind==='come'?'soak':'move',v.duration);
         break;
       case 'storm':if(p?.alive)strike(.105,.228,'paul_storm');break;
       case 'sheltered':if(p?.alive)strike(.026,.068,'paul_sheltered');break;
-      case 'tremor':if(p?.alive)strike(.056,.163,'paul_tremor');break;
+      case 'rumble':if(p?.alive)strike(.045,.145,'paul_rumble');break;
+      case 'tremor':
+        if(p?.alive){
+          if(state()?.openingCall)strike(.09,.26,'paul_tremor');
+          else strike(.056,.163,'paul_tremor');
+        }
+        break;
       case 'disobey':
         if(p?.alive){
           strike(.21,.48,'paul_voice');
@@ -13773,14 +13943,14 @@ function installSandsFight({S,P,MECHS,hurt,say,bark,publish,emit,isClient,paused
         }break;
     }
   }
-  let count=0,seed=0,opening=null;
+  let count=0,seed=0,opening=null,hasRidden=false;
   MECHS[ID]={
     first:3.5,every:4.5,tank:{},patterns:['partyWave'],
     commands:{kneel:['Kneel!',2.45],come:['Come!',2.45],run:['Run!',2.45],silence:['Silence!',2.45]},
-    summary:'Obey the Voice • Take cover downwind • Stop on sand when the worm listens',
+    summary:'Obey the Voice • Take cover downwind • Escape sinking sand, then freeze',
     engage(){
       MECHS[ID].every=3.9-1.7*E.pressure(Game.keystone);
-      count=0;opening=null;seed=(Crawl85.wingSeed||1)>>>0;restore();SandsDrum.prepare()},
+      count=0;opening=null;hasRidden=false;seed=(Crawl85.wingSeed||1)>>>0;restore();SandsDrum.prepare()},
     // Arc Charge sends the carrier away from everyone. Finish any existing
     // spread first, and keep a new one pending through a mandatory command,
     // a storm or worm movement. The other bosses keep their own cadence.
@@ -13799,6 +13969,8 @@ function installSandsFight({S,P,MECHS,hurt,say,bark,publish,emit,isClient,paused
       const kind=opening?.[count]||E.sequence[count%E.sequence.length];
       const s=live.sands=E.begin(kind,(seed+S.n*7919)>>>0,party(),actor(),Game.keystone);
       if(!s)return;
+      if(kind==='ride')hasRidden=true;
+      s.openingCall=kind==='call'&&!hasRidden;
       count++;
       const v=s.view;
       v.id=live.pub.id;live.pub=v;
@@ -44151,7 +44323,7 @@ composer: null,
             const bossAutoBoost = e.isBoss ? 1.28 : 1.0;
             Combat.dealDamage(e, tgt, e.baseDmg * bossAutoBoost * tier.dmgMult * (e.phaseEnrageMult || 1.0), tgt.isMinion ? { p894Auto: true } : undefined); // PATCH_P894: marks a swing aimed at a pet
             AudioSys.playEnemyAttackSfx(e);
-            if (e.archDef?.sands) SandsPatrol.basic(e, tgt);
+            if (e.archDef?.sands || e.shape === 'paul') SandsPatrol.basic(e, tgt);
             else if (e.isB1Droid || e.shape === 'b1_droid' || e.shape === 'b2_droid' || e.shape === 'droideka') {
               VFX.spawn({ kind: 'beam', x1: e.x, z1: e.z, x2: tgt.x, z2: tgt.z, color: 0xff2a3c, width: 0.055, dur: 0.18, style: 'blaster' });
             } else if (e.range > 7) {
@@ -218361,6 +218533,7 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
           naturalGrip.premultiply(b.q);
         }
         b.T.copy(SUPH).sub(b.S);
+        if (sup.shareReach) shareHammerReach(inst);
         ikArm(inst, fs, 1);
         fh.parent.getWorldQuaternion(b.qp);
         fh.quaternion.copy(b.qp.invert().multiply(naturalGrip));
@@ -218379,6 +218552,35 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     ikArm(inst, sup.from === 'l' ? 'r' : 'l', w);
   }
   const SUPH = new THREE.Vector3(), naturalGrip = new THREE.Quaternion();
+  const hammerGrip = new THREE.Quaternion(), wristSpan = new THREE.Vector3(), leftSocket = new THREE.Vector3();
+  // Keep the authored shaft direction. Translate the two wrists together until
+  // both elbows can reach, without stretching the skeleton on the backswing.
+  function shareHammerReach(inst) {
+    const j = inst.J, b = BW, right = j.hand_r;
+    j.upperarm_l.getWorldPosition(leftSocket);
+    j.forearm_l.getWorldPosition(b.E);
+    j.hand_l.getWorldPosition(b.H);
+    const leftReach = leftSocket.distanceTo(b.E) + b.E.distanceTo(b.H) - .003;
+    if (b.T.distanceToSquared(leftSocket) <= leftReach * leftReach) return;
+    j.upperarm_r.getWorldPosition(b.S);
+    j.forearm_r.getWorldPosition(b.E);
+    right.getWorldPosition(b.H);
+    const rightReach = b.S.distanceTo(b.E) + b.E.distanceTo(b.H) - .003;
+    wristSpan.copy(b.T).sub(b.H);
+    leftSocket.sub(wristSpan);
+    b.T.copy(b.H);
+    for (let n = 0; n < 5; n++) {
+      b.T.sub(leftSocket).clampLength(0, leftReach).add(leftSocket);
+      if (b.T.distanceToSquared(b.S) <= rightReach * rightReach) break;
+      b.T.sub(b.S).clampLength(0, rightReach).add(b.S);
+    }
+    right.getWorldQuaternion(hammerGrip);
+    ikArm(inst, 'r', 1);
+    right.parent.getWorldQuaternion(b.qp);
+    right.quaternion.copy(b.qp.invert().multiply(hammerGrip));
+    right.updateMatrixWorld(true);
+    right.getWorldPosition(b.T).add(wristSpan);
+  }
   // PATCH_P309: upper-arm blends take the shortest rotation (quaternion slerp of the two rotation vectors), not a straight line
   // between them: a linear blend between far-apart arm poses (the rogue's trailing run carry and the idle) swung the arm round a
   // whole extra turn. Writes the blend of a[ao..] -> b[bo..] by t into d[o..], kept on a's side of the wrap. No allocations.
@@ -221168,14 +221370,17 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
   // on the hammer, head down before him; swings are big committed two-handed arcs
   def('paladin', 'm15_uther', hold('lightbringer', 'none', (B, o) => ({
     idle: P(o.idle, { sp: [-0.02, 0, 0], nk: [0.04, 0, 0], aR: G([0.34, -0.94, 0.06], [0.22, 0.1, 0.97], [0.17, -0.98, 0.06]) }),   /* P1009 the great head stands out at his side and a little ahead, clear of the feet */
-    sup: { item: -0.2 },
+    sup: { item: -0.2, braced: true, shareReach: true },
     auto: [
       { d: 0.8, k: [{ t: 0, sh: 1 }, { t: 0.2, aR: G([0.35, 0.85, -0.1], [-0.3, 0.75, -0.6], [0.1, -0.2, -0.97]), sp: [-0.2, 0.2, 0], nk: [0.12, 0, 0], pp: [0, 0.02, -0.04] },   // overhead smash
         { t: 0.34, aR: G([0.08, -0.4, 0.91], [-0.55, -0.55, 0.63], [0.5, -0.35, 0.8]), sp: [0.45, -0.1, 0], pp: [0, -0.2, 0.12], fL: [0.08, 0, 0.32], rt: [0, -0.03, 0.12] },
-        { t: 0.58, s: 1 }, { t: 0.8 }] },
+        { t: 0.39, s: 1 }, { t: 0.58, aR: G([0.19,-0.72,0.65],[-0.58,0.12,0.8],[0.44,0.22,0.83]), sp: [0.24,0.04,0], pp: [0,-0.09,0.06], rt: [0,0,0.06] },
+        { ...o.stance, t: 0.8, pp: [0,0,0], rt: [0,0,0], fL: o.stance.fL || [0,0,0], nk: o.stance.nk || [0,0,0] }] },
       { d: 0.75, k: [{ t: 0, sh: 1 }, { t: 0.18, aR: G([0.75, -0.3, -0.55], [0.2, 0.5, -0.85], [0.8, 0.45, 0.4]), sp: [0.05, 0.6, 0], pp: [0, -0.1, -0.04] },   // wide sweep
-        { t: 0.32, aR: G([0.1, -0.3, 0.95], [-0.7, 0.05, 0.71], [-0.5, 0.3, -0.8]), sp: [0.15, -0.55, 0], pp: [0, -0.16, 0.08], fL: [0.08, 0, 0.28], rt: [-0.15, 0, 0.08] },
-        { t: 0.52, s: 1 }, { t: 0.75 }] }
+        { t: 0.32, aR: G([0.1, -0.3, 0.95], [-0.7, 0.05, 0.71], [0.32,-0.05,0.95]), sp: [0.15, -0.28, 0], pp: [0, -0.16, 0.08], fL: [0.08, 0, 0.28], rt: [-0.15, 0, 0.08] },
+        { t: 0.43, s: 1, aR: G([-0.22,-0.42,0.88],[-0.65,0.12,0.74],[-0.72,-0.1,0.68]), sp: [0.12,-0.55,0] },
+        { t: 0.56, aR: G([0.12,-0.77,0.58],[-0.58,0.19,0.79],[-0.55,0.48,0.64]), sp: [0.1,-0.2,0], pp: [0,-0.08,0.04], rt: [-0.05,0,0.04] },
+        { ...o.stance, t: 0.75, pp: [0,0,0], rt: [0,0,0], fL: o.stance.fL || [0,0,0] }] }
     ]
   })));
   // ---------------------------------------------------------------- Mercy (nurse m15_mercy, m15_guardian): the caduceus staff held
