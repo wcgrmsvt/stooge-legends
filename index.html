@@ -164,6 +164,7 @@
 
   window._p82BindRealtimeChannel = function(ch) {
     if (!ch || typeof ch !== 'object' || typeof ch.send !== 'function' || typeof ch.on !== 'function') return;
+    if (/riftbound_lane_/.test(String(ch.topic))) return;   /* PATCH_P1518: a guest's own line to the host carries no bus */
     window._p82SbChannels.add(ch);
     if (ch._p82BusBound) return;
     ch._p82BusBound = true;
@@ -3454,7 +3455,7 @@ html body #win-party[data-hud-fit]:not([data-hud-grab]){zoom:var(--z);scale:1!im
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
       <small id="mm-observe">Online games may be observed by the admin</small>
-      <small id="mm-version">v2026.12.23.1</small>
+      <small id="mm-version">v2026.12.23.2</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -11316,7 +11317,7 @@ window.Settings1441 = (() => {
           }
         }
         // Cap queued VFX at 14 per snapshot to keep Supabase Broadcast lean & laptop client frames smooth
-        if (this._vfxQueue.length >= 14) {
+        if (this._vfxQueue.length >= (window.__PATCH_P1518 && window.Game && Game.inRun ? Math.max(14, Math.round(14 * 15 / Math.max(8, __PATCH_P1518.beat()))) : 14)) {   /* PATCH_P1518: as many a second at a slower beat */
           if (isLight) return;
           const dropIdx = this._vfxQueue.findIndex(x => x.kind === 'beam' || x.kind === 'projectile');
           if (dropIdx >= 0) this._vfxQueue.splice(dropIdx, 1);
@@ -11531,7 +11532,8 @@ window.Settings1441 = (() => {
           data = { ...data, runRules: RunRules.version };
         if (type === 'START_RUN' || type === 'LATE_JOIN_ACK') data = RunRules.stamp(data);
         if (!this.channel || !this.connected) return;
-        this.channel.send({
+        const lines = (this.route1518 && this.route1518(type, data)) || [this.channel];   /* PATCH_P1518 */
+        for (const ch of lines) this.spent1518?.(ch), ch.send({
           type: 'broadcast',
           event: 'msg',
           payload: { type, sender: this.clientId, data }
@@ -54939,6 +54941,25 @@ composer: null,
         }
       },
 
+      /* PATCH_P1518: is this place hit when the marker goes off? The one test for the four plain shapes; more: that much wider. Other kinds have rules of their own: undefined */
+      inside1518(tg, x, z, more = 0) {
+        const dx = x - tg.x, dz = z - tg.z, d = Math.hypot(dx, dz);
+        if (tg.kind === 'circle') return d <= tg.radius + 0.4 + more;
+        if (tg.kind === 'donut') return d >= tg.innerRadius - more && d <= tg.outerRadius + more;
+        if (tg.kind === 'cone') {
+          if (d > tg.radius + 0.4 + more) return false;
+          let diff = Math.atan2(dx, dz) - (tg.angle || 0);
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          return Math.abs(diff) <= (tg.halfAngle || 0.48) + 0.08 + (more ? more / Math.max(.5, d) : 0);
+        }
+        if (tg.kind === 'line') {
+          const sx = Math.sin(tg.angle), sz = Math.cos(tg.angle), proj = dx * sx + dz * sz;
+          return proj >= -more && proj <= tg.length + more && Math.abs(dx * sz - dz * sx) <= tg.width * 0.5 + 0.45 + more;
+        }
+        return undefined;
+      },
+
       updateTelegraphsAndTethers(dt, tier) {
         const alivePlayers = Game.players.filter(p => p.alive);
         const allAllies = Game.getHealableAllies();
@@ -55155,9 +55176,11 @@ composer: null,
           }
           if (tg.remaining <= 0) {
             const src = Game.findEntityById(tg.sourceId) || Game.enemies[0];
+            const hurts = (a, inside) => inside(a.x, a.z) && !(Game.missed1518 && Game.missed1518(a, inside));   /* PATCH_P1518: not for the last bit of a guest's walk that the host made up */
             if (tg.kind === 'circle') {
+              const inside = (x, z) => BossAI.inside1518(tg, x, z);
               allAllies.forEach(a => {
-                if (Math.hypot(a.x - tg.x, a.z - tg.z) <= tg.radius + 0.4) {
+                if (tg.kitavaTremor ? inside(a.x, a.z) : hurts(a, inside)) {
                   Combat.dealDamage(src, a, tg.dmg);
                   if (tg.sleepDur > 0 && a.alive && Release1437.stun(a, tg.sleepDur)) {
                     UI.spawnFloatText(a.x, a.z, 'ASLEEP!', '#f472b6', 13, { by:src, target:a });
@@ -55232,22 +55255,12 @@ composer: null,
               VFX.spawn({ kind: 'ring', x: 0, z: 0, radius: 20.5, color: 0x0ea5e9, dur: 0.7 });
               if (anyHit) this.applyM8FailPunish(true);
             } else if (tg.kind === 'cone') {
-              allAllies.forEach(a => {
-                const dx = a.x - tg.x, dz = a.z - tg.z;
-                const d = Math.hypot(dx, dz);
-                if (d <= tg.radius + 0.4) {
-                  let diff = Math.atan2(dx, dz) - (tg.angle || 0);
-                  while (diff > Math.PI) diff -= Math.PI * 2;
-                  while (diff < -Math.PI) diff += Math.PI * 2;
-                  if (Math.abs(diff) <= (tg.halfAngle || 0.48) + 0.08) Combat.dealDamage(src, a, tg.dmg);
-                }
-              });
+              const inside = (x, z) => BossAI.inside1518(tg, x, z);
+              allAllies.forEach(a => { if (hurts(a, inside)) Combat.dealDamage(src, a, tg.dmg); });
               VFX.spawn({ kind: 'ring', x: tg.x, z: tg.z, radius: 4.5, color: 0xf97316, dur: 0.45 });
             } else if (tg.kind === 'donut') {
-              allAllies.forEach(a => {
-                const d = Math.hypot(a.x - tg.x, a.z - tg.z);
-                if (d >= tg.innerRadius && d <= tg.outerRadius) Combat.dealDamage(src, a, tg.dmg);
-              });
+              const inside = (x, z) => BossAI.inside1518(tg, x, z);
+              allAllies.forEach(a => { if (hurts(a, inside)) Combat.dealDamage(src, a, tg.dmg); });
               VFX.spawn({ kind: 'ring', x: tg.x, z: tg.z, radius: tg.innerRadius, color: 0xef4444, dur: 0.5 });
               if (tg.followUpSoak) {
                 const fs = tg.followUpSoak;
@@ -55284,15 +55297,8 @@ composer: null,
               VFX.spawn({ kind: 'zoltraak_fire', x: tg.x, z: tg.z, angle: tg.angle || 0, length: tg.length || 46.0, halfWidth: hw, dur: 1.15 });
               if (anyHit) this.applyM8FailPunish(true);
             } else if (tg.kind === 'line') {
-              const sx = Math.sin(tg.angle), sz = Math.cos(tg.angle);
-              allAllies.forEach(a => {
-                const rx = a.x - tg.x, rz = a.z - tg.z;
-                const proj = rx * sx + rz * sz;
-                if (proj >= 0 && proj <= tg.length) {
-                  const perp = Math.abs(rx * sz - rz * sx);
-                  if (perp <= tg.width * 0.5 + 0.45) Combat.dealDamage(src, a, tg.dmg);
-                }
-              });
+              const inside = (x, z) => BossAI.inside1518(tg, x, z);
+              allAllies.forEach(a => { if (hurts(a, inside)) Combat.dealDamage(src, a, tg.dmg); });
               if (tg.starkStrike) {
                 AudioSys.playFrierenSfx('stark_cleave', tg.x, tg.z);
                 if (Net.connected && Net.isHost) Net.queueVfx({ kind: 'frieren_sfx', sfx: 'stark_cleave', x: tg.x, z: tg.z });
@@ -58755,7 +58761,7 @@ composer: null,
         };
         this.enemies.push(e);
         Renderer3D.createEnemyMesh(e);
-        if (this.combatActive) AudioSys.playEnemySpawnSfx(e);
+        if (this.combatActive) { e.came1513 = performance.now(); AudioSys.playEnemySpawnSfx(e); }   /* PATCH_P1513: so guests hear them arrive */
         return e;
       },
 
@@ -60588,7 +60594,7 @@ composer: null,
           const vx = fx * forward + rx * right;
           const vz = fz * forward + rz * right;
           const spd = Combat.getUnitSpeed(me);
-          const cl = Renderer3D.clampToArena(me.x + vx * spd * dt, me.z + vz * spd * dt, 1.2);
+          const cl = Renderer3D.clampToArena(me.x + vx * spd * dt, me.z + vz * spd * dt, 1.2), fromX = me.x, fromZ = me.z;
           me.x = cl.x; me.z = cl.z;
           me.renderX = me.x; me.renderZ = me.z;
           me.facing = Math.atan2(vx, vz);
@@ -60596,17 +60602,11 @@ composer: null,
           // Moving cancels non-instant cast (Chef BBQ Grill stays fixed in place until recast or next chamber!)
           if (me.casting && !(me.buffs && me.buffs.some(b => b && b.id === 'c_prawn_move'))) me.casting = null;   /* PATCH_P1059: the Espresso Prawn's mega lets allies cast on the move */
 
-          // Client sends predicted movement to host at 15Hz (66ms) with dirty-flag stop flush
+          // PATCH_P1518: a guest's step is told to the host in tickClientPrediction, with the speed it was made at
           me._lastLocalMoveAt = performance.now();
           if (Net.connected && !Net.isHost) {
-            const now = me._lastLocalMoveAt;
-            if (now - this.lastMoveSentAt >= 66) {
-              Net.send('CLIENT_MOVE', { x: +me.x.toFixed(2), z: +me.z.toFixed(2), facing: +me.facing.toFixed(2) });
-              this.lastMoveSentAt = now;
-              this._moveDirty = false;
-            } else {
-              this._moveDirty = true;
-            }
+            this._moveDirty = true;
+            this._step1518 = [(me.x - fromX) / dt, (me.z - fromZ) / dt];
           }
         }
       },
@@ -60781,13 +60781,14 @@ composer: null,
 
       /* -------- HOST/CLIENT MULTIPLAYER SYNC & LATE-JOIN HOT-SWAP -------- */
       applyClientMove(senderId, data) {
-        if (this.countdownTimer > 0 || this.isBoonFrozen() || (this.enemies && this.enemies.some(e => e.alive && e.pegasusRoulette))) return;
+        if (this.countdownTimer > 0 || this.isBoonFrozen() || (this.enemies && this.enemies.some(e => e.alive && e.pegasusRoulette))) return false;   /* PATCH_P1518: says whether they were let go there */
         const p = this.players.find(u => u.clientId === senderId);
-        if (!p || !p.alive || !data || p.stunTimer > 0 || p.bladeWaltz || p.syringeDash || (p.untargetable && !(p.bloodPoolTimer > 0))) return;
+        if (!p || !p.alive || !data || p.stunTimer > 0 || p.bladeWaltz || p.syringeDash || (p.untargetable && !(p.bloodPoolTimer > 0))) return false;
         const cl = Renderer3D.clampToArena(data.x, data.z, 1.2);
         if (p.casting && Math.hypot(cl.x - p.x, cl.z - p.z) > 0.08) p.casting = null;
         // Chef BBQ Grill remains fixed in place when moving
         p.x = cl.x; p.z = cl.z; p.facing = data.facing || 0;
+        return true;
       },
 
       applyClientCast(senderId, data) {
@@ -61038,7 +61039,9 @@ composer: null,
             const acks = Net._deadEnemyAcks.get(u.id) || 0;
             if (acks >= 3) continue; // Stop streaming already-dead trash mobs every tick!
             Net._deadEnemyAcks.set(u.id, acks + 1);
-            eArr.push({ id: u.id, a: 0, hp: 0, mhp: u.maxHp, x: +u.x.toFixed(1), z: +u.z.toFixed(1), f: 0 });
+            const gone = { id: u.id, a: 0, hp: 0, mhp: u.maxHp, x: +u.x.toFixed(1), z: +u.z.toFixed(1), f: 0 }, ago = (performance.now() - (u.came1513 || -1e9)) / 1000;
+            if (ago < 1) gone.nw = +ago.toFixed(1);   /* PATCH_P1513: called in and dead before the next world: its arrival is still heard */
+            eArr.push(gone);
             continue;
           }
           const seenCnt = Net._sentEnemyMeta.get(u.id) || 0;
@@ -61049,6 +61052,7 @@ composer: null,
             id: u.id, a: u.alive ? 1 : 0, hp: Math.round(u.hp), mhp: u.maxHp,
             x: +u.x.toFixed(2), z: +u.z.toFixed(2), f: +u.facing.toFixed(2)
           };
+          if (u.came1513) { const s = (performance.now() - u.came1513) / 1000; if (s < 1) obj.nw = +s.toFixed(1); else u.came1513 = 0; }   /* PATCH_P1513: seconds since a boss called them in, in the first second */
           if (sendMeta) {
             obj.n = u.name; obj.sh = u.shape || 'demon'; obj.sc = u.scale || 1.25;
             if (u.archetypeId) obj.aid = u.archetypeId;
@@ -61145,8 +61149,10 @@ composer: null,
 
         const snap = {
           ct: Math.round(this.countdownTimer * 10) / 10,
+          hc: Math.round(performance.now()),   /* PATCH_P1513: the leader's clock, so a guest knows a world that was held up */
           fc: Math.round(this.fight1457.ms),   /* P1457 */
           ca: this.combatActive ? 1 : 0,
+          ...(Retry1438.S.ended && { over: 1 }),   /* PATCH_P1513: the party is on its results screen */
           p: this.players.map(packPlayer), /* need the filtered enemy ids for aura sources */
           e: eArr,
           m: mArr
@@ -61202,7 +61208,7 @@ composer: null,
       applyWorldSnapshot(snap) {
         if (!snap) return;
         const nowMs = performance.now();
-        const snapDt = Math.max(0.03, Math.min(0.25, (nowMs - (this._lastSnapAt || (nowMs - 66))) / 1000));
+        const snapDt = Math.max(0.03, Math.min(0.25, this._snapDt1518 || (nowMs - (this._lastSnapAt || (nowMs - 66))) / 1000));   /* PATCH_P1518: on the host's clock, when it says it */
         this._lastSnapAt = nowMs;
 
         this.countdownTimer = snap.ct || 0;
@@ -61215,6 +61221,7 @@ composer: null,
         } else {
           document.getElementById('countdown-overlay').classList.add('hidden');
         }
+        if (window.Guest1513) Guest1513.world(snap);   /* PATCH_P1513 */
 
         // Replay batched VFX events from host inside this single WebSocket packet!
         if (Array.isArray(snap.vfx)) {
@@ -61239,6 +61246,7 @@ composer: null,
           u.nanoTimer = sp.nb || 0;
           u.broomTimer = sp.br || 0;
           u.repairingToilet = !!sp.rt;
+          if (window.Guest1513) Guest1513.space(u, sp.rcd || 0);   /* PATCH_P1513 */
           u.racialCd = sp.rcd || 0;
           if (sp.fg != null) { u.forestGrowth = sp.fg; u.maxForestGrowth = sp.mfg || 100; }
           u.flyHeight = sp.fh || 0;
@@ -61302,8 +61310,7 @@ composer: null,
             if (forcedPos) {
               u.x += (sp.x - u.x) * 0.55;
               u.z += (sp.z - u.z) * 0.55;
-            } else if (window.Steps1511 && Steps1511.late(u, sp, drift)) {
-              /* PATCH_P1511: the leader has not heard the last steps yet; they will put his copy right, not this page's hero */
+            } else if (this.late1518 && this.late1518(u, sp, drift)) {   /* PATCH_P1518, PATCH_P1511: the leader has not heard my last steps yet; they will put his copy right, not this page's hero */
             } else if (drift > 9.5) {
               u.x = sp.x; u.z = sp.z;
             } else {
@@ -61331,7 +61338,7 @@ composer: null,
         (Array.isArray(snap.e) ? snap.e : []).forEach(se => {
           let e = this.enemies.find(x => x.id === se.id);
           if (!e) {
-            if (!se.a) return; // Don't spawn already-dead enemies on client
+            if (!se.a) { if (se.nw !== undefined && window.Guest1513) Guest1513.came({ id: se.id, isBoss: !!se.ib, x: se.x, z: se.z }, Number(se.nw) || 0); return; } // Don't spawn already-dead enemies on client (PATCH_P1513: only its arrival is heard)
             e = {
               id: se.id, team: 'enemy', isBoss: !!se.ib, archetypeId: se.aid || null, name: se.n || 'Dungeon Add', shape: se.sh || 'demon',
               scale: se.sc || 1.25, color: se.col || 0x450a0a, accent: se.acc || 0xef4444,
@@ -61407,7 +61414,9 @@ composer: null,
             if (!e._stopped1441 || left > e._stopped1441.left) FightHud1441.interrupted(e, left);
             e._stopped1441.left = left;
           } else if (e._stopped1441) e._stopped1441 = null;
+          if (se.nw !== undefined && window.Guest1513) Guest1513.came(e, Number(se.nw) || 0);   /* PATCH_P1513 */
         });
+        if (window.Guest1513) Guest1513.play();   /* PATCH_P1513 */
 
         // Minions sync (preserving static metadata cleanly!)
         const seenM = new Set();
@@ -61502,6 +61511,7 @@ composer: null,
       tickClientPrediction(dt) {
         if (this.countdownTimer > 0) {
           this.countdownTimer = Math.max(0, this.countdownTimer - dt);
+          if (window.Guest1513) Guest1513.tick(dt);   /* PATCH_P1513 */
           return;
         }
         if (this.enemies && this.enemies.some(e => e.alive && e.pegasusRoulette)) return;
@@ -61536,17 +61546,7 @@ composer: null,
           if (this.minions[mi] && this.minions[mi].stunTimer > 0) this.minions[mi].stunTimer = Math.max(0, this.minions[mi].stunTimer - dt);
         }
         if (window.Crawl85P2 && !Net.isHost) Crawl85P2.guestWell1484(dt);   /* PATCH_P1484 */
-        if (this._moveDirty && Net.connected && !Net.isHost) {
-          const now = performance.now();
-          if (now - this.lastMoveSentAt >= 66) {
-            const me = this.getLocalUnit();
-            if (me && me.alive) {
-              Net.send('CLIENT_MOVE', { x: +me.x.toFixed(2), z: +me.z.toFixed(2), facing: +me.facing.toFixed(2) });
-              this.lastMoveSentAt = now;
-            }
-            this._moveDirty = false;
-          }
-        }
+        if (Net.connected && !Net.isHost) this.tellMove1518(dt);   /* PATCH_P1518 */
       },
 
       interpolateVisuals(dt) {
@@ -61562,7 +61562,7 @@ composer: null,
             } else {
               let tx = e.x, tz = e.z;
               if (isClient && e._netAt && (e._netVx || e._netVz)) {
-                const lead = Math.min(0.085, (nowMs - e._netAt) / 1000);
+                const lead = Math.min(this._lead1518 || 0.085, (nowMs - e._netAt) / 1000);   /* PATCH_P1518: as long as the host's beat */
                 tx += e._netVx * lead;
                 tz += e._netVz * lead;
               }
@@ -112663,7 +112663,7 @@ composer: null,
       //        supports native WebRTC `RTCDataChannel` & PeerJS cleanly!
       // =====================================================================
       const isSupabaseChannel82 = (obj) => !!(
-        obj && typeof obj === 'object' && !obj._admin1442 && /* PATCH_P1442 */
+        obj && typeof obj === 'object' && !obj._admin1442 && /* PATCH_P1442 */ !/riftbound_lane_/.test(String(obj.topic)) && /* PATCH_P1518 */
         typeof obj.send === 'function' &&
         typeof obj.on === 'function' &&
         typeof obj.subscribe === 'function' &&
@@ -145702,6 +145702,7 @@ return {mount,warm,prepare,forget,update,cross};
       };
 
       const startZoneMusic = (mode, isBossRoom, bossId, shapeName) => {
+        if (mode !== 'lobby' && window.Retry1438?.S.ended) return;   /* PATCH_P1513: the results screen is up, the fight's music is over */
         const req = {
           mode,
           isBossRoom: !!isBossRoom,
@@ -181820,7 +181821,8 @@ return {mount,warm,prepare,forget,update,cross};
         const prevCd = A.playCountdown;
         A.playCountdown = function (isFight) {
           if (A.muted) return;
-          if (sting(isFight ? 'cd_go' : 'cd_tick', isFight ? 'p172:go' : 'p172:tick', isFight ? 1500 : 300)) return;
+          /* PATCH_P1513: 30 ms was 300, which lost the second number of a player who comes in just before it changes */
+          if (sting(isFight ? 'cd_go' : 'cd_tick', isFight ? 'p172:go' : 'p172:tick', isFight ? 1500 : 30)) return;
           return prevCd.apply(this, arguments);
         };
       }
@@ -182340,7 +182342,7 @@ return {mount,warm,prepare,forget,update,cross};
         P151.play = function (k, o) {
           if (HUSH.active && typeof k === 'string') {
             const now = performance.now();
-            if (k === 'cd_tick' && now < HUSH.sting - 600) return true; // swallowed (no clank fallback) under the sting (PATCH_P176: shorter)
+            /* PATCH_P1513: a tick for every number, also under the entry sting; it used to be swallowed for the first 0.65 s */
             if (now < HUSH.sting && !/^(ui_|cd_)/.test(k)) return true;
           }
           return prevPlay.apply(this, arguments);
@@ -195763,7 +195765,7 @@ return {mount,warm,prepare,forget,update,cross};
       setInterval(() => {
         try {
           const A = window.AudioSys, L = window.__MP3_MUSIC_LOADER, C = window.Crawl85, G = window.Game;
-          if (!A || !L || !C || !G || !G.inRun || !C.active || !C.bossId) { miss = 0; return; }
+          if (!A || !L || !C || !G || !G.inRun || !C.active || !C.bossId || window.Retry1438?.S.ended) { miss = 0; return; }   /* PATCH_P1513: silence on the results screen is meant */
           if (A.muted || !A.musicEnabled || !(Number(A.musicVolume) > 0.001)) { miss = 0; return; }
           const id = norm(C.bossId), boss = C.phase === 'boss';
           if (!boss && C.phase !== 'crawl') { miss = 0; return; }
@@ -312359,8 +312361,9 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
   const setOutcome = (p, res) => { S.outcome = res ? { p, res, at: now() } : null; };
   const send = (m) => { if (!netOn() || !window.NetBus77) return; try { NetBus77.send('COMBO_900', m); } catch (e) { warn(e); } };
   /* c: seconds left to find a calm moment, 0 while nothing counts down */
+  const few1518 = () => !!window.__PATCH_P1518 && __PATCH_P1518.few();   /* PATCH_P1518: are messages saved in this party? */
   const say = (release) => {
-    S.sayT = 1.2;
+    S.sayT = few1518() ? 2.4 : 1.2;   /* a guest waits 8 s for the next word */
     send({ op:'pend', release, l:S.pend.map(k => ({
       id:k.id, p:k.p, a:k.a, b:k.b, r:k.ready ? 1 : 0,
       ai:k.bAI ? k.ai : undefined, c:k.hold > 0 ? +Math.max(.1, T.HOLD - k.hold).toFixed(1) : 0
@@ -312674,7 +312677,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
         S.avT = 0.25; S.avail = {};
         const pkt = { v: {}, cd: hasCd ? cdOut : {}, used: S.used };
         const j = JSON.stringify(pkt); S.avN = (S.avN || 0) + 1;
-        if (j !== S.avJ || S.avN % 10 === 0) { S.avJ = j; if (netOn()) send(Object.assign({ op: 'avail' }, pkt)); }
+        if (j !== S.avJ || S.avN % (few1518() ? 20 : 10) === 0) { S.avJ = j; if (netOn()) send(Object.assign({ op: 'avail' }, pkt)); }
       }
       return;
     }
@@ -312693,7 +312696,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
         const before = k.ai;
         k.ai = Math.max(0, before - dt);
         if (k.ai <= 1e-8) { k.ready = true; say(); if (a === me()) drawPrompt(); }
-        else if (a !== me() && Math.floor(before * 10) !== Math.floor(k.ai * 10)) say();
+        else if (a !== me() && Math.floor(before * (few1518() ? 4 : 10)) !== Math.floor(k.ai * (few1518() ? 4 : 10))) say();   /* the guest's stroke runs on in between */
       }
       if (!pairOpen(p)) {
         k.due = false;
@@ -312718,7 +312721,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       const cdOut = {}; Object.keys(S.cd).forEach((pid) => { const rem = S.cd[pid] - S.clock; if (rem > 0) cdOut[pid] = Math.ceil(rem); });
       const pkt = { v, cd: cdOut, used: S.used };
       const j = JSON.stringify(pkt); S.avail = v; S.avN = (S.avN || 0) + 1;
-      if (j !== S.avJ || S.avN % 10 === 0) { S.avJ = j; if (netOn()) send(Object.assign({ op: 'avail' }, pkt)); }
+      if (j !== S.avJ || S.avN % (few1518() ? 20 : 10) === 0) { S.avJ = j; if (netOn()) send(Object.assign({ op: 'avail' }, pkt)); }
     }
   };
   // An AI partner keeps its ultimate for the hero beside it through the start of a fight, or it would spend it on the first swing and
@@ -313324,7 +313327,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     }
     // A stopped simulation leaves the AI stroke in place on both clients.
     if (mate.isAI && !other) {
-      const progress = mine ? Math.min(.94, 1 - k.ai / T.AI) : 0;
+      const progress = mine ? Math.min(.94, 1 - Math.max(0, k.ai - (S.guestList && few1518() ? Math.min(.25, Math.max(0, now() - k.at)) : 0)) / T.AI) : 0;
       if (partner.level !== progress) sweep(partner, progress, 0);
     }
     paintQueue();
@@ -326883,8 +326886,8 @@ const Release1437 = window.Release1437 = (() => {
   const move = Game.applyClientMove;
   Game.applyClientMove = Object.assign(function (sender, data) {
     const p = this.players.find(u => u.clientId === sender);
-    if (p && p.guard1437 && data) {
-      if (performance.now() < p.guard1437 && Math.hypot(data.x - p.x, data.z - p.z) > 9) return;
+    if (p && p.guard1437 && data && !data.made1518) {   /* PATCH_P1518: a step the host makes up is no word from them */
+      if (performance.now() < p.guard1437 && Math.hypot(data.x - p.x, data.z - p.z) > 9) return false;
       p.guard1437 = 0;
     }
     return move.apply(this, arguments);
@@ -327278,6 +327281,7 @@ const Retry1438 = window.Retry1438 = (() => {
   }
   const send = Net.send, hear = Net.onMessage;
   Net.send = Object.assign(function (type, data) {
+    if (type === 'CAST_ERROR' && Net.isHost && data) return send.call(this, type, { ...data, try1438: S.gen });   /* PATCH_P1518: the first attempt says 0, so that only an older leader says nothing */
     if (!(Net.isHost ? MARKED : CLIENT).test(type)) return send.apply(this, arguments);
     let out = mark(data);
     if (type === 'WORLD_SNAP' && Net.isHost && out) out = { ...out, o44: [SEAT, ++order.sent] };
@@ -327289,6 +327293,7 @@ const Retry1438 = window.Retry1438 = (() => {
     if (Net.isHost) return Game.inRun && CLIENT.test(type) && (n !== S.gen || Release1437.stale(msg.sender, data)) ? undefined : hear.apply(this, arguments);
     if (type && !GUEST.test(type)) S.heard = now();
     if (!data) return hear.apply(this, arguments);
+    if (type === 'CAST_ERROR' && data.try1438 !== undefined && n !== S.gen) return;   /* PATCH_P1518: about a cast of another attempt */
     if (type === 'LATE_JOIN_ACK' && data.targetClientId === Net.clientId) S.join = n;
     if (Game.inRun && FIGHT.test(type)) {
       if (type === 'CHAMBER_START' && n > S.gen) {
@@ -327301,7 +327306,7 @@ const Retry1438 = window.Retry1438 = (() => {
       if (type === 'WORLD_SNAP' && late(data.o44)) {   // its state is out of date, the one-time messages riding in it are not
         for (const v of Array.isArray(data.vfx) ? data.vfx : []) VFX.spawnFromNet(v);
         if (data.ft1452) CombatText1452.receive(data.ft1452);
-        for (const p of Array.isArray(data._b81) ? data._b81 : []) NetBus77.handleIncoming(p, null);
+        for (const p of Array.isArray(data._b81) ? data._b81 : []) if (p.kind !== 'CRAWL85_P2_STATE') NetBus77.handleIncoming(p, null);   /* PATCH_P1518: that one is state too */
         return;
       }
       S.ahead = 0;
@@ -327798,7 +327803,9 @@ const Observer1442 = window.Observer1442 = (() => {
   /* Only an admin can put anything on these channels: the server checks the sender. */
   function told(m) { if (m && typeof m === 'object' && m.k === 'chat') say(m.id, m.text); }
   function asked(m) {
-    if (!m || m.k !== 'state' || !Net.isHost || !KEY.test(m.to) || !KEY.test(m.key) || !/^watch_[a-z0-9]{4,16}$/.test(m.id) || now() - P.answered < 1500) return;
+    if (!m || !Net.isHost || !KEY.test(m.to) || !/^watch_[a-z0-9]{4,16}$/.test(m.id)) return;
+    if (m.k === 'here' || m.k === 'state') window.__PATCH_P1518?.watched(m.id, m.to);   /* PATCH_P1518: their copies count as well, while they are there */
+    if (m.k !== 'state' || !KEY.test(m.key) || now() - P.answered < 1500) return;
     P.answered = now();
     post('sl_watch_' + m.to, 'state', { v: own(), key: m.key, msg: state(m.id, m.follow) });
   }
@@ -327836,7 +327843,7 @@ const Observer1442 = window.Observer1442 = (() => {
 
   /* ================= the admin's side ================= */
   const S = { ro: false, view: '', note: '', busy: false, rooms: null, at: 0, code: '', phase: '', room: null, asks: 0, askT: 0, to: '', key: '', wait: 0, heard: 0, over: '', focus: '',
-    blocked: 0, stopped: 0, seen: null, snapAt: 0, ch: null, line: null, ctl: null, reply: null };
+    blocked: 0, stopped: 0, seen: null, snapAt: 0, ch: null, line: null, ctl: null, reply: null, fed: false, hereT: 0 };
   const READY = 'The database is not set up for this yet. Run step2.sql in Supabase, then refresh the list.';
   const OFFLINE = 'The online service cannot be reached.';
   const keep = { getItem: k => localStorage.getItem(k), setItem: (k, v) => rawSet.call(localStorage, k, v), removeItem: k => rawRemove.call(localStorage, k) };
@@ -327995,10 +328002,11 @@ const Observer1442 = window.Observer1442 = (() => {
     S.to = hex();
     await c.realtime.setAuth();
     S.ch = c.channel('riftbound_room_' + code, { config: { broadcast: { self: false } } })
-      .on('broadcast', { event: 'msg' }, m => hear(m.payload)).on('broadcast', { event: 'sl82_bus' }, m => hearBus(m.payload));
+      .on('broadcast', { event: 'msg' }, m => S.fed || hear(m.payload)).on('broadcast', { event: 'sl82_bus' }, m => S.fed || hearBus(m.payload));
     S.line = c.channel(TOPIC.chat(code), PRIVATE).on('broadcast', { event: 'admin' }, m => told(m.payload));   /* another admin's words */
     S.ctl = c.channel(TOPIC.ctl(code), PRIVATE);
-    S.reply = c.channel('sl_watch_' + S.to).on('broadcast', { event: 'state' }, m => answer(m.payload));
+    S.reply = c.channel('sl_watch_' + S.to).on('broadcast', { event: 'state' }, m => answer(m.payload))
+      .on('broadcast', { event: 'feed' }, fed).on('broadcast', { event: 'msg' }, m => { fed(); hear(m.payload); }).on('broadcast', { event: 'sl82_bus' }, m => { fed(); hearBus(m.payload); });
     try { await joined(S.line); } catch (e) { if (unreachable(e)) throw e; return ended(READY); }
     await Promise.all([S.ctl, S.ch, S.reply].map(joined));
     ask(true);
@@ -328008,7 +328016,7 @@ const Observer1442 = window.Observer1442 = (() => {
     if (!S.ctl) return;
     if (fresh) S.asks = 0; else if (now() - S.askT < 2800) return;
     if (fresh || !S.key) S.key = hex();
-    S.askT = now(); S.asks++;
+    S.askT = S.hereT = now(); S.asks++;
     S.ctl.send({ type: 'broadcast', event: 'admin', payload: { k: 'state', to: S.to, key: S.key, id: Net.clientId, follow: Game.inRun ? Game.localPlayerId : '' } });
   }
   function answer(a) {
@@ -328039,6 +328047,12 @@ const Observer1442 = window.Observer1442 = (() => {
       if (t === 'HOST_RETURN_LOBBY') return lobby(clean(msg.data && msg.data.lobbyPayload));
       Net.onMessage(clean(msg));
     }
+  }
+  function fed() {   /* PATCH_P1518: a busy host sends this page a line of its own, with fewer worlds; the room's channel is left */
+    if (S.fed) return;
+    S.fed = true;
+    const ch = S.ch; S.ch = null;
+    if (ch) try { Promise.resolve(client().removeChannel(ch)).catch(() => {}); } catch (_e) {}
   }
   function hearBus(pkt) {
     if (!pkt || !pkt._slBus77 || !(S.phase === 'run' || (S.phase === 'lobby' && pkt.kind === 'CHAT_MSG'))) return;
@@ -328076,6 +328090,7 @@ const Observer1442 = window.Observer1442 = (() => {
     if (!S.ro || S.phase === 'end' || S.busy) return;
     if (S.phase === 'ask') { if (S.asks >= 5 && now() - S.askT > 3000) return ended('This game is not answering. It may have just ended.'); if (S.asks) ask(); return; }
     if (now() - S.heard > LOST) return ended('The host is not answering.');
+    if (S.ctl && now() - S.hereT > 1e4) { S.hereT = now(); S.ctl.send({ type: 'broadcast', event: 'admin', payload: { k: 'here', to: S.to, id: Net.clientId } }); }
     if (S.phase === 'lobby' && now() - S.heard > 15e3 && now() - S.askT > 10e3) ask();   /* a quiet lobby says nothing by itself */
     draw();
   }
@@ -336409,7 +336424,7 @@ const Bard1449 = window.Bard1449 = (() => {
     call(() => L.overlay.hide(true));
     if (why) say(why);
   }
-  const fresh = (why) => { drop(why); Object.assign(W, { goAt: 0, startAt: 0, snapAt: 0, snapSince: 0, owed: false, beenIn: false, lateJoin: false, catching: 0, asked: 0, tries: 0, gaveUp: false }); };
+  const fresh = (why) => { drop(why); Object.assign(W, { goAt: 0, startAt: 0, snapAt: 0, snapSince: 0, owed: false, beenIn: false, lateJoin: false, catching: 0, asked: 0, tries: 0, gaveUp: false, over: false }); };
   function ask() {
     if (now() - W.asked < 2500) return;
     if (++W.tries > 5) { W.gaveUp = true; return drop('The party did not let you into their run. Try joining again from the party menu.'); }
@@ -336454,7 +336469,7 @@ const Bard1449 = window.Bard1449 = (() => {
     if (!isGuest()) { if (W.owed || W.catching) fresh('You are no longer in the party.'); return; }
     if (G.inRun) {
       if (W.lateJoin && !W.beenIn) { call(() => B.send('P630_READY', { w: 1, cid: Net.clientId || '' })); call(() => ChatSys.addSystemMessage('You joined the party where they are.')); }   /* a leader still waiting can go */
-      W.beenIn = true; W.owed = false; W.catching = 0; W.tries = 0; W.lateJoin = false; W.goAt = 0; W.startAt = 0;
+      W.beenIn = true; W.owed = false; W.catching = 0; W.tries = 0; W.lateJoin = false; W.goAt = 0; W.startAt = 0; W.over = false;
       return;
     }
     const flowing = W.snapAt && now() - W.snapAt < 3000, act = call(() => P6 && P6.active && P6.active());
@@ -336526,7 +336541,9 @@ const Bard1449 = window.Bard1449 = (() => {
     if (isHost() && type && /^(PLAYER_LEAVE|LOBBY_LEAVE)$/.test(type) && d && S.seats.has(d.clientId)) S.seats.delete(d.clientId);   /* left on purpose: nothing to announce later */
     if (isHost() && G.inRun && type && /^CLIENT_/.test(type) && S.seats.has(msg.sender)) arrive(msg.sender, false);   /* playing already: their start came the old way */
     if (isGuest() && type) {
-      if (type === 'WORLD_SNAP') { if (!W.snapSince || now() - W.snapAt > 3000) { W.snapSince = now(); W.gaveUp = false; } W.snapAt = now(); }   /* PATCH_P1488: the line is back, ask again */
+      if (type === 'WORLD_SNAP' && d && d.over && !W.owed && !W.lateJoin && !G.inRun) {   /* PATCH_P1513: a finished run is not one to catch up with */
+        if (!W.over && (Lobby.roster || []).some((x) => x && x.clientId === Net.clientId)) { W.over = true; say('The party is looking at its results. The next run starts from here.'); }
+      } else if (type === 'WORLD_SNAP') { if (!W.snapSince || now() - W.snapAt > 3000) { W.snapSince = now(); W.gaveUp = false; } W.snapAt = now(); }   /* PATCH_P1488: the line is back, ask again */
       else if (type === 'START_RUN' && !G.inRun) { W.startAt = now(); W.owed = true; W.beenIn = false; }
       else if (type === 'HOST_RETURN_LOBBY') fresh('The leader went back to the party menu before you got in.');
       else if (type === 'ROOM_CLOSED') fresh('The leader closed the party before you got in.');
@@ -336690,7 +336707,7 @@ const Bard1449 = window.Bard1449 = (() => {
     nudge();
     return true;
   }
-  const riders = (d) => { for (const p of Array.isArray(d._b81) ? d._b81 : []) NetBus77.handleIncoming(p, null); };
+  const riders = (d) => { for (const p of Array.isArray(d._b81) ? d._b81 : []) if (p.kind !== 'CRAWL85_P2_STATE') NetBus77.handleIncoming(p, null); };   /* PATCH_P1518: not the state of another wing */
   function draft(d) {   /* should the boon window open? */
     if (d.n88 < M.draft) return false;
     if (Array.isArray(d.wait88) && !d.wait88.includes(me())) {
@@ -336822,6 +336839,103 @@ const Bard1449 = window.Bard1449 = (() => {
 })();
 </script>
 <!-- PATCH_P1488_END -->
+<!-- PATCH_P1513_START -->
+<script>
+/* PATCH_P1513_GUEST_SOUNDS. Sounds only the leader's page asked for (found by P1494). No message is added: a guest works them out from the world
+   updates that already arrive. Called from Game.applyWorldSnapshot, once for each world that counts, and from Game.tickClientPrediction.
+   - Countdown: a tick for each number shown, FIGHT when the leader says the fight is on, with the word on screen as long as
+     the leader has it. Between two worlds the guest counts on alone, so a late or lost one does not hold up a number. The number never steps back
+     because one world was slower than the last.
+   - Space abilities of the others: their cooldown starts again. How far it has run says how long ago that was.
+   - Called-in enemies: for one second the world says how long ago each came (nw), so a lost world costs nothing.
+   - A line that was held up brings its worlds all at once. Each says when it was made (hc), so what is older than FRESH stays silent and the
+     countdown goes on at the number that is right now.
+   - Somebody who comes in while the party looks at its results gets no hero in the finished run: they wait in the party menu.
+   A guest who has just come in, or heard nothing for GAP, takes the first world as it is and plays nothing for what it holds. Two sounds that
+   arrive in one world keep the time there was between them, so the effects engine joins or parts them as it does for the leader.
+   The results screen (Retry1438.S.ended) also keeps the fight's music off: P110 startZoneMusic and P189. */
+const Guest1513 = window.Guest1513 = (() => {
+  'use strict';
+  const GAP = 1500, FRESH = 1, WORD = 650;   /* ms without a world; seconds a sound may be late; ms FIGHT! stands, as in tickHostSimulation */
+  const S = { at: 0, follow: false, n: 0, left: 0, end: 0, word: 0, cd: new Map(), seen: new Set(), due: [], late: 0, best: Infinity, last: Infinity, since: 0 };
+  const say = (f) => { try { f(); } catch (e) { console.warn('[P1513]', e); } };
+  const draw = (n) => { document.getElementById('countdown-number').textContent = String(n); };
+  const show = (on) => { document.getElementById('countdown-overlay').classList.toggle('hidden', !on); };
+  const number = (n) => { S.n = n; draw(n); say(() => AudioSys.playCountdown(false)); };
+
+  function fight(now) {
+    const until = S.word = now + WORD;
+    draw('FIGHT!');
+    say(() => AudioSys.playCountdown(true));
+    setTimeout(() => { if (S.word === until) { S.word = 0; show(false); } }, WORD);
+  }
+  /* Seconds this world was held up on its way: longer than the quickest of the last 10 to 20 s. An older leader does not say when: 0. */
+  function held(now, sent) {
+    if (!Number.isFinite(sent)) return 0;
+    const took = now - sent;
+    if (now - S.since > 10000) { S.last = S.best; S.best = Infinity; S.since = now; }
+    S.best = Math.min(S.best, took);
+    return Math.max(0, took - Math.min(S.best, S.last)) / 1000;
+  }
+  function world(snap) {
+    const now = performance.now(), quiet = now - S.at, late = S.late = held(now, snap.hc), ct = snap.ct > 0 ? Math.max(.01, snap.ct - late) : 0;
+    S.follow = S.at > 0 && quiet < GAP; S.at = now; S.due = [];
+    if (ct > 0) {
+      S.word = 0;
+      const n = Math.ceil(ct), slow = S.n && n > S.n && ct - S.left < GAP / 1000 + .2;   /* a slower line, not a new countdown */
+      S.left = ct; S.end = now + (snap.ct - late) * 1000 + GAP;
+      if (slow || n === S.n) draw(S.n); else number(n);
+    } else if (S.n && (snap.ca || now >= S.end)) {   /* the last hundredths say 0 before the fight is on: wait for it */
+      S.n = 0;
+      if (now < S.end) fight(now);
+    }
+    if (S.n || now < S.word) show(true);   /* applyWorldSnapshot takes it away at 0; the 1 stays until FIGHT!, and FIGHT! for its time */
+  }
+  function tick(dt) {
+    if (!S.n || performance.now() - S.at > GAP) return;
+    S.left -= dt;
+    const n = Math.max(1, Math.ceil(S.left));
+    if (n < S.n) number(n);
+  }
+  function space(u, cd) {
+    const was = S.cd.get(u.id), act = RACES[u.raceId]?.active;
+    S.cd.set(u.id, cd);
+    if (!S.follow || was === undefined || cd <= was || !act || u.id === Game.localPlayerId) return;
+    const ago = Math.max(0, (act.cd || 40) - cd) + S.late;
+    if (ago <= FRESH) S.due.push([ago, () => AudioSys.playRacialSfx(u.raceId, { remote: true, x: u.x, z: u.z })]);
+  }
+  function came(e, ago) {
+    if (S.seen.has(e.id)) return;
+    S.seen.add(e.id);
+    ago += S.late;
+    if (S.follow && ago <= FRESH) S.due.push([ago, () => AudioSys.playEnemySpawnSfx(e)]);
+  }
+  function play() {
+    const list = S.due.sort((a, b) => b[0] - a[0]); S.due = [];
+    for (const [ago, f] of list) {
+      const wait = Math.round((list[0][0] - ago) * 1000);
+      if (wait) setTimeout(() => { if (Game.inRun) say(f); }, wait); else say(f);
+    }
+  }
+  for (const name of ['startRun', 'returnToLobby', 'syncChamberStartClient']) {   /* what the next world holds is not news */
+    const fn = Game[name];
+    Game[name] = Object.assign(function () {
+      S.at = S.n = S.word = 0; S.cd.clear(); S.seen.clear(); S.due = [];
+      if (name !== 'syncChamberStartClient') { S.best = S.last = Infinity; S.since = 0; }   /* another leader, another clock */
+      return fn.apply(this, arguments);
+    }, fn);
+  }
+  /* The run is over: no seat in it any more, but one in the party menu. Whoever has a hero in it, or one kept for them, is owed the results. */
+  const join = Game.handleLateJoinHost;
+  Game.handleLateJoinHost = Object.assign(function (cid, profile) {
+    const theirs = this.players.some((p) => p && !p.isAI && p.clientId === cid) || window.__PATCH_P1477?.seats.has(cid);
+    if (!Retry1438.S.ended || theirs) return join.apply(this, arguments);
+    return Lobby.handleRemoteJoin(cid, { ...profile, ready: false });
+  }, join);
+  return { S, world, tick, space, came, play };
+})();
+</script>
+<!-- PATCH_P1513_END -->
 <!-- PATCH_P1487_START -->
 <script>
 /* PATCH_P1487_SAVES - a saved profile is a ledger, not a number.
@@ -337406,6 +337520,452 @@ const Bard1449 = window.Bard1449 = (() => {
 })();
 </script>
 <!-- PATCH_P1487_END -->
+<!-- PATCH_P1518_START -->
+<script>
+/* PATCH_P1518_FEWER_MESSAGES - co-op with three or more people sends a third of the messages it did. The online service counts one for every send
+   and one for every other page on that channel, and allows 100 a second as an average over the last minute. Three guests telling everybody each
+   of their steps were most of 230 a second. (P1502 was the first form of this, built to the wrong rule of 100 in every single second.)
+   - On or off. The leader decides (S.on): on when three or more people play and every page has this patch, from the launch or from the moment a
+     third joins, and then until the run ends, also when they leave. Off, everything goes out as it did before. The leader's world says it (mv1518);
+     a guest follows from the first such world on, and back from the first one without it. So a lost message changes nothing: the next world says it again.
+   - Walking. A guest says where they are and how fast they walk when they start, stop or turn sharply, when the leader's idea of them would be 0.3 units
+     off, and every 0.3 s on the way; pressed against something, which throws them back every other frame, it is the speed of the last frames together. The leader walks their hero on in between (Game.applyClientMove, with every rule in it). A place the leader
+     does not know is said again when the world does not show it was heard. After 0.5 s without
+     a word the hero stands.
+   - One gate for every step (step(), on the leader). A step carries a number and the leader's number for this guest, run, wing, attempt and
+     life. Only the newest one that the movement rules let through changes the place, the speed and the number the world gives back; a late one,
+     a second copy or one from an older life changes nothing. The place in a cast goes through the same gate; the cast itself counts once. The
+     steps the leader makes up in between never end a protection, and stop when the hero is held or moved.
+   - A line of their own. Moves, casts and pings go through a second channel with only that guest and the leader on it, once the leader has
+     answered there to something sent there. An unanswered ping or two steps that do not arrive, and everything goes through the room again.
+   - The world. A steady beat by the size of the party, and what a player acts on goes at once: a ground marker, a cast that starts, ends or is
+     interrupted, a stun, a death, a guest's own cast. Speeds are worked out on the leader's clock. The crawl's own state (CRAWL85_P2_STATE), the seconds
+     until a pair of ultimates is ready (COMBO_900 avail; a pair that becomes ready is said at once), the damage meters ride in it, so they cost nothing.
+   - The brake. The leader counts what everybody sent, copies and a watching admin too, in one store that holds CAP messages and fills by KEEP a
+     second. A watching admin gives way first: a line of their own with four, two, then one world a second (feed()). From half a store down the
+     worlds of the beat come further apart, down to 5 a second, and what is not a new marker or a cast waits for them. Nearly empty, a new
+     marker or a cast waits as well when a world has only just gone, 0.05 s at most.
+   - A guest's steps are never held back, thinned or put off, however empty the store is. Which of them decides a hit cannot be told in time: a
+     tether, a soak, a circle that grows and one that is only just coming all ask where a hero stands. So the store is no promise: many guests
+     who start and stop several times a second under markers all the time cost more than it takes in.
+   - Every stop is said twice, on two frames in a row, whatever lies on the ground: with the only one lost the leader walks the hero on for half a second.
+   - A leader who has only not heard yet corrects nobody (P1511; Game.late1518 is the one rule for it, on or off). The world says which step
+     came last, and the guest stays where it is while all of this holds: steps are on their way that the leader has not heard; the leader has
+     the hero within 1.2 of where that step (walked on) put them, so nothing else has moved them; and the two have not been more than 1.2 apart
+     for six seconds of worlds with no step getting through. In every other case the old rules decide: a throw, a portal, a revival, a refused
+     step, a floor correction, a line that only works one way, a leader whose worlds carry no number.
+   - A marker does not hurt a guest whom only the last third of a unit of made-up walking carried into it (Game.missed1518).
+   window.__PATCH_P1518 = state for the checks (demos/race_ng/qa/message-count.js, guest-place.js). */
+(function applyPatchP1518() {
+  'use strict';
+  if (window.__PATCH_P1518) return;
+  const G = window.Game, C = window.Crawl85, B = window.NetBus77, R = window.Retry1438;
+  if (!G || !C || !B || !R || !window.Net) return;
+  const now = () => performance.now(), online = () => !!Net.connected, isHost = () => online() && !!Net.isHost, isGuest = () => online() && !Net.isHost;
+  const S = window.__PATCH_P1518 = { log: [] };
+  const call = (f) => { try { return f(); } catch (e) { if (S.log.length < 20) S.log.push(String(e && e.message)); return undefined; } };
+  const people = () => (G.players || []).reduce((n, p) => n + (p && !p.isAI && p.clientId ? 1 : 0), 0);
+
+  /* ================= on or off ================= */
+  const speaks = new Set(), watchers = new Map();   /* the leader: guests whose page has this patch; admins who watch (P1442): { to: the name of their own line, at: their last word, ch, up: that line, world: the last one sent there } */
+  let mode = false, run = null;
+  const on = S.on = () => {   /* the leader */
+    if (run !== R.S.run) { run = R.S.run; mode = false; }
+    const was = mode, old = (G.players || []).some((p) => p && !p.isAI && p.clientId && p.clientId !== Net.clientId && !speaks.has(p.clientId));
+    mode = isHost() && !!G.inRun && !old && (mode || people() > 2);
+    if (was && !mode) seats.forEach((s) => { s.r = s.vx = s.vz = 0; });   /* plain steps count again */
+    return mode;
+  };
+  S.few = () => (isHost() ? on() : isGuest() && !!M.e);   /* either side: is it on? */
+  S.watched = (id, to) => { if (isHost()) watchers.set(id, Object.assign(watchers.get(id) || { world: 0 }, { at: now(), ...(to && { to }) })); };   /* they ask, and say every 10 s that they are there */
+
+  /* what everybody sent, as the service counts it; kept by the leader, who hears it all */
+  const KEEP = 76, CAP = 240; S.cap = CAP;
+  let store = CAP, storeAt = now();
+  const left = S.left = () => { const t = now(); store = Math.min(CAP, store + (t - storeAt) / 1000 * KEEP); storeAt = t; return store / CAP; };
+  S.drain = (part = 0) => { left(); store = CAP * part; };   /* for the checks */
+  const spend = (n) => { if (isHost()) { left(); store = Math.max(0, store - n); } }   /* never below empty: the brake ends with the burst */, all = () => { let n = people(); watchers.forEach((w) => { if (!w.up) n++; }); return n; };
+  const brake = () => { const l = left(); return l > .5 ? 0 : l > .1 ? 1 : 2; };
+
+  /* A watching admin gives way first. From the first brake on they have a line of their own and leave the room's: every message the leader and the
+     guests put there, but only four worlds a second, two from half a store on, one when it is nearly empty. Nobody plays on that page */
+  function feed(m) {
+    const world = m && m.payload && m.payload.type === 'WORLD_SNAP';
+    watchers.forEach((w) => { if (w.up && !(world && now() - w.world < [250, 500, 1000][brake()])) { if (world) w.world = now(); spend(2); call(() => w.ch.send(m)); } });
+  }
+  function lineFor(w) {
+    const room = Net.channel, own = room.send;
+    if (!room.fed1518) { room.fed1518 = true; room.send = function (m) { feed(m); return own.apply(this, arguments); }; }
+    w.ch = sbClient.channel('sl_watch_' + w.to, { config: { broadcast: { self: false } } });
+    w.ch.subscribe((s) => { const up = s === 'SUBSCRIBED'; if (up && !w.up) { spend(2); w.ch.send({ type: 'broadcast', event: 'feed', payload: {} }); } w.up = up; });
+  }
+  const unwatch = (id) => { const w = watchers.get(id); watchers.delete(id); if (w && w.ch) call(() => sbClient.removeChannel(w.ch)); };
+
+  /* ================= a guest walks ================= */
+  /* told: the steps the leader has been told, from the last one they took (told[0]); e: the leader's number for this life; heard, got: the last
+     step they took and the last that arrived (null: this leader counts none); ex, ez: how far I am from where they walk me; due: say it again;
+     untold: a walk they do not know of; waited: the time apart with no step getting through */
+  const M = S.move = { e: 0, heard: 0, got: null, n: 0, told: [], at: 0, vx: 0, vz: 0, ex: 0, ez: 0, due: false, untold: false, tries: 0, miss: 0, stepAt: 0, here: '', casts: 0, waited: 0, last: null, worldAt: 0 };
+  let last = null;   /* the last step and its time */
+  const ways = [];   /* the speeds of the last frames */
+  const pressed = () => { const k = G.keys || {}; return ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'].some((c) => k[c]) || !!(G.mouseLeftDown && G.mouseRightDown); };
+  const where = (me) => G.wing + '|' + R.S.gen + '|' + (me && me.life1444 || 0);
+  const pace = () => Math.max(150, Math.min(350, (Net.rttMs || 70) + 130));   /* so long until the world shows that a step was heard */
+  const off = () => Math.hypot(M.ex, M.ez), latest = () => M.told[M.told.length - 1];
+  const still0 = (due) => Object.assign(M, { vx: 0, vz: 0, ex: 0, ez: 0, due, untold: false });
+  const trim = () => { while (M.told.length > 1 && M.told[1].n <= M.heard) M.told.shift(); if (M.told.length > 200) M.told.splice(1, 1); };
+  /* the part of a step or a cast that says where I am */
+  const state = (x, z, vx, vz) => {
+    const go = !!(vx || vz);
+    Object.assign(M, { at: now(), vx, vz, ex: 0, ez: 0, due: false, untold: false });
+    M.told.push({ n: ++M.n, x, z, vx, vz, at: M.at }); trim();
+    return M.e ? { v: go ? [+vx.toFixed(2), +vz.toFixed(2)] : 0, n: M.n, e: M.e } : { n: M.n };
+  };
+  const tell = (me, vx, vz, again) => {
+    M.tries = again ? M.tries + 1 : 0;
+    Net.send('CLIENT_MOVE', { x: +me.x.toFixed(2), z: +me.z.toFixed(2), facing: +me.facing.toFixed(2), ...state(me.x, me.z, vx, vz) });
+  };
+  /* is the leader's place for me only an old one of mine? (Game.applyWorldSnapshot asks before it corrects) */
+  const HERE = 1.2;
+  G.late1518 = function (u, sp, drift) {
+    const t = now(), k = M.told.find((s) => s.n === M.got), open = !!M.told.length && latest().n > M.got || M.due || off() > .02;   /* open: there is something they do not know */
+    if (M.got === null) return false;
+    if (M.got !== M.last || !open || drift <= HERE) M.waited = 0; else M.waited += Math.min(250, t - M.worldAt);   /* the time without worlds does not count */
+    M.last = M.got; M.worldAt = t;
+    if (!k || !open || M.waited > 6000) return false;
+    const way = Math.hypot(k.vx, k.vz), on = way ? Math.max(0, Math.min(way * .65, ((sp.x - k.x) * k.vx + (sp.z - k.z) * k.vz) / way)) / way : 0;   /* they walk me on for half a second */
+    if (Math.hypot(sp.x - k.x - k.vx * on, sp.z - k.z - k.vz * on) > HERE) return false;
+    if (drift > HERE && t - M.at > (M.e ? pace() : 300)) M.due = G._moveDirty = true;   /* my last word was lost */
+    return true;
+  };
+  /* what the world says about my steps, before and after it is applied */
+  function heardWorld(snap, apply) {
+    const id = G.localPlayerId, w = snap && snap.mv1518 && snap.mv1518[id], sp = snap && (Array.isArray(snap.p) ? snap.p : []).find((p) => p && p.id === id), t = now();
+    if (!sp) { if (!w) M.e = 0; return apply(); }
+    const fresh = !!w && w[1] !== M.e;
+    if (fresh) { M.e = w[1]; M.n = Math.max(M.n, w[0]); M.told = [{ n: w[0], x: sp.x, z: sp.z, vx: 0, vz: 0, at: t }]; M.miss = M.tries = 0; still0(false); }
+    if (w) { M.heard = w[0]; M.got = w[2] === undefined ? w[0] : w[2]; }
+    else { if (M.e) { M.e = 0; still0(false); const l = lanes.get(Net.clientId); if (l) { leave(l); shut(Net.clientId); } } M.got = sp.mn === undefined ? null : sp.mn; M.heard = M.got || 0; }   /* P1511 alone says which step came last, one before it nothing */
+    trim();
+    const l = lanes.get(Net.clientId), first = M.told.find((k) => k.n > M.got);
+    M.miss = w && first && t - first.at > (Net.rttMs || 70) + 400 && latest().n > first.n ? M.miss + 1 : 0;   /* two steps gone, and worlds go on coming */
+    if (M.miss >= 2 && l && l.sure) { M.miss = 0; leave(l); }
+    const out = apply(), me = G.getLocalUnit(), d = me ? Math.hypot(sp.x - me.x, sp.z - me.z) : 1e9;
+    if (fresh) { if (t - M.stepAt < 1500 && M.here === where(me) && d < 4) M.due = true; }   /* walked before I had their number */
+    else if (M.got !== null && d <= 1.75 && !M.vx && !M.vz && !M.due && off() <= .02 && (!M.told.length || latest().n === M.got || t - M.at > 1000)) {   /* at rest the two agree: moved by them, and there */
+      const k = M.told.find((s) => s.n === M.got);
+      if (k) Object.assign(k, { x: sp.x, z: sp.z, vx: 0, vz: 0 }); else M.told.unshift({ n: M.got, x: sp.x, z: sp.z, vx: 0, vz: 0, at: t });
+    }
+    return out;
+  }
+  const held = (me) => me.stunTimer > 0 || me.bladeWaltz || me.syringeDash || me.untargetable && !(me.bloodPoolTimer > 0) || G.countdownTimer > 0 || G.isBoonFrozen() || (G.enemies || []).some((e) => e.alive && e.pegasusRoulette);
+  /* every frame of a guest in the run, after their own step (Game.tickClientPrediction) */
+  G.tellMove1518 = function (dt) {
+    const me = this.getLocalUnit(), v = this._step1518, step = v && Math.hypot(v[0], v[1]) > 40 ? null : v, t = now(); this._step1518 = null;   /* the floor put me somewhere else: a place, no speed */
+    last = step ? { v: step, at: t } : null;
+    if (!me || !me.alive) { this._moveDirty = false; still0(false); return; }
+    if (step) { M.stepAt = t; M.here = where(me); }
+    if (!M.e) {   /* off, by the leader's last world: every step, 15 times a second. Silence alone says nothing */
+      if (this._moveDirty && t - this.lastMoveSentAt >= 66) {
+        Net.send('CLIENT_MOVE', { x: +me.x.toFixed(2), z: +me.z.toFixed(2), facing: +me.facing.toFixed(2) });
+        this.lastMoveSentAt = t; this._moveDirty = false;
+      }
+      return;
+    }
+    let vx = step ? step[0] : 0, vz = step ? step[1] : 0, was = !!(M.vx || M.vz);
+    const on = Math.hypot(vx, vz) > .3;
+    M.ex += (vx - M.vx) * dt; M.ez += (vz - M.vz) * dt;
+    if (this._moveDirty && !step) M.due = true;   /* moved by something else (thrown by a boss, a cutscene over) */
+    this._moveDirty = false;
+    if (held(me)) { still0(M.due || was || off() > .02); return; }   /* the leader takes no step now; said when I am free */
+    const gap = t - M.at;
+    if (!on) ways.length = 0;
+    if (on && ways.push([vx, vz]) > 6) ways.shift();
+    if (on && ways.filter((w, i) => i && Math.hypot(w[0] - ways[i - 1][0], w[1] - ways[i - 1][1]) > 3).length > 1) {   /* pressed against something, thrown back every other frame: how they get on by and large */
+      vx = ways.reduce((s, w) => s + w[0], 0) / ways.length; vz = ways.reduce((s, w) => s + w[1], 0) / ways.length; was = !M.untold;
+    }
+    if (on && !was) { if (gap >= 25) tell(me, vx, vz); else M.untold = true; }   /* the next frame */
+    else if (!on && (was || M.untold)) tell(me, 0, 0);
+    else if (on) { if (gap >= 30 && (M.due || gap >= 300 || off() > .3 || Math.hypot(vx - M.vx, vz - M.vz) > 6)) tell(me, vx, vz); }
+    else if (M.due || off() > .02) { if (gap >= 25) tell(me, 0, 0); }
+    else if (M.told.length > 1 && gap >= (M.tries ? Math.min(1000, pace() * 2 ** M.tries) : 15)) tell(me, 0, 0, true);   /* no word that they took it: every stop is said twice */
+  };
+
+  /* ================= the leader: one gate for every step ================= */
+  /* clientId: e: their number for this guest, run, wing, attempt and life; r: the last step that arrived, n: the last one taken, x, z: the place it
+     gave; vx, vz: walked on at this speed since at, as far as px, pz; casts: the last ones counted */
+  const seats = new Map(); let lives = Math.floor(Math.random() * 1e6);
+  S.seats = seats;
+  const seat = S.seat = (p) => {
+    const key = [R.S.run, G.wing, R.S.gen, p.id, p.life1444 || 0].join('|'); let s = seats.get(p.clientId);
+    if (!s) seats.set(p.clientId, s = { casts: [] });
+    if (s.key !== key) Object.assign(s, { key, e: ++lives, r: 0, n: 0, x: p.x, z: p.z, vx: 0, vz: 0, at: 0, last: 0, px: p.x, pz: p.z, room: C.phase, cast: null, way: 0 });
+    return s;
+  };
+  const guest = (cid) => (cid && cid !== Net.clientId ? G.players.find((u) => u && !u.isAI && u.clientId === cid) : null);
+  const heardMove = G.applyClientMove;   /* true when the rules let them go there */
+  /* true: taken. Nothing else changes a guest's place, speed or number */
+  const heardN = (p, d) => { if (d.n) p.step1511 = { by: p.clientId, n: d.n }; };   /* goes back in the world (mn), for a guest whose page has only P1511 */
+  function step(p, d, go) {
+    const s = seat(p);
+    if (d.e !== undefined) { if (d.e !== s.e || !(d.n > s.r)) return false; s.r = d.n; }
+    else if (s.r) return false;   /* from before they had my number */
+    heardN(p, d);   /* also when it is refused: the guest then sees that they are not where it said */
+    s.vx = s.vz = 0;
+    if (!go()) return false;
+    const v = Array.isArray(d.v) && d.v.length === 2 && d.v.every(Number.isFinite) ? d.v : [0, 0], k = Math.min(1, 40 / Math.max(1, Math.hypot(v[0], v[1]))), t = now();
+    Object.assign(s, { n: d.n || 0, x: p.x, z: p.z, vx: v[0] * k, vz: v[1] * k, at: t, last: t, px: p.x, pz: p.z, room: C.phase, cast: null, way: 0 });
+    return true;
+  }
+  G.applyClientMove = Object.assign(function (cid, d) {
+    const p = d && guest(cid);
+    return p ? step(p, d, () => heardMove.apply(this, arguments)) : heardMove.apply(this, arguments);
+  }, heardMove);
+  const heardCast = G.applyClientCast;
+  G.applyClientCast = Object.assign(function (cid, d) {
+    const p = d && guest(cid);
+    if (!p || !d.k1518) { const r = heardCast.apply(this, arguments); if (p && d.pos && Math.hypot(p.x - d.pos.x, p.z - d.pos.z) <= .5) heardN(p, d); return r; }
+    const s = seat(p), frozen = window.__P860 && __P860.frozen && __P860.frozen();
+    if (s.casts.includes(d.k1518)) return undefined;   /* a second copy */
+    s.casts.push(d.k1518); if (s.casts.length > 40) s.casts.shift();
+    if (!d.pos || !d.n) return heardCast.apply(this, arguments);
+    const c = p.casting, at = { x: d.pos.x, z: d.pos.z, facing: d.pos.facing === undefined ? p.facing : d.pos.facing };
+    if (step(p, { ...at, v: d.v, n: d.n, e: d.e }, () => !frozen && Math.hypot(at.x - p.x, at.z - p.z) <= 7.5 && heardMove.call(G, cid, at))) p.casting = c;   /* walking there ended it already, or it goes on */
+    return heardCast.call(this, cid, { ...d, pos: undefined });
+  }, heardCast);
+  function walkOn() {
+    const t = now();
+    seats.forEach((s, cid) => {
+      const p = guest(cid);
+      if (!p) { seats.delete(cid); return; }
+      if (!s.vx && !s.vz) return;
+      const dt = Math.min(.1, (t - s.last) / 1000), x = p.x, z = p.z; s.last = t;   /* a pause is not walked through */
+      seat(p);
+      if (!p.alive || s.room !== C.phase || t - s.at > 500 || Math.hypot(x - s.px, z - s.pz) > 1) { s.vx = s.vz = 0; return; }   /* no word for too long, or I moved them */
+      if (p.casting !== s.cast) { s.cast = p.casting; s.way = 0; }
+      if (!heardMove.call(G, cid, { x: x + s.vx * dt, z: z + s.vz * dt, facing: Math.atan2(s.vx, s.vz), made1518: 1 })) { s.vx = s.vz = 0; return; }
+      s.px = p.x; s.pz = p.z; s.way += Math.hypot(p.x - x, p.z - z);
+      if (p.casting && s.way > .08) p.casting = null;   /* the rule for one step, for many small ones */
+    });
+  }
+  const sim = G.tickHostSimulation;
+  G.tickHostSimulation = Object.assign(function () { if (seats.size && isHost()) call(walkOn); return sim.apply(this, arguments); }, sim);
+  /* a marker goes off: in it only by the last bit of walking that I made up? (Game.updateTelegraphsAndTethers, plain damage only) */
+  G.missed1518 = function (a, inside) {
+    const s = a && a.clientId && isHost() && seats.get(a.clientId);
+    if (!s || !s.vx && !s.vz || Math.hypot(a.x - s.px, a.z - s.pz) > .1) return false;
+    const d = Math.hypot(s.x - a.x, s.z - a.z), k = d > .001 ? Math.min(.33, d) / d : 0;
+    return k > 0 && !inside(a.x + (s.x - a.x) * k, a.z + (s.z - a.z) * k);
+  };
+
+  /* ================= the world ================= */
+  const BEAT = [0, 15, 15, 15, 12, 8];   /* the steady beat, by the number of people */
+  let still = null, stillAt = 0, seen = {}, marks = new WeakSet();
+  /* what a player acts on, new since the last look. 2: a marker or a cast, which never wait; 1: anything else; 0: nothing */
+  function news() {
+    const tg = G.telegraphs || [], n = { tg: tg.length, th: (G.tethers || []).length, go: G.countdownTimer > 0, up: 0, st: 0, ph: 0 }, was = seen;
+    let first = false;
+    for (const t of tg) if (t && !marks.has(t)) { marks.add(t); first = true; }
+    const look = (u) => {
+      if (!u) return;
+      if (u.alive) n.up++;
+      if (u.stunTimer > 0) n.st++;
+      if (u.isBoss) n.ph += u.phaseIdx || 0;
+      const c = u.alive ? u.casting || null : null;
+      if (c !== (u._cast1518 || null)) { u._cast1518 = c; first = true; }
+    };
+    G.enemies.forEach(look); G.players.forEach(look);
+    seen = n;
+    return first ? 2 : n.tg !== was.tg || n.th !== was.th || n.go !== was.go || n.up !== was.up || n.st > (was.st || 0) || n.ph !== was.ph ? 1 : 0;
+  }
+  function quiet() {   /* true when nobody and nothing has moved for a second */
+    let s = 0;
+    for (const u of G.players) s += u.x * 3 + u.z * 7;
+    for (const u of G.enemies) if (u.alive) s += u.x * 3 + u.z * 7;
+    if (still === null || Math.abs(s - still) > .05) { still = s; stillAt = now(); }
+    return now() - stillAt > 1000;
+  }
+  S.beat = () => {
+    if (!on()) return 15;
+    const b = BEAT[Math.max(2, Math.min(5, people()))], l = left();
+    return quiet() ? 5 /* P1498 writes down every gap over 250 ms */ : Math.max(5, b * Math.min(1, 2 * l));
+  };
+  const tick = Net.tickHostBroadcast;
+  let first = false;   /* a new marker or cast goes with this frame; while the store is nearly empty 0.066 s after the last world at the soonest, so that it shows no later than it can with two players (117 ms on a line of 40), and anything else that is urgent (_urgent1518) after 0.1 s */
+  Net.tickHostBroadcast = Object.assign(function (t) {
+    if (!on()) return tick.apply(this, arguments);
+    const gap = t - this.lastSnapshotSent, n = news();
+    const slow = brake();
+    if (n > 1) first = true; else if (n > (slow ? 1 : 0)) this._urgent1518 = true;
+    if (first ? gap < (slow > 1 ? 66 : 28) : this._urgent1518 ? gap < (slow > 1 ? 100 : 28) : gap < 1000 / S.beat() - 4) return undefined;
+    this._urgent1518 = first = false;
+    return this.flushSnapshotNow();
+  }, tick);
+  const quick = Net.requestQuickFlush;
+  Net.requestQuickFlush = Object.assign(function () {
+    if (!on() || G.isBoonFrozen && G.isBoonFrozen()) return quick.apply(this, arguments);   /* no beat runs then */
+    this._urgent1518 = true;   /* with the next frame */
+    return undefined;
+  }, quick);
+  /* the crawl state rides along */
+  let rider = null, pairs = null, meters = null, ready = '';
+  const riding = () => on() && now() - Net.lastSnapshotSent <= 400 && !(G.isBoonFrozen && G.isBoonFrozen());
+  const bus = B.send;
+  B.send = Object.assign(function (kind, payload) {
+    const duo = kind === 'COMBO_900', state = kind === 'CRAWL85_P2_STATE' && !(payload && payload.anoms) || duo && payload && payload.op === 'avail';   /* which pairs are ready, and the seconds until they are */
+    const v = duo && state ? JSON.stringify(payload.v) : ready, told = v === ready; ready = v;
+    if (!state || !told || !riding()) {   /* another pair is ready: that goes at once */
+      if (kind === 'CRAWL85_P2_STATE') rider = null;   /* never an older one after this */
+      if (duo && pairs && isHost()) { const r = pairs; pairs = null; if (r.left === 2) { spend(all()); this.getOpenConns().forEach((c) => call(() => c.send(c.topic ? { type: 'broadcast', event: 'sl82_bus', payload: r.pkt } : r.pkt))); } }   /* their order stays */
+      const l = duo && isGuest() && payload && /^(busy|pref)$/.test(payload.op) && lanes.get(Net.clientId);   /* two words only the leader listens to */
+      if (l && l.sure && live(l)) {
+        const own = this.getOpenConns; this.getOpenConns = () => [{ open: true, on() {}, close() {}, send(pkt) { put(l, 'BUS', pkt); } }];
+        try { return bus.apply(this, arguments); } finally { this.getOpenConns = own; }
+      }
+      spend(all());
+      return bus.apply(this, arguments);
+    }
+    const own = this.getOpenConns;
+    this.getOpenConns = () => [{ open: true, on() {}, close() {}, send(pkt) { const r = { pkt, left: 2 }; if (duo) pairs = r; else rider = r; } }];
+    try { return bus.apply(this, arguments); } finally { this.getOpenConns = own; }
+  }, bus);
+  const busIn = B.handleIncoming;
+  B.handleIncoming = Object.assign(function (pkt, from) { if (from) { spend(all()); if (watchers.size) feed({ type: 'broadcast', event: 'sl82_bus', payload: pkt }); } return busIn.apply(this, arguments); }, busIn);
+  const build = G.buildWorldSnapshot, apply = G.applyWorldSnapshot;
+  G.buildWorldSnapshot = Object.assign(function () {
+    const snap = build.apply(this, arguments);
+    if (!snap) return snap;
+    if (on()) {
+      snap.at1518 = Math.round(now());
+        const l = {}; G.players.forEach((p) => { if (p && guest(p.clientId) === p) { const s = seat(p); l[p.id] = s.r === s.n ? [s.n, s.e] : [s.n, s.e, s.r]; } }); snap.mv1518 = l; }
+    if (meters) { snap.mt1518 = meters; meters = null; }
+    for (const r of [rider, pairs]) if (r) { snap._b81 = [...(snap._b81 || []), r.pkt]; r.left--; }
+    if (rider && !rider.left) rider = null;
+    if (pairs && !pairs.left) pairs = null;
+    return snap;
+  }, build);
+  let sentAt = 0, gap = 66;
+  G.applyWorldSnapshot = Object.assign(function (snap) {
+    const at = snap && snap.at1518;
+    this._snapDt1518 = 0;
+    if (Number.isFinite(at)) {
+      const d = at - sentAt; sentAt = at;
+      if (d > 0 && d < 1000) { this._snapDt1518 = d / 1000; gap += (Math.min(250, d) - gap) * .15; }
+      this._lead1518 = Math.max(.085, Math.min(.16, gap * 1.25 / 1000));
+    } else this._lead1518 = 0;
+    if (snap && snap.mt1518 && window.Meters) call(() => Meters.applyNetSync(snap.mt1518));
+    const out = heardWorld(snap, () => apply.apply(this, arguments));
+    return out;
+  }, apply);
+
+  /* ================= a line of their own ================= */
+  const TO_HOST = /^(CLIENT_MOVE|CLIENT_CAST|PING)$/;
+  const lanes = new Map();   /* clientId of the guest (a guest has one, their own): { ch, up, sure: heard from the other end, for a guest: an answer to something sent there; ask: a ping without an answer since; probe: the number of the question sent there } */
+  S.lanes = lanes;
+  let room = null, inLane = null;   /* the line whose message is being read */
+  const shut = (cid) => { const l = lanes.get(cid); if (!l) return; lanes.delete(cid); call(() => sbClient.removeChannel(l.ch)); };
+  const live = (l) => !!l && l.up && !(l.ch.state && l.ch.state !== 'joined');
+  const ours = () => (online() && Net.channel && Net.roomCode && /riftbound_room_/.test(String(Net.channel.topic)) ? Net.channel : null);
+  const known = (cid) => (G.players || []).some((p) => p && p.clientId === cid) || !!window.Lobby && (Lobby.roster || []).some((r) => r && r.clientId === cid);
+  function keep() {   /* another room, or none: the lines of the last one go; so does the line of a guest who left */
+    const ch = ours();
+    if (ch !== room) { room = ch; [...lanes.keys()].forEach(shut); [...watchers.keys()].forEach(unwatch); }
+    if (ch && Net.isHost) lanes.forEach((l, cid) => { if (now() - l.word > 90000 || !known(cid)) shut(cid); });
+    return !!ch;
+  }
+  const put = (l, type, data) => { spend(2); l.ch.send({ type: 'broadcast', event: 'msg', payload: { type, sender: Net.clientId, data } }); };
+  /* a guest: it does not work that way any more; the room's channel, at once */
+  let lately = [];   /* the last casts sent there, with their step */
+  function leave(l) {
+    l.sure = false; l.probe = 0; M.due = true;
+    const lost = lately.filter((c) => c.d.n > M.got && now() - c.at < 1500); lately = [];
+    if (G.inRun) lost.forEach((c) => send.call(Net, 'CLIENT_CAST', c.d));   /* the leader counts each once */
+    if (l.ask) { l.ask = 0; Net.send('PING', { from: Net.clientId, t: now() }); }   /* that one was lost */
+  }
+  function open(cid) {
+    if (lanes.has(cid) || !keep() || !window.supabase || typeof sbClient === 'undefined' || !sbClient) return;
+    const ch = sbClient.channel('riftbound_lane_' + Net.roomCode + '_' + cid, { config: { broadcast: { self: false } } });
+    const l = { ch, up: false, sure: false, word: now(), ask: 0, probe: 0 };
+    lanes.set(cid, l);
+    ch.on('broadcast', { event: 'msg' }, ({ payload: m }) => {
+      if (lanes.get(cid) !== l || !m || !ours() || ours() !== room) return;
+      if (Net.isHost) {
+        if (m.sender !== cid) return;
+        spend(2);
+        if (m.type === 'LANE') { l.sure = true; l.word = now(); put(l, 'LANE_OK', { to: cid, i: m.data && m.data.i }); return; }
+        if (m.type === 'BUS' && m.data && m.data.kind === 'COMBO_900' && m.data.fromCid === cid) {   /* for me alone: not passed on */
+          const own = B.getOpenConns; B.getOpenConns = () => [];
+          try { B.handleIncoming(m.data, null); } finally { B.getOpenConns = own; }
+          return;
+        }
+        if (!TO_HOST.test(m.type)) return;
+      } else {
+        if (m.type === 'LANE_OK') { if (l.probe && m.data && m.data.to === Net.clientId && m.data.i === l.probe) { l.sure = true; l.probe = l.ask = 0; } return; }
+        if (m.type === 'PONG') l.ask = 0; else if (m.type !== 'CAST_ERROR') return;
+      }
+      l.word = now(); inLane = l;
+      try { Net.onMessage(m); } finally { inLane = null; }
+    });
+    ch.subscribe((s) => { const up = s === 'SUBSCRIBED'; if (up !== l.up) { l.up = up; if (l.sure && !Net.isHost) leave(l); } });
+  }
+  const check = () => { const l = !Net.isHost && lanes.get(Net.clientId); if (l && l.sure && l.ask && now() - l.ask > 1200 + (Net.rttMs || 70)) leave(l); };
+  /* which channels this message takes; nothing: the room's. An answer goes the way the ping came */
+  Net.route1518 = function (type, data) {
+    if (this.isHost) {
+      const own = type === 'CAST_ERROR' && data && lanes.get(data.to);
+      return own ? (own.sure && live(own) ? [own.ch] : null) : type === 'PONG' && inLane ? [inLane.ch] : null;
+    }
+    const l = TO_HOST.test(type) && lanes.get(this.clientId);
+    return l && l.sure && live(l) ? [l.ch] : null;
+  };
+  Net.spent1518 = function (ch) { spend(ch === this.channel ? all() : 2); };
+  const send = Net.send;
+  Net.send = Object.assign(function (type, data) {
+    let d = data;
+    if (isHost()) {
+      if (type === 'METER_SYNC') { meters = null; if (riding()) { meters = d; return undefined; } }
+      if (/^(END_STATE|HOST_RETURN_LOBBY|CHAMBER_START|BOON_OPEN)$/.test(type)) {   /* the last words of a fight do not wait for a world */
+        const m = meters; meters = null; if (m) send.call(this, 'METER_SYNC', m);
+      }
+    }
+    if (d && typeof d === 'object' && isGuest()) {
+      if (/^(PING|LOBBY_JOIN|LOBBY_UPDATE|LATE_JOIN_REQ)$/.test(type)) d = { ...d, p1518: 1 };   /* this page can */
+      if (type === 'PING' && M.e && keep()) {
+        open(this.clientId);
+        const l = lanes.get(this.clientId);
+        if (l && l.sure && live(l)) l.ask = l.ask || now();
+        else {
+          d = { ...d, ln: 1 };   /* open it on your side */
+          if (live(l)) put(l, 'LANE', { i: l.probe = Math.floor(Math.random() * 1e9) + 1 });
+        }
+      } else if (type === 'CLIENT_MOVE' && d.n === undefined || type === 'CLIENT_CAST' && !M.e && d.pos) {   /* every step has a number, also for a leader with P1511 alone */
+        const at = d.pos || d; d = { ...d, ...state(at.x, at.z, 0, 0) };
+      } else if (type === 'CLIENT_CAST' && M.e) {   /* a cast counts once, and says where they stand as well, and that they stand */
+        d = { ...d, k1518: ++M.casts };
+        if (d.pos) {
+          const st = last && now() - last.at < 100 && pressed() ? last.v : null, on = !!st && Math.hypot(st[0], st[1]) > .3;
+          M.tries = 0; d = { ...d, ...state(d.pos.x, d.pos.z, on ? st[0] : 0, on ? st[1] : 0) };
+          if (this.route1518(type)) { lately.push({ at: now(), d }); if (lately.length > 6) lately.shift(); }
+        }
+      }
+    }
+    return send.call(this, type, d);
+  }, send);
+  const hear = Net.onMessage;
+  Net.onMessage = Object.assign(function (m) {
+    if (!inLane) spend(all());
+    if (m && m.sender && m.data && m.data.p1518 && isHost()) speaks.add(m.sender);
+    if (m && m.type === 'PING' && on() && !inLane && m.data && m.sender && m.data.from === m.sender && m.data.ln && known(m.sender)) open(m.sender);   /* came through the room */
+    return hear.apply(this, arguments);
+  }, hear);
+  setInterval(() => {
+    if (lanes.size || watchers.size) keep();
+    if (lanes.size) check();
+    watchers.forEach((w, id) => { if (!isHost() || now() - w.at > 30000) unwatch(id); else if (w.to && !w.ch && on() && brake()) call(() => lineFor(w)); });
+  }, 400);
+})();
+</script>
+<!-- PATCH_P1518_END -->
 <!-- PATCH_P1498_NOTES -->
 <style id="notes1498-css">
 /* a layer of its own: painted among the HUD's round pieces it would need other graphics programs than its trial in the menu made ready */
@@ -338184,64 +338744,5 @@ body.obs1442 #p78-pause-page .save1498{pointer-events:auto!important}   /* an ad
 })();
 </script>
 <!-- PATCH_P1501_SEND_END -->
-<!-- PATCH_P1511_STEPS_START -->
-<script>
-/* PATCH_P1511. After two seconds without messages the leader's copy of a running guest was more than 9.5 behind, so the guest was thrown back to it,
-   while the guest's newer steps moved the copy ahead: the two swapped places until they met. Now a guest numbers its steps and the leader's world
-   says which one it heard last.
-   The guest stays where it is while all of this holds:
-     steps are on their way that the leader has not heard;
-     the leader has the hero within 1.2 of where the last step he heard said, so nothing else has moved them;
-     and guest and leader have not been more than 1.2 apart for six seconds of worlds with no step getting through.
-   In every other case the old rules decide: a throw, a portal, a revival, a refused step, a floor correction, a step he has heard, a line that only
-   works one way, and a leader without P1511, whose worlds carry no number. The six seconds start anew when a step gets through or the two agree,
-   so a guest who stands with their last small step lost has them all when they next run.
-   No message is added while things run well, and none is sent more often. */
-(() => {
-  'use strict';
-  const HERE = 1.2, PATIENCE = 6000, KEEP = 300, AGAIN = 300;
-  const told = new Map();   /* number: the place this page told the leader */
-  let n = 0, sentAt = 0, heard = 0, waited = 0, worldAt = 0;
-  const near = (a, b, d) => Math.hypot(a.x - b.x, a.z - b.z) <= d;
-  const note = (k, x, z) => { told.set(k, { x, z }); for (const old of told.keys()) { if (told.size <= KEEP) break; if (old !== heard) told.delete(old); } };
-
-  const send = Net.send;
-  Net.send = Object.assign(function (type, data) {
-    const at = !Net.isHost && data && (type === 'CLIENT_MOVE' ? data : type === 'CLIENT_CAST' ? data.pos : null);
-    if (!at) return send.apply(this, arguments);
-    note(++n, at.x, at.z); sentAt = performance.now();
-    return send.call(this, type, { ...data, n });
-  }, send);
-
-  /* the leader: a step counts as heard even if it was refused, for the guest then sees the hero is not where the step said */
-  const heroOf = (cid) => Game.players.find((p) => p.clientId === cid);
-  const move = Game.applyClientMove, cast = Game.applyClientCast;
-  Game.applyClientMove = Object.assign(function (cid, data) {
-    const r = move.apply(this, arguments), p = data && data.n && heroOf(cid);
-    if (p) p.step1511 = { by: cid, n: data.n };
-    return r;
-  }, move);
-  Game.applyClientCast = Object.assign(function (cid, data) {
-    const r = cast.apply(this, arguments), p = data && data.n && data.pos && heroOf(cid);
-    if (p && near(p, data.pos, 0.5)) p.step1511 = { by: cid, n: data.n };   /* casts keep their own limits, so only one that did place the hero counts */
-    return r;
-  }, cast);
-
-  window.Steps1511 = {
-    /* the guest, once a world: is the leader's place only an old one of ours? */
-    late(u, sp, drift) {
-      if (sp.mn === undefined) return false;   /* an older leader */
-      const now = performance.now(), k = sp.mn, idle = now - sentAt;
-      if (k !== heard || n <= k || drift <= HERE) waited = 0; else waited += Math.min(250, now - worldAt);   /* the time without worlds does not count */
-      heard = k; worldAt = now;
-      if (drift <= 1.75 && (n === k || idle > 1000)) note(k, sp.x, sp.z);   /* at rest the two agree: also after a throw or in a new wing */
-      if (n <= k || waited > PATIENCE || !told.has(k) || !near(told.get(k), sp, HERE)) return false;
-      if (drift > HERE && idle > AGAIN) Game._moveDirty = true;   /* stopped, and the last step was lost: say it again */
-      return true;
-    }
-  };
-})();
-</script>
-<!-- PATCH_P1511_STEPS_END -->
 </body>
 </html>
