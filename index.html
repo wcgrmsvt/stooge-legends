@@ -3462,7 +3462,7 @@ html body #win-party[data-hud-fit]:not([data-hud-grab]){zoom:var(--z);scale:1!im
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
       <small id="mm-observe">Online games may be observed by the admin</small>
-      <small id="mm-version">v2026.12.23.3</small>
+      <small id="mm-version">v2026.12.23.4</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -167110,7 +167110,7 @@ return {mount,warm,prepare,forget,update,cross};
           },
           L: { pyre: pyre1335.cast, SG, BM, VL, SO, SL, BU, SM, emit, node, glow, hitring, light, ringPts, dens, rnd, rr, num, clamp01, TAU },
           D: { ink, line, circ, soft, pathStar, pathPoly, setHole, unsetHole },
-          getSigilTex,
+          getSigilTex, sigilTexCache,   /* PATCH_P1536 */
           G: { CLOUD: G_CLOUD, BURST: G_BURST, MOTES: G_MOTES, RAIN: G_RAIN },
           H, ZONE: ZONE1144
         },
@@ -237164,8 +237164,8 @@ for (let r = 0; r < 4; r++) b.add(K, HE, lathe([[0.064, -0.012], [0.07, 0], [0.0
     if (mfx && v.opt && v.opt.form === 'monster' && mfx.grp) { mfx.grp.visible = false; mfx.grp.scale.setScalar(0); }
     if (mfx && v.opt && v.opt.form === 'dread') (mfx.motes || []).forEach((o) => { const u = o.userData; if (u && u.fixedX != null) { u.fixedX = Math.sign(u.fixedX) * 0.3 * sc; u.fixedZ = -0.84 * sc; u.minY = 2.4 * sc; } });
     if (tpl.static) { CN.stats.instances++; ud.cr203 = st; return true; }
-    const drv = new THREE.Mesh(new THREE.BufferGeometry(), CN._drvMat || (CN._drvMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })));
-    CN._drvMat.userData.shared = true;
+    const drv = new THREE.Mesh(CN._drvGeo || (CN._drvGeo = new THREE.BufferGeometry()) /* PATCH_P1536: one for all */, CN._drvMat || (CN._drvMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })));
+    CN._drvMat.userData.shared = CN._drvGeo.userData.shared = true;
     drv.name = 'p203Driver'; drv.frustumCulled = false; drv.renderOrder = -1e9; drv.userData.shared = true;
     drv.onBeforeRender = () => { try { drive(root, st); if (window.Slope1472) Slope1472.lean(ud); } catch (_e) {} };   /* P1472: this pose is on the slope too, should the frame be drawn twice */
     root.add(drv);
@@ -244693,8 +244693,8 @@ window.EnemyKit206 = (function () {
     ['head', 'jaw', 'tail'].forEach((n) => { if (P[n]) st.rest[n] = P[n].rotation.clone(); });
     ud.en240MountSt = st; st.root = root;
     ud.body.position.set(0, st.seatY, st.seatZ);
-    const drv = new THREE.Mesh(new THREE.BufferGeometry(), EH._drvMat || (EH._drvMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })));
-    EH._drvMat.userData.shared = true;
+    const drv = new THREE.Mesh(EH._drvGeo || (EH._drvGeo = new THREE.BufferGeometry()) /* PATCH_P1536: one for all */, EH._drvMat || (EH._drvMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })));
+    EH._drvMat.userData.shared = EH._drvGeo.userData.shared = true;
     drv.name = 'en240MountDriver'; drv.frustumCulled = false; drv.renderOrder = -1e9; drv.userData.shared = true;
     drv.onBeforeRender = () => { try { driveMount(st.root, st); } catch (_e) {} };
     root.add(drv);
@@ -258394,6 +258394,8 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
     aurelia: ['starlight_weaver'],
     // P624: Land's two decoys take the glasses-less land_clone body (their shape is swapped after they spawn)
     frieren_fern: ['frieren_land', { name: 'LAND', shape: 'land_clone' }, 'obsidian_juggernaut'],
+    // PATCH_P1536: torn out at 66%; qa/evening-list.js names whatever is missing here
+    kitava: [{ name: 'KITAVA’S HEART', shape: 'kitava_heart', color: 0xb91c1c, accent: 0xef4444, scale: 1.65 }],
     chess_king: ['chess_queen']
   };
   const ANY = ['void_stalker'];   // the M+8 rift bounty anomaly can join any wing
@@ -258435,6 +258437,7 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
     built.set(key, root); holder.add(root); PW.built++;
     (PW.times = PW.times || {})[key] = Math.round(performance.now() - t0);
   };
+  PW.build = buildOne;   /* PATCH_P1536: a newcomer's captured souls */
   // P620: the list is shared with the first-entry loading screen, which builds the same enemies' templates time-sliced first
   PW.listFor = function (bossId, keystone) {
     const list = [];
@@ -274887,7 +274890,7 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
       all.concat(wg).forEach((o) => { o.visible = on; o.position.set(0, -60, 0); o.traverse((m) => { if (m.isMesh && !m.isInstancedMesh && m.parent !== wg) m.frustumCulled = !on; }); });
     };
     ZD.makeHand = makeHand; window.__P930.fire = NU.uH.value;
-    return { sfx, swing, ghosts, tick, warm, A, leave() { ghosts.clear(); A.bombs.clear(); A.adds.clear(); A.H.k = A.chain = A.rim = 0; A.U = { out: -1, drop: 0 }; A.D = {}; A.d = null; A.own = 'idle'; A.B.length = 0; NU.uH.value.fill(0); ZD.H.lift = 0; RY.uK.value = RY.n = 0; ['zhours', 'zwave', 'zray'].forEach((k) => (props[k] || []).forEach((o) => { if (o) o.visible = false; })); } };
+    return { sfx, swing, ghosts, tick, warm, A, leave() { ghosts.clear(); A.bombs.clear(); A.adds.clear(); A.H.k = A.chain = A.rim = 0; A.U = { out: -1, drop: 0 }; A.D = {}; A.d = A.dw = null /* PATCH_P1536: its last tick has seen the next wing */; A.own = 'idle'; A.B.length = 0; NU.uH.value.fill(0); ZD.H.lift = 0; RY.uK.value = RY.n = 0; ['zhours', 'zwave', 'zray'].forEach((k) => (props[k] || []).forEach((o) => { if (o) o.visible = false; })); } };
   })();
 
   // ================================================================ ZILEAN: REWIND (P840)
@@ -328558,6 +328561,143 @@ const Observer1442 = window.Observer1442 = (() => {
   };
 })();
 /* PATCH_P1418_STEADY_FRAMES_END */
+/* PATCH_P1536_EVENING_BEGIN */
+/* PATCH_P1536_EVENING: a wing that is over leaves the graphics card.
+   Every enemy model and arena picture is kept for the whole page and marked shared, so no clean-up ever freed it: eight wings
+   left some 170 MB of shapes and 400 MB of pictures behind, in the lobby and in every later run (friends stopped after two runs, 23 Dec).
+   - Once a wing with another boss is built, still behind the loading screen, the card lets go of the enemy models that wing cannot
+     show and of the big paintings only the last arena hung. The page keeps its own copy of both, so going back costs an upload
+     behind the screen, never a rebuild. The drawing surface behind a picture moves to ordinary memory with it.
+   - Kept: all that is in the scene, heroes, pets, spell pictures, a Cartomancer's cards, compiled programs, the enemies this wing
+     can call later and those in a Necromancer's phylactery. Only what is on some wing's loading list is ever let go. A retry of the same boss lets go of nothing.
+   - The menu's close-up models are freed when they are let go; every pet and mount shares one empty driver shape;
+     Zilean's clock no longer holds the wing that came after his.
+   Checks: demos/race_ng/qa/evening.js, and evening-list.js for the loading list */
+(function () {
+  const R = window.Renderer3D, C = window.Crawl85, HN = window.HeroNG198, EN = window.EnemyNG206, EH = window.EnemyHero240;
+  if (!R || !C || !HN || !EN || !EH || window.Evening1536) return;
+  const S = window.Evening1536 = { last: null, missed: new Map() }, BIG = 1024 * 1024;   /* missed: boss > enemy models that came without the loading list knowing them */
+  const over = new Set();     /* what the last arena hung */
+  const off = new WeakSet();  /* what was taken off the card */
+  let boss = '', known = new Set(), souls = '';
+  const each = (root, f, drawn) => root.traverse((o) => {
+    if (o.geometry) f(o.geometry);
+    if (o.userData._p15g0 && !drawn) f(o.userData._p15g0);   /* P1015 draws a finer copy in its place */
+    for (const m of [].concat(o.material || [])) {
+      for (const k in m) if (m[k] && m[k].isTexture) f(m[k]);
+      for (const k in m.uniforms) { const v = m.uniforms[k] && m.uniforms[k].value; if (v && v.isTexture) f(v); }
+    }
+  });
+  const size = (t) => t.image ? t.image.width * t.image.height || 0 : 0;
+  /* only what can be uploaded again: a render target has no picture of its own */
+  const again = (x) => x.isBufferGeometry || (x.image && (x.image.data || x.image instanceof HTMLCanvasElement || x.image instanceof HTMLImageElement));
+  const held = (x) => !!(x._listeners && x._listeners.dispose && x._listeners.dispose.length);   /* three.js listens to what it has put on the card */
+  const note = (g) => { if (g) each(g, (x) => { if (x.isTexture && x.userData && x.userData.shared && size(x) >= BIG) over.add(x); }); };
+
+  /* the browser keeps a drawing surface on the card too, a second copy of every painted picture: an exact copy in ordinary memory takes
+     its place. A picture that is still being painted on (many versions) keeps its own surface */
+  function lift(t) {
+    const from = t.image;
+    if (!(from instanceof HTMLCanvasElement) || t.version > 3 || size(t) < 512 * 512) return;
+    const c = document.createElement('canvas'); c.width = from.width; c.height = from.height;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.globalCompositeOperation = 'copy'; g.drawImage(from, 0, 0); t.image = c;
+    return true;
+  }
+
+  /* what comes back goes up now, not when a pull first shows it: pictures at once, shapes by one colourless draw each into a single pixel */
+  const stage = new THREE.Scene(), eye = new THREE.Camera(), dot = new THREE.WebGLRenderTarget(1, 1), blank = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+  function warm(all, whole) {   /* whole: also what never was on the card */
+    const r = R.renderer; let n = 0;
+    all.forEach((x) => {
+      if (!off.has(x) && !(whole && !held(x))) return;
+      off.delete(x); n++;
+      if (x.isTexture) return r.initTexture(x);
+      const m = new THREE.Mesh(x, blank); m.frustumCulled = false; stage.add(m);
+    });
+    if (stage.children.length) { const was = r.getRenderTarget(); r.setRenderTarget(dot); try { r.render(stage, eye); } finally { r.setRenderTarget(was); stage.clear(); } }
+    return n;
+  }
+
+  const models = S.models = (u) => { const h = EH.resolve(u), e = EN.resolve(u); return [...(h ? ['h ' + h] : []), ...(e ? ['e ' + e] : [])]; };
+  /* the enemy models this wing can show: its own, its boss, what they call, and captured souls */
+  function denizens(id) {
+    const out = new Set(), list = [id, ...(id === 'frieren_fern' ? ['fern'] : []), ...EnemyPrewarm485.listFor(id, Game.keystone)];
+    for (const p of Game.players) list.push(...(p.capturedSouls || []));
+    for (const x of list) {
+      const a = typeof x === 'string' ? ENEMY_ARCHETYPES.find((e) => e.id === x) || BOSS_ROSTER.find((e) => e.id === x) : x;
+      const e = { id: x, archetypeId: x, shape: a && a.shape, name: a && a.name };
+      if (typeof x !== 'string') e.id = e.archetypeId = undefined;
+      for (const u of [e, { shape: e.shape, name: e.name }]) models(u).forEach((k) => out.add(k));   /* a guest knows only shape and name */
+    }
+    (S.missed.get(id) || []).forEach((k) => out.add(k));
+    return out;
+  }
+  S.denizens = denizens;
+  function release(from, id) {
+    const t0 = performance.now(), keep = new Set(), parts = new Set(), old = new Set(over), now = known, add = (x) => keep.add(x), drop = (x) => old.add(x);
+    const foes = new Set(); for (const b of BOSS_ROSTER) denizens(b.id).forEach((k) => foes.add(k));   /* the store also holds a Cartomancer's cards and Pegasus's show: what is no wing's enemy stays */
+    each(R.scene, add); __PATCH_P152.ext.sigilTexCache.forEach(add);   /* spell pictures are shown in the middle of a fight */
+    HN.templates.forEach((t) => each(t.K.root, t.en240 && foes.has('h ' + t.en240) && !now.has('h ' + t.en240) ? drop : add));
+    EN.templates.forEach((t) => each(t.root, foes.has('e ' + t.id) && !now.has('e ' + t.id) ? drop : add));
+    for (const [N, root] of [[window.CreatureNG203, (t) => t && t.root], [window.MountNG218, (t) => t.b.root], [window.TankNG219, (t) => t.b.root]]) if (N) N.templates.forEach((t) => { if (root(t)) each(root(t), add); });
+    keep.forEach((x) => { if (x.isBufferGeometry) { parts.add(x.index); for (const k in x.attributes) parts.add(x.attributes[k].data || x.attributes[k]); } });
+    parts.delete(null);
+    let shapes = 0, pictures = 0, lifted = 0;
+    old.forEach((x) => {
+      if (keep.has(x) || !again(x)) return;
+      over.delete(x);
+      if (x.isBufferGeometry && (parts.has(x.index) || Object.values(x.attributes).some((a) => parts.has(a.data || a)))) return;
+      if (held(x)) { off.add(x); x.dispose(); if (x.isTexture) pictures++; else shapes++; }
+      if (x.isTexture && lift(x)) lifted++;
+    });
+    const L = S.last = { from, to: id, shapes, pictures, lifted, back: 0, ms: 0 }; souls = '';
+    L.back = warm(keep);
+    L.ms = Math.round(performance.now() - t0);
+    /* the enemies themselves are made in the next frames, some with a picture of their own */
+    let n = 0; const late = () => { const seen = new Set(); each(R.scene, (x) => seen.add(x)); L.back += warm(seen); if (++n < 4) requestAnimationFrame(late); };
+    requestAnimationFrame(late);
+  }
+
+  /* a hero model that is let go for good: the shapes no other model uses */
+  S.free = (root) => { const keep = new Set(); HN.templates.forEach((t) => each(t.K.root, (x) => keep.add(x))); each(root, (x) => { if (x.isBufferGeometry && !keep.has(x)) x.dispose(); }); };
+
+  /* an enemy the loading list forgot: the checks name it, and this boss's next visit loads it */
+  const make = R.createEnemyMesh;
+  R.createEnemyMesh = Object.assign(function (e) {
+    const at = boss, all = at && e ? models(e).filter((k) => !known.has(k)) : [];
+    if (all.length) Promise.resolve().then(() => {   /* a warp makes the next boss just before its wing: judged when that step is over */
+      if (boss === at && C.active) for (const k of all) { known.add(k); if (!S.missed.has(at)) S.missed.set(at, new Set()); S.missed.get(at).add(k); }
+    });
+    return make.apply(this, arguments);
+  }, make);
+
+  /* a newcomer is told of the souls only after the wing is built, still behind the loading screen: their models are made and go up with the first word of them */
+  const snap = Game.applyWorldSnapshot;
+  Game.applyWorldSnapshot = Object.assign(function () {
+    const out = snap.apply(this, arguments);
+    let now = ''; for (const p of this.players) if (p.capturedSouls && p.capturedSouls.length) now += p.capturedSouls + ' ';
+    if (now !== souls) {
+      souls = now; const all = new Set(), add = (x) => all.add(x), want = new Set();
+      for (const id of now.split(/[ ,]/)) if (id) { const a = ENEMY_ARCHETYPES.find((q) => q.id === id); models({ archetypeId: id, shape: a && a.shape, name: a && a.name }).forEach((k) => { want.add(k); known.add(k); }); EnemyPrewarm485.build(id); }
+      HN.templates.forEach((t) => { if (want.has('h ' + t.en240)) each(t.K.root, add, true); }); EN.templates.forEach((t) => { if (want.has('e ' + t.id)) each(t.root, add, true); });
+      S.souls = warm(all, true);
+    }
+    return out;
+  }, snap);
+
+  const arena = R.buildArena, clear = C.clearWing3D, build = C.buildWing3D;
+  R.buildArena = Object.assign(function () { note(R.arenaGroup); return arena.apply(this, arguments); }, arena);
+  C.clearWing3D = Object.assign(function () { note(this.wingGroup); return clear.apply(this, arguments); }, clear);
+  C.buildWing3D = Object.assign(function (id) {
+    const from = boss; boss = id || this.bossId;
+    try { known = denizens(boss); } catch (e) { console.warn('[P1536]', e); }
+    const out = build.apply(this, arguments);
+    if (from && from !== boss) { try { release(from, boss); } catch (e) { console.warn('[P1536]', e); } }
+    return out;
+  }, build);
+})();
+/* PATCH_P1536_EVENING_END */
 
     Live1462.install();   /* PATCH_P1462: after every patch that writes a description */
     window.addEventListener('DOMContentLoaded', () => {
@@ -331813,7 +331953,7 @@ A.ready = (c, r, s, bodyBuild) => A.peek({ classId: c, raceId: r, skinId: s, bod
   function tplOf(c, r, s, bodyBuild) { const a = window.HeroNG198 && HeroNG198.unitTplArgs(unitOf(c, r, s, bodyBuild), true); return a || null; }
   function freeTemplates(a) {   // a close-up model kept only for a picture is let go again (the last few stay for turning by hand)
     if (!a || !HeroNG198.tplSpec) return; const k = HeroNG198.tplSpec(...a).key, i = keepT.indexOf(k); if (i >= 0) keepT.splice(i, 1); keepT.push(k);
-    while (keepT.length > 3) { const o = keepT.shift(), t = HeroNG198.templates.get(o); if (!t || !t.hi) continue; HeroNG198.templates.delete(o); try { t.K.root.traverse((m) => { if (m.geometry && !(m.geometry.userData && m.geometry.userData.shared)) m.geometry.dispose(); }); } catch (_e) {} }
+    while (keepT.length > 3) { const o = keepT.shift(), t = HeroNG198.templates.get(o); if (!t || !t.hi) continue; HeroNG198.templates.delete(o); Evening1536.free(t.K.root); }   /* PATCH_P1536: its shapes are all marked shared, so none was freed */
   }
   const open = (q) => { const m = mem.get(key(...q)); return (!m || m.quick) && !bad.has(key(...q)); }, asked = new Set(), since = new Map(), tries = {}, lows = new Map();
   const gaveUp = (l) => (lows.get(HeroNG198.tplSpec(...l).key) || 0) > 2 && !HeroNG198.templateReady(...l) && !HeroNG198.jobs.has(HeroNG198.tplSpec(...l).key);   // a plainer model that keeps failing to build: wait for the close-up
