@@ -1433,7 +1433,7 @@ body.practice1177 #end-modal:not(.hidden){z-index:2147483600!important}
 #mm #mm-bar h2{line-height:40px}#mm #mm-steps{top:37px;font-size:17px;gap:14px}#mm .mm-step b{width:22px;height:22px;font-size:13px}#mm .mm-step{height:30px;gap:8px}
 #mm #mm-races:has(.mm-rc.on:not(.mm-worn)) .mm-rc.mm-worn{background:linear-gradient(180deg,#1b1714,#100d0b);box-shadow:inset 0 0 0 1px #3a3128}#mm #mm-races:has(.mm-rc.on:not(.mm-worn)) .mm-rc.mm-worn>i{opacity:.55;filter:saturate(.5)}#mm #mm-races:has(.mm-rc.on:not(.mm-worn)) .mm-rc.mm-worn>span{color:var(--mm-dim)}#mm #mm-races:has(.mm-rc.on:not(.mm-worn)) .mm-rc.mm-worn:after{content:"You";left:auto;right:7px;top:7px;bottom:auto;height:auto;padding:0 5px;background:none;border:1px solid var(--mm-gold);border-radius:3px;font:700 11px var(--mm-font-body);letter-spacing:.06em;text-transform:uppercase;color:var(--mm-gold)}
 #mm #mm-pinfo>div{padding:6px 30px 8px}#mm #mm-pinfo p{font-size:14.5px;line-height:1.24;-webkit-line-clamp:4}#mm #mm-pinfo p .mm-gd{padding-bottom:3px;margin-bottom:4px;border-bottom:1px solid #e9cf9333}
-#mm .mm-rh{cursor:pointer}#mm .mm-rh:hover:not(.on){transform:translateY(-2px);box-shadow:inset 0 1px 0 #ffffff24,0 5px 10px #000c,0 0 10px color-mix(in srgb,var(--rc) 40%,transparent)}#mm .mm-rh:active{transform:none}
+#mm .mm-rh{cursor:pointer}#mm .mm-rh:disabled{pointer-events:none}#mm .mm-rh:hover:not(.on){transform:translateY(-2px);box-shadow:inset 0 1px 0 #ffffff24,0 5px 10px #000c,0 0 10px color-mix(in srgb,var(--rc) 40%,transparent)}#mm .mm-rh:active{transform:none}
 /* combos (P900 / PATCH_P1106): non-overlapping COMBO pill beside name, bracket joining paired rows, full-bleed bottom combo panel without truncation */
 #mm #mm-party{position:relative}
 #mm .mm-cbb{position:relative;flex:none;display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 6px 0 4px;border-radius:11px;font:800 10.5px/1 var(--mm-font-body);letter-spacing:.04em;text-transform:uppercase;font-style:normal;white-space:nowrap}
@@ -1679,6 +1679,13 @@ body.practice1177 #c85-release1437{display:none}
   position:fixed;inset:0;pointer-events:none;z-index:99990;
 }
 #mm-settings-layer.mm-shade{pointer-events:auto}
+/* PATCH_P1517: over an open boon choice the pause lies on top, and takes the clicks the cards behind it would get */
+#boon-modal:not(.hidden)~:is(#p78-pause-vignette,#p78-pause-banner){z-index:100020}
+#boon-modal:not(.hidden)~#p78-pause-banner{pointer-events:auto}
+/* a version hold as well, with the party chat above it as everywhere */
+#boon-modal:not(.hidden)~#win-update1440-shade{z-index:100020}
+#boon-modal:not(.hidden)~#win-update1440{z-index:100021}
+html body.mm-held:has(#boon-modal:not(.hidden)) #sl-chat-wrap{z-index:100022!important}
 #p78-pause-banner #quit-modal{background:none;animation:none}
 /* A teammate can pause by hand during a version hold. Keep that pause
    intact, but show only the active choice until the hold finishes. */
@@ -3455,7 +3462,7 @@ html body #win-party[data-hud-fit]:not([data-hud-grab]){zoom:var(--z);scale:1!im
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
       <small id="mm-observe">Online games may be observed by the admin</small>
-      <small id="mm-version">v2026.12.23.2</small>
+      <small id="mm-version">v2026.12.23.3</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -3808,15 +3815,53 @@ window.RunHud1441 = (() => {
     if (keyboard) $('mm-pause-quit').focus({ preventScroll: true });
   }
 
+  /* PATCH_P1517. The window on top owns the keys. LAYERS is every window that can lie over a run, the topmost first. When another one comes to
+     the top, the ones under it go inert (no click, no Tab, no key let go on a card), nothing outside it keeps the focus, and whatever is held for
+     the fight is let go: keys, a charging ability, a wheel, the camera. The game does that already when the browser loses the focus, so it is told
+     just that. A question (Quit, Kick) that a pause, a version hold or the results cover is taken back. */
+  const LAYERS = ['end-modal', 'p77-inrun-kick-modal', 'win-update1440', 'quit-modal', 'mm-settings-layer', 'p78-pause-banner', 'boon-modal'];
+  const up = el => !!el && !el.hidden && el.getClientRects().length > 0;
+  let owner = null, covers = [];
+  function own() {
+    const before = covers, kick = $('p77-inrun-kick-modal'), quit = $('quit-modal');
+    covers = window.Game?.inRun ? ['end-modal', 'win-update1440', 'p78-pause-banner'].filter(id => up($(id))) : [];
+    const fresh = covers.filter(id => !before.includes(id));
+    if (fresh.length) {
+      if (up(kick)) kick.style.display = 'none';
+      if (up(quit) && !(fresh.join() === 'p78-pause-banner' && $('p78-pause-banner').contains(quit))) closeQuit();
+    }
+    const was = owner;
+    owner = LAYERS.map($).find(up) || null;
+    if (owner === was) return owner;
+    const top = window.Game?.inRun ? owner : null;
+    for (const el of LAYERS.map($)) if (el) el.inert = !!top && el !== top && !el.contains(top);
+    if (top) {
+      const on = document.activeElement;
+      if (on && on !== document.body && !top.contains(on) && !(on.closest('#sl-chat-wrap') && top.id !== 'end-modal')) on.blur();
+      window.dispatchEvent(new Event('blur'));
+    }
+    return owner;
+  }
+  // Some of these windows are built the first time they are needed.
+  function watchLayers() {
+    const seen = new WeakSet(), eye = new MutationObserver(own);
+    const find = () => {
+      const added = LAYERS.map($).filter(el => el && !seen.has(el));
+      for (const el of added) { seen.add(el); eye.observe(el, { attributes: true, attributeFilter: ['class', 'style', 'hidden'], childList: true }); }
+      if (added.length) own();
+    };
+    new MutationObserver(find).observe(document.body, { childList: true });
+    find();
+  }
+
   // Native button and slider keys must reach the focused control before the
   // gameplay key blocker. Enter from anywhere else still goes to party chat.
   window.addEventListener('keydown', e => {
     if (e.target?.closest?.('#sl-chat-wrap') || e.key === 'Escape' || window.Update1440?.W?.view) return;
-    const settings = $('mm-settings-layer');
-    const quit = !$('quit-modal')?.classList.contains('hidden') && $('quit-modal');
-    if (!settings && !window.PauseSys78?.active && !quit) return;
-    const area = quit || settings || $('p78-pause-banner');
-    if (!area || area.style.display === 'none') return;
+    const area = own(), id = area?.id;
+    if (!area) return;
+    const plain = !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey;
+    const chat = e.key === 'Enter' && id !== 'end-modal' && id !== 'p77-inrun-kick-modal';
     if (e.key === 'Tab') {
       const items = Array.from(area.querySelectorAll('button:enabled, input:enabled, select:enabled')).filter(b => b.offsetWidth);
       if (!items.length) return;
@@ -3825,13 +3870,22 @@ window.RunHud1441 = (() => {
       e.stopImmediatePropagation();
       e.preventDefault();
       items[to].focus();
-    } else if (area.contains(e.target) && /^( |Enter|Home|End|Arrow\w+|PageUp|PageDown)$/.test(e.key)) {
+    } else if (area.contains(e.target) && /^( |Enter|Home|End|Arrow\w+|PageUp|PageDown)$/.test(e.key) && !(chat && id === 'boon-modal')) {
       Arrange1441.key(e);
       e.stopImmediatePropagation();
-    } else if (e.code === 'KeyL' && PauseSys78.active && !e.repeat && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey) {
+    } else if (!window.Game?.inRun) {
+      return;   // Settings over the menu, which has its own keys
+    } else if (e.code === 'KeyL' && plain && !e.repeat) {
       e.stopImmediatePropagation();
       e.preventDefault();
       FullScreen984.toggle();
+    } else if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName) || chat || /^F([6-9]|1\d)$/.test(e.key) ||
+        (e.code === 'KeyP' && /^(p78-pause-banner|mm-settings-layer|boon-modal)$/.test(id))) {
+      return;
+    } else {
+      // No game key acts behind a window, Y (release) least of all. Letting go of a key still counts.
+      e.stopImmediatePropagation();
+      if (!e.ctrlKey && !e.altKey && !e.metaKey) e.preventDefault();
     }
   }, true);
 
@@ -3839,13 +3893,14 @@ window.RunHud1441 = (() => {
   // version window, typing and ground targeting retain their own key paths.
   function back(e) {
     if (e.key !== 'Escape' || e.defaultPrevented || window.Update1440?.W?.view || e.target?.closest?.('#sl-chat-wrap')) return;
-    const quit = !$('quit-modal').classList.contains('hidden');
-    if (!quit && (!window.PauseSys78?.active || !$('p78-pause-banner')?.offsetWidth)) return;
+    const id = window.Game?.inRun ? own()?.id : '';
+    if (!/^(quit-modal|p77-inrun-kick-modal|mm-settings-layer|p78-pause-banner)$/.test(id)) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     if (e.repeat) return;
-    if (quit) { closeQuit(); cue(); }
-    else if ($('mm-settings-layer')) Settings1441.back();
+    if (id === 'quit-modal') { closeQuit(); cue(); }
+    else if (id === 'p77-inrun-kick-modal') { $('p77-ik-cancel').click(); cue(); }
+    else if (id === 'mm-settings-layer') Settings1441.back();
     else PauseSys78.toggleLocal();
   }
 
@@ -3954,6 +4009,7 @@ window.RunHud1441 = (() => {
     const bar = document.getElementById('win-topbar');
     $('hud-quit').insertAdjacentHTML('afterbegin', icon('leave'));
     window.addEventListener('keydown', back, true);
+    watchLayers();
     wire(bar);
     wire(document.getElementById('quit-modal'));
   }, { once: true });
@@ -5300,10 +5356,10 @@ window.FightHud1441 = (() => {
   }
   // Use the same sentence in a single hint and in the earlier gains list.
   const gainDetails = {
-    overdrive:'You gain 10% haste until the boss fight.',
-    executioner:'You gain 10% critical strike chance until the boss fight. You deal 10% more damage below 30% enemy health, including bosses.',
-    bastion:'You take 5% less damage until the boss fight. You start the wing with a shield worth 15% of your maximum health.',
-    vault:'You move 8% faster until the boss fight. You also earn 10% more Soul Shards this run.',
+    overdrive:'You gain 10% haste for this wing.',
+    executioner:'You gain 10% critical strike chance for this wing. You deal 10% more damage below 30% enemy health, including bosses.',
+    bastion:'You take 5% less damage for this wing. You start the wing with a shield worth 15% of your maximum health.',
+    vault:'You move 8% faster for this wing. You also earn 10% more Soul Shards this run.',
     stormcaller:'Every fourth cast strikes up to two nearby enemies with Chain Lightning.',
     windrunner:'You move 25% faster and gain 14% haste. Your abilities recover 20% faster.',
     shieldbreaker:'You deal 20% more damage to bosses and shielded enemies. Other enemies shatter on death and hurt nearby foes.',
@@ -57168,9 +57224,10 @@ composer: null,
         Lobby.syncLobbyChange();
         return build;
       }
+      function forget() { choices.delete(profile()); }   /* PATCH_P1517: Reset Progress has deleted what was saved */
       // Zero-based host slot. Cosmetics must never advance the game's random sequence.
       const forAI = slotIndex => slotIndex % 2 === 1 ? 'feminine' : 'masculine';
-      return { normalize, get, set, forAI };
+      return { normalize, get, set, forget, forAI };
     })();
 
         const Lobby = {
@@ -57606,6 +57663,7 @@ composer: null,
           practice1177: this.practice1177 ?? null,
           keystone: this.keystone,
           inRun: !!(window.Game && Game.inRun),
+          runSeed: window.Crawl85P2?.runSeed,   /* PATCH_P1517: the Rift Anomaly shown beside the key is drawn from it */
           hostId: Net.isHost ? Net.clientId : (this.hostId || null),
           roster: this.roster
         });
@@ -57616,6 +57674,7 @@ composer: null,
         const previous1177 = this.practice1177, p1177 = payload.practice1177;
         this.practice1177 = p1177 && { bossId: p1177.bossId, key: p1177.key, bossOnly: p1177.bossOnly };
         if (payload.hostId) this.hostId = payload.hostId;
+        if (!Net.isHost && window.Crawl85P2 && Number.isSafeInteger(payload.runSeed) && payload.runSeed > 0) Crawl85P2.heardSeed(payload.runSeed);
         if (payload.keystone) {
           this.keystone = payload.keystone;
           const sel = document.getElementById('keystone-select');
@@ -78418,7 +78477,8 @@ composer: null,
             AudioSys.silenceAllVoices54(true);
           }
         });
-        window.addEventListener('blur', () => {
+        window.addEventListener('blur', (ev) => {
+          if (ev && !ev.isTrusted) return;   /* PATCH_P1517: a window opened over the run; the sound plays on */
           if (window.AudioSys && AudioSys.silenceAllVoices54) {
             AudioSys.silenceAllVoices54(false);
           }
@@ -91290,6 +91350,7 @@ composer: null,
             text: body,
             ts
           };
+          this.mine = msgObj.id;
           this.appendMessage(msgObj);
           broadcastNetP63('CHAT_MSG', msgObj);
         },
@@ -91323,7 +91384,7 @@ composer: null,
 
           const wrap = document.getElementById('sl-chat-wrap');
           if (wrap) wrap.classList.remove('idle-fade');
-          if (this.minimized && m.kind !== 'sys') {
+          if (this.minimized && m.kind !== 'sys' && m.id !== this.mine) {   /* PATCH_P1517: your own line is not news */
             this.unread++;
             this.updateUnreadBadge();
           }
@@ -108585,17 +108646,12 @@ composer: null,
 
             // 2) Wipe ALL localStorage entries belonging to this user (Master Vault, P65 Vault & native SoulForge keys!)
             if (nk) {
-              const keysToDelete = [];
-              for (let i = 0; i < localStorage.length; i++) {
-                const k = localStorage.key(i);
-                if (!k) continue;
-                if (k === 'riftbound_sf_profiles_v1') continue;   /* PATCH_P1516: everybody's saves. A player called Rift emptied them all */
-                if (/^(sl_crosspatch_vault_v1|sl_profile_vault_v65)::/.test(k)) {
-                  if (k.endsWith('::' + nk) && SoulForge.freeSlot(k, user)) keysToDelete.push(k);
-                } else if (/(soul|forge|profile|rift|stooge|sl_)/i.test(k) && !/recent|keys|last_user|users_v1/i.test(k) && k.toLowerCase().includes(nk)) {
-                  keysToDelete.push(k);
-                }
-              }
+              /* PATCH_P1517: exactly what Reset promises, under exactly this name: progress and purchases, the body, the panel layout. A list, never a guess from what a key is
+                 called: the settings are filed under the name too, and they stay. qa/saves.js sorts every saved key of the game into goes or stays and fails on one nobody sorted. */
+              const own = SoulForge.normalizeName(user).key, prior = user.trim().toLowerCase();
+              const keysToDelete = ['sl_forge_ledger_v134::' + own, 'sl_hero_build_1244:' + own, 'sl_hud_layout_v94::' + prior, 'sl_hud_layout_v94::' + JSON.stringify(prior)].concat(
+                ['sl_hud_layout_v94', 'sl_hud_sizes_v93', 'sl_boss_frame_p167', 'sl_combo900_pos_p1114', 'riftbound_pos_plumber_hud', 'riftbound_pos_forest_growth', 'riftbound_pos_equinox_cycle', 'riftbound_pos_nurse_hud'].map(k => k + '::' + own.toLowerCase()),
+                ['sl_crosspatch_vault_v1::' + nk, 'sl_profile_vault_v65::' + nk].filter(k => SoulForge.freeSlot(k, user)));
               keysToDelete.forEach(k => { try { localStorage.removeItem(k); } catch (_e) {} });
 
               // Delete from IndexedDB CrossPatch mirror too!
@@ -108618,6 +108674,10 @@ composer: null,
             // 3) Replace SoulForge.data cleanly & push the reset to native storage + Cloud!
             if (window.SoulForge) {
               SoulForge.data = freshData;
+              /* PATCH_P1517: the cloud keeps the panel layout too and the newer one wins, so the empty one is written as a layout of now */
+              try { UI.resetLayout(); } catch (_e) {}
+              window.__PATCH_P94?.forgetLayout();
+              HeroBuild1244.forget();
               if (typeof SoulForge.save === 'function') {
                 try { SoulForge.save(); } catch (_e) {}
               }
@@ -108636,7 +108696,7 @@ composer: null,
               Lobby.selectedRace = 'hyuran';
               if (Array.isArray(Lobby.roster) && window.Net) {
                 const me = Lobby.roster.find(s => s && s.clientId === Net.clientId);
-                if (me) { me.raceId = 'hyuran'; me.skinId = 'default'; }
+                if (me) { me.raceId = 'hyuran'; me.skinId = 'default'; me.bodyBuild = HeroBuild1244.get(); }
               }
               if (Lobby.syncLobbyChange) Lobby.syncLobbyChange();
             }
@@ -108679,7 +108739,7 @@ composer: null,
                   'This resets ALL progress including purchases and all your shards, are you sure?' +
                 '</div>' +
                 '<div style="font-size:12px;color:#cbd5e1;background:rgba(15,23,42,0.88);border:1px solid rgba(148,163,184,0.25);border-radius:8px;padding:9px 11px;line-height:1.45;margin-bottom:16px;">' +
-                  'This permanently clears your <b style="color:#fde047;">Soul Shards</b>, Party Blessings, Class Mastery, unlocked &amp; forged <b style="color:#7dd3fc;">Lineages</b>, Boss Kills, Mythic+ clears, and <b style="color:#c4b5fd;">Transmog Skins</b> for this profile.' +
+                  'This permanently clears your <b style="color:#fde047;">Soul Shards</b>, Party Blessings, Class Mastery, unlocked &amp; forged <b style="color:#7dd3fc;">Lineages</b>, Boss Kills, Mythic+ clears, <b style="color:#c4b5fd;">Transmog Skins</b>, body choice and panel layout for this profile. Your settings stay as they are.' +
                 '</div>' +
                 '<div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;">' +
                   '<button id="p77-reset-no" type="button" style="flex:1;min-width:150px;padding:9px 14px;border-radius:8px;background:#1e293b;border:1px solid rgba(148,163,184,0.55);color:#f8fafc;font-weight:800;font-size:12.5px;cursor:pointer;">No, Take Me Back</button>' +
@@ -117498,139 +117558,8 @@ return {mount,warm,prepare,forget,update,cross};
             if (bypass) return bypass;
           }
           if (!this.active || this.phase !== 'crawl' || !this.layout) return { x: toX, z: toZ };
-          const navM = 1.32;
-          const isPathClear = (ax, az, bx, bz) =>
-            this.isSegmentWalkable(ax, az, bx, bz, navM) && this.isSegmentClearOfPillars(ax, az, bx, bz, 1.22);
-
-          // 1) Direct clear path (both walls and pillars clear with full movement margin!)
-          if (isPathClear(fromX, fromZ, toX, toZ)) {
-            return { x: toX, z: toZ };
-          }
-
-          // 2) Walls are clear, only a pillar is blocking -> pick whichever walkable tangent side is closer to goal!
-          if (this.isSegmentWalkable(fromX, fromZ, toX, toZ, navM)) {
-            const pillars = this.layout.pillars || [];
-            let blockPil = null, bestPilD = Infinity;
-            for (let i = 0; i < pillars.length; i++) {
-              const pil = pillars[i];
-              if (pointToSegmentDistSq(pil.x, pil.z, fromX, fromZ, toX, toZ) < (pil.r + 1.25) * (pil.r + 1.25)) {
-                const dp = Math.hypot(fromX - pil.x, fromZ - pil.z);
-                if (dp < bestPilD) { bestPilD = dp; blockPil = pil; }
-              }
-            }
-            if (blockPil) {
-              const vx = toX - fromX, vz = toZ - fromZ;
-              const vl = Math.hypot(vx, vz) || 1;
-              const nx = -vz / vl, nz = vx / vl;
-              const off = blockPil.r + 2.35;
-              const c1 = { x: blockPil.x + nx * off, z: blockPil.z + nz * off };
-              const c2 = { x: blockPil.x - nx * off, z: blockPil.z - nz * off };
-              const ok1 = this.isPointWalkable(c1.x, c1.z, navM) && this.isPointClearOfPillars(c1.x, c1.z, 1.15);
-              const ok2 = this.isPointWalkable(c2.x, c2.z, navM) && this.isPointClearOfPillars(c2.x, c2.z, 1.15);
-              if (ok1 && ok2) {
-                const s1 = Math.hypot(c1.x - fromX, c1.z - fromZ) + Math.hypot(toX - c1.x, toZ - c1.z);
-                const s2 = Math.hypot(c2.x - fromX, c2.z - fromZ) + Math.hypot(toX - c2.x, toZ - c2.z);
-                return s1 <= s2 ? c1 : c2;
-              }
-              if (ok1) return c1;
-              if (ok2) return c2;
-            }
-          }
-
-          // 3) Wall-aware BFS over waypoint graph (layered clearance fallback so hugging a wall never picks a waypoint behind a wall!)
-          const wps = this.layout.waypoints;
-          // PATCH_P202: same result as before (nearest waypoint with a clear walk, else nearest with line of sight,
-          // else nearest), but candidates are tried nearest-first and the search stops at the first hit. It used to walk
-          // a segment to every waypoint on every steer, which was ~5% of all frame time with a full party.
-          // Results are cached per half-unit cell for the current layout and gate state: the walls don't move, and every
-          // companion, minion and enemy asked the same question again each frame.
-          if (this._p202WpLayout !== this.layout || this._p202WpGate !== !!this.gateOpen || this._p202WpCache.size > 40000) {
-            this._p202WpLayout = this.layout; this._p202WpGate = !!this.gateOpen; this._p202WpCache = new Map();
-          }
-          const wpCache = this._p202WpCache;
-          const findNearestWp = (x, z) => {
-            const key = Math.round(x * 2) * 100003 + Math.round(z * 2);
-            const hit = wpCache.get(key);
-            if (hit) return hit;
-            const w = findNearestWpRaw(x, z);
-            if (w) wpCache.set(key, w);
-            return w;
-          };
-          const findNearestWpRaw = (x, z) => {
-            const cand = [];
-            for (let i = 0; i < wps.length; i++) {
-              const w = wps[i];
-              if (w.id === 'sanctum' && !this.gateOpen) continue;
-              cand.push({ w, d: Math.hypot(w.x - x, w.z - z) });
-            }
-            if (!cand.length) return wps[0];
-            cand.sort((a, b) => a.d - b.d);
-            for (let i = 0; i < cand.length; i++) if (this.isSegmentWalkable(x, z, cand[i].w.x, cand[i].w.z, 1.22)) return cand[i].w;
-            for (let i = 0; i < cand.length; i++) if (this.isSegmentWalkable(x, z, cand[i].w.x, cand[i].w.z, 0.40)) return cand[i].w;
-            return cand[0].w;
-          };
-          const startWp = findNearestWp(fromX, fromZ);
-          const goalWp = findNearestWp(toX, toZ);
-          if (startWp.id === goalWp.id) {
-            if (isPathClear(fromX, fromZ, toX, toZ)) return { x: toX, z: toZ };
-            // If not yet at the room center waypoint, go there first to clear the corner/pillar
-            if (Math.hypot(startWp.x - fromX, startWp.z - fromZ) > 1.35) {
-              return { x: startWp.x, z: startWp.z };
-            }
-            // Already at startWp: check if a neighbor has a cleaner line to goal, otherwise glide directly with wall-slide
-            let bestNb = null, bestNbD = Infinity;
-            for (let ni = 0; ni < (startWp.neighbors || []).length; ni++) {
-              const nbId = startWp.neighbors[ni];
-              if (nbId === 'sanctum' && !this.gateOpen) continue;
-              const nb = wps.find(w => w.id === nbId);
-              if (nb && this.isSegmentWalkable(nb.x, nb.z, toX, toZ, 1.22)) {
-                const dn = Math.hypot(nb.x - toX, nb.z - toZ);
-                if (dn < bestNbD) { bestNbD = dn; bestNb = nb; }
-              }
-            }
-            if (bestNb) return { x: bestNb.x, z: bestNb.z };
-            return { x: toX, z: toZ };
-          }
-          const q = [[startWp.id]];
-          const vis = new Set([startWp.id]);
-          while (q.length > 0) {
-            const path = q.shift();
-            const last = path[path.length - 1];
-            if (last === goalWp.id) {
-              // Pick the farthest directly-clear waypoint along the path so AI turns 90-degree corners cleanly!
-              for (let k = path.length - 1; k >= 0; k--) {
-                const wp = wps.find(w => w.id === path[k]);
-                if (wp && isPathClear(fromX, fromZ, wp.x, wp.z)) {
-                  // Only advance past path[0] once tightly arrived (< 1.35u) so AI never cuts a 90° corner prematurely!
-                  if (k === 0 && path.length > 1 && Math.hypot(wp.x - fromX, wp.z - fromZ) < 1.35) {
-                    const nxt = wps.find(w => w.id === path[1]);
-                    if (nxt) return { x: nxt.x, z: nxt.z };
-                  }
-                  if (k === path.length - 1 && Math.hypot(wp.x - fromX, wp.z - fromZ) < 1.35) {
-                    return { x: toX, z: toZ };
-                  }
-                  return { x: wp.x, z: wp.z };
-                }
-              }
-              // Even if path[0] was slightly pinched by wall margin, advance to path[1] once arrived at path[0]
-              if (path.length > 1 && Math.hypot(startWp.x - fromX, startWp.z - fromZ) < 1.55) {
-                const nxt = wps.find(w => w.id === path[1]);
-                if (nxt) return { x: nxt.x, z: nxt.z };
-              }
-              return { x: startWp.x, z: startWp.z };
-            }
-            const node = wps.find(w => w.id === last);
-            if (!node) continue;
-            for (let ni = 0; ni < node.neighbors.length; ni++) {
-              const nb = node.neighbors[ni];
-              if (nb === 'sanctum' && !this.gateOpen) continue;
-              if (!vis.has(nb)) {
-                vis.add(nb);
-                q.push(path.concat([nb]));
-              }
-            }
-          }
-          return { x: startWp.x, z: startWp.z };
+          // PATCH_P1519: straight there while the way is clear, otherwise round by the floor itself
+          return this.wayStraight(fromX, fromZ, toX, toZ) ? { x: toX, z: toZ } : this.wayAround(fromX, fromZ, toX, toZ);
         },
 
         // ---------------------------------------------------------------------
@@ -129321,6 +129250,10 @@ return {mount,warm,prepare,forget,update,cross};
           return this.activeAnomalyIds.includes(id);
         },
 
+        /* PATCH_P1517: a guest knows the run's anomaly only once this room's leader has sent the seed; an older version sends none at first */
+        heardSeed(seed) { this.runSeed = seed; this.seedRoom = window.Net ? Net.roomCode : ''; },
+        seedKnown() { return !window.Net || !Net.connected || Net.isHost || (!!this.seedRoom && this.seedRoom === Net.roomCode); },
+
         rollKeystoneAnomaly(ks, seed) {
           const k = Math.max(1, Number(ks) || 1);
           if (k < 1) return null; // PATCH_P1115: active from +1 (was 3, originally 5)
@@ -130294,7 +130227,7 @@ return {mount,warm,prepare,forget,update,cross};
 
         applyRemoteP2State(st) {
           if (!st) return;
-          if (st.runSeed) this.runSeed = st.runSeed;
+          if (st.runSeed) this.heardSeed(st.runSeed);
           if (Array.isArray(st.anoms)) this.activeAnomalyIds = st.anoms.slice();
           if (st.shrine) {
             const needBb = !this.shrine || this.shrine.biomeTitle !== st.shrine.biomeTitle;
@@ -130318,7 +130251,7 @@ return {mount,warm,prepare,forget,update,cross};
       if (window.NetBus77 && typeof NetBus77.on === 'function') {
         NetBus77.on('CRAWL85_LOBBY_SEED', (payload) => {
           if (!payload || !payload.runSeed) return;
-          Crawl85P2.runSeed = payload.runSeed;
+          Crawl85P2.heardSeed(payload.runSeed);
           Crawl85P2.updateLobbyKeystoneBadge();
         });
         NetBus77.on('CRAWL85_P2_STATE', (payload) => {
@@ -136797,6 +136730,7 @@ return {mount,warm,prepare,forget,update,cross};
                 const curNk = normUser94(getActiveUsername94());
                 if (nk && nk === curNk && nk === activeOwner94) {
                   if (cloudHl.ts >= (activeLayout94.ts || 0)) {
+                    if (Object.keys(activeLayout94.wins).some(id => !cloudHl.wins[id])) clearPlaces94();   /* PATCH_P1517: a panel put back on another computer goes back here */
                     saveLocalLayout94(cloudHl, rowUser);
                     applyFullLayout94(cloudHl);
                   }
@@ -136900,6 +136834,12 @@ return {mount,warm,prepare,forget,update,cross};
 
       // A name can change without a navigation. Clear the previous DOM geometry
       // without invoking a real reset, saving progress or queuing a cloud write.
+      const clearPlaces94 = () => {
+        const was = HudProfile1245.switching;
+        HudProfile1245.switching = true;
+        try { UI.resetLayout(); window.__PATCH_P167?.restore(); ensureAllWindows94(); } finally { HudProfile1245.switching = was; }
+      };
+
       const activateProfile94 = () => {
         const owner = normUser94(getActiveUsername94());
         if (activeOwner94 === owner) return;
@@ -136940,6 +136880,7 @@ return {mount,warm,prepare,forget,update,cross};
         applyWindowSize: applyWindowSize94,
         applyFullLayout: applyFullLayout94,
         getActiveLayout: () => sanitizeLayout94(activeLayout94),
+        forgetLayout() { activeLayout94 = { v: 94, ts: Date.now(), wins: {} }; saveLocalLayout94(activeLayout94); },
         extractHudLayoutFromJson: extractHudLayoutFromJson94
       };
     })();
@@ -171914,6 +171855,10 @@ return {mount,warm,prepare,forget,update,cross};
         // Pillars must stand on the floor: drop any that fell outside the walkable union
         S.pillars = S.pillars.filter((p) => { for (let k = 0; k < 24; k++) { const a = k / 24 * TAU; for (let rr = 0; rr <= p.r + 1.6; rr += 0.8) if (query(N, p.x + Math.sin(a) * rr, p.z + Math.cos(a) * rr, false) >= 0) return true; } return false; });
         const waypoints = genWaypoints(N, S.gateNode);
+        if (arch === 'p155_doom') {   // PATCH_P1519: the basalt pillar at the hairpin stands on this route point; the point goes beside it
+          const bend = waypoints.find(w => w.id === 'road_10');
+          if (bend) { bend.x = -35.7; bend.z = 185.85; }
+        }
         if (arch === 'p155_geonosis') {
           // P1459. The generic route node is only .4 from the end. P180
           // needs .5 even for an existing link, so keep it on the landing.
@@ -172030,6 +171975,9 @@ return {mount,warm,prepare,forget,update,cross};
             for (let i = 0; i < 18; i += 2) if (!rawWalk(N, px + S[i], pz + S[i + 1], open)) { back1511(prims, holes, px + S[i], pz + S[i + 1]); const d = Math.hypot(V.x, V.z); if (d >= len) { len = d || 1e-6; vx = V.x; vz = V.z; } }
             for (let i = 0; i < PL.length; i++) { const p = PL[i], dx = px - p.x, dz = pz - p.z, d = Math.hypot(dx, dz) || 1e-6, o = p.r + m - d; if (o > len) { len = o; vx = dx / d * o; vz = dz / d * o; } }
             if (!len) break;
+            /* PATCH_P1524: off the floor, and no way back known: where a ribbon's width changes (Saruman's road, 322 pieces) back1511 takes a sample for
+               one on the wider piece next to it, the walk test does not. Every further round would stand here too, 59 of them, and end in no */
+            if (!vx && !vz) return false;
             if (it > 14 && len > 0.05) return false;   /* no room between these walls */
             const k = 1 + (it < 14 ? 0.008 : it < 30 ? 0.002 : 0.0003) / len; px += vx * k; pz += vz * k;   /* a little past the edge, so the rounded place a message carries still fits */
             if (Math.hypot(px - x, pz - z) > reach + 1) return false;
@@ -172059,6 +172007,7 @@ return {mount,warm,prepare,forget,update,cross};
         const m = Math.max(1.2, Math.min(2.2, margin || 1.2));
         x = num(x, 0); z = num(z, 0);
         let ox = x, oz = z;
+        let none = false;   /* PATCH_P1524: the search below has found nothing; asked again with the same place it would find nothing again */
         const pillars = L.pillars || [], fits = this.isPointWalkable(x, z, m), free = clear1511(pillars, x, z, m);
         if (fits && free) return { x, z };
         /* PATCH_P1511: a legal place rounded for a message is off by under .008; it stays the same place. The sample that is off the floor goes first */
@@ -172080,7 +172029,7 @@ return {mount,warm,prepare,forget,update,cross};
               }
             }
           }
-          if (!found && near1511(N, pillars, open, x, z, m)) return { x: T.x, z: T.z };   /* PATCH_P1511 */
+          if (!found && !(none = !near1511(N, pillars, open, x, z, m))) return { x: T.x, z: T.z };   /* PATCH_P1511 */
           if (!found) {
             // Project onto the nearest primitive interior (inset by the margin), verified walkable
             bestD = Infinity;
@@ -172110,7 +172059,7 @@ return {mount,warm,prepare,forget,update,cross};
           }
         }
         /* PATCH_P1511: the push away from a pillar can end inside the wall buffer; then the nearest place that keeps both */
-        if (!this.isPointWalkable(ox, oz, m) && near1511(N, pillars, open, x, z, m)) return { x: T.x, z: T.z };
+        if (!none && !this.isPointWalkable(ox, oz, m) && near1511(N, pillars, open, x, z, m)) return { x: T.x, z: T.z };
         return { x: ox, z: oz };
       };
 
@@ -247056,7 +247005,7 @@ window.EnemyKit206 = (function () {
      - An effigy greatsword planted point-down before him, both fists stacked on the grip.
    One marble (chessRole king) and one gilt (chessRole trim) so the board's colour flip still turns him black/silver or
    white/gold. Every gilt part is sized to survive the far LOD (paths >= 0.011, balls >= 0.012, rings are lathes).
-   Arms are authored in world space at the rest pose (solved once, below) and carried into each pivot's frame, so the fists
+   Arms are authored in world space at the rest pose (stored below, see qa/rex-rest.js) and carried into each pivot's frame, so the fists
    sit on the grip at rest and the motion profile (chess_king_rex947) moves them from the same rest angles. */
 (function () {
   'use strict';
@@ -247072,43 +247021,9 @@ window.EnemyKit206 = (function () {
     handR: [0.0, 1.07, 0.5], handL: [0.0, 1.18, 0.5],
     sword: { x: 0, guardY: 0.99, z: 0.5 }
   };
-  // Euler XYZ rotation (three.js order) applied to v
-  function rotXYZ(v, rx, ry, rz) {
-    let [x, y, z] = v, c, s;
-    c = Math.cos(rz); s = Math.sin(rz); [x, y] = [x * c - y * s, x * s + y * c];
-    c = Math.cos(ry); s = Math.sin(ry); [x, z] = [x * c + z * s, -x * s + z * c];
-    c = Math.cos(rx); s = Math.sin(rx); [y, z] = [y * c - z * s, y * s + z * c];
-    return [x, y, z];
-  }
-  // hand position (relative to the shoulder) for arm angles (rx, ry, rz) and elbow rx
-  function fk(sd, a) {
-    const h = rotXYZ([0, -RIG.L2, 0.01], a[3], 0, 0), e = [sd * 0.01 + h[0], -RIG.L1 + h[1], h[2]];
-    return rotXYZ(e, a[0], a[1], a[2]);
-  }
-  // solve the rest angles once: hand on its grip spot, elbow kept out to the side and the bend forward
-  function solve(sd, target, elbow) {
-    const sh = [sd * RIG.shX, RIG.torsoY + RIG.shY, 0], t = [target[0] - sh[0], target[1] - sh[1], target[2] - sh[2]];
-    let best = null, bestE = 1e9;
-    const err = (a) => {
-      const p = fk(sd, a), d = Math.hypot(p[0] - t[0], p[1] - t[1], p[2] - t[2]);
-      const el = rotXYZ([sd * 0.01, -RIG.L1, 0], a[0], a[1], a[2]);
-      const de = Math.hypot(el[0] + sh[0] - elbow[0], el[1] + sh[1] - elbow[1], el[2] + sh[2] - elbow[2]);
-      return d * 2 + de * 0.6 + Math.max(0, a[3]) * 3;   // the hand on its spot first, then the elbow near its rest spot, bending forward (rx < 0)
-    };
-    for (let rx = -2.2; rx <= 0.2; rx += 0.1) for (let ry = -2.0; ry <= 2.0; ry += 0.15) for (let rz = -1.2; rz <= 1.2; rz += 0.1) for (let el = -2.4; el <= 0; el += 0.12) {
-      const e = err([rx, ry, rz, el]); if (e < bestE) { bestE = e; best = [rx, ry, rz, el]; }
-    }
-    let step = 0.05;
-    for (let it = 0; it < 6; it++, step *= 0.5) {
-      let moved = true;
-      while (moved) {
-        moved = false;
-        for (let k = 0; k < 4; k++) for (const dd of [-step, step]) { const a = best.slice(); a[k] += dd; const e = err(a); if (e < bestE - 1e-7) { bestE = e; best = a; moved = true; } }
-      }
-    }
-    return best;
-  }
-  const REST = { L: solve(1, RIG.handL, RIG.elbowL), R: solve(-1, RIG.handR, RIG.elbowR) };
+  // P1474: the rest angles (rx, ry, rz of the shoulder, rx of the elbow) are stored. Solving them cost 290 to 400 ms at every page load.
+  // Move a hand or an elbow in RIG and qa/rex-rest.js solves them again and prints the new ones.
+  const REST = { L: [-0.6984374999999996, -0.8281250000000007, -0.10312500000000004, -1.4865624999999991], R: [-0.5796874999999992, 0.8374999999999996, 0.09999999999999998, -1.368437499999999] };
   window.__P947_REST = REST;
 
   // ---------------------------------------------------------------- the colour flip (gate d): a seam wipe in his own materials
@@ -263939,6 +263854,45 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
     hold = { t0: now(), issued: P.issued, linked: P.linked, tables: P.tables };
     P.holds++;
     ovShow(8, 'Raising the halls…');
+    firstPaints();
+  };
+  /* PATCH_P1474: the first time in a visit that the browser paints a certain kind of piece (a clock sweep, a cropped icon, a faded picture, a bar
+     in a rounded frame), the graphics driver builds a program for it and the 3D view waits: 60 to 540 ms each, about five times in the first
+     twenty seconds of a fight, for a returning player as well. So one small sample of every kind a fight was seen to use is painted here, once
+     a page, all but clear, while the loading screen is up. A piece needs its own program on a smooth-edged layer, on one that also holds a slanted
+     shape, and when it is repainted there, hence the three boxes. New kinds of HUD piece belong in this list:
+     node demos/race_ng/qa/first-paints.js says which programs of a fight it does not cover. window.__P1474_OFF leaves the samples out. */
+  let painted = false;
+  const firstPaints = () => {
+    if (painted || window.__P1474_OFF) return; painted = true;
+    try {
+      const pic = document.createElement('canvas'), pc = pic.getContext('2d'); pic.width = pic.height = 256; pc.fillStyle = '#a86c'; for (let i = 0; i < 16; i++) { pc.beginPath(); pc.arc(32 + i % 4 * 64, 32 + (i >> 2) * 64, 28, 0, 7); pc.fill(); }
+      const src = pic.toDataURL(), url = 'url(' + src + ')', one = ' 41% 37%/390% 410%', all = ' 0 0/100% 100%', round = 'border-radius:5px;', clip = round + 'overflow:hidden;', moved = 'transform:translate(.4px,.3px) scale(1.05);';
+      const tones = (n, k) => Array.from({ length: n }, (_, i) => (i % 2 ? '#a42' : '#fc8') + (k || '')).join(), up = (n) => 'linear-gradient(' + tones(n) + ')', out = (n, k) => 'radial-gradient(' + tones(n, k) + ')';
+      const item = (css, inner, px) => '<i style="display:block;position:relative;flex:none;width:' + (px || 26) + 'px;height:' + (px || 26) + 'px;' + css + '">' + (inner || '') + '</i>', bar = (css) => '<b style="position:absolute;left:0;top:0;height:100%;' + css + '"></b>';
+      const photo = (css) => '<img src="' + src + '" style="position:absolute;left:.4px;top:.3px;width:25.2px;height:24.6px;' + (css || '') + '">';
+      const flat = item('background:conic-gradient(transparent 30%,#f0cf91 30%,#f0cf91 31%,#09080a94 32%)')
+        + [url + all, url + one, up(3), up(7), up(12), out(3), '#a42', '#a428'].map((x) => item(round + 'background:' + x)).join('')
+        + [up(3), 'linear-gradient(#a42a,#8210)', out(3), out(3, '8'), out(7), '#a42', '#a428', url + one].map((x) => item('background:' + x)).join('')
+        + ['width:18px;background:#a42a', 'width:18px;background:#a42', 'width:2px;background:#a42a', 'width:2px;background:#a42', 'width:2px;background:linear-gradient(#a42a,#8210)'].map((x) => item(clip, bar(x))).join('')
+        + item(clip, '<b style="position:absolute;left:-3px;top:-5px">128</b>') + item('', photo(moved)) + item('', photo(moved + 'opacity:.5')) + item(moved + 'background:' + url + one) + item('opacity:.5;background:' + url + one)
+        + item('opacity:.5;background:' + url + all) + item('', '<b style="text-shadow:0 1px 2px #000">12</b>') + item('border-radius:9px 3px;box-shadow:0 0 6px 1px #fc8a');
+      const wedge = 'M3 3L22 5L18 22Z', notch = 'M3 3L22 3L12 9L22 22L3 22Z', svg = (d, fill, css, px) => item(css || '', '<svg width="' + (px || 26) + '" height="' + (px || 26) + '" viewBox="0 0 26 26" style="display:block"><path d="' + d + '" ' + fill + '/></svg>', px);
+      const ramp = '<svg width="0" height="0" style="position:absolute">' + [3, 7].map((n) => '<linearGradient id="p1474g' + n + '">' + tones(n).split(',').map((c, i) => '<stop offset="' + i / (n - 1) + '" stop-color="' + c + '"/>').join('') + '</linearGradient>').join('') + '</svg>';
+      const slanted = ramp + ['url(#p1474g3)', 'url(#p1474g7)', '#a42', '#a428'].map((c) => svg(wedge, 'fill="' + c + '"') + svg(notch, 'fill="' + c + '"')).join('') + svg(notch, 'fill="none" stroke="#fc88" stroke-width="2"') + svg('M0 0L26 4L4 26Z', 'fill="none" stroke="#fc88" stroke-width="3"', clip) + svg('M0 0L26 5L18 26Z', 'fill="#a428"', clip, 60);
+      const root = document.createElement('div'); root.id = 'p1474-first'; root.setAttribute('aria-hidden', 'true'); root.style.cssText = 'position:fixed;left:0;top:0;z-index:2147483000;pointer-events:none;font:700 12px sans-serif;color:#fff';
+      root.innerHTML = [flat, flat + slanted, flat + slanted].map((h, i) => '<div style="position:absolute;left:' + i * 240 + 'px;top:0;width:230px;height:240px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:3px;will-change:transform;opacity:.004">' + h + '</div>').join('') + '<div style="position:absolute;left:940px;top:0;width:26px;height:26px;border-radius:9px;backdrop-filter:blur(3px);opacity:.004"></div>';
+      let ring = null; for (const glow of [0, 1, 2]) {   /* damage numbers and the like are drawn on 2D canvases */
+        const c = document.createElement('canvas'), x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 40); c.width = c.height = 64; c.style.cssText = 'position:absolute;left:' + (720 + glow * 70) + 'px;top:0;opacity:.004'; g.addColorStop(0, '#fff'); g.addColorStop(1, '#f80'); root.appendChild(c); if (glow > 1) { ring = () => { x.clearRect(0, 0, 64, 64); x.strokeStyle = x.fillStyle = g; x.lineWidth = 3; x.stroke(new Path2D(wedge)); x.fill(new Path2D(notch)); }; continue; }
+        x.font = '700 14px sans-serif'; x.fillStyle = '#fff'; x.fillText('12', 4, 20); x.fillStyle = g; x.fillText('12', 30, 20); if (glow) { x.globalCompositeOperation = 'lighter'; x.fillStyle = '#840'; x.beginPath(); x.arc(20, 44, 12, 0, 6.2832); x.fill(); }
+      }
+      document.body.appendChild(root);
+      /* the painting happens on other threads, so the samples stay a little after the first frames; in between the third box is repainted */
+      let n = 0; const t0 = now(), again = root.children[2].children, step = () => {
+        if (++n % 4 === 0) { ring(); for (const e of again) if (e.style) e.style.outline = '1px solid rgba(255,255,255,.' + (n % 9 + 1) + ')'; }
+        if (n < 11 || now() - t0 < 700) requestAnimationFrame(step); else root.remove();
+      }; requestAnimationFrame(step);
+    } catch (_e) {}
   };
   const release = () => {
     if (!hold) return;
@@ -272096,69 +272050,281 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
   try { window.addEventListener('load', () => setTimeout(() => { try { install(); } catch (_e) {} }, 1600)); } catch (_e) {}
 })();
 /* PATCH_P790_RAID_WARNINGS_END */
-/* PATCH_P761_STEER_COMMIT_BEGIN */
-/* PATCH_P761 Crawl steering keeps the detour waypoint it chose.
-   Crawl85.steerTowards falls back to a waypoint search when a pier, pillar or prop blocks the straight line (in the P180
-   biomes pillars are nav holes too, so its pillar-tangent step never fires there). Beside a pier the strict 1.32u clearance
-   test passes and fails for the same waypoint from points a hair apart, and the search sends a unit back to its nearest
-   waypoint whenever it is more than 1.35u from it, so a companion swapped between two waypoints every frame and stood still:
-   measured beside the cathedral's aisle piers, in its west bay and at the crypt stair head, on the old layout as well as the
-   new one. Now each AI companion (identified while CompanionAI.computeMoveGoal runs; other callers by position) keeps the
-   detour waypoint it chose while it stays reachable with an ordinary body margin, until it arrives (1.4u). The waypoint just
-   reached is then barred for 1.5 s, and a commitment the unit stops closing on is dropped and barred for 2 s; while barred,
-   the unit heads for its goal itself and slides around the obstacle. Results that head straight for the goal are unchanged.
-   window.__PATCH_P761 = { kept, fresh, arrived, released }. */
+/* PATCH_P1519_ROUTE_FINDER_BEGIN */
+/* PATCH_P1519 One way over the real floor for everyone who walks in a wing: companions, pets, enemies, the released.
+   Before, Crawl85.steerTowards searched the wing's route points afresh every frame. It could hand out a point with no clear way to it, and
+   beside a pier the nearest point changed between two places a hair apart, so walkers swapped goals and stood still. P761 cured that at the
+   cathedral's piers by keeping the chosen point and barring one just reached, but it let go at 1.4 where the search moved on at 1.35, so
+   elsewhere walkers turned back at a corner for good, and a sum made in one instant (Release1437 runBack) never saw a bar run out.
+   Now the floor joined to the start is laid out once in cells of half a metre (a body's own buffer, the one moveStepWithSlide asks for),
+   doorways narrower than a cell included.
+   Each goal gets its distances over that floor, worked out only as far as somebody needs and shared by all who go there. A walker heads for the
+   farthest place on that way with clear floor all along, and every step shortens the way, so it cannot turn back. Nothing is remembered
+   about who walks: the same place and goal always give the same answer, in play and in a sum. With clear floor all the way, the goal itself is the answer.
+   Cells beside a wall cost three times as much, so the way keeps off corners as the route points did, wherever there is room. Corners thinner
+   than a cell are found by trying out the step about to be taken; a step that fails is shut for good and the way worked out again.
+   The same floor knows the shut pockets: places a body fits in but cannot walk out of. clampCrawlPoint, which every landing, step, throw and
+   placement passes, answers with the nearest floor of the party's side instead.
+   window.__PATCH_P1519 = { floor, inPocket, stats }. */
 (() => {
-  const C = window.Crawl85, CA = window.CompanionAI;
-  if (!C || typeof C.steerTowards !== 'function' || C.steerTowards.__p761) return;
-  const orig = C.steerTowards;
-  const byWho = new Map(); // companion id -> commitment
-  const byPos = []; // other callers: commitments matched by position
-  const P = window.__PATCH_P761 = { kept: 0, fresh: 0, arrived: 0, released: 0 };
-  let who = null;
-  if (CA && typeof CA.computeMoveGoal === 'function' && !CA.computeMoveGoal.__p761) {
-    const og = CA.computeMoveGoal;
-    const w = function (p) { const prev = who; who = p && p.id != null ? 'c' + p.id : null; try { return og.apply(this, arguments); } finally { who = prev; } };
-    w.__p761 = true; CA.computeMoveGoal = w;
+  const C = window.Crawl85, CELL = .5, X0 = -150, Z0 = -90, NX = 600, NZ = 760, FAR = 1e9;
+  if (!C || typeof C.steerTowards !== 'function' || typeof C.clampCrawlPoint !== 'function') return;
+  const stats = { cells: 0, build: 0, fields: 0, reused: 0, shut: 0 };
+  const DI = [1, -1, 0, 0, 1, 1, -1, -1], DJ = [0, 0, 1, -1, 1, -1, 1, -1], BACK = [1, 0, 3, 2, 7, 6, 5, 4], SIDE = [[.2, 0], [-.2, 0], [0, .2], [0, -.2]];
+  /* Places known to lie in a shut pocket: their answer is worked out with the floor, while the wing loads, not at the first landing. */
+  const KNOWN = { chess_king: [[-41.3, 127.8], [-41.1, 138]], kitava: [[-56, 170.4], [-56.1, 185.7]] };
+  let F = null;
+  const cellAt = (x, z) => { const i = Math.round((x - X0) / CELL), j = Math.round((z - Z0) / CELL); return i < 1 || j < 1 || i >= NX - 1 || j >= NZ - 1 ? -1 : j * NX + i; };
+  const cx = c => X0 + (c % NX) * CELL, cz = c => Z0 + Math.floor(c / NX) * CELL;
+  const stands = (x, z) => C.isPointWalkable(x, z, 1.3) && C.isPointClearOfPillars(x, z, 1.3);
+
+  /* A body can take the next strides of this line, felt out closest at its feet. Open floor needs no feeling out. */
+  const FEEL = [.1, .2, .32, .46, .64, .88, 1.2], TINY = [.05, .1, .15, .2, .25, .3, .35, .4, .45, .5, .55, .6, .65];
+  function stride(ax, az, bx, bz, at = FEEL) {
+    const { id, by } = F, len = Math.hypot(bx - ax, bz - az);
+    for (let i = 0; i < at.length; i++) {
+      const t = Math.min(1, at[i] / (len || 1)), x = ax + (bx - ax) * t, z = az + (bz - az) * t, c = cellAt(x, z), k = c < 0 ? -1 : id[c];
+      if ((k < 0 || by[k]) && !stands(x, z)) return false;
+      if (t === 1) break;
+    }
+    return true;
   }
-  const steer = function (fx, fz, tx, tz) {
-    const r = orig.apply(this, arguments);
-    if (!r || !this.active || this.phase !== 'crawl') return r;
-    if (Math.abs(r.x - tx) < 1e-6 && Math.abs(r.z - tz) < 1e-6) return r;
-    const now = performance.now();
-    let m = null;
-    if (who) {
-      m = byWho.get(who) || null;
-      if (m && (now - m.t > 1500 || Math.hypot(m.gx - tx, m.gz - tz) > 3.0)) { m.wx = NaN; m.wz = NaN; m.d = null; m.stall = 0; }
-      if (!m) { m = { wx: NaN, wz: NaN, d: null, stall: 0, bans: [] }; byWho.set(who, m); P.fresh++; }
+
+  /* The floor joined to the start. The gate only ever adds floor, so opening it looks again at the edge and goes on from there. */
+  function floor() {
+    const L = C.layout, N = L.p155, open = !!C.gateOpen, holes = N ? N.holes.length : 0, pillars = (L.pillars || []).length;
+    if (F && F.L === L && F.holes === holes && F.pillars === pillars && F.open === open) return F;
+    let q, kept = null;
+    if (F && F.L === L && F.holes === holes && F.pillars === pillars && open) {
+      q = F.edge.filter(c => F.id[c] === -2 && stands(cx(c), cz(c)));
+      const more = new Set(q);
+      F.edge = F.edge.filter(c => !more.has(c));
+      kept = [...F.pocket].filter(([c]) => q.every(g => Math.hypot(cx(c) - cx(g), cz(c) - cz(g)) > 12));   // farther than anybody walks when it is felt out
     } else {
-      for (let i = byPos.length - 1; i >= 0; i--) {
-        const q = byPos[i];
-        if (now - q.t > 1500) { byPos.splice(i, 1); continue; }
-        if (!m && Math.hypot(q.gx - tx, q.gz - tz) < 2.0 && Math.hypot(q.fx - fx, q.fz - fz) < 1.0) m = q;
+      const old = F && F.id;
+      F = { L, holes, pillars, id: old ? old.fill(-1) : new Int32Array(NX * NZ).fill(-1), at: [], px: [], pz: [], tight: new Set(), edge: [] };
+      q = [];
+      const S = L.spawnPos || { x: 0, z: 0 };
+      for (let r = 0; r < 24 && !q.length; r++) for (let i = -r; i <= r && !q.length; i++) for (let j = -r; j <= r; j++) {
+        if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
+        const c = cellAt(S.x + i * CELL, S.z + j * CELL);
+        if (c >= 0 && stands(cx(c), cz(c))) { q.push(c); break; }
       }
-      if (!m) { m = { wx: NaN, wz: NaN, d: null, stall: 0, bans: [] }; byPos.push(m); if (byPos.length > 64) byPos.shift(); P.fresh++; }
     }
-    m.fx = fx; m.fz = fz; m.gx = tx; m.gz = tz; m.t = now;
-    m.bans = m.bans.filter((b) => b.until > now);
-    const barred = (x, z) => m.bans.some((b) => Math.hypot(b.x - x, b.z - z) < 0.01);
-    if (Number.isFinite(m.wx)) {
-      const d = Math.hypot(m.wx - fx, m.wz - fz);
-      m.stall = (m.d != null && d > m.d - 0.02) ? m.stall + 1 : 0;
-      if (d <= 1.4) { m.bans.push({ x: m.wx, z: m.wz, until: now + 1500 }); m.wx = NaN; P.arrived++; }
-      else if (m.stall > 10) { m.bans.push({ x: m.wx, z: m.wz, until: now + 2000 }); m.wx = NaN; P.released++; }
-      else if (this.isSegmentWalkable(fx, fz, m.wx, m.wz, 0.75)) { m.d = d; P.kept++; return { x: m.wx, z: m.wz }; }
-      else m.wx = NaN;
-      m.d = null; m.stall = 0;
+    F.open = open;
+    const { id, at, px, pz, tight, edge } = F;
+    const inside = c => { const i = c % NX; return i >= 1 && i < NX - 1 && c >= NX && c < NX * (NZ - 1); };
+    const lay = (c, x, z) => { id[c] = at.length; at.push(c); px.push(x); pz.push(z); q.push(c); };
+    let h = 0, looked = 0;
+    for (const c of q.splice(0)) lay(c, cx(c), cz(c));
+    do {
+      for (; h < q.length; h++) for (let d = 0; d < 4; d++) {
+        const c = q[h] + DI[d] + DJ[d] * NX;
+        if (id[c] !== -1 || !inside(c)) continue;
+        if (stands(cx(c), cz(c))) lay(c, cx(c), cz(c)); else { id[c] = -2; edge.push(c); }
+      }
+      /* A doorway may lie between two rows of cells: from an edge that can be stood on a hand's breadth off its middle, up to four more like it, to new floor. */
+      for (; looked < edge.length && h === q.length; looked++) {
+        const line = [];
+        for (let c = edge[looked]; line.length < 5; ) {
+          const s = id[c] < 0 && inside(c) ? SIDE.find(o => stands(cx(c) + o[0], cz(c) + o[1])) : null;
+          if (!s) break;
+          line.push([c, cx(c) + s[0], cz(c) + s[1]]);
+          let on = 0;
+          for (const e of s[0] ? [NX, -NX] : [1, -1]) if (id[c + e] === -1 && inside(c + e)) { on = c + e; break; }
+          if (!on) break;
+          if (stands(cx(on), cz(on))) { for (const l of line) { lay(...l); tight.add(id[l[0]]); } break; }
+          c = on;
+        }
+      }
+    } while (h < q.length);
+    F.go = new Uint8Array(at.length).fill(255);   // neighbours not yet known to be shut off
+    F.by = new Uint8Array(at.length);             // 1 beside a wall, 2 one cell further: only here can a corner thinner than a cell stand
+    for (const k of tight) F.by[k] = 1;
+    for (const c of edge) if (id[c] === -2) for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
+      const m = id[c + i + j * NX];
+      if (m >= 0 && F.by[m] !== 1) F.by[m] = i > -2 && i < 2 && j > -2 && j < 2 ? 1 : 2;
     }
-    if (barred(r.x, r.z)) return { x: tx, z: tz };
-    m.wx = r.x; m.wz = r.z; m.d = Math.hypot(r.x - fx, r.z - fz); m.stall = 0;
-    return r;
+    F.fields = []; F.sure = new Set(); F.pocket = new Map(kept || []); F.tick = 0;
+    stats.cells = at.length; stats.build++;
+    if (!kept) for (const p of KNOWN[L.bossId] || []) inPocket(p[0], p[1]);
+    return F;
+  }
+  /* The cell a body stands on, or the nearest one. */
+  function near(x, z, most = 24) {
+    const { id } = F, c = cellAt(x, z);
+    if (c >= 0 && id[c] >= 0) return id[c];
+    const i0 = Math.round((x - X0) / CELL), j0 = Math.round((z - Z0) / CELL);
+    let best = -1, bd = Infinity;
+    for (let r = 1; r <= most && (best < 0 || (r - 1) * CELL < bd); r++) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j += Math.abs(i) === r ? 1 : 2 * r) {
+      const a = i0 + i, b = j0 + j;
+      if (a < 0 || b < 0 || a >= NX || b >= NZ) continue;
+      const k = id[b * NX + a];
+      if (k < 0) continue;
+      const d = Math.hypot(F.px[k] - x, F.pz[k] - z);
+      if (d < bd) { bd = d; best = k; }
+    }
+    return best;
+  }
+  /* Clear floor along a line. roomy: also a cell away from every wall, but for the first stride out of a corner. */
+  const clear = (ax, az, bx, bz, roomy) => {
+    const { id, by } = F, len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(len / .3));
+    for (let i = 1; i <= n; i++) {
+      const c = cellAt(ax + (bx - ax) * i / n, az + (bz - az) * i / n), k = c < 0 ? -1 : id[c];
+      if (k < 0 || F.tight.has(k) || (roomy && by[k] === 1 && len * i / n > .8)) return false;
+    }
+    return true;
   };
-  steer.__p761 = true;
-  C.steerTowards = steer;
+
+  /* Distances to one goal, nearest cells first, resumed where the last asker stopped. Whole numbers: 10 a side, 14 a corner, three times that beside a wall. */
+  const RING = 64;
+  function field(goal, x, z, from) {
+    const gx = F.px[goal], gz = F.pz[goal], slack = .15 * Math.hypot(gx - x, gz - z);
+    let old = null, best = null, bd = Infinity;
+    for (const f of F.fields) {   // a goal that moved a little is still the same way: best one that already reaches this walker
+      const d = f.goal === goal ? 0 : Math.hypot(f.x - gx, f.z - gz), v = d + (f.now > f.d[from] ? 0 : 1000);
+      if (d <= slack && v < bd && (d === 0 || clear(f.x, f.z, gx, gz))) { best = f; bd = v; }
+      if (!old || f.used < old.used) old = f;
+    }
+    if (best) { best.used = ++F.tick; stats.reused++; return best; }
+    const n = F.at.length;
+    let f = old;
+    if (F.fields.length < 16) F.fields.push(f = { d: new Int32Array(n), to: new Int32Array(n), ring: Array.from({ length: RING }, () => []) });
+    f.goal = goal; f.x = gx; f.z = gz; f.used = ++F.tick; f.d.fill(FAR); f.to.fill(-1); f.now = 0; f.left = 1;
+    for (const b of f.ring) b.length = 0;
+    f.d[goal] = 0; f.ring[0].push(goal);
+    stats.fields++;
+    return f;
+  }
+  function reach(f, cell) {
+    const { id, at, by, go } = F, { d, to, ring } = f;
+    while (f.left > 0 && f.now <= d[cell]) {
+      const b = ring[f.now % RING];
+      while (b.length) {
+        const k = b.pop();
+        f.left--;
+        if (d[k] !== f.now) continue;
+        const c = at[k];
+        for (let e = 0; e < 8; e++) {
+          const m = id[c + DI[e] + DJ[e] * NX];
+          if (m < 0 || !(go[k] & 1 << e) || (e > 3 && (id[c + DI[e]] < 0 || id[c + DJ[e] * NX] < 0))) continue;
+          const v = f.now + (e < 4 ? 10 : 14) + (by[m] === 1 ? (e < 4 ? 20 : 28) : 0);
+          if (v < d[m]) { d[m] = v; to[m] = k; ring[v % RING].push(m); f.left++; }
+        }
+      }
+      f.now++;
+    }
+    return d[cell] < FAR;
+  }
+
+  /* The cell a walker is on: the nearest one it can step to. A sliver of wall may stand between it and the nearest. */
+  function foot(x, z) {
+    const k = near(x, z);
+    if (k < 0 || !F.by[k] || stride(x, z, F.px[k], F.pz[k])) return k;
+    const { id, at } = F;
+    let best = k, bd = Infinity;
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
+      const m = id[at[k] + i + j * NX];
+      if (m < 0) continue;
+      const d = Math.hypot(F.px[m] - x, F.pz[m] - z);
+      if (d < bd && stride(x, z, F.px[m], F.pz[m])) { best = m; bd = d; }
+    }
+    return best;
+  }
+
+  const way = [];
+  function next(x, z, tx, tz) {
+    floor();
+    const a = foot(x, z), b = near(tx, tz);
+    if (a < 0 || b < 0) return { x: tx, z: tz };
+    let f;
+    for (let tries = 0; ; tries++) {
+      f = field(b, x, z, a);
+      if (!reach(f, a)) return { x: tx, z: tz };
+      const m = f.to[a];   // the step about to be taken is tried out; if a corner stands in it, it is shut for good and the way found again
+      if (m < 0 || tries > 7 || !(F.by[a] || F.by[m]) || F.sure.has(a * 65536 + m)) break;
+      if (stride(F.px[a], F.pz[a], F.px[m], F.pz[m], TINY)) { F.sure.add(a * 65536 + m); break; }
+      const e = F.at[m] - F.at[a], k = DI.findIndex((q, i) => q + DJ[i] * NX === e);
+      F.go[a] &= ~(1 << k); F.go[m] &= ~(1 << BACK[k]); F.fields = []; stats.shut++;
+    }
+    way.length = 0;
+    for (let k = a; k >= 0 && way.length < 64; k = f.to[k]) way.push(k);
+    const n = way.length, X = i => F.px[way[i]], Z = i => F.pz[way[i]];
+    let lo = 0;
+    for (const roomy of [true, false]) {   // the farthest place in view: gallop, then halve
+      let hi = n;
+      const see = i => clear(x, z, X(i), Z(i), roomy);
+      for (let s = 1; s < n; s = Math.min(n - 1, s * 2)) { if (see(s)) { lo = s; if (s === n - 1) break; } else { hi = s; break; } }
+      while (hi - lo > 1 && lo < n - 1) { const m = (lo + hi) >> 1; if (see(m)) lo = m; else hi = m; }
+      while (lo > 1 && !stride(x, z, X(lo), Z(lo))) lo >>= 1;
+      if (lo > 1) break;
+    }
+    if (lo === n - 1 && Math.hypot(X(lo) - x, Z(lo) - z) < .8 && f.to[way[lo]] < 0) return { x: tx, z: tz };   // there
+    if (lo <= 1 && n > 1) {   // cell to cell. The step was tried out: whoever is on it goes through with it, others go to its near end first
+      const ex = X(1) - X(0), ez = Z(1) - Z(0), t = Math.max(0, Math.min(1, ((x - X(0)) * ex + (z - Z(0)) * ez) / (ex * ex + ez * ez)));
+      lo = Math.hypot(X(0) + ex * t - x, Z(0) + ez * t - z) < .15 || stride(x, z, X(1), Z(1)) ? 1 : 0;
+    }
+    const dx = X(lo) - x, dz = Z(lo) - z, d = Math.hypot(dx, dz);   // never nearer than a stride: walkers leave out steps under .35
+    return d > .01 && d < .5 ? { x: x + dx / d * .5, z: z + dz / d * .5 } : { x: X(lo), z: Z(lo) };
+  }
+
+  C.wayAround = next;
+  /* Straight there? The cells tell for the whole line, the body for the next strides. */
+  C.wayStraight = (x, z, tx, tz) => { floor(); return clear(x, z, tx, tz) && stride(x, z, tx, tz); };
+
+  /* A shut pocket: a hero fits, but walking from here, slides along walls and pillars included, never meets the floor joined to the start.
+     Felt out in steps first, then walked straight from four places of it, 32 ways at a hero's own stride: sliding along a pillar gets out of slivers
+     the steps do not. Done once; the answer holds for every half metre of it. */
+  const FINE = .2, STRIDE = .108, clamp0 = C.clampCrawlPoint;
+  function inPocket(x, z) {
+    floor();
+    const { id, pocket } = F, on = (px, pz) => {
+      const c = cellAt(px, pz);
+      return c < 0 || id[c] >= 0 || id[c - 1] >= 0 || id[c + 1] >= 0 || id[c - NX] >= 0 || id[c + NX] >= 0;
+    };
+    if (on(x, z)) return false;
+    const c = cellAt(x, z);
+    if (pocket.has(c)) return pocket.get(c);
+    const key = (px, pz) => Math.round(px / FINE) * 100003 + Math.round(pz / FINE), seen = new Set([key(x, z)]), q = [[x, z]];
+    let shut = true;
+    for (let h = 0; h < q.length && shut; h++) for (let e = 0; e < 8; e++) {
+      const l = e < 4 ? FINE : FINE * Math.SQRT1_2;
+      const px = q[h][0] + DI[e] * l, pz = q[h][1] + DJ[e] * l;
+      const k = key(px, pz);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      if (!C.isPointWalkable(px, pz, 1.2) || !C.isPointClearOfPillars(px, pz, 1.2)) continue;
+      if (on(px, pz) || q.length > 3000) { shut = false; break; }
+      q.push([px, pz]);
+    }
+    const all = shut, trod = new Set();   // where a walk this way has been, the next one need not go again
+    for (let n = 0; n < 4 && shut; n++) for (let e = 0; e < 32 && shut; e++) {
+      let [px, pz] = q[Math.floor(q.length * n / 4)];
+      const sx = Math.sin(e * Math.PI / 16) * STRIDE, sz = Math.cos(e * Math.PI / 16) * STRIDE;
+      for (let i = 0; i < 80; i++) {
+        const o = clamp0.call(C, px + sx, pz + sz, 1.2);
+        if (on(o.x, o.z)) { shut = false; break; }
+        if (Math.hypot(o.x - px, o.z - pz) < .004) break;
+        px = o.x; pz = o.z;
+        const k = key(px * 2, pz * 2) * 32 + e;
+        if (trod.has(k) && n) break;
+        trod.add(k);
+      }
+    }
+    if (pocket.size > 4000) pocket.clear();
+    pocket.set(c, shut);
+    if (all) for (const p of q) pocket.set(cellAt(p[0], p[1]), shut);
+    return shut;
+  }
+  C.clampCrawlPoint = function () {
+    const o = clamp0.apply(this, arguments);
+    if (!o || !this.active || this.phase !== 'crawl' || !this.layout || !this.layout.p155 || !inPocket(o.x, o.z)) return o;
+    const k = near(o.x, o.z);
+    return k < 0 ? o : { x: F.px[k], z: F.pz[k] };
+  };
+  window.__PATCH_P1519 = { floor, inPocket, stats };
 })();
-/* PATCH_P761_STEER_COMMIT_END */
+/* PATCH_P1519_ROUTE_FINDER_END */
 
 /* PATCH_P762_CAMERA_SEES_THE_HERO_BEGIN */
 /* PATCH_P762
@@ -332680,10 +332846,10 @@ A.ready = (c, r, s, bodyBuild) => A.peek({ classId: c, raceId: r, skinId: s, bod
     const ai = S.pf >= 0 ? roster()[S.pf] : null, cur = ai ? (ai.aiRandomClass ? '' : ai.classId) : fillOn() ? '' : cid(), q = S.q.trim().toLowerCase();
     const C = CBo(), R0 = roster(), skip = ai ? S.pf : R0.findIndex(mine), cl0 = R0.map((s, i) => (i === skip ? '' : slotClass(s))), used = new Set();
     if (C) cl0.forEach((a, i) => { if (!a || used.has(i)) return; for (let j = i + 1; j < cl0.length; j++) if (!used.has(j) && cl0[j] && C.between(a, cl0[j])) { used.add(i); used.add(j); break; } });
-    const others = cl0.filter((a, i) => a && !used.has(i)); // only partners still free make a new pair
-    part('grid', [cur, ai && ai.role, q, fillOn(), S.role, others.join('.')].join(), () => {
-      $('mm-grid').classList.toggle('mm-filt', !!S.role);
-      $('mm-grid').querySelectorAll('.mm-rh').forEach((h) => { const on = h.dataset.role === S.role; h.classList.toggle('on', on); h.setAttribute('aria-pressed', on ? 'true' : 'false'); h.setAttribute('aria-label', on ? 'Show all roles' : 'Show ' + RP[h.dataset.role] + ' only'); });
+    const others = cl0.filter((a, i) => a && !used.has(i)), only = ai ? '' : S.role; // PATCH_P1517: a companion keeps its role, so the role filter waits meanwhile. Only partners still free make a new pair
+    part('grid', [cur, ai && ai.role, q, fillOn(), only, others.join('.')].join(), () => {
+      $('mm-grid').classList.toggle('mm-filt', !!only);
+      $('mm-grid').querySelectorAll('.mm-rh').forEach((h) => { const on = h.dataset.role === only; h.disabled = !!ai; h.classList.toggle('on', on); h.setAttribute('aria-pressed', on ? 'true' : 'false'); h.setAttribute('aria-label', on ? 'Show all roles' : 'Show ' + RP[h.dataset.role] + ' only'); });
       if (!$('mm-grid').firstChild) gridBuild();
       $('mm-grid').querySelectorAll('.mm-hc').forEach((b) => {
         const c = CLASSES[b.dataset.c]; b.classList.toggle('on', c.id === cur); b.disabled = !!(ai && c.role !== ai.role);
@@ -332691,7 +332857,7 @@ A.ready = (c, r, s, bodyBuild) => A.peek({ classId: c, raceId: r, skinId: s, bod
         const p = C && others.map((o) => C.between(c.id, o)).find(Boolean), mk = b.querySelector('.mm-cbm');
         if (p) { b.style.setProperty('--cb', p.color); mk.innerHTML = cbIcon(p); b.dataset.tip = p.name + ' with your ' + CLASSES[C.other(p, c.id)].name; } else delete b.dataset.tip;
         b.classList.toggle('mm-cblk', !!p);
-        b.classList.toggle('mm-dim', !!S.role && c.role !== S.role && c.id !== cur);   // the class you have picked never greys out, whatever the filter
+        b.classList.toggle('mm-dim', !!only && c.role !== only && c.id !== cur);   // the class you have picked never greys out, whatever the filter
       });
       $('mm-fill').classList.toggle('on', fillOn());
       $('mm-fill').querySelector('span').textContent = fillOn() ? 'Fill is on: any role' : 'Fill: any role needed';
@@ -332815,7 +332981,7 @@ A.ready = (c, r, s, bodyBuild) => A.peek({ classId: c, raceId: r, skinId: s, bod
   }
   function dungeon() {
     const p = Lobby.practice1177, k = p?.key || Lobby.keystone || 1, g = guest(), T = KEYSTONE891.TABLE[k] || [], me = roster().find(mine);
-    const an = k < 1 ? null : call(() => Crawl85P2.rollKeystoneAnomaly(k, Crawl85P2.runSeed)), ad = an && call(() => Crawl85P2.getAnomalyDef(an)); // PATCH_P1115: active from +1 (was +3)
+    const an = k < 1 || !call(() => Crawl85P2.seedKnown()) ? null : call(() => Crawl85P2.rollKeystoneAnomaly(k, Crawl85P2.runSeed)), ad = an && call(() => Crawl85P2.getAnomalyDef(an)); // PATCH_P1115: active from +1 (was +3)
     const best = call(() => (me && BestRunSync85.getForSlot(me)) || BestRunSync85.getLocalBest()) || null;
     part('dun', [p?.bossId,p?.bossOnly,k, g, an, best && best.tier, best && best.timeSec, cid(), skins(cid()).map((s) => (s.owned ? 2 : 0) + (s.able ? 1 : 0)).join()].join(), () => {
       $('mm-mode').textContent=p?'Practice':'The dungeon';
@@ -332845,6 +333011,7 @@ A.ready = (c, r, s, bodyBuild) => A.peek({ classId: c, raceId: r, skinId: s, bod
   }
   function chat() {
     const M = (window.ChatSys && ChatSys.messages) || [], l = M[M.length - 1];
+    if (M.length && ChatSys.unread) { ChatSys.unread = 0; ChatSys.updateUnreadBadge(); }   // PATCH_P1517: read here, so not new on the run's folded chat
     part('chat', M.length + '|' + (l ? l.id : ''), () => {
       const box = $('mm-log'), end = box.scrollTop + box.clientHeight > box.scrollHeight - 30;
       // This is the same chat history after a run. Keep network text in
@@ -332917,7 +333084,7 @@ A.ready = (c, r, s, bodyBuild) => A.peek({ classId: c, raceId: r, skinId: s, bod
     const s = sk[curSkin] || sk[0], q = raceState(r), bal = balance();
     part('info', [c, s.id, s.owned, s.able, r, q.owned, q.able, bal, S.ask, race(), wornSkin(c)].join(), () => {
       const no = !q.owned || !s.owned, w = sk.find((x) => x.id === wornSkin(c));
-      $('mm-pv').classList.toggle('mm-hide', !no); $('mm-pv').innerHTML = no ? `<b>Preview only</b>You enter as ${q.owned ? esc(w ? w.name : '') : /^[AEIOU]/.test(RACES[race()].name) ? 'an ' + RACES[race()].name : 'a ' + RACES[race()].name}` : '';
+      $('mm-pv').classList.toggle('mm-hide', !no); $('mm-pv').innerHTML = no ? `<b>Preview only</b>You enter as ${q.owned ? esc(w ? w.name : '') : aAn(RACES[race()].name)}` : '';
       const buy = (kind, cost) => `<button class="mm-btn${bal >= cost ? ' mm-hot' : ''}" data-a="buy" data-kind="${kind}" ${bal >= cost ? '' : 'disabled'}>${S.ask === kind ? 'Click again to spend ' + N0(cost) : 'Unlock for ' + N0(cost)}</button>`;
       const need = (t, cost) => `<span class="mm-gd">${cost != null && bal < cost ? N0(bal) + ' / ' + N0(cost) + ' Soul Shards' : t}</span> `;
       $('mm-pinfo').classList.toggle('mm-base-look', sk[curSkin].id === 'default');
@@ -332965,6 +333132,7 @@ A.ready = (c, r, s, bodyBuild) => A.peek({ classId: c, raceId: r, skinId: s, bod
   // ---------------------------------------------------------------- windows, tips, notices
   const toast = MM.toast = (t) => { t = plain(t); if (!t) return; const d = document.createElement('div'); d.className = 'mm-pan'; d.textContent = t; const b = $('mm-toast'); b.textContent = ''; b.appendChild(d); setTimeout(() => d.remove(), 4200); };   // the newest only
   function modal(kind, title, html, wide) { S.modal = kind; $('mm-mt').textContent = title; $('mm-mb').innerHTML = html; $('mm-mbox').classList.toggle('mm-wide', wide === true); $('mm-mbox').classList.toggle('mm-lb', wide === 'lb'); $('mm-modal').classList.remove('mm-hide'); tip(null); }
+  const aAn = (n) => (/^[AEIOU]/.test(n) ? 'an ' : 'a ') + n;
   const closeModal = () => { if (S.modal === 'settings') Settings1441.close(); S.modal = ''; $('mm-modal').classList.add('mm-hide'); };
   const pct = (e) => Math.round(e.value * (+e.max <= 2 ? 100 : 1)) + '%';
   function settings() {
@@ -333120,7 +333288,7 @@ A.ready = (c, r, s, bodyBuild) => A.peek({ classId: c, raceId: r, skinId: s, bod
       if (S.ask !== d.kind) { S.ask = d.kind; click(false); askT = setTimeout(() => { S.ask = null; draw(); }, 4500); return draw(); }
       S.ask = null; const c = cid(), r = rid();
       if (d.kind === 'skin') { const k = skins(c)[curSkin]; call(() => SkinSystem.purchaseSkin(k.id)); toast(SkinSystem.isUnlocked(c, k.id) ? k.name + ' is yours' : 'That could not be unlocked'); }
-      else { call(() => RaceUnlockSystem.purchase(r)); const ok = RaceUnlockSystem.isOwned(r); if (ok) call(() => quiet(() => RaceUnlockSystem.previewOrSelect(r))); toast(ok ? 'You can now play as a ' + RACES[r].name : 'That could not be unlocked'); }
+      else { call(() => RaceUnlockSystem.purchase(r)); const ok = RaceUnlockSystem.isOwned(r); if (ok) call(() => quiet(() => RaceUnlockSystem.previewOrSelect(r))); toast(ok ? 'You can now play as ' + aAn(RACES[r].name) : 'That could not be unlocked'); }
       draw();
     }
   };
@@ -333133,13 +333301,16 @@ A.ready = (c, r, s, bodyBuild) => A.peek({ classId: c, raceId: r, skinId: s, bod
     if (t.id === 'mm-code') { t.value = t.value.toUpperCase().replace(/[^A-Z]/g, ''); MM.say(''); }
     if (t.type === 'range' && t.dataset.o) { const o = $(t.dataset.o); if (o) { o.value = t.value; o.dispatchEvent(new Event('input', { bubbles: true })); t.nextElementSibling.textContent = pct(t); } }
   });
+  /* PATCH_P1517: the game's own windows that open over the menu, the topmost first, each with its way out */
+  const WINDOWS = [['p77-reset-confirm-modal', () => $('p77-reset-no').click()], ['p74-transfer-modal', () => $('p74-tm-close').click()], ['soulforge-modal', () => closeSoulForge()]];
+  const closeWindow = () => { const w = WINDOWS.find(([id]) => $(id) && $(id).getClientRects().length); if (w) w[1](); return !!w; };
   // one of the game's own windows is open over the menu (Soul Forge, profile import, a notice)
   const otherWindow = () => { const c = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return !!c && !c.closest('#mm'); };
   MM.onKey = (e) => {
     const t = e.target, inMenu = !!(t && t.closest && t.closest('#mm')), typing = !!t && t.tagName === 'INPUT' && t.type !== 'range';
     if (!MM.ready) { if (e.key === 'Enter' && !inMenu) e.stopImmediatePropagation(); return; }
     if (MM.keyHook && MM.keyHook(e)) return;   // PATCH_P1002: Enter on the first-run screen
-    if (e.key === 'Escape') { if (S.modal) { if (S.modal === 'settings') Settings1441.back(); else closeModal(); e.stopImmediatePropagation(); } else if (typing && inMenu) t.blur(); else if (S.view === 'pick' && !otherWindow()) ACT.back(); return; }
+    if (e.key === 'Escape') { if (e.repeat) { e.stopImmediatePropagation(); return; } if (S.modal) { if (S.modal === 'settings') Settings1441.back(); else closeModal(); e.stopImmediatePropagation(); } else if (!window.Update1440?.W?.view && closeWindow()) { click(false); e.stopImmediatePropagation(); } else if (typing && inMenu) t.blur(); else if (S.view === 'pick' && !otherWindow()) ACT.back(); return; }
     if (e.key === 'Enter') {
       if (!inMenu) { if (otherWindow()) return; e.stopImmediatePropagation(); if (S.view === 'pick' && !S.modal) { e.preventDefault(); $('mm-say').focus(); } return; }
       e.stopImmediatePropagation();
@@ -333210,6 +333381,7 @@ A.ready = (c, r, s, bodyBuild) => A.peek({ classId: c, raceId: r, skinId: s, bod
   // the game shows and hides the lobby screen; the menu follows it
   function follow() {
     const on = !$('lobby-screen').classList.contains('hidden'), was = shown(); document.body.classList.toggle('mm-in', on); if (!on) tip(null);
+    if (!on && was && MM.ready) { closeModal(); for (let i = 0; i < 3 && closeWindow(); i++); }   // PATCH_P1517: a run starts, also when the leader starts it: no window of the menu stays over it
     if (on && !was && MM.ready) { S.starting = false; closeModal(); go('pick', 'A'); if (window.MenuPics) MenuPics.kick(); }   // back from a run
   }
   function boot() {
@@ -337555,6 +337727,10 @@ const Guest1513 = window.Guest1513 = (() => {
      for six seconds of worlds with no step getting through. In every other case the old rules decide: a throw, a portal, a revival, a refused
      step, a floor correction, a line that only works one way, a leader whose worlds carry no number.
    - A marker does not hurt a guest whom only the last third of a unit of made-up walking carried into it (Game.missed1518).
+   - PATCH_P1519, on or off: a landing replaces every place said before it. When an ability has put a guest's hero somewhere (Shadowstep Kick, the end of
+     the Blade Waltz or of the Triage Dash, any later one: landed() sees the hero moved), the leader gives that landing a number and says it in every
+     world (ld1519). The guest stands exactly there when they first see it, forgets the steps before it, and says the number with every step and
+     cast (l). A place said with another number is from before: it moves nobody, and the cast that brought it goes off from the landing.
    window.__PATCH_P1518 = state for the checks (demos/race_ng/qa/message-count.js, guest-place.js). */
 (function applyPatchP1518() {
   'use strict';
@@ -337605,7 +337781,7 @@ const Guest1513 = window.Guest1513 = (() => {
   /* told: the steps the leader has been told, from the last one they took (told[0]); e: the leader's number for this life; heard, got: the last
      step they took and the last that arrived (null: this leader counts none); ex, ez: how far I am from where they walk me; due: say it again;
      untold: a walk they do not know of; waited: the time apart with no step getting through */
-  const M = S.move = { e: 0, heard: 0, got: null, n: 0, told: [], at: 0, vx: 0, vz: 0, ex: 0, ez: 0, due: false, untold: false, tries: 0, miss: 0, stepAt: 0, here: '', casts: 0, waited: 0, last: null, worldAt: 0 };
+  const M = S.move = { e: 0, heard: 0, got: null, n: 0, told: [], at: 0, vx: 0, vz: 0, ex: 0, ez: 0, due: false, untold: false, tries: 0, miss: 0, stepAt: 0, here: '', casts: 0, waited: 0, last: null, worldAt: 0, land: 0 };   /* land: the leader's number of my last landing, PATCH_P1519 */
   let last = null;   /* the last step and its time */
   const ways = [];   /* the speeds of the last frames */
   const pressed = () => { const k = G.keys || {}; return ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'].some((c) => k[c]) || !!(G.mouseLeftDown && G.mouseRightDown); };
@@ -337638,6 +337814,16 @@ const Guest1513 = window.Guest1513 = (() => {
     if (drift > HERE && t - M.at > (M.e ? pace() : 300)) M.due = G._moveDirty = true;   /* my last word was lost */
     return true;
   };
+  /* PATCH_P1519: an ability put me somewhere. I stand exactly there before anything else I say, and nothing from before is said again */
+  function landHere(snap, sp) {
+    const n = snap.ld1519 && snap.ld1519[sp.id] || 0, me = G.getLocalUnit();
+    if (n === M.land) return;
+    M.land = n;
+    if (!n || !me || !me.alive) return;
+    me.x = me.renderX = sp.x; me.z = me.renderZ = sp.z; me.facing = sp.f;
+    G._moveDirty = false; G._step1518 = last = null; ways.length = 0; still0(false);
+    M.told = [{ n: M.got || 0, x: sp.x, z: sp.z, vx: 0, vz: 0, at: now() }]; M.tries = M.miss = M.waited = 0;
+  }
   /* what the world says about my steps, before and after it is applied */
   function heardWorld(snap, apply) {
     const id = G.localPlayerId, w = snap && snap.mv1518 && snap.mv1518[id], sp = snap && (Array.isArray(snap.p) ? snap.p : []).find((p) => p && p.id === id), t = now();
@@ -337650,7 +337836,8 @@ const Guest1513 = window.Guest1513 = (() => {
     const l = lanes.get(Net.clientId), first = M.told.find((k) => k.n > M.got);
     M.miss = w && first && t - first.at > (Net.rttMs || 70) + 400 && latest().n > first.n ? M.miss + 1 : 0;   /* two steps gone, and worlds go on coming */
     if (M.miss >= 2 && l && l.sure) { M.miss = 0; leave(l); }
-    const out = apply(), me = G.getLocalUnit(), d = me ? Math.hypot(sp.x - me.x, sp.z - me.z) : 1e9;
+    const out = apply(); landHere(snap, sp);   /* PATCH_P1519 */
+    const me = G.getLocalUnit(), d = me ? Math.hypot(sp.x - me.x, sp.z - me.z) : 1e9;
     if (fresh) { if (t - M.stepAt < 1500 && M.here === where(me) && d < 4) M.due = true; }   /* walked before I had their number */
     else if (M.got !== null && d <= 1.75 && !M.vx && !M.vz && !M.due && off() <= .02 && (!M.told.length || latest().n === M.got || t - M.at > 1000)) {   /* at rest the two agree: moved by them, and there */
       const k = M.told.find((s) => s.n === M.got);
@@ -337706,8 +337893,10 @@ const Guest1513 = window.Guest1513 = (() => {
   const heardMove = G.applyClientMove;   /* true when the rules let them go there */
   /* true: taken. Nothing else changes a guest's place, speed or number */
   const heardN = (p, d) => { if (d.n) p.step1511 = { by: p.clientId, n: d.n }; };   /* goes back in the world (mn), for a guest whose page has only P1511 */
+  const before = (p, d) => d.l !== undefined && d.l !== (p.land1519 || 0);   /* PATCH_P1519: said before the last landing. A page without this patch says no number */
   function step(p, d, go) {
     const s = seat(p);
+    if (before(p, d)) return false;   /* not even heard: the world shows the guest where they are */
     if (d.e !== undefined) { if (d.e !== s.e || !(d.n > s.r)) return false; s.r = d.n; }
     else if (s.r) return false;   /* from before they had my number */
     heardN(p, d);   /* also when it is refused: the guest then sees that they are not where it said */
@@ -337724,15 +337913,31 @@ const Guest1513 = window.Guest1513 = (() => {
   const heardCast = G.applyClientCast;
   G.applyClientCast = Object.assign(function (cid, d) {
     const p = d && guest(cid);
-    if (!p || !d.k1518) { const r = heardCast.apply(this, arguments); if (p && d.pos && Math.hypot(p.x - d.pos.x, p.z - d.pos.z) <= .5) heardN(p, d); return r; }
+    if (p && d.pos && before(p, d)) d = { ...d, pos: undefined };   /* PATCH_P1519: the cast counts, from where they landed */
+    if (!p || !d.k1518) { const r = heardCast.call(this, cid, d); if (p && d.pos && Math.hypot(p.x - d.pos.x, p.z - d.pos.z) <= .5) heardN(p, d); return r; }
     const s = seat(p), frozen = window.__P860 && __P860.frozen && __P860.frozen();
     if (s.casts.includes(d.k1518)) return undefined;   /* a second copy */
     s.casts.push(d.k1518); if (s.casts.length > 40) s.casts.shift();
-    if (!d.pos || !d.n) return heardCast.apply(this, arguments);
+    if (!d.pos || !d.n) return heardCast.call(this, cid, d);
     const c = p.casting, at = { x: d.pos.x, z: d.pos.z, facing: d.pos.facing === undefined ? p.facing : d.pos.facing };
     if (step(p, { ...at, v: d.v, n: d.n, e: d.e }, () => !frozen && Math.hypot(at.x - p.x, at.z - p.z) <= 7.5 && heardMove.call(G, cid, at))) p.casting = c;   /* walking there ended it already, or it goes on */
     return heardCast.call(this, cid, { ...d, pos: undefined });
   }, heardCast);
+  /* PATCH_P1519: an ability has put this guest here */
+  let landings = Math.floor(Math.random() * 1e6);
+  function landed(p) {
+    p.land1519 = ++landings;
+    Object.assign(seat(p), { vx: 0, vz: 0, x: p.x, z: p.z, px: p.x, pz: p.z });
+    if (on()) Net._urgent1518 = true;   /* with the next frame, as their cast goes anyway */
+  }
+  const flying = (p) => !!(p.bladeWaltz || p.syringeDash);   /* no step counts in it; where it ends is the landing */
+  const doIt = Combat.executeAbility;
+  Combat.executeAbility = Object.assign(function () {
+    const was = isHost() ? G.players.filter((p) => p && guest(p.clientId) === p).map((p) => [p, p.x, p.z]) : [];
+    const out = doIt.apply(this, arguments);
+    was.forEach(([p, x, z]) => { if (p.alive && !flying(p) && Math.hypot(p.x - x, p.z - z) > .01) landed(p); });
+    return out;
+  }, doIt);
   function walkOn() {
     const t = now();
     seats.forEach((s, cid) => {
@@ -337749,7 +337954,12 @@ const Guest1513 = window.Guest1513 = (() => {
     });
   }
   const sim = G.tickHostSimulation;
-  G.tickHostSimulation = Object.assign(function () { if (seats.size && isHost()) call(walkOn); return sim.apply(this, arguments); }, sim);
+  G.tickHostSimulation = Object.assign(function () {
+    if (seats.size && isHost()) call(walkOn);
+    const air = isHost() ? G.players.filter((p) => p && guest(p.clientId) === p && flying(p)) : [], out = sim.apply(this, arguments);
+    air.forEach((p) => { if (p.alive && !flying(p)) landed(p); });   /* PATCH_P1519 */
+    return out;
+  }, sim);
   /* a marker goes off: in it only by the last bit of walking that I made up? (Game.updateTelegraphsAndTethers, plain damage only) */
   G.missed1518 = function (a, inside) {
     const s = a && a.clientId && isHost() && seats.get(a.clientId);
@@ -337838,6 +338048,7 @@ const Guest1513 = window.Guest1513 = (() => {
     if (on()) {
       snap.at1518 = Math.round(now());
         const l = {}; G.players.forEach((p) => { if (p && guest(p.clientId) === p) { const s = seat(p); l[p.id] = s.r === s.n ? [s.n, s.e] : [s.n, s.e, s.r]; } }); snap.mv1518 = l; }
+    if (isHost()) G.players.forEach((p) => { if (p && p.land1519 && guest(p.clientId) === p) (snap.ld1519 = snap.ld1519 || {})[p.id] = p.land1519; });   /* PATCH_P1519 */
     if (meters) { snap.mt1518 = meters; meters = null; }
     for (const r of [rider, pairs]) if (r) { snap._b81 = [...(snap._b81 || []), r.pkt]; r.left--; }
     if (rider && !rider.left) rider = null;
@@ -337929,6 +338140,7 @@ const Guest1513 = window.Guest1513 = (() => {
       }
     }
     if (d && typeof d === 'object' && isGuest()) {
+      if (/^CLIENT_(MOVE|CAST)$/.test(type)) d = { ...d, l: M.land };   /* PATCH_P1519: before a cast is kept for sending again: it must say the landing they knew then, 0 as well */
       if (/^(PING|LOBBY_JOIN|LOBBY_UPDATE|LATE_JOIN_REQ)$/.test(type)) d = { ...d, p1518: 1 };   /* this page can */
       if (type === 'PING' && M.e && keep()) {
         open(this.clientId);
