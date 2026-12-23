@@ -59,6 +59,32 @@
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/15.5.72/Tone.js"></script>
+  <script id="p1528-idle-constants">
+    /* PATCH_P1528: Tone.js holds one constant source for every setting of every instrument (632 in the lobby), and its Web Audio wrapper joins each of them to the
+       output through a gain of 0, for life. Nothing of it is ever heard, but the sound thread worked through all of them all the time, half a processor core.
+       Here that silent link is left out until the source is told to stop: then it is made after all, so the source still ends and is let go as before.
+       A constant that a sounding instrument uses is reached through that instrument. */
+    (function () {
+      const P = window.AudioContext && AudioContext.prototype, make = P && P.createConstantSource;
+      if (!make) return;
+      P.createConstantSource = function () {
+        const src = make.call(this), connect = src.connect, stop = src.stop;
+        let zero = null, out = null;
+        src.connect = function (to) { // the wrapper's first connection is the silent one
+          delete src.connect;
+          const next = connect.apply(src, arguments);
+          if (window.__P1528_SILENT_LINKS || !(to instanceof GainNode) || to.gain.value !== 0 || to.channelInterpretation !== 'discrete') return next;
+          return { connect(end) { zero = to; out = end; return end; } };
+        };
+        src.stop = function () {
+          const r = stop.apply(src, arguments);
+          if (zero) { zero.connect(out); zero = out = null; }
+          return r;
+        };
+        return src;
+      };
+    })();
+  </script>
   <script id="p125-tone-playback-context">
     (function initPlaybackToneContext() {
       try {
@@ -3462,7 +3488,7 @@ html body #win-party[data-hud-fit]:not([data-hud-grab]){zoom:var(--z);scale:1!im
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
       <small id="mm-observe">Online games may be observed by the admin</small>
-      <small id="mm-version">v2026.12.23.4</small>
+      <small id="mm-version">v2026.12.24.1</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -46880,9 +46906,9 @@ composer: null,
       KIT.hydromancer = {
         0: (u, rank, mega) => ({ flat: mega ? 5 : 0, hit: 120 * step(rank), hit2: 95 * step(rank), mend: 88 * step(rank), mend2: 76 * step(rank), wetSec: 5.0, jet: 0.04, shock: 58, shockArea: 5.5 }),
         1: (u, rank, mega) => ({ sec: mega ? 5.2 : +(4.2 + rank * 0.2).toFixed(1), speed: mega ? 0.78 : 0.65, haste: mega ? 0.16 : 0.10, own: mega ? 0.05 : 0.03, none: 0, pass: 3.0, allyHaste: mega ? 0.28 : 0.22, allySpeed: mega ? 0.36 : 0.28, more: mega ? 0.16 : 0.10, allySec: mega ? 6.5 : 5.5, ward: 0.09,
-          hit: (mega ? 190 : 135) * step(rank), slow: mega ? 0.45 : 0.38, drag: mega ? 0.35 : 0.28, slowSec: mega ? 6.0 : 5.0, crest: 0.06, longer: 3.0 }),
+          hit: (mega ? 190 : 135) * step(rank), slow: mega ? 0.45 : 0.38, drag: mega ? 0.35 : 0.28, boss: 0.02, slowSec: mega ? 6.0 : 5.0, crest: 0.06, longer: 3.0 }),
         2: (u, rank, mega) => ({ stun: 1.8, area: mega ? 7.5 : 6.4, sec: mega ? 8.0 : +(6.5 + rank * 0.3).toFixed(1), vuln: mega ? 0.26 : +(0.18 + rank * 0.015).toFixed(3), slow: 0.42, weak: mega ? 0.16 : 0.08, again: 1.1 }),
-        3: (u, rank, mega) => ({ area: mega ? 8.5 : 7.2, sec: 8.5, longer: 2.5, often: 0.9, mend: (mega ? 78 : 56) * step(rank), hot: (mega ? 29 : 21) * step(rank), haste: mega ? 0.25 : 0.20, guard: mega ? 0.15 : 0.08, give: mega ? 5.5 : 2.0, giveMore: mega ? 1.7 : 1.0, slow: mega ? 0.42 : 0.35, cast: mega ? 0.36 : 0.28, drag: mega ? 0.32 : 0.24 }),
+        3: (u, rank, mega) => ({ area: mega ? 8.5 : 7.2, sec: 8.5, longer: 2.5, often: 0.9, mend: (mega ? 78 : 56) * step(rank), hot: (mega ? 29 : 21) * step(rank), haste: mega ? 0.25 : 0.20, guard: mega ? 0.15 : 0.08, give: mega ? 5.5 : 2.0, giveMore: mega ? 1.7 : 1.0, slow: mega ? 0.42 : 0.35, cast: mega ? 0.36 : 0.28, drag: mega ? 0.32 : 0.24, boss: 0.02 }),
         4: (u, rank, mega) => ({ far: 20.0, wide: mega ? 16.5 : 14.4, hit: (mega ? 345 : 245) * step(rank), slow: 0.35, vuln: mega ? 0.20 : 0.12, sec: mega ? 8.0 : 5.0, give: mega ? 48 : 32, mend: (mega ? 295 : 210) * step(rank), mendPart: mega ? 0.25 : 0.18, ward: mega ? 0.15 : 0.08, quick: 6.0,
           fogWard: 0.11, fogMend: 0.09, storm: 95, stormVuln: 0.16, stormSec: 7.0 }),
         passive: () => ({}),
@@ -46988,6 +47014,7 @@ composer: null,
         racesec: (n, c) => sec(fold('buff', { remaining: n }, c.u, -1, 'tick').remaining),
         cast: (n, c) => sec(castSec(Object.assign({}, c.u, { abilityRanks: [4, 4, 4, 4, 4, 4] }), c.slot, 4)),
         /* part of a hit that is struck again on others, with the cast's bonuses once more */
+        asitis: n => pct(n),   /* no rule of the class changes it */
         share: (n, c) => pct(strike(fold('hit', n, c.u, c.slot, 'cast'), c.u)),
         /* poison struck at once: how many ticks' worth */
         burst: (n, c) => sec(fold('hit', n, c.u, c.slot, 'cast') / fold('hit', 1, c.u, c.slot, 'tick') / (1 + hasteOf(c.u))),
@@ -47247,9 +47274,9 @@ composer: null,
       TEXT.hydromancer = {
         passive: 'Your Soothing Fog and Typhoon Vortex make Tidal Bolt, Riptide Surf and Tsunami do more.\n|Tidal Bolt drenches its target. This does nothing by itself, but in your Typhoon Vortex the next Tidal Bolt on a drenched target also shocks it.',
         0: 'Deals {hit:damage} damage and drenches the target for {wetSec:latesec}.\n-Heals your tank for {mend:heal} and generates {gen:gen} Mana.\n+Also hits another enemy for {hit2:damage}.\n+Heals your tank for {mend:heal} and your most injured ally for {mend2:heal}, and generates {gen:gen} Mana.\n|In your Soothing Fog, also heals all allies for {jet:lateallypct} of their health, or {jet:fogallypct} if they are in the fog.\n|In your Typhoon Vortex, a target that was already drenched and enemies within {shockArea:m} of it take another {shock:latedamage} damage.',
-        1: 'You surf for {sec:sec}, lose slows and roots, and gain {speed:ridespeed} speed, {haste:ridehaste} haste and {none:ridedmg} damage for {sec:ridesec}.\nEnemies you pass take {hit:ridedamage} damage, are slowed by {slow:surffoeslow} and attack and cast {drag:surffoeatkslow} slower for {slowSec:tickill}.\n-Allies you pass lose slows and gain {allyHaste:surfhaste} haste, {allySpeed:surfspeed} speed and {more:surfdmg} damage for {allySec:surfsec}.\n+Allies you pass lose slows, are shielded for {ward:tickshieldpct} of their health and gain {allyHaste:surfhaste} haste, {allySpeed:surfspeed} speed and {more:surfdmg} damage for {allySec:surfsec}.\n|In your Soothing Fog, you heal all allies for {crest:tickallypct} of their health, or {crest:fogtickpct} if they are in the fog.\n|In your Typhoon Vortex, you make it last {longer:sec} longer.',
+        1: 'You surf for {sec:sec}, lose slows and roots, and gain {speed:ridespeed} speed, {haste:ridehaste} haste and {none:ridedmg} damage for {sec:ridesec}.\n|Enemies you pass take {hit:ridedamage} damage, are slowed by {slow:surffoeslow} and attack and cast {drag:surffoeatkslow} slower for {slowSec:tickill}. Bosses still cast at full speed, but deal {boss:asitis} less damage.\n-Allies you pass lose slows and gain {allyHaste:surfhaste} haste, {allySpeed:surfspeed} speed and {more:surfdmg} damage for {allySec:surfsec}.\n+Allies you pass lose slows, are shielded for {ward:tickshieldpct} of their health and gain {allyHaste:surfhaste} haste, {allySpeed:surfspeed} speed and {more:surfdmg} damage for {allySec:surfsec}.\n|In your Soothing Fog, you heal all allies for {crest:tickallypct} of their health, or {crest:fogtickpct} if they are in the fog.\n|In your Typhoon Vortex, you make it last {longer:sec} longer.',
         2: 'Interrupts the target and stuns it for {stun:sec}. Bosses cannot be stunned.\n|A typhoon covers the ground within {area:m} of it for {sec:zonesec}. Enemies in it take {vuln:tickfoevuln} more damage, deal {weak:tickfoedmgdown} less and are slowed by {slow:tickfoeslow}.\n+It pulls enemies in, except bosses, and interrupts their casts.',
-        3: 'Fills the ground within {area:m} with fog for {sec:foglasts}.\n{often:Pace}, allies in it are healed for {mend:fogheal} and gain {give:few} of their resource.\nThey are healed for another {hot:fogheal} and gain another {giveMore:few} {:beat}.\n|Enemies in the fog are slowed by {slow:fogfoeslow}, attack {drag:fogfoeatkslow} slower and cast {cast:fogfoecastslow} slower. Allies in the fog have {haste:foghaste} more haste and take {guard:fogdr} less damage.',
+        3: 'Fills the ground within {area:m} with fog for {sec:foglasts}.\n{often:Pace}, allies in it are healed for {mend:fogheal} and gain {give:few} of their resource.\nThey are healed for another {hot:fogheal} and gain another {giveMore:few} {:beat}.\n|Enemies in the fog are slowed by {slow:fogfoeslow}, attack {drag:fogfoeatkslow} slower and cast {cast:fogfoecastslow} slower. Bosses still cast at full speed, but deal {boss:asitis} less damage. Allies in the fog have {haste:foghaste} more haste and take {guard:fogdr} less damage.',
         4: 'Sends a wave {far:m} forward.\nIt deals {hit:tickdamage} damage to enemies, slows them by {slow:tickfoeslow} and knocks them back, except bosses.\nThey take {vuln:tickfoevuln} more damage for {sec:tickill}.\n|Allies the wave passes lose stuns, slows, roots, poisons, burns and bleeds. They are healed for {mendPart:tickallypct} of their health, at least {mend:atleast}, shielded for {ward:tickshieldpct} and gain {give:n} of their resource.\n+Their resource also comes back faster for {quick:sec}.\n|With your Soothing Fog up, all allies are shielded for another {fogWard:lateshieldpct} and healed for {fogMend:lateallypct}, or {fogMend:fogallypct} in the fog.\n|With your Typhoon Vortex up, enemies take another {storm:latedamage} damage and {stormVuln:latefoevuln} more damage for {stormSec:latesec}.',
       };
       TEXT.cartomancer = {
@@ -47608,7 +47635,7 @@ composer: null,
          As before: whatever enemies and bosses put up, effects that lose stacks on purpose, ones that go off when they end (Hemoplague), and
          every other field (icon, charges, flags), which the newest copy sets. Taunts and stuns are not effects of this kind. */
       strengths1486: ['dmg', 'output', 'crit', 'haste', 'speed', 'dr', 'drCap', 'leech', 'hotTick', 'healRec', 'resRegen', 'reflectPct', 'absorbHealPct', 'ampStrength',
-        'vuln', 'dmgDown', 'slow', 'atkSlow', 'castSlow', 'dotTick', 'stacks'],
+        'vuln', 'dmgDown', 'slow', 'atkSlow', 'castSlow', 'bossWeak', 'dotTick', 'stacks'],
       renew1486(target, had, next) {
         const S = this.strengths1486, of = b => Number.isFinite(b) ? b : 0, before = of(had.remaining), after = of(next.remaining), src = Game.findEntityById(next.sourceId);
         let runs = had.copies1486 || null;
@@ -48024,6 +48051,13 @@ composer: null,
           for (const p of drProviders) {
             Meters.addDrMit(p.providerId, drPrevented * (p.weight / wSum));
           }
+        }
+        /* PATCH_P1542: a boss whose casts keep their time deals less damage instead. Counted once, before the swing slow's own share below. */
+        const weak1542 = target.team === 'ally' && !opts.owed1448 && !opts.isLethalMech && BossAI.weak1542(attacker);
+        if (weak1542) {
+          const less = postDrDmg * weak1542.bossWeak;
+          postDrDmg -= less;
+          Meters.addDrMit(weak1542.sourceId, less);
         }
         // Credit Attack-Speed Slow mitigation (e.g., Hydromancer Waterlogged / Soothing Fog slowing enemy swings!)
         if (attacker && attacker.team === 'enemy' && target.team === 'ally' && attacker.debuffs && attacker.debuffs.length) {
@@ -52624,6 +52658,31 @@ composer: null,
     const BossAI = {
       nextTgId: 1,
 
+      /* PATCH_P1542_STEADY_CASTS (the user, 23 Dec: no debuff slows a boss's cast). A boss's warning, countdown, voice line and hit run on one clock,
+         and a slowed cast pulled them apart. This is the one place that says whose casts keep their time: every wing boss with each of his
+         bodies (Frieren and Fern both), the minibosses and gatekeepers, Land with his decoys (a slow on one of them would tell him apart), and
+         Wormtongue, who stands in for Saruman. All of them announce their casts with a time. Ordinary enemies, a boss's adds and Nyxara's
+         clones (none of them is her) can still be slowed. Walking and swinging can be slowed for everyone. A guest hears it from the host with
+         every world (kt), because who an enemy is comes only once in a while.
+         What the slowed casts spared the party is given back: Riptide Surf and Soothing Fog put bossWeak on the enemy, and one whose casts keep
+         their time deals that much less damage. Its size is worked out in refs/p1542/report.md: the boss loses about 5% of his own time, and a
+         bit more than a third of the damage in his fights runs on that time. As with the slows, only the strongest counts. */
+      steadyCasts1542(e) {
+        return !!e && !!(e.isBoss || e.isMiniboss || e.isGatekeeper85 || e.isWormtongue || e.shape === 'land' || e.shape === 'land_clone' || e.steady1542);
+      },
+      castPace1542(e) {
+        if (!e.debuffs || this.steadyCasts1542(e)) return 1;
+        let most = 0;
+        for (const d of e.debuffs) if (d.castSlow > most) most = d.castSlow;
+        return Math.max(0.45, 1 - most);
+      },
+      weak1542(e) {
+        if (!e || e.team !== 'enemy' || !e.debuffs || !this.steadyCasts1542(e)) return null;
+        let most = null;
+        for (const d of e.debuffs) if (d.bossWeak > (most ? most.bossWeak : 0)) most = d;
+        return most;
+      },
+
       // LAND ANTI-STACKING HELPERS: Guarantee clones spawn cleanly spread out & walk apart if pulled into melee range!
       findSpreadLandPos(originX, originZ, occupied, minSep = 4.8) {
         const rings = [5.6, 6.8, 4.6, 8.0];
@@ -53194,18 +53253,12 @@ composer: null,
             }
           }
 
-          // Active enemy cast bar progression (honors castSlow debuffs from Soothing Fog & Riptide Surf!)
+          // Active enemy cast bar progression (PATCH_P1542: slowed casts count for ordinary enemies only)
           if (e.casting) {
-            let maxCastSlow = 0;
-            if (e.debuffs) {
-              for (let di = 0; di < e.debuffs.length; di++) {
-                if (e.debuffs[di].castSlow > maxCastSlow) maxCastSlow = e.debuffs[di].castSlow;
-              }
-            }
             if (e.shape === 'land' || e.shape === 'land_clone') {
               this.stepLandSeparation(e, dt, 0.70);
             }
-            e.casting.remaining -= dt * Math.max(0.45, 1 - maxCastSlow);
+            e.casting.remaining -= dt * this.castPace1542(e);
             if (e.casting.remaining <= 0) {
               const c = e.casting;
               e.casting = null;
@@ -56186,11 +56239,11 @@ composer: null,
           }
         }
         if (dist > desired + 3.0) {
-          return Renderer3D.clampToArena(enemy.x + (dx / dist) * desired, enemy.z + (dz / dist) * desired, 1.8);
+          return (window.Crawl85 && Crawl85.goalAt1528 ? Crawl85.goalAt1528(p, enemy.x + (dx / dist) * desired, enemy.z + (dz / dist) * desired, 1.8) : Renderer3D.clampToArena(enemy.x + (dx / dist) * desired, enemy.z + (dz / dist) * desired, 1.8));   /* PATCH_P1528_KEEP */
         }
         if (dist > 0.15) p._aiRangeYaw = Math.atan2(-dx, -dz);
         if (dist < desired - 3.8) {
-          return Renderer3D.clampToArena(enemy.x + (dx / dist) * desired, enemy.z + (dz / dist) * desired, 2.0);
+          return (window.Crawl85 && Crawl85.goalAt1528 ? Crawl85.goalAt1528(p, enemy.x + (dx / dist) * desired, enemy.z + (dz / dist) * desired, 2.0) : Renderer3D.clampToArena(enemy.x + (dx / dist) * desired, enemy.z + (dz / dist) * desired, 2.0));
         }
         return null;
       },
@@ -59370,7 +59423,7 @@ composer: null,
                 }
               }
             }
-            // Each enemy can be struck once per Riptide Surf pass (balanced burst + full Move/Atk/Cast slow)
+            // Each enemy can be struck once per Riptide Surf pass (balanced burst + full Move/Atk/Cast slow; P1542: a boss's casts keep their time)
             for (let ei = 0; ei < this.enemies.length; ei++) {
               const en = this.enemies[ei];
               if (!en.alive || en.sarumanInvisible || en.tagReserve || u.surfHitEnemies[en.id]) continue;
@@ -59383,6 +59436,7 @@ composer: null,
                   slow: A.slow,
                   atkSlow: A.drag,
                   castSlow: A.drag,
+                  bossWeak: A.boss,   /* PATCH_P1542 */
                   remaining: A.slowSec,
                   sourceId: u.id
                 });
@@ -59836,6 +59890,7 @@ composer: null,
                   id: 'fog_slow', icon: '🌫️',
                   slow: A.slow,
                   castSlow: A.cast,
+                  bossWeak: A.boss,   /* PATCH_P1542 */
                   atkSlow: A.drag,
                   remaining: 1.7,
                   sourceId: z.ownerId
@@ -61124,6 +61179,7 @@ composer: null,
           }
           if (u.stdShield > 0) obj.ss = Math.round(u.stdShield);
           if (u.stunTimer > 0) obj.st = +u.stunTimer.toFixed(2);
+          if (BossAI.steadyCasts1542(u)) obj.kt = 1;   /* PATCH_P1542 */
           if (u.phaseLocked) obj.pl = 1;
           if (u.isBoss && u.phaseIdx) obj.phx = u.phaseIdx; // PATCH_P870: a guest's boss bar shows the phase too
           if (u.sarumanInvisible) obj.si = 1;
@@ -61424,6 +61480,7 @@ composer: null,
           if (Number.isFinite(se.z)) e.z = se.z;
           if (Number.isFinite(se.f)) e.facing = se.f;
           e.stunTimer = se.st || 0;
+          e.steady1542 = !!se.kt;   /* PATCH_P1542 */
           e.phaseLocked = !!se.pl; e.sarumanInvisible = !!se.si;
           if (e.isBoss) e.phaseIdx = se.phx || 0;
           if (e.sarumanInvisible && this.selectedTargetId === e.id) this.selectedTargetId = null;
@@ -62543,8 +62600,8 @@ composer: null,
         soothing_fog: { name: 'Soothing Fog', desc: 'Restores health and resource every second. Grants +20% to +25% Haste and 8%–15% less damage taken.' },
         riptide_surf: { name: 'Riptide Surf', desc: 'Riding a surging riptide at +65% to +78% Move Speed. Passing through allies empowers their Haste, Speed & Damage; passing through enemies damages and slows them.' },
         tidal_slipstream: { name: 'Tidal Slipstream', desc: 'Grants +22% to +28% Haste, +28% to +36% Move Speed, and +10% to +16% Damage.' },
-        waterlogged: { name: 'Waterlogged', desc: 'Moves, attacks and casts slower.' },
-        fog_slow: { name: 'Soothing Fog', desc: 'Moves, attacks and casts slower.' },
+        waterlogged: { name: 'Waterlogged', desc: 'Moves, attacks and casts slower.', boss1542: 'Moves and attacks slower. Deals less damage.' },
+        fog_slow: { name: 'Soothing Fog', desc: 'Moves, attacks and casts slower.', boss1542: 'Moves and attacks slower. Deals less damage.' },
         typhoon_debuff: { name: 'Typhoon Vortex', desc: 'Takes more damage and moves slower. At Rank 4 it also deals less damage and is pulled in and interrupted.' },
         /* PATCH_P47_POLISH_COMPLETE */ tidal_undertow: { name: 'Abyssal Undertow', desc: 'The tide slows you in waves until you reach the green centre.' },
         nurse_dash_hot: { name: 'Triage Care', desc: 'Restores health every second.' },
@@ -62735,8 +62792,8 @@ composer: null,
         c_leech: 'Heals you for part of the damage you deal.',
         plumber_slow: 'Does not stack.',
       },
-      statusTooltip1441(item, bad, timer = 'mm-target-time') {
-        const info = this.describeStatusEffect(item, bad);
+      statusTooltip1441(item, bad, timer = 'mm-target-time', on = null) {
+        const info = this.describeStatusEffect(item, bad, on);
         const text = value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;')
           .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         let icon = window.getEffectIconSvg?.(item.id || 'aura', 22, !!bad) || '';
@@ -62750,7 +62807,8 @@ composer: null,
           icon + '<strong>' + text(info.name) + '</strong><span class="' + timer + '">' + text(this.statusDuration(item)) +
           '</span></div><div>' + text(info.desc) + '</div>';
       },
-      describeStatusEffect(item, isDebuff) {
+      describeStatusEffect(item, isDebuff, on) {   /* PATCH_P1542: on, who carries it: a boss's casts are not slowed */
+        const steady = BossAI.steadyCasts1542(on);
         // P1441 B2. The Shaman's healing echo and Kael'thyr's slow
         // share an id. Keep their effects distinct on the same ally.
         const meta = isDebuff && item.id === 'tidal_undertow'
@@ -62759,7 +62817,7 @@ composer: null,
         // P1441. The tooltip has one description. Use live amounts, even
         // when they change with rank or a source's healing bonus.
         const name = item.customName || meta?.name || item.id.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-        const fallback = item.customDesc || meta?.desc || '';
+        const fallback = item.customDesc || steady && meta?.boss1542 || meta?.desc || '';
         const values = [];
         if (item.hotTick) values.push('Restores ' + Math.round(item.hotTick) + ' health every second.');
         if (item.dotTick) {
@@ -62780,11 +62838,12 @@ composer: null,
         change(item.leech, 'Leech');
         change(item.healRec, 'Healing received');
         change(-item.slow, 'Movement speed');
-        change(-item.castSlow, 'Casting speed');
+        if (!steady) change(-item.castSlow, 'Casting speed');
         change(-item.atkSlow, 'Attack speed');
         if (item.root) values.push('Cannot move.');
         change(item.vuln, 'Damage taken');
         change(-item.dmgDown, 'Damage dealt');
+        if (steady) change(-item.bossWeak, 'Damage dealt');
         const note = item.id === 'tidal_undertow' && !isDebuff ? '' : this.statusNotes1441[item.id];
         const desc = values.length ? [...values, note].filter(Boolean).join(' ') :
           fallback || (isDebuff ? 'Harmful effect.' : 'Beneficial effect.');
@@ -62918,7 +62977,8 @@ composer: null,
         const { item, isDebuff } = entry;
         const tip = document.getElementById('game-tooltip');
         this._tooltipKind = 'target_status';
-        tip.innerHTML = this.statusTooltip1441(item, isDebuff);
+        const row = e.currentTarget?.parentElement;
+        tip.innerHTML = this.statusTooltip1441(item, isDebuff, undefined, Game.findEntityById(row?._owner || Game.selectedTargetId));   /* PATCH_P1542 */
         tip.style.display = 'block';
         this.moveTooltip(e);
       },
@@ -108562,10 +108622,12 @@ composer: null,
               }
               if (!_uiRefreshQueued77) {
                 _uiRefreshQueued77 = true;
-                setTimeout(() => {
+                const redraw77 = () => {
+                  if (window.Game && Game.inRun) { setTimeout(redraw77, 1000); return; }   /* PATCH_P1528: nobody sees the lobby during a run; it is drawn when the run is over */
                   _uiRefreshQueued77 = false;
                   refreshUnlockUi77();
-                }, 40);
+                };
+                setTimeout(redraw77, 40);
               }
             }
           });
@@ -129197,24 +129259,11 @@ return {mount,warm,prepare,forget,update,cross};
         shrine: null,        // { type, title, biomeTitle, x, z, used, standProg, relicId, isFrierenMimic }
         activeRelic: null,   // RELICS_P2 entry for current wing
         cursedWing: false,
-        // Project the cast at warning time. BossAI uses only the strongest active slow, then the next as each expires.
-        // The altar adds 15% progress per second until the last 0.05 s (P1101).
+        // Project the cast at warning time. The altar adds 15% progress per second until the last 0.05 s (P1101).
+        // PATCH_P1542: nothing slows a boss's cast, so that is all there is to it.
         maelstromSeconds(boss) {
-          let left = boss.casting.remaining, elapsed = 0;
-          const slows = (boss.debuffs || []).filter(d => d.castSlow > 0 && d.remaining > 0)
-            .sort((a, b) => b.castSlow - a.castSlow);
-          for (const d of slows) {
-            if (d.remaining <= elapsed) continue;
-            const rate = Math.max(0.45, 1 - d.castSlow);
-            const span = d.remaining - elapsed;
-            const boosted = Math.min(span, Math.max(0, left - 0.05) / (rate + 0.15));
-            left -= boosted * (rate + 0.15);
-            if (left <= (span - boosted) * rate) return elapsed + boosted + left / rate;
-            left -= (span - boosted) * rate;
-            elapsed = d.remaining;
-          }
-          const tail = Math.min(left, 0.05);
-          return elapsed + (left - tail) / 1.15 + tail;
+          const left = boss.casting.remaining, tail = Math.min(left, 0.05);
+          return (left - tail) / 1.15 + tail;
         },
         extraShardBonus: 0,
         parBonusEarned: false,
@@ -158638,7 +158687,7 @@ return {mount,warm,prepare,forget,update,cross};
         p85_relic_grim:      { name: 'Legendary Grimoire',    desc: 'Ancient pages hum with power for the rest of the wing: more haste and stronger damage and healing.' },
         p85_chrono_gold:     { name: 'Golden Time Pocket',    desc: 'Boosts Haste.' },
         p85_chrono_violet:   { name: 'Violet Time Pocket',    desc: 'Moves slower.' },
-        p85_chrono_violet_e: { name: 'Violet Time Pocket',    desc: 'Moves, attacks and casts slower.' },
+        p85_chrono_violet_e: { name: 'Violet Time Pocket',    desc: 'Moves, attacks and casts slower.', boss1542: 'Moves and attacks slower.' },
         lunar_shift:         { name: 'Lunar Shift',           desc: 'A sudden turn to night wraps you in a moonlit ward, reducing damage taken.' },
         eq_solar_vuln:       { name: 'Solar Scorch',          desc: 'Takes more damage.' }
       };
@@ -159691,11 +159740,10 @@ return {mount,warm,prepare,forget,update,cross};
 
         // Same formula as the base getBonuses, applied to someone else's ranks
         const fromRanks = (ranks, cid) => {
-          const saved = sf.data;
           const classes = {};
           Object.keys(ranks.c || {}).forEach((k) => { classes[k] = Object.assign({ maxHp: 0, potency: 0, haste: 0, regen: 0 }, ranks.c[k]); });
-          sf.data = { global: Object.assign({ maxHp: 0, potency: 0, haste: 0, regen: 0, moveSpeed: 0, rerolls: 0, extraBoon: 0 }, ranks.g), classes };
-          try { return origGet.call(sf, cid); } finally { sf.data = saved; }
+          const data = { global: Object.assign({ maxHp: 0, potency: 0, haste: 0, regen: 0, moveSpeed: 0, rerolls: 0, extraBoon: 0 }, ranks.g), classes };
+          return origGet.call({ data }, cid);   /* PATCH_P1528: never through sf.data. Setting that merges, saves and redraws the lobby, and a fight asks this many times a frame for every guest (qa/guest-ranks.js) */
         };
 
         const getBonuses136 = function(classId, who) {
@@ -171999,6 +172047,28 @@ return {mount,warm,prepare,forget,update,cross};
         if (good(rx, rz)) { fx = rx; fz = rz; }
         T.x = fx; T.z = fz; return true;
       };
+      /* PATCH_P1528_KEEP: in a pull the search above took 5 % of the time, 38 ms at once, nearly all of it for companions who walk to their spacing or to a
+         spot behind the golem, and asked again a few times a second for a place that had hardly moved. Those two askers name the companion (goalAt1528); then an answer
+         is kept, a "no place" too, while the place asked for lies within .15 of the one that was searched, on the same floor with the same gate, margin and round obstacles.
+         A kept place is walked over again before it is handed out. Dodges, players, dashes and knockbacks never come this way. window.__P1528K_OFF searches always. */
+      const kept1528 = new WeakMap(); let asker1528 = null;
+      C.goalAt1528 = function (p, x, z, m) { const was = asker1528; asker1528 = p; try { return R3.clampToArena(x, z, m); } finally { asker1528 = was; } };
+      const near1528 = (N, all, open, x, z, m) => {
+        const p = asker1528; if (!p || window.__P1528K_OFF) return near1511(N, all, open, x, z, m);
+        let K = kept1528.get(p); const life = p.deaths1437 || 0;
+        let same = !!K && K.N === N && K.open === open && K.life === life && K.boss === C.bossId && K.PL.length === all.length * 3;
+        for (let i = 0; same && i < all.length; i++) { const q = all[i]; same = K.PL[i * 3] === q.x && K.PL[i * 3 + 1] === q.z && K.PL[i * 3 + 2] === q.r; }
+        if (!same) { K = { N, open, life, boss: C.bossId, PL: [], E: [] }; for (const q of all) K.PL.push(q.x, q.z, q.r); kept1528.set(p, K); }
+        const E = K.E;
+        for (let i = 0; i < E.length; i++) {
+          const e = E[i]; if (e.m !== m || (e.x - x) * (e.x - x) + (e.z - z) * (e.z - z) >= 0.0225) continue;
+          if (e.ok && !(C.isPointWalkable(e.X, e.Z, m) && clear1511(all, e.X, e.Z, m))) { E.splice(i--, 1); continue; }
+          if (i) { E.splice(i, 1); E.unshift(e); }
+          T.x = e.X; T.z = e.Z; return e.ok;
+        }
+        const ok = near1511(N, all, open, x, z, m); E.unshift({ x, z, m, ok, X: T.x, Z: T.z }); if (E.length > 12) E.pop();   /* seven of them are the golem's */
+        return ok;
+      };
       const origClampPt = C.clampCrawlPoint;
       C.clampCrawlPoint = function (x, z, margin, origClampFn) {
         const L = this.layout;
@@ -172029,7 +172099,7 @@ return {mount,warm,prepare,forget,update,cross};
               }
             }
           }
-          if (!found && !(none = !near1511(N, pillars, open, x, z, m))) return { x: T.x, z: T.z };   /* PATCH_P1511 */
+          if (!found && !(none = !near1528(N, pillars, open, x, z, m))) return { x: T.x, z: T.z };   /* PATCH_P1511 */
           if (!found) {
             // Project onto the nearest primitive interior (inset by the margin), verified walkable
             bestD = Infinity;
@@ -263880,19 +263950,36 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
         + ['width:18px;background:#a42a', 'width:18px;background:#a42', 'width:2px;background:#a42a', 'width:2px;background:#a42', 'width:2px;background:linear-gradient(#a42a,#8210)'].map((x) => item(clip, bar(x))).join('')
         + item(clip, '<b style="position:absolute;left:-3px;top:-5px">128</b>') + item('', photo(moved)) + item('', photo(moved + 'opacity:.5')) + item(moved + 'background:' + url + one) + item('opacity:.5;background:' + url + one)
         + item('opacity:.5;background:' + url + all) + item('', '<b style="text-shadow:0 1px 2px #000">12</b>') + item('border-radius:9px 3px;box-shadow:0 0 6px 1px #fc8a');
+      const rare =
+        /* PATCH_P1528: seen in the HUD, but rarely in a fight's first minute: engraved names, icons with dark edges, glowing keys, the fallen in grey, round clocks and pictures, a cast bar's glow, uneven frames. In a box of their
+           own: an uneven frame makes the browser draw its whole layer the other way, and the first box must stay a smooth-edged one */
+        item('background-image:linear-gradient(#fff,#fc8 40%,#a42);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent', 'Ab') + item('filter:drop-shadow(0 0 1px #090604) drop-shadow(0 1px 1px #090604)', photo())
+        + item(round + 'box-shadow:inset 0 0 6px 1px #fc8a') + item('box-shadow:inset 0 1px 0 #fc8a,inset 0 0 6px #000') + item('filter:grayscale(1) brightness(.7)', photo()) + item('border-radius:50%;overflow:hidden', photo())
+        + item('border-radius:50%;overflow:hidden', item('background:conic-gradient(transparent 30%,#f0cf91 30%,#f0cf91 31%,#09080a94 32%)'))
+        + item('box-shadow:0 0 5px 1px #ffc438a8,0 0 12px 1px #ff9f216e;opacity:.84;mask:linear-gradient(to right,transparent 8px,#000 20px) center/calc(100% + 48px) calc(100% + 48px) no-repeat;mask-clip:no-clip')
+        /* and what a guest still waited for on the first evening's wing, 0.2 to 0.5 s each: cropped, faded and darkened pictures in round frames, a short clock, a soft shadow, a full bar cut by its frame */
+        + item(clip, item('background:' + url + one)) + item(clip, photo('opacity:.5')) + item('', photo('filter:brightness(.7)')) + item(round + 'opacity:.5;background:' + url + all) + item(clip, photo('object-fit:cover;object-position:41% 37%'))
+        + item('border-radius:50%;background:conic-gradient(#fc8 30%,#a42 30%)') + item(round + 'box-shadow:0 2px 8px #000') + item('border-radius:50%;box-shadow:0 0 6px 1px #fc8a') + item('box-shadow:0 0 8px #000;background:#a42') + item(round + 'box-shadow:0 0 6px 1px #fc8;background:#a42') + item(clip, bar('width:100%;background:#a42'))
+        + item('width:2px;box-shadow:0 0 6px 1px #fc8;background:#a42') + item(clip, photo('left:2px;top:0;width:18px;height:26px;object-fit:cover')) + item(clip, bar('left:2px;width:18px;background:#a42')) + item('opacity:.5;background:' + out(7));   /* a thin glowing line, and pieces that cut through a round corner */
+      const uneven = item('box-sizing:border-box;border:2px solid #fc8;border-bottom-color:#a42;border-radius:4px');
       const wedge = 'M3 3L22 5L18 22Z', notch = 'M3 3L22 3L12 9L22 22L3 22Z', svg = (d, fill, css, px) => item(css || '', '<svg width="' + (px || 26) + '" height="' + (px || 26) + '" viewBox="0 0 26 26" style="display:block"><path d="' + d + '" ' + fill + '/></svg>', px);
-      const ramp = '<svg width="0" height="0" style="position:absolute">' + [3, 7].map((n) => '<linearGradient id="p1474g' + n + '">' + tones(n).split(',').map((c, i) => '<stop offset="' + i / (n - 1) + '" stop-color="' + c + '"/>').join('') + '</linearGradient>').join('') + '</svg>';
-      const slanted = ramp + ['url(#p1474g3)', 'url(#p1474g7)', '#a42', '#a428'].map((c) => svg(wedge, 'fill="' + c + '"') + svg(notch, 'fill="' + c + '"')).join('') + svg(notch, 'fill="none" stroke="#fc88" stroke-width="2"') + svg('M0 0L26 4L4 26Z', 'fill="none" stroke="#fc88" stroke-width="3"', clip) + svg('M0 0L26 5L18 26Z', 'fill="#a428"', clip, 60);
+      const ramp = '<svg width="0" height="0" style="position:absolute">' + [3, 7, 12].map((n) => '<linearGradient id="p1474g' + n + '">' + tones(n).split(',').map((c, i) => '<stop offset="' + i / (n - 1) + '" stop-color="' + c + '"/>').join('') + '</linearGradient>').join('') + '</svg>';
+      const slanted = ramp + ['url(#p1474g3)', 'url(#p1474g7)', 'url(#p1474g12)', '#a42', '#a428'].map((c) => svg(wedge, 'fill="' + c + '"') + svg(notch, 'fill="' + c + '"')).join('') + svg(notch, 'fill="none" stroke="#fc88" stroke-width="2"') + svg('M0 0L26 4L4 26Z', 'fill="none" stroke="#fc88" stroke-width="3"', clip) + svg('M0 0L26 5L18 26Z', 'fill="#a428"', clip, 60) + item(clip, photo());
       const root = document.createElement('div'); root.id = 'p1474-first'; root.setAttribute('aria-hidden', 'true'); root.style.cssText = 'position:fixed;left:0;top:0;z-index:2147483000;pointer-events:none;font:700 12px sans-serif;color:#fff';
-      root.innerHTML = [flat, flat + slanted, flat + slanted].map((h, i) => '<div style="position:absolute;left:' + i * 240 + 'px;top:0;width:230px;height:240px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:3px;will-change:transform;opacity:.004">' + h + '</div>').join('') + '<div style="position:absolute;left:940px;top:0;width:26px;height:26px;border-radius:9px;backdrop-filter:blur(3px);opacity:.004"></div>';
-      let ring = null; for (const glow of [0, 1, 2]) {   /* damage numbers and the like are drawn on 2D canvases */
-        const c = document.createElement('canvas'), x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 40); c.width = c.height = 64; c.style.cssText = 'position:absolute;left:' + (720 + glow * 70) + 'px;top:0;opacity:.004'; g.addColorStop(0, '#fff'); g.addColorStop(1, '#f80'); root.appendChild(c); if (glow > 1) { ring = () => { x.clearRect(0, 0, 64, 64); x.strokeStyle = x.fillStyle = g; x.lineWidth = 3; x.stroke(new Path2D(wedge)); x.fill(new Path2D(notch)); }; continue; }
+      root.innerHTML = [flat, flat + rare + uneven + slanted, flat + rare + uneven + slanted, rare].map((h, i) => '<div style="position:absolute;left:' + i % 3 * 240 + 'px;top:' + (i > 2 ? 330 : 0) + 'px;width:230px;height:240px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:3px;will-change:transform;opacity:.004">' + h + '</div>').join('') + '<div style="position:absolute;left:940px;top:0;width:26px;height:26px;border-radius:9px;backdrop-filter:blur(3px);opacity:.004"></div>'
+        /* the look a combo scene lays over the view (a season, an eclipse) */
+        + [1, 2, 3, 4, 5, 6].map((n) => '<div style="position:absolute;left:' + (n * 30 - 30) + 'px;top:480px;width:26px;height:26px;opacity:.004;backdrop-filter:' + ['saturate(.9)', 'contrast(1.1)', 'brightness(.9)', 'hue-rotate(9deg)', 'grayscale(.2)', 'sepia(.2)'].slice(0, n).join(' ') + '"></div>').join('')   /* one program for each number of steps */
+        + '<div style="position:absolute;left:970px;top:0;width:60px;height:26px;opacity:.004;will-change:transform">' + ['transform:rotate(9deg)', 'background:' + url + all].map((x) => item('position:absolute;left:0;mask-image:radial-gradient(circle closest-side,transparent 50%,#0009 63%,#000 81%,#000c 98%,transparent 100%)', '<b style="position:absolute;inset:0;will-change:transform,opacity;opacity:.8;background:' + url + all + ';' + x + '"></b>')).join('') + '</div>';
+      let ring = null, hole = null; for (const glow of [0, 1, 2, 3]) {   /* damage numbers and the like are drawn on 2D canvases */
+        const c = document.createElement('canvas'), x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 40); c.width = c.height = 64; c.style.cssText = 'position:absolute;left:' + (720 + glow * 70) + 'px;top:0;opacity:.004'; g.addColorStop(0, '#fff'); g.addColorStop(1, '#f80'); root.appendChild(c); if (glow > 2) { hole = () => { x.clearRect(0, 0, 64, 64); x.fillStyle = g; x.fill(new Path2D('M3 3L40 5L20 40Z M12 10L30 11L20 28Z'), 'evenodd'); }; continue; }
+        if (glow > 1) { ring = () => { x.clearRect(0, 0, 64, 64); x.strokeStyle = x.fillStyle = g; x.lineWidth = 3; x.stroke(new Path2D(wedge)); x.fill(new Path2D(notch)); }; continue; }
         x.font = '700 14px sans-serif'; x.fillStyle = '#fff'; x.fillText('12', 4, 20); x.fillStyle = g; x.fillText('12', 30, 20); if (glow) { x.globalCompositeOperation = 'lighter'; x.fillStyle = '#840'; x.beginPath(); x.arc(20, 44, 12, 0, 6.2832); x.fill(); }
+        x.strokeStyle = '#fc8'; x.lineWidth = 2; x.beginPath(); x.arc(46, 44, 11, 0, 4); x.stroke();
       }
       document.body.appendChild(root);
       /* the painting happens on other threads, so the samples stay a little after the first frames; in between the third box is repainted */
       let n = 0; const t0 = now(), again = root.children[2].children, step = () => {
-        if (++n % 4 === 0) { ring(); for (const e of again) if (e.style) e.style.outline = '1px solid rgba(255,255,255,.' + (n % 9 + 1) + ')'; }
+        if (++n % 4 === 0) { ring(); hole(); for (const e of again) if (e.style) e.style.outline = '1px solid rgba(255,255,255,.' + (n % 9 + 1) + ')'; }
         if (n < 11 || now() - t0 < 700) requestAnimationFrame(step); else root.remove();
       }; requestAnimationFrame(step);
     } catch (_e) {}
@@ -314360,7 +314447,9 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
    - only the runs a ray touches are posed, each vertex at most once per pose;
    - the list of meshes under a root, with their world spheres, is kept for the one synchronous task that asks (a scene's start, one tick).
    The cutting is prepared in small slices while the pair is in the party with a boss up (CB.rayPrep, from the core's warm-up), and whatever is
-   left is done on first use. Morphs, multi-material meshes and meshes with a raycast of their own go to three.js as before. */
+   left is done on first use. PATCH_P1528: faces with expressions (morphs without bones) and meshes with several materials take the short way too; only a mesh with
+   a raycast of its own, odd bone weights or overlapping groups goes to three.js as before. qa/fast-rays.js compares the two.
+   A scene's rays feel bodies only: drifting points, lines and sprites are no part of a boss' shape. The mouse's ray asks those as well, the way three.js does. */
 (function () {
   const CB = window.Combo900; if (!CB || !window.THREE) return;
   const LEAF = 16, GRP = 16, TRI = LEAF * 3, GEO = new WeakMap(), POSE = new WeakMap(), M4 = THREE.Matrix4, now = () => performance.now();
@@ -314433,9 +314522,42 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     }
     p.grp = groups(box, c.L, p.grp); return p;
   };
+  /* PATCH_P1528: a face's runs with the expression it wears now: the resting boxes, wider by as far as the active shapes move any corner of the run. null: at rest */
+  const FACE = new WeakMap(), skins = (m, mat) => m.isSkinnedMesh && !!(Array.isArray(mat) ? mat[0] && mat[0].skinning : mat.skinning), shapes = (m, mat) => !m.isSkinnedMesh && mat.morphTargets && m.morphTargetInfluences && m.geometry.morphAttributes.position;
+  const reach = (geo, c, A, i) => {
+    const key = c.reach || (c.reach = new Map()); let r = key.get(A[i]); if (r) return r; r = new Float32Array(c.L * 3);
+    const P = geo.attributes.position, I = geo.index, a = A[i], rel = geo.morphTargetsRelative;
+    for (let l = 0; l < c.L; l++) for (let j = l * TRI, e = Math.min(c.n, j + TRI), q = l * 3; j < e; j++) { const v = I ? I.getX(j) : j, x = Math.abs(a.getX(v) - (rel ? 0 : P.getX(v))), y = Math.abs(a.getY(v) - (rel ? 0 : P.getY(v))), z = Math.abs(a.getZ(v) - (rel ? 0 : P.getZ(v))); if (x > r[q]) r[q] = x; if (y > r[q + 1]) r[q + 1] = y; if (z > r[q + 2]) r[q + 2] = z; }
+    key.set(a, r); return r;
+  };
+  const faced = (m, c) => {
+    const geo = m.geometry, A = geo.morphAttributes.position, F = m.morphTargetInfluences, n = A.length; let any = false; for (let i = 0; i < n; i++) if (F[i]) { any = true; break; } if (!any) return null;
+    let p = FACE.get(m); if (!p || p.c !== c || p.A !== A) { p = { c, A, face: [], box: new Float32Array(c.L * 6), grp: null, v: null, stamp: null, ep: 0 }; FACE.set(m, p); }
+    let same = p.face.length === n; for (let i = 0; i < n; i++) if (p.face[i] !== F[i]) { p.face[i] = F[i]; same = false; } if (same) return p;
+    p.ep++; p.box.set(c.box); const b = p.box;
+    for (let i = 0; i < n; i++) { const w = Math.abs(F[i]); if (!w) continue; const r = reach(geo, c, A, i); for (let l = 0; l < c.L; l++) for (let k = 0; k < 3; k++) { const d = w * r[l * 3 + k] * 1.0001 + 1e-6; b[l * 6 + k] -= d; b[l * 6 + 3 + k] += d; } }
+    p.grp = groups(b, c.L, p.grp); return p;
+  };
+  /* which material each triangle of a mesh with several wears (255: none, never hit); null: groups three.js must sort out itself */
+  const GROUPS = new WeakMap();
+  const parts = (geo, mat) => {
+    const G = geo.groups, n = Math.floor((geo.index ? geo.index.count : geo.attributes.position.count) / 3); let q = GROUPS.get(geo), same = !!q && q.n === n && q.sig.length === G.length * 3;
+    for (let i = 0; same && i < G.length; i++) same = q.sig[i * 3] === G[i].start && q.sig[i * 3 + 1] === G[i].count && q.sig[i * 3 + 2] === G[i].materialIndex;
+    if (!same) {
+      q = { n, sig: [], of: new Uint8Array(n).fill(255), ok: true, use: new Set() }; GROUPS.set(geo, q);
+      for (const g of G) { q.sig.push(g.start, g.count, g.materialIndex); if (g.start % 3 || (g.count !== Infinity && g.count % 3) || !(g.materialIndex >= 0 && g.materialIndex < 255)) { q.ok = false; continue; }
+        q.use.add(g.materialIndex); for (let t = g.start / 3, e = Math.min(n, (g.start + g.count) / 3); t < e; t++) { if (q.of[t] !== 255) q.ok = false; q.of[t] = g.materialIndex; } }
+    }
+    if (!q.ok) return null; for (const i of q.use) if (!mat[i]) return null; return q;
+  };
   const vert = (geo, p, v) => {
     if (!p.v) { const n = geo.attributes.position.count; p.v = new Float32Array(n * 3); p.stamp = new Uint32Array(n); }
     if (p.stamp[v] === p.ep) return; p.stamp[v] = p.ep;
+    if (p.face) {
+      const P = geo.attributes.position, A = p.A, F = p.face, rel = geo.morphTargetsRelative, x = P.getX(v), y = P.getY(v), z = P.getZ(v); let X = x, Y = y, Z = z;
+      for (let i = 0; i < A.length; i++) { const w = F[i]; if (!w) continue; const a = A[i]; X += w * (a.getX(v) - (rel ? 0 : x)); Y += w * (a.getY(v) - (rel ? 0 : y)); Z += w * (a.getZ(v) - (rel ? 0 : z)); }
+      p.v[v * 3] = X; p.v[v * 3 + 1] = Y; p.v[v * 3 + 2] = Z; return;
+    }
     const P = geo.attributes.position, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight, M = p.mat, x = P.getX(v), y = P.getY(v), z = P.getZ(v); let X = 0, Y = 0, Z = 0;
     for (let k = 0; k < 4; k++) { const w = k === 0 ? SW.getX(v) : k === 1 ? SW.getY(v) : k === 2 ? SW.getZ(v) : SW.getW(v); if (w === 0) continue; const o = (k === 0 ? SI.getX(v) : k === 1 ? SI.getY(v) : k === 2 ? SI.getZ(v) : SI.getW(v)) * 16;
       X += w * (M[o] * x + M[o + 4] * y + M[o + 8] * z + M[o + 12]); Y += w * (M[o + 1] * x + M[o + 5] * y + M[o + 9] * z + M[o + 13]); Z += w * (M[o + 2] * x + M[o + 6] * y + M[o + 10] * z + M[o + 14]); }
@@ -314453,18 +314575,19 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   const shoot = (rc, m, mw, out, inst, one) => {
     const geo = m.geometry, mat = m.material; inv.copy(mw).invert(); lr.copy(rc.ray).applyMatrix4(inv);
     if (geo.boundingBox !== null && !lr.intersectsBox(geo.boundingBox)) return null;
-    const c = cut(geo, 0); if (c.odd && m.isSkinnedMesh) { stats.slow++; const q = []; m.raycast(rc, q); if (!one) { for (let i = 0; i < q.length; i++) out.push(q[i]); return null; } q.sort(near); return q[0] || null; }
-    const p = m.isSkinnedMesh && c.sk ? posed(m, c) : null, box = p ? p.box : c.box, grp = p ? p.grp : c.grp, I = geo.index, P = geo.attributes.position, O = lr.origin, D = lr.direction, ox = O.x, oy = O.y, oz = O.z, dx = D.x, dy = D.y, dz = D.z, ix = 1 / tiny(dx), iy = 1 / tiny(dy), iz = 1 / tiny(dz);
-    const s0 = Math.max(0, geo.drawRange.start), e0 = Math.min(c.n, geo.drawRange.start + geo.drawRange.count), both = mat.side === THREE.DoubleSide, sgn = mat.side === THREE.BackSide ? -1 : 1;
+    const c = cut(geo, 0); if (c.odd && skins(m, mat)) { stats.slow++; const q = []; m.raycast(rc, q); if (!one) { for (let i = 0; i < q.length; i++) out.push(q[i]); return null; } q.sort(near); return q[0] || null; }
+    const many = Array.isArray(mat), of = many ? parts(geo, mat).of : null, p = m.isSkinnedMesh ? (c.sk && skins(m, mat) ? posed(m, c) : null) : !many && shapes(m, mat) ? faced(m, c) : null, box = p ? p.box : c.box, grp = p ? p.grp : c.grp, I = geo.index, P = geo.attributes.position, O = lr.origin, D = lr.direction, ox = O.x, oy = O.y, oz = O.z, dx = D.x, dy = D.y, dz = D.z, ix = 1 / tiny(dx), iy = 1 / tiny(dy), iz = 1 / tiny(dz);
+    const s0 = Math.max(0, geo.drawRange.start), e0 = Math.min(c.n, geo.drawRange.start + geo.drawRange.count); let both = !many && mat.side === THREE.DoubleSide, sgn = !many && mat.side === THREE.BackSide ? -1 : 1;
     /* metres along the world's ray -> units along the local one */
     const w = rc.ray.direction, e = inv.elements, k = Math.hypot(e[0] * w.x + e[4] * w.y + e[8] * w.z, e[1] * w.x + e[5] * w.y + e[9] * w.z, e[2] * w.x + e[6] * w.y + e[10] * w.z) || 1;
     let far = rc.far * k; const nr = rc.near * k, pv = p ? (p.v || (vert(geo, p, 0), p.v)) : null; let bT = -1, bJ = 0, bA = 0, bB = 0, bC = 0, nx0 = 0, ny0 = 0, nz0 = 0;
-    const emit = (t, j, A, B, C, nx, ny, nz) => { const q = { distance: t / k, point: new THREE.Vector3(ox + dx * t, oy + dy * t, oz + dz * t).applyMatrix4(mw), object: m, faceIndex: j / 3, face: { a: A, b: B, c: C, normal: new THREE.Vector3(nx, ny, nz).normalize(), materialIndex: 0 } }; if (inst != null) q.instanceId = inst; return q; };
+    const emit = (t, j, A, B, C, nx, ny, nz) => { const q = { distance: t / k, point: new THREE.Vector3(ox + dx * t, oy + dy * t, oz + dz * t).applyMatrix4(mw), object: m, faceIndex: j / 3, face: { a: A, b: B, c: C, normal: new THREE.Vector3(nx, ny, nz).normalize(), materialIndex: many ? of[(j / 3) | 0] : 0 } }; if (inst != null) q.instanceId = inst; return q; };
     for (let g = 0, G = Math.ceil(c.L / GRP); g < G; g++) {
       if (!boxHit(grp, g * 6, ox, oy, oz, ix, iy, iz, far)) continue;
       for (let l = g * GRP, L = Math.min(c.L, l + GRP); l < L; l++) {
         if (!boxHit(box, l * 6, ox, oy, oz, ix, iy, iz, far)) continue;
         for (let j = Math.max(s0, l * TRI), je = Math.min(e0, l * TRI + TRI); j < je; j += 3) {
+          if (many) { const k = of[(j / 3) | 0]; if (k === 255) continue; const t = mat[k].side; both = t === THREE.DoubleSide; sgn = t === THREE.BackSide ? -1 : 1; }
           const A = I ? I.getX(j) : j, B = I ? I.getX(j + 1) : j + 1, C = I ? I.getX(j + 2) : j + 2; let ax, ay, az, bx, by, bz, cx, cy, cz;
           if (p) { vert(geo, p, A); vert(geo, p, B); vert(geo, p, C); ax = pv[A * 3]; ay = pv[A * 3 + 1]; az = pv[A * 3 + 2]; bx = pv[B * 3]; by = pv[B * 3 + 1]; bz = pv[B * 3 + 2]; cx = pv[C * 3]; cy = pv[C * 3 + 1]; cz = pv[C * 3 + 2]; }
           else { ax = P.getX(A); ay = P.getY(A); az = P.getZ(A); bx = P.getX(B); by = P.getY(B); bz = P.getZ(B); cx = P.getX(C); cy = P.getY(C); cz = P.getZ(C); }
@@ -314483,16 +314606,19 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   };
 
   // ---- the meshes under a root, for one synchronous task
-  const SP = new THREE.Sphere(), IM = new M4(); let lists = new Map(), clearing = false;
+  const SP = new THREE.Sphere(), IM = new M4(); let lists = new Map(), clearing = false; const same = (e) => { for (const q of e.up) if (q.o.children.length !== q.n || q.o.children[q.n - 1] !== q.last) return false; return true; };
   const MR = THREE.Mesh.prototype.raycast, IR = THREE.InstancedMesh.prototype.raycast, near = (a, b) => a.distance - b.distance;
-  const listOf = (root, ok) => {
+  const listOf = (root, ok, loose) => {
     let e = lists.get(root);
-    if (!e) {
-      const L = []; e = { L, by: new Map() }; lists.set(root, e);
+    if (!e || e.loose !== !!loose || !same(e)) {   /* a child came or went since the last ray of this task */
+      const L = [], up = []; e = { L, by: new Map(), up, loose: !!loose }; lists.set(root, e);
       root.traverse((o) => {
-        if (!o.isMesh || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position || o.material === undefined) return;
-        const own = o.raycast !== MR && o.raycast !== IR, morph = o.morphTargetInfluences && o.geometry.morphAttributes.position && o.material && o.material.morphTargets;
-        L.push({ o, kind: own || morph || Array.isArray(o.material) ? 0 : o.isInstancedMesh ? 2 : 1, k: [NaN, 0, 0, 0, 0, 0], s: new THREE.Sphere(), is: null });
+        if (o.children.length) up.push({ o, n: o.children.length, last: o.children[o.children.length - 1] });
+        if (!o.isMesh) { if (loose && o.raycast !== THREE.Object3D.prototype.raycast) L.push({ o, kind: 0 }); return; }   /* points, lines, sprites */
+        if (!o.geometry || !o.geometry.attributes || !o.geometry.attributes.position || o.material === undefined) return;
+        /* PATCH_P1528: a skinned mesh's morphs do not count: three (r128) poses its corners from the resting shape too, so the short way gives the same hits */
+        const m = o.material, own = o.raycast !== MR && o.raycast !== IR, odd = Array.isArray(m) && (!parts(o.geometry, m) || [...parts(o.geometry, m).use].some((i) => shapes(o, m[i]) || (o.isSkinnedMesh && m[i].skinning !== m[0].skinning)));
+        L.push({ o, kind: own || !m || odd ? 0 : o.isInstancedMesh ? 2 : 1, k: [NaN, 0, 0, 0, 0, 0], s: new THREE.Sphere(), is: null });
       });
       if (!clearing) { clearing = true; Promise.resolve().then(() => { lists = new Map(); clearing = false; }); }
     }
@@ -314516,8 +314642,9 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
     }
     rc.far = far0; return best;
   };
-  class Ray900 extends THREE.Raycaster {
-    intersectObject(root, recursive, target) { const out = target || []; if (recursive !== true) return super.intersectObject(root, recursive, out); scan(this, listOf(root, null), out, false); return out.sort(near); }
+  class Ray900 extends THREE.Raycaster {   /* loose: points, lines and sprites count too */
+    intersectObject(root, recursive, target) { const out = target || []; if (recursive !== true) return super.intersectObject(root, recursive, out); scan(this, listOf(root, null, this.loose), out, false); return out.sort(near); }
+    intersectObjects(roots, recursive, target) { const out = target || []; if (recursive !== true) return super.intersectObjects(roots, recursive, out); for (let i = 0; i < roots.length; i++) scan(this, listOf(roots[i], null, this.loose), out, false); return out.sort(near); }
     /* the nearest hit under root on a mesh that ok(mesh) lets through, or null: what intersectObject(root, true).find((h) => ok(h.object)) gives,
        without gathering the hits behind it. Keep ok the same function from call to call: it is asked once per mesh in a task. */
     first(root, ok) { return scan(this, listOf(root, ok), null, true); }
@@ -314531,10 +314658,23 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
   const PREP = { root: null, L: null, i: 0 };
   CB.rayPrep = (root, ms) => {
     if (!root) return true; const end = now() + ms;
-    if (PREP.root !== root) { PREP.root = root; PREP.L = []; PREP.i = 0; root.traverse((o) => { if (o.isMesh && (o.raycast === MR || o.raycast === IR) && o.geometry && o.geometry.attributes && o.geometry.attributes.position && !Array.isArray(o.material)) PREP.L.push(o.geometry); }); }
+    if (PREP.root !== root) { PREP.root = root; PREP.L = []; PREP.i = 0; root.traverse((o) => { if (o.isMesh && (o.raycast === MR || o.raycast === IR) && o.geometry && o.geometry.attributes && o.geometry.attributes.position) PREP.L.push(o.geometry); }); }
     while (PREP.i < PREP.L.length) { if (!cut(PREP.L[PREP.i], end).done) return false; PREP.i++; if (now() > end) return false; }
     PREP.root = PREP.L = null; return true;
   };
+
+  /* PATCH_P1528_PICK: which body is under the mouse. Every click asks, and so does the mouse every 50 ms while it moves over the picture, and three.js
+     tried every triangle of every body in the ray's way for it, posing each corner: no frame, no world for the guests until it was through. The same question
+     through these rays gives the same hits. A new body is cut a millisecond a frame, before anybody points at it. window.__P1528_OFF leaves three's in place. */
+  const R3 = window.Renderer3D; if (!R3 || !R3.raycaster || window.__P1528_OFF) return;
+  const slow = R3.raycaster, pick = new Ray900(slow.ray.origin, slow.ray.direction, slow.near, slow.far); pick.layers = slow.layers; pick.params = slow.params; pick.loose = true; R3.raycaster = pick;
+  const seen = new WeakSet(), todo = []; let from = 0;
+  const ready = () => {
+    const kids = R3.entityGroup ? R3.entityGroup.children : [], end = now() + 1;
+    if (todo.length) { while (todo.length && now() < end) if (cut(todo[todo.length - 1], end).done) todo.pop(); return; }
+    for (let n = 0; n < 8 && kids.length; n++) { const o = kids[from++ % kids.length]; if (seen.has(o)) continue; seen.add(o); o.traverse((m) => { const g = m.geometry; if (m.isMesh && (m.raycast === MR || m.raycast === IR) && g && g.attributes && g.attributes.position && !GEO.has(g)) todo.push(g); }); return; }
+  };
+  if (typeof R3.animateEntities === 'function') { const f = R3.animateEntities; R3.animateEntities = function () { const r = f.apply(this, arguments); try { ready(); } catch (_e) { todo.pop(); } return r; }; }
 })();
 
 /* PATCH_P901_HAMMER_OF_DAWN: Warrior + Paladin. The two stand together for the title; then the Warrior braces, shield face-up (or a
@@ -326502,7 +326642,7 @@ ${BK} .p1059-chip .p100-wow-icon,${BK} .p1059-chip svg{width:1.45em!important;he
     const base = D(g, c) > 0.5 ? Math.atan2(g.x - c.x, g.z - c.z) : Math.atan2(p.x - g.x, p.z - g.z);
     let best = null, bs = Infinity;
     [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8].forEach((o) => {
-      const q = Renderer3D.clampToArena(g.x + Math.sin(base + o) * 8, g.z + Math.cos(base + o) * 8, 1.8);
+      const gx = g.x + Math.sin(base + o) * 8, gz = g.z + Math.cos(base + o) * 8, q = window.Crawl85 && Crawl85.goalAt1528 ? Crawl85.goalAt1528(p, gx, gz, 1.8) : Renderer3D.clampToArena(gx, gz, 1.8);   /* PATCH_P1528_KEEP */
       if (!walkable(q.x, q.z) || !los(q, g) || CompanionAI.evalHazardPenalty(q.x, q.z, p) > 0) return;
       const s = Math.abs(o) * 3 + D(q, p) * 0.6;
       if (s < bs) { bs = s; best = q; }
