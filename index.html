@@ -3568,7 +3568,7 @@ html body #win-party[data-hud-fit]:not([data-hud-grab]){zoom:var(--z);scale:1!im
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
       <small id="mm-observe">Online games may be observed by the admin</small>
-      <small id="mm-version">v2026.12.27.1</small>
+      <small id="mm-version">v2026.12.27.2</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -14516,7 +14516,7 @@ const SandsPatrol=(()=>{
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
   const angle=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z);
   const ahead=(o,a,d,side=0)=>({x:o.x+Math.sin(a)*d+Math.cos(a)*side,z:o.z+Math.cos(a)*d-Math.sin(a)*side});
-  const clear=(a,b)=>Crawl85.hasLineOfSight(a.x,a.z,b.x,b.z),lit=(z,p)=>Ground1546.sees(z.x,z.z,p);   /* PATCH_P1546 */
+  const clear=(a,b)=>Crawl85.hasLineOfSight(a.x,a.z,b.x,b.z),lit=(z,p)=>Ground1546.sight(z.x,z.z,p);   /* PATCH_P1546 */
   function reach(o,a,limit,open){
     if(open(o,ahead(o,a,limit)))return limit;
     let lo=0,hi=limit;
@@ -50257,7 +50257,7 @@ composer: null,
                 livingEnemies.forEach(e => {
                   if (e.id === tgt.id || Math.hypot(e.x - tgt.x, e.z - tgt.z) <= splashR && Ground1546.sees(tgt.x, tgt.z, e)) {
                     this.dealDamage(unit, e, A.nHit, Ground1546.from(tgt, { threatMult: 5.8 }));
-                    this.taunt(e, unit, 5200);
+                    if (Ground1546.lands(unit, e, tgt)) this.taunt(e, unit, 5200);
                     this.addDebuff(e, Ground1546.from(tgt, { id: 'eq_moon_slow', icon: '🌙', slow: A.slow, dmgDown: A.nWeak, remaining: A.nSec, sourceId: unit.id }));
                   }
                 });
@@ -50280,7 +50280,7 @@ composer: null,
                   livingEnemies.forEach(e => {
                     if (e.id !== tgt.id && Math.hypot(e.x - tgt.x, e.z - tgt.z) <= A.area && Ground1546.sees(tgt.x, tgt.z, e)) {
                       this.dealDamage(unit, e, A.splash, Ground1546.from(tgt, { threatMult: 5.0 }));
-                      this.taunt(e, unit, 4400);
+                      if (Ground1546.lands(unit, e, tgt)) this.taunt(e, unit, 4400);
                     }
                   });
                 }
@@ -50306,7 +50306,7 @@ composer: null,
                 livingEnemies.forEach(e => {
                   if (Math.hypot(e.x - unit.x, e.z - unit.z) <= rad + (e.shape === 'kitava' ? 4.5 : 0.5) && Ground1546.sees(unit.x, unit.z, e)) {
                     this.dealDamage(unit, e, A.hit, Ground1546.from(unit, { threatMult: 6.2 }));
-                    this.taunt(e, unit, 6000);
+                    if (Ground1546.lands(unit, e, unit)) this.taunt(e, unit, 6000);
                   }
                 });
                 this.addBuff(unit, { id: 'eq_zenith_stride', icon: '🔥', speed: A.speed, remaining: A.speedSec, sourceId: unit.id });
@@ -50322,7 +50322,7 @@ composer: null,
                 livingEnemies.forEach(e => {
                   if (Math.hypot(e.x - unit.x, e.z - unit.z) <= rad + (e.shape === 'kitava' ? 4.5 : 0.5) && Ground1546.sees(unit.x, unit.z, e)) {
                     this.dealDamage(unit, e, A.nHit, Ground1546.from(unit, { threatMult: 6.2 }));
-                    this.taunt(e, unit, 6200);
+                    if (Ground1546.lands(unit, e, unit)) this.taunt(e, unit, 6200);
                     this.addDebuff(e, Ground1546.from(unit, { id: 'eq_lunar_weak', icon: '🌌', dmgDown: A.nWeak, remaining: A.nSec, sourceId: unit.id }));
                   }
                 });
@@ -50379,7 +50379,7 @@ composer: null,
               livingEnemies.forEach(e => {
                 if (Math.hypot(e.x - unit.x, e.z - unit.z) <= A.area && Ground1546.sees(unit.x, unit.z, e)) {
                   this.dealDamage(unit, e, A.hit, Ground1546.from(unit, { threatMult: 6.0 }));
-                  this.taunt(e, unit, 5600);
+                  if (Ground1546.lands(unit, e, unit)) this.taunt(e, unit, 5600);
                   this.addDebuff(e, Ground1546.from(unit, { id: 't_slow', icon: '⚡', slow: A.slow, dmgDown: A.weak, remaining: A.weakSec, sourceId: unit.id }));
                 }
               });
@@ -50427,7 +50427,7 @@ composer: null,
                 livingEnemies.forEach(e => {
                   if (Math.hypot(e.x - golem.x, e.z - golem.z) <= A.area && Ground1546.sees(golem.x, golem.z, e)) {
                     this.dealDamage(golem, e, A.hit, Ground1546.from(golem, { threatTargetId: golem.id, threatMult: 5.5 }));
-                    this.taunt(e, golem, 5400);
+                    if (Ground1546.lands(golem, e, golem)) this.taunt(e, golem, 5400);
                   }
                 });
                 VFX.spawn({ kind: 'ring', x: golem.x, z: golem.z, radius: 7.5, color: 0x06b6d4, dur: 0.5 });
@@ -50438,7 +50438,7 @@ composer: null,
                 livingEnemies.forEach(e => {
                   if (Math.hypot(e.x - unit.x, e.z - unit.z) <= A.downArea && Ground1546.sees(unit.x, unit.z, e)) {
                     this.dealDamage(unit, e, A.down, Ground1546.from(unit, { threatMult: 5.5 }));
-                    this.taunt(e, unit, 5400);
+                    if (Ground1546.lands(unit, e, unit)) this.taunt(e, unit, 5400);
                   }
                 });
                 VFX.spawn({ kind: 'ring', x: unit.x, z: unit.z, radius: 8.0, color: 0xf59e0b, dur: 0.5 });
@@ -50451,10 +50451,10 @@ composer: null,
               if (mega) {
                 livingEnemies.forEach(e => {
                   if (e.id !== tgt.id && Math.hypot(e.x - tgt.x, e.z - tgt.z) <= A.area && Ground1546.sees(tgt.x, tgt.z, e)) {
-                    this.interruptEnemy(unit, e, A.stun2);
+                    if (Ground1546.lands(unit, e, tgt)) this.interruptEnemy(unit, e, A.stun2);
                     if (Combat.canDisplace(e)) {
                       const pdx = tankAnchor.x - e.x, pdz = tankAnchor.z - e.z, pd = Math.hypot(pdx, pdz);
-                      if (pd > 2.4 && (!window.Crawl85 || !Crawl85.active || Crawl85.phase !== 'crawl' || Ground1546.sees(tankAnchor.x, tankAnchor.z, e))) {
+                      if (pd > 2.4 && (!window.Crawl85 || !Crawl85.active || Crawl85.phase !== 'crawl' || Ground1546.sight(tankAnchor.x, tankAnchor.z, e))) {
                         const pullD = Math.min(A.drag, pd - 2.2);
                         let ptx = e.x + (pdx / pd) * pullD, ptz = e.z + (pdz / pd) * pullD;
                         if (window.Crawl85 && Crawl85.active && Crawl85.phase === 'crawl' && Crawl85.rayTrimToWall) {
@@ -50483,7 +50483,7 @@ composer: null,
                 // Deploy Aegis Golem (reconstructs with AoE Taunt slam!)
                 const rebuilt = Game.spawnArtificerGolem(unit, mega);
                 livingEnemies.forEach(e => {
-                  if (Math.hypot(e.x - rebuilt.x, e.z - rebuilt.z) <= A.area && Ground1546.sees(rebuilt.x, rebuilt.z, e)) this.taunt(e, rebuilt, 6500);
+                  if (Math.hypot(e.x - rebuilt.x, e.z - rebuilt.z) <= A.area && Ground1546.sees(rebuilt.x, rebuilt.z, e) && Ground1546.lands(unit, e, rebuilt)) this.taunt(e, rebuilt, 6500);   /* the builder's sight: beside a wall the golem is set down in it */
                 });
                 VFX.spawn({ kind: 'ring', x: rebuilt.x, z: rebuilt.z, radius: 8.0, color: 0xf59e0b, dur: 0.6 });
                 HeroLines1458.say(unit, 'ult');
@@ -50528,7 +50528,7 @@ composer: null,
               livingEnemies.forEach(e => {
                 if (Math.hypot(e.x - gx, e.z - gz) <= A.area && Ground1546.sees(gx, gz, e)) {
                   this.dealDamage(unit, e, A.hit, Ground1546.from({ x: gx, z: gz }, { threatMult: 6.0 }));
-                  this.taunt(e, unit, 5800);
+                  if (Ground1546.lands(unit, e, { x: gx, z: gz })) this.taunt(e, unit, 5800);
                   this.addDebuff(e, Ground1546.from({ x: gx, z: gz }, { id: 'bastion_weaken', icon: '🌐', dmgDown: A.weak, remaining: A.weakSec, sourceId: unit.id }));
                 }
               });
@@ -50588,7 +50588,7 @@ composer: null,
               // Maintain tank taunt/aggro on nearby enemies when entering Sanguine Pool so mobs don't scatter onto party!
               Game.enemies.forEach(e => {
                 if (e.alive && !e.phaseLocked && Math.hypot(e.x - unit.x, e.z - unit.z) <= A.taunt && Ground1546.sees(unit.x, unit.z, e)) {
-                  this.taunt(e, unit, 4800);
+                  if (Ground1546.lands(unit, e, unit)) this.taunt(e, unit, 4800);
                 }
               });
               this.addBuff(unit, { id: 'sanguine_pool', icon: '🌊', speed: A.speed, remaining: dur, sourceId: unit.id });
@@ -50607,7 +50607,7 @@ composer: null,
                   if (e.id !== tgt.id && Math.hypot(e.x - tgt.x, e.z - tgt.z) <= A.area && Ground1546.sees(tgt.x, tgt.z, e)) {
                     if (Combat.canDisplace(e)) {
                       const pdx = unit.x - e.x, pdz = unit.z - e.z, pd = Math.hypot(pdx, pdz);
-                      if (pd > 2.4 && Ground1546.sees(unit.x, unit.z, e)) {
+                      if (pd > 2.4 && Ground1546.sight(unit.x, unit.z, e)) {
                         const pullD = Math.min(3.4, pd - 2.2);
                         let ptx = e.x + (pdx / pd) * pullD, ptz = e.z + (pdz / pd) * pullD;
                         if (window.Crawl85 && Crawl85.active && Crawl85.phase === 'crawl' && Crawl85.rayTrimToWall) {
@@ -50616,7 +50616,7 @@ composer: null,
                         e._smoothPull = { tx: ptx, tz: ptz, rem: 0.28, spd: 13.5 };
                       }
                     }
-                    this.taunt(e, unit, 4200);
+                    if (Ground1546.lands(unit, e, tgt)) this.taunt(e, unit, 4200);
                   }
                 });
               }
@@ -50631,7 +50631,7 @@ composer: null,
                 if (Math.hypot(e.x - unit.x, e.z - unit.z) <= rad && Ground1546.sees(unit.x, unit.z, e)) {
                   hitCount++;
                   this.dealDamage(unit, e, A.hit * stackDmgMult, Ground1546.from(unit, { threatMult: 6.2 }));
-                  this.taunt(e, unit, 6200);
+                  if (Ground1546.lands(unit, e, unit)) this.taunt(e, unit, 6200);
                   if (mega) this.addDebuff(e, Ground1546.from(unit, { id: 'tides_vuln', icon: '🌀', vuln: A.vuln, remaining: A.vulnSec, sourceId: unit.id }));
                 }
               });
@@ -50680,7 +50680,7 @@ composer: null,
                 if (Math.hypot(e.x - gx, e.z - gz) <= rad && Ground1546.sees(gx, gz, e)) {
                   infected++;
                   this.dealDamage(unit, e, A.hit, Ground1546.from({ x: gx, z: gz }, { threatMult: 6.5 }));
-                  this.taunt(e, unit, 7000);
+                  if (Ground1546.lands(unit, e, { x: gx, z: gz })) this.taunt(e, unit, 7000);
                   this.addDebuff(e, Ground1546.from({ x: gx, z: gz }, {
                     id: 'hemoplague', icon: '🧛', vuln: vulnVal, remaining: A.sec, sourceId: unit.id,
                     plagueDetonate: {
@@ -51137,7 +51137,7 @@ composer: null,
               if (mega) {
                 livingEnemies.forEach(e => {
                   if (Math.hypot(e.x - tgt.x, e.z - tgt.z) <= A.area && Ground1546.sees(tgt.x, tgt.z, e)) {
-                    if (Combat.canStun(e)) e.stunTimer = Math.max(e.stunTimer || 0, A.stun);
+                    if (Combat.canStun(e) && Ground1546.lands(unit, e, tgt)) e.stunTimer = Math.max(e.stunTimer || 0, A.stun);
                     this.addDebuff(e, Ground1546.from(tgt, { id: 'bard_shriek_vuln', icon: '🎼', vuln: A.vuln, remaining: A.vulnSec, sourceId: unit.id }));
                   }
                 });
@@ -51818,7 +51818,7 @@ composer: null,
               if (mega) {
                 livingEnemies.forEach(e => {
                   if (Math.hypot(e.x - tgt.x, e.z - tgt.z) <= A.area && Ground1546.sees(tgt.x, tgt.z, e)) {
-                    if (Combat.canStun(e)) e.stunTimer = Math.max(e.stunTimer || 0, A.stun);
+                    if (Combat.canStun(e) && Ground1546.lands(unit, e, tgt)) e.stunTimer = Math.max(e.stunTimer || 0, A.stun);
                     this.addDebuff(e, Ground1546.from(tgt, { id: 'emp_vuln', icon: '⚡', vuln: A.vuln, remaining: A.vulnSec, sourceId: unit.id }));
                   }
                 });
@@ -52171,7 +52171,7 @@ composer: null,
               let anyInterrupted = false;
               const hits = livingEnemies.filter(e => e.id === tgt.id || Math.hypot(e.x - tgt.x, e.z - tgt.z) <= aoeR && Ground1546.sees(tgt.x, tgt.z, e));
               hits.forEach(e => {
-                if (mega || e.id === tgt.id) {
+                if (e.id === tgt.id || mega && Ground1546.lands(unit, e, tgt)) {
                   if (this.interruptEnemy(unit, e, A.stun)) anyInterrupted = true;
                 }
                 this.dealDamage(unit, e, aimed ? A.aimed : A.hit, Ground1546.from(tgt));
@@ -52240,7 +52240,7 @@ composer: null,
               if (mega && hit) {
                 unit.res = Math.min(unit.maxRes, unit.res + A.back);
                 livingEnemies.forEach(e => {
-                  if (e.id !== tgt.id && Combat.canStun(e) && Math.hypot(e.x - tgt.x, e.z - tgt.z) <= A.area && Ground1546.sees(tgt.x, tgt.z, e)) e.stunTimer = Math.max(e.stunTimer || 0, A.stun2);
+                  if (e.id !== tgt.id && Combat.canStun(e) && Math.hypot(e.x - tgt.x, e.z - tgt.z) <= A.area && Ground1546.sees(tgt.x, tgt.z, e) && Ground1546.lands(unit, e, tgt)) e.stunTimer = Math.max(e.stunTimer || 0, A.stun2);
                 });
               }
             } else if (slotIdx === 3) {
@@ -52378,7 +52378,7 @@ composer: null,
             if (Math.hypot(e.x - unit.x, e.z - unit.z) <= rad && Ground1546.sees(unit.x, unit.z, e)) {
               hits++;
               this.dealDamage(unit, e, A.tick, Ground1546.from(unit, { threatMult: 6.0, tick1449: true }));   /* PATCH_P1537 */
-              this.taunt(e, unit, 3200);
+              if (Ground1546.lands(unit, e, unit)) this.taunt(e, unit, 3200);
               this.addDebuff(e, Ground1546.from(unit, { id: 'pool_slow', icon: '🌊', slow: A.slow, remaining: 1.0, sourceId: unit.id }));
             }
           });
@@ -52397,7 +52397,7 @@ composer: null,
             Game.enemies.forEach(e => {
               if (e.alive && Math.hypot(e.x - unit.x, e.z - unit.z) <= A.riseArea && Ground1546.sees(unit.x, unit.z, e)) {
                 this.dealDamage(unit, e, A.rise, Ground1546.from(unit, { threatMult: 6.5 }));
-                this.taunt(e, unit, 5200);
+                if (Ground1546.lands(unit, e, unit)) this.taunt(e, unit, 5200);
               }
             });
           }
@@ -52709,7 +52709,7 @@ composer: null,
             enemies.forEach(e => {
               if (Math.hypot(e.x - target.x, e.z - target.z) <= rad + 0.5 && Ground1546.sees(target.x, target.z, e)) {
                 this.dealDamage(m, e, base * 1.02, Ground1546.from(target));
-                if (Combat.canStun(e)) e.stunTimer = Math.max(e.stunTimer || 0, 1.4);
+                if (Combat.canStun(e)) { if (Ground1546.lands(m, e, target)) e.stunTimer = Math.max(e.stunTimer || 0, 1.4); }
                 else this.addDebuff(e, Ground1546.from(target, { id: 'spec_sing', icon: '🎵', slow: 0.25, remaining: 3.0, sourceId: m.ownerId }));
               }
             });
@@ -53233,7 +53233,7 @@ composer: null,
               dhTargets.forEach(e => {
                 if (Combat.canDisplace(e)) {
                   const dx = pullX - e.x, dz = pullZ - e.z, dist = Math.hypot(dx, dz);
-                  if (dist > 1.4 && Ground1546.sees(pullX, pullZ, e)) {
+                  if (dist > 1.4 && Ground1546.sight(pullX, pullZ, e)) {
                     const pullDist = Math.min(4.2, dist * 0.50);
                     let tx = e.x + (dx / dist) * pullDist, tz = e.z + (dz / dist) * pullDist;
                     if (inCrawlDH && Crawl85.rayTrimToWall) {
@@ -55986,7 +55986,7 @@ composer: null,
               allAllies.forEach(a => {
                 if (tg.kitavaTremor ? inside(a.x, a.z) : hurts(a, inside)) {   /* what hangs on it (sleep) asks the same sight */
                   Combat.dealDamage(src, a, tg.dmg, here());
-                  if (tg.sleepDur > 0 && a.alive && Release1437.stun(a, tg.sleepDur)) {
+                  if (tg.sleepDur > 0 && a.alive && Ground1546.lands(src, a, tg) && Release1437.stun(a, tg.sleepDur)) {
                     UI.spawnFloatText(a.x, a.z, tg.stopped1521 ? 'Stopped' : 'ASLEEP!', '#f472b6', 13, { by:src, target:a });   /* PATCH_P1521 */
                   }
                 }
@@ -59061,7 +59061,7 @@ composer: null,
          the enemies `unit` may hit now (canFireOn), within `reach` of `from`, nearest to `from` first. A target the player selected
          does not pass through this. `hub` is where the reach is measured when it is not `from`. */
       autoFoes(unit, from, reach, skipId = null, hub = from, springs = hub === from && from !== unit) {
-        const d = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), spring = springs ? { x: from.x, z: from.z } : unit;   /* PATCH_P1546: what springs over from one to the next is judged from the first, and its hit names that place; a second bolt from the hero's own hands is judged from the hero */
+        const d = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), spring = springs && Ground1546.on ? { x: from.x, z: from.z } : unit;   /* PATCH_P1546: what springs over from one to the next is judged from the first, and its hit names that place; a second bolt from the hero's own hands is judged from the hero */
         return this.enemies
           .filter(e => e && e.id !== skipId && d(hub, e) <= reach + (e.shape === 'kitava' ? 5.8 : 0) && this.canFireOn(spring, e))
           .sort((a, b) => d(a, from) - d(b, from));
@@ -60635,7 +60635,7 @@ composer: null,
                 if (z.mega) {
                   if (Combat.canDisplace(e)) {
                     const inCrT = !!(window.Crawl85 && Crawl85.active && Crawl85.phase === 'crawl');
-                    if (!inCrT || (e.aggroed && Ground1546.sees(z.x, z.z, e))) {
+                    if (!inCrT || (e.aggroed && Ground1546.sight(z.x, z.z, e))) {
                       const pdx = z.x - e.x, pdz = z.z - e.z;
                       const pd = Math.hypot(pdx, pdz);
                       if (pd > 0.70) {
@@ -60647,7 +60647,7 @@ composer: null,
                       }
                     }
                   }
-                  if (e.casting && !e.casting.uninterruptible && owner) {
+                  if (e.casting && !e.casting.uninterruptible && owner && Ground1546.lands(owner, e, z)) {
                     const lastInt = (z.intStamps && z.intStamps[e.id]) || 0;
                     if (nowT - lastInt > A.again * 1000) {
                       if (z.intStamps) z.intStamps[e.id] = nowT;
@@ -60670,7 +60670,7 @@ composer: null,
                 Combat.dealDamage(owner, e, z.live1462 ? z.live1462.hit : baseTick * (z.rankMult || 1), here({ tick1449: true }));   /* PATCH_P1462 */
                 if (z.kind === 'arcane_orb' && Combat.canDisplace(e)) {
                   const odx = z.x - e.x, odz = z.z - e.z, od = Math.hypot(odx, odz);
-                  if (od > 0.6 && (!window.Crawl85 || !Crawl85.active || Crawl85.phase !== 'crawl' || Ground1546.sees(z.x, z.z, e))) {
+                  if (od > 0.6 && (!window.Crawl85 || !Crawl85.active || Crawl85.phase !== 'crawl' || Ground1546.sight(z.x, z.z, e))) {
                     const stepO = Math.min(1.15, od * 0.22);
                     const clO = (window.Crawl85 && Crawl85.moveStepWithSlide)
                       ? Crawl85.moveStepWithSlide(e.x, e.z, z.x, z.z, stepO, 1.3)
@@ -65880,7 +65880,7 @@ composer: null,
               const pad = e.shape === 'kitava' ? 4.5 : (e.isBoss ? 0.9 : 0.4);
               if (Math.hypot(e.x - unit.x, e.z - unit.z) <= stompR + pad && Ground1546.sees(unit.x, unit.z, e)) {
                 this.dealDamage(unit, e, A.hit, Ground1546.from(unit, { threatMult: unit.role === 'tank' ? 5.2 : 1.0 }));
-                if (Combat.canStun(e)) e.stunTimer = Math.max(e.stunTimer || 0, A.stun);
+                if (Combat.canStun(e) && Ground1546.lands(unit, e, unit)) e.stunTimer = Math.max(e.stunTimer || 0, A.stun);
                 this.addDebuff(e, Ground1546.from(unit, { id: 'racial_minotaur_slow', icon: '💥', slow: A.slow, remaining: A.slowSec, sourceId: unit.id }));
               }
             });
@@ -76021,7 +76021,7 @@ composer: null,
                 if (d <= Live1462.PULL.reach) {   /* PATCH_P1462 */
                   if (window.Crawl85 && Crawl85.active && Crawl85.phase === 'crawl') {
                     if (!en.aggroed) return;
-                    if (!Ground1546.sees(at1130.x, at1130.z, en)) return;
+                    if (!Ground1546.sight(at1130.x, at1130.z, en)) return;
                   }
                   en.targetId = at1130.id;
                   if (en.threat) en.threat[at1130.id] = (en.threat[at1130.id] || 0) + 3200;
@@ -304929,7 +304929,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       const from = (at, o) => (window.Ground1546 ? Ground1546.from(at, o) : o);   /* PATCH_P1546: a move hurts from where it lies, not from whoever made it */
       const blow = (e, n, at) => {
         Combat.dealDamage(m, e, base * n, from(at)); if (!e.alive) return; if (R1.dot) Combat.addDebuff(e, from(at, { id: R1.dot[0], icon: R1.dot[1], dotTick: Math.round(base * R1.dot[2]), remaining: 4, sourceId: m.ownerId }));
-        if (R1.stop && Combat.canStun(e)) e.stunTimer = Math.max(e.stunTimer || 0, R1.stop); else if (R1.slow) Combat.addDebuff(e, from(at, { id: R1.slow[0], icon: R1.slow[1], slow: R1.slow[2], remaining: R1.slow[3], sourceId: m.ownerId }));
+        if (R1.stop && Combat.canStun(e)) { if (!window.Ground1546 || Ground1546.lands(m, e, at)) e.stunTimer = Math.max(e.stunTimer || 0, R1.stop); } else if (R1.slow) Combat.addDebuff(e, from(at, { id: R1.slow[0], icon: R1.slow[1], slow: R1.slow[2], remaining: R1.slow[3], sourceId: m.ownerId }));
       };
       const round = (x, z, r, n) => { mark('ally_circle', { x, z, radius: r }); foes.forEach((e) => { if (Math.hypot(e.x - x, e.z - z) <= r + 0.5 && sees(x, z, e)) blow(e, n, { x, z }); }); };
       const lane = (a, len, w, pad) => { mark('ally_line', { angle: a, length: len, width: w }); const sx = Math.sin(a), sz = Math.cos(a); foes.forEach((e) => { const rx = e.x - m.x, rz = e.z - m.z, q = rx * sx + rz * sz; if (q >= -0.4 && q <= len + 0.8 && Math.abs(rx * sz - rz * sx) <= w / 2 + pad && sees(m.x, m.z, e)) blow(e, R1.k, m); }); };
@@ -336753,7 +336753,7 @@ body.aoe-aiming-active #win-combo900,body.aoe-aiming-active #win-combo900 *{curs
             const rebuilt = Game.spawnArtificerGolem(art, mega);
             for (const e of Game.enemies) {
               if (e.alive && (e === boss || e.aggroed) && !e.sarumanInvisible && !e.tagReserve &&
-                  Math.hypot(e.x - rebuilt.x, e.z - rebuilt.z) <= 10 && Ground1546.sees(rebuilt.x, rebuilt.z, e)) Combat.taunt(e, rebuilt, 6500);
+                  Math.hypot(e.x - rebuilt.x, e.z - rebuilt.z) <= 10 && Ground1546.sees(rebuilt.x, rebuilt.z, e) && Ground1546.lands(art, e, rebuilt)) Combat.taunt(e, rebuilt, 6500);
             }
           }
         }
@@ -357635,7 +357635,7 @@ window.GroveCue1508 = (() => {
 <!-- PATCH_P1546_START -->
 <script>
 /* PATCH_P1546_GROUND_EDGE. Nothing a spell draws goes past a wall, a fence or the edge of the floor.
-   One boundary for every effect, on by default: whatever hangs in the scene and is neither the dungeon nor a fighter's body is an effect, a new one too,
+   One boundary for every effect, while the switch CUT below is on: whatever hangs in the scene and is neither the dungeon nor a fighter's body is an effect, a new one too,
    without a line of its own. The cut sits where three.js draws every object (renderBufferDirect), so it does not matter who made the piece or how.
      The place. Every piece has the place its spell lies on: the shape's own origin (P217's zones), the place in the VFX event that made it, or where it
    lies itself. Rings under fighters use the fighter.
@@ -357649,13 +357649,29 @@ window.GroveCue1508 = (() => {
      Hits, heals, stuns and debuffs of areas ask the very same outline from the same place: Ground1546.sees. A hit carries the place it comes from in its own
    options (Ground1546.from: originX, originZ), all the way into Combat.dealDamage and addDebuff; nothing is remembered between two hits. A swing or a shot
    names no place and keeps the body's own sight.
+     What it costs. Making an outline is the dear part (.5 to 1 ms), so what walks keeps the one it has for a few steps and at most WALKS are made anew in a
+   picture (waits, step); red warnings and green safe places are never behind. The hook runs some 700 times a picture: measure whatever is added to it, with the cut
+   on and off by turns in one fight (two runs of the same page differ by a tenth on their own).
    What may cross is the list WHOLE, each with its reason. */
 (function () {
   'use strict';
   if (window.Ground1546 || typeof THREE === 'undefined') return;
+  /* The switch, read once, before anything is built. false: the game as before P1546. No program, no draw, no timer and no event is touched, and a hit asks only what it asked
+     before: the attacker's own sight. Everybody who calls Ground1546 gets the plain answers below. It is off since 27 Dec: with the cut the first seconds of a pull ran about a
+     tenth slower, and why is not found yet. window.__P1546 = true (or false) before the page loads decides instead: the checks of the cut say true. */
+  const CUT = false;
+  if (!(typeof window.__P1546 === 'boolean' ? window.__P1546 : CUT)) {
+    const seen = (x, z, u) => { const c = window.Crawl85; return !u || !c || !c.active || c.phase !== 'crawl' || c.hasLineOfSight(x, z, u.x, u.z); }, none = () => null, yes = () => true, zero = () => 0;
+    window.Ground1546 = { on: false, BEHIND: 3.5, WHOLE: [], join: none, use: none, stamp: none, now: none, here: none, of: none, spot: none, lend: yes, part: zero, under: zero,
+      at: (p, fn, self, args) => fn.apply(self, args), keep: fn => fn, sees: yes, sight: seen, shot: (a, u) => seen(a.x, a.z, u), named: () => false, reaches: (a, u) => !a || seen(a.x, a.z, u), from: (p, o) => Object.assign({}, o),
+      /* a stun, a sleep, a broken cast or a taunt lands on whom the hit lands on: the question dealDamage asks, bosses excepted there too */
+      lands: (by, u) => !by || by.isBoss || u.isBoss || seen(by.x, by.z, u) };
+    return;
+  }
   const T = THREE, DIRS = 512, ROWS = 96, FAR = 26, TAU = Math.PI * 2, C = () => window.Crawl85, R3 = () => window.Renderer3D;
   const G = window.Ground1546 = { on: true, frame: 0, made: 0, ms: 0, over: 0, lost: 0, marked: 0, late: 0 };
-  const inCrawl = () => { const c = C(); return !!(c && c.active && c.phase === 'crawl' && c.layout); };
+  let live = null;   /* while a picture is drawn: is it a wing's, and is its map there. Asked once, not for every piece */
+  const inCrawl = () => { if (live) return live.crawl; const c = C(); return !!(c && c.active && c.phase === 'crawl' && c.layout); };
 
   /* ---- what may cross, and why ---- */
   /* Names are those of the boss table's own shapes (prop) or of the object itself. Whatever is not here is cut, everything new included;
@@ -357681,15 +357697,23 @@ window.GroveCue1508 = (() => {
   const field = { L: null, key: null, ok: false, x0: 0, z0: 0, w: 0, h: 0, cell: .25, d: null, open: false };
   let cover = [];
   const kit = () => window.__PATCH_P155 && __PATCH_P155._kit;
+  /* The game's margin is nine points round the place (P285). Where the map says that no wall is in the next quarter metre a point is on the floor; only the others are asked for exactly */
+  const SURE = .36, ALONG = [0, 0, 1, 0, -1, 0, 0, 1, 0, -1, .72, .72, -.72, .72, .72, -.72, -.72, -.72].map(k => k * SKIN);
+  const near9 = (N, x, z) => {
+    N.losPass = true;
+    try { for (let i = 0; i < 18; i += 2) { const X = x + ALONG[i], Z = z + ALONG[i + 1]; if (!(wall(X, Z) > SURE) && !field.walk(N, X, Z, field.open)) return false; } } finally { N.losPass = false; }
+    if (!(wall(x, z) > SURE)) for (let i = 0; i < cover.length; i++) { const p = cover[i], q = p.r * .92; if ((x - p.x) * (x - p.x) + (z - p.z) * (z - p.z) < q * q) return false; }
+    return true;
+  };
   /* may the middle of a line of sight pass here */
   const clear = (x, z) => {
-    const c = C(), N = c.layout.p155; if (N) N.losPass = true;
+    const c = C(), N = c.layout.p155; if (N && field.ok && field.walk) return near9(N, x, z); if (N) N.losPass = true;
     try { if (!c.isPointWalkable(x, z, SKIN)) return false; } finally { if (N) N.losPass = false; }
     for (let i = 0; i < cover.length; i++) { const p = cover[i], q = p.r * .92; if ((x - p.x) * (x - p.x) + (z - p.z) * (z - p.z) < q * q) return false; }
     return true;
   };
   const raw = (x, z) => {
-    const c = C(), N = c.layout.p155; if (N) N.losPass = true;
+    if (field.ok && field.walk && wall(x, z) > SURE) return true; const c = C(), N = c.layout.p155; if (N) N.losPass = true;
     try { if (!c.isRawPointInWalkableUnion(x, z, c.gateOpen ? 17.5 : c.layout.gateZ)) return false; } finally { if (N) N.losPass = false; }
     for (let i = 0; i < cover.length; i++) { const p = cover[i], q = p.r * .92; if ((x - p.x) * (x - p.x) + (z - p.z) * (z - p.z) < q * q) return false; }
     return true;
@@ -357701,7 +357725,7 @@ window.GroveCue1508 = (() => {
     k = 0; for (let q = 0; q < n; q++) { while (z[k + 1] < q) k++; d[q] = (q - v[k]) * (q - v[k]) + f[v[k]]; }
   };
   const bakeField = () => {
-    const c = C(), P = window.__P1015, M = P && P.state; field.L = c.layout; field.open = !!c.gateOpen; field.ok = false; field.key = {};
+    const c = C(), P = window.__P1015, M = P && P.state; field.L = c.layout; field.open = !!c.gateOpen; field.ok = false; field.key = {}; field.walk = null;
     const K = kit(); cover = (c.layout.pillars || []).filter(p => !K || !K.sightCover || K.sightCover(p));
     if (!M || !M.ok || M.layout !== c.layout || !M.walk) return;
     const t0 = performance.now(), w = M.w, h = M.h, N = c.layout.p155, rawWalk = K && K.rawWalk, open = field.open, g = new Float32Array(w * h), cell = M.cell;
@@ -357711,23 +357735,29 @@ window.GroveCue1508 = (() => {
     const n = Math.max(w, h), v = new Int32Array(n + 1), z = new Float64Array(n + 2), f = new Float32Array(n), d = new Float32Array(n), out = new Uint8Array(w * h);
     for (let i = 0; i < w; i++) { for (let j = 0; j < h; j++) f[j] = g[j * w + i]; edt(f, h, v, z, d); for (let j = 0; j < h; j++) g[j * w + i] = d[j]; }
     for (let j = 0; j < h; j++) { for (let i = 0; i < w; i++) f[i] = g[j * w + i]; edt(f, w, v, z, d); for (let i = 0; i < w; i++) out[j * w + i] = Math.min(255, Math.sqrt(d[i]) * cell * 16); }
-    Object.assign(field, { ok: true, x0: M.x0, z0: M.z0, w, h, cell, d: out }); G.bake = +(performance.now() - t0).toFixed(1);
+    Object.assign(field, { ok: true, walk: N && rawWalk && window.__PATCH_P285 && __PATCH_P285.enabled ? rawWalk : null, x0: M.x0, z0: M.z0, w, h, cell, d: out }); G.bake = +(performance.now() - t0).toFixed(1);
   };
   /* Before the map of the floor is there (the first pictures of a wing) everything is followed in small steps, to the same result. */
-  const ready = () => { const c = C(); if (field.L !== c.layout || field.open !== !!c.gateOpen || (!field.ok && window.__P1015 && __P1015.ready())) bakeField(); return field.ok; };
+  const ready = () => { if (live) return live.ok; const c = C(); if (field.L !== c.layout || field.open !== !!c.gateOpen || (!field.ok && window.__P1015 && __P1015.ready())) bakeField(); return field.ok; };
   const wall = (x, z) => { if (!field.ok) return 0; const i = Math.floor((x - field.x0) / field.cell), j = Math.floor((z - field.z0) / field.cell); return i < 0 || j < 0 || i >= field.w || j >= field.h ? 0 : field.d[j * field.w + i] / 16; };
   /* how far the sight from (x, z) goes this way, then on to the wall's foot */
   const ray = (x, z, X, Z, far) => {
     let s = 0;
+    const foot = (lo, hi) => { for (let k = 0; k < 5; k++) { const m = (lo + hi) / 2; if (raw(x + X * m, z + Z * m)) lo = m; else hi = m; } return lo; };
+    /* nearly always it runs straight to a wall: the map never grows wider again on the way, so nothing was brushed and the margin need not be asked for. If it does, the whole way below decides */
+    if (field.ok) { let q = 0; for (;;) { const d = wall(x + X * q, z + Z * q); if (d <= .7) break; q += d - .36; if (q >= far) return far; }
+      for (let least = 9, l = Math.max(0, q - .36);; l = q, q += .12) { if (q >= far) return far; const px = x + X * q, pz = z + Z * q, d = wall(px, pz); if (d > least) break; if (d < least) least = d; if (!(d > SURE) && !raw(px, pz)) return foot(l, q); } }
     for (;;) {
       const d = wall(x + X * s, z + Z * s);
-      if (d > .8) { s += d - .4; if (s >= far) return far; continue; }
+      if (d > .7) { s += d - .36; if (s >= far) return far; continue; }
       if (clear(x + X * s, z + Z * s)) { s += .16; if (s >= far) return far; continue; }
       break;
     }
+    /* where exactly the margin begins matters only if it does not go on to a wall */
+    for (let q = s, l = Math.max(0, s - .4); q < far; l = q, q += .12) { const px = x + X * q, pz = z + Z * q; if (!raw(px, pz)) return foot(l, q); if (q > s + .12 && clear(px, pz)) break; if (q + .12 >= far) return far; }
     let a = Math.max(0, s - .4), b = s;   /* the last clear point lies in here */
     for (let k = 0; k < 5; k++) { const m = (a + b) / 2; if (clear(x + X * m, z + Z * m)) a = m; else b = m; }
-    for (s = b; s < far; s += .12) { const px = x + X * s, pz = z + Z * s; if (!raw(px, pz)) { let lo = s - .12, hi = s; for (let k = 0; k < 4; k++) { const m = (lo + hi) / 2; if (raw(x + X * m, z + Z * m)) lo = m; else hi = m; } return lo; } if (s > b + .12 && clear(px, pz)) return (b + s) / 2; }   /* it only brushed a corner: the sight ends beside it */
+    for (s = b; s < far; s += .12) { const px = x + X * s, pz = z + Z * s; if (!raw(px, pz)) return foot(s - .12, s); if (s > b + .12 && clear(px, pz)) return (b + s) / 2; }   /* it only brushed a corner: the sight ends beside it */
     return far;
   };
 
@@ -357743,20 +357773,32 @@ window.GroveCue1508 = (() => {
   const SPANS = DIRS / 8;
   const seat = p => { /* the place itself; one inside a wall's margin is moved to the nearest clear point */
     if (p.at === field.key) return p;
-    p.at = field.key; p.near = wall(p.x, p.z); p.whole = false; p.dirty = true; p.spans = 0; if (!p.inv) { p.inv = new Float32Array(DIRS); p.first = new Float32Array(SPANS); p.done = new Uint8Array(SPANS); } else { p.first.fill(0); p.done.fill(0); }
-    let x = p.x, z = p.z, ok = clear(x, z);
+    p.at = field.key; p.near = wall(p.x, p.z); p.whole = false; p.reach = p.end = 0; p.dirty = true; p.spans = 0; if (!p.inv) { p.inv = new Float32Array(DIRS); p.first = new Float32Array(SPANS); p.done = new Uint8Array(SPANS); } else if (p.drew || p.lost) { p.first.fill(0); p.done.fill(0); p.inv.fill(0); } p.drew = false;
+    let x = p.x, z = p.z, ok = p.near > .8 || clear(x, z);
     if (!ok) { let bd = 9; for (let q = .2; q <= 1.6 && bd === 9; q += .2) for (let k = 0; k < 16; k++) { const a = k * TAU / 16, X = p.x + Math.cos(a) * q, Z = p.z + Math.sin(a) * q; if (clear(X, Z)) { const d = -wall(X, Z); if (d < bd) { bd = d; x = X; z = Z; } } } ok = bd < 9; }
     p.ox = x; p.oz = z; p.lost = !ok; if (!ok) { p.inv.fill(1e4); p.done.fill(1); p.spans = SPANS; G.lost++; if (G.trace) G.trace.push([+p.x.toFixed(1), +p.z.toFixed(1), G.who]); }
     return p;
   };
   const LIM = 1.02 / FAR;
   const span = (p, n) => {
-    if (p.done[n]) return; const at = i => { G.rays++; const a = i * TAU / DIRS; return 1 / Math.max(.01, ray(p.ox, p.oz, Math.cos(a), Math.sin(a), FAR)); }, first = n => p.first[n] || (p.first[n] = at(n * 8)), inv = p.inv, o = n * 8;
+    if (p.done[n]) return; p.drew = true; const far = p.end || FAR, lim = p.end ? 1.02 / far : LIM, at = i => { G.rays++; const a = i * TAU / DIRS; return 1 / Math.max(.01, ray(p.ox, p.oz, Math.cos(a), Math.sin(a), far)); }, first = n => p.first[n] || (p.first[n] = at(n * 8)), inv = p.inv, o = n * 8;
     const fill = (a, b, va, vb) => { if (b - a < 2) return; const m = (a + b) >> 1, v = at(m), e = (va + vb) / 2; inv[m] = v; if (Math.abs(v - e) < .004 * e) { for (let k = a + 1; k < m; k++) inv[k] = va + (v - va) * (k - a) / (m - a); for (let k = m + 1; k < b; k++) inv[k] = v + (vb - v) * (k - m) / (b - m); return; } fill(a, m, va, v); fill(m, b, v, vb); };
-    const v0 = first(n), v1 = first((n + 1) % SPANS); inv[o] = v0; fill(o, o + 8, v0, v1); for (let i = o; i < o + 8; i++) if (inv[i] <= LIM) inv[i] = 0;
+    const v0 = first(n), v1 = first((n + 1) % SPANS); inv[o] = v0; fill(o, o + 8, v0, v1); for (let i = o; i < o + 8; i++) if (inv[i] <= lim) inv[i] = 0;
     p.done[n] = 1; p.spans++;
   };
-  const outline = p => { if (p.whole) return; const t0 = performance.now(); for (let n = 0; n < SPANS; n++) span(p, n); p.whole = true; p.dirty = true; G.made++; G.ms += performance.now() - t0; };
+  /* The picture needs a span only if a wall lies in it within reach: p.reach, a little more than the piece asks. Along the middle of the span the map of the floor says how
+     wide it is open. A span left out is 0, that is open; the others are whole, so the picture and the hits never have two numbers for one direction. What walks
+     (p.walks: nobody's hit asks there) follows its lines no further than that either: p.end. */
+  const open = (p, n, far) => { const a = (n * 8 + 4) * TAU / DIRS, X = Math.cos(a), Z = Math.sin(a); for (let s = 0; s < far;) { const r = wall(p.ox + X * s, p.oz + Z * s) - .4, h = (s + r) * .05; if (r <= h + .05) return false; s += Math.sqrt(r * r - h * h); } return true; };
+  /* does something hide behind a corner within reach: only then does the outline change when the place moves a little. .14: more than a straight wall seen from beside it gives */
+  const ON = G.ON = .6, WIDE = 1, hides = p => { const k = p.inv, e = 1 / p.reach; for (let i = 0, b = Math.max(e, k[DIRS - 1]); i < DIRS; i++) { const a = b; b = Math.max(e, k[i]); if (Math.abs(a - b) > .14 * Math.max(a, b)) return true; } return false; };
+  const outline = (p, far) => {
+    if (p.whole && far <= p.reach) return; const t0 = performance.now(), all = p.walks ? Math.max(p.want, far) : far; p.want = far; /* the widest of its pieces since the last time */ p.reach = Math.min(FAR, p.walks ? all + (all < 8 && !p.exact ? ON : WIDE) + .1 : all * 1.25 + .5);
+    if (p.walks) { p.end = p.reach; p.done.fill(p.lost ? 1 : 0); p.first.fill(0); if (!p.lost) p.inv.fill(0); }
+    for (let n = 0; n < SPANS; n++) if (!p.done[n] && !open(p, n, p.reach)) span(p, n);
+    if (p.walks) { p.corner = p.lost || hides(p); p.holds = !p.lost && room46(p, p.x, p.z) > 0; }   /* who stands in a wall's margin or in a pillar is not in his own outline: no reason for a new one with every step */
+    p.whole = true; p.dirty = true; G.made++; G.ms += performance.now() - t0;
+  };
   /* how far the outline lets go from the place towards (x, z), less how far that is: the same sum the programs make (g46C). Above 0 = inside */
   const room46 = (p, x, z) => {
     const dx = x - p.ox, dz = z - p.oz, a = ((Math.atan2(dz, dx) / TAU + 1) % 1) * DIRS, i = Math.floor(a) & (DIRS - 1), j = (i + 1) & (DIRS - 1), f = a - Math.floor(a); span(p, i >> 3); span(p, j >> 3);
@@ -357765,7 +357807,7 @@ window.GroveCue1508 = (() => {
   const rowData = new Float32Array(DIRS * 2);
   const send = p => { /* one row, into the texture the programs already hold */
     const r = R3().renderer, gl = r.getContext(), tp = r.properties.get(tex);
-    rowData.set(p.inv, 0); rowData[DIRS] = p.ox; rowData[DIRS + 1] = p.oz; tex.image.data.set(rowData, p.row * DIRS * 2); p.dirty = false;
+    let most = .001; for (let i = 0; i < DIRS; i++) { const v = p.inv[i]; rowData[i] = v; if (v > most) most = v; } rowData[DIRS] = p.ox; rowData[DIRS + 1] = p.oz; rowData[DIRS + 2] = 1 / most; /* how far the nearest end is */ tex.image.data.set(rowData, p.row * DIRS * 2); p.dirty = false;
     if (!tp.__webglTexture) { tex.needsUpdate = true; return; }
     r.state.activeTexture(gl.TEXTURE0); r.state.bindTexture(gl.TEXTURE_2D, tp.__webglTexture);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
@@ -357778,11 +357820,11 @@ window.GroveCue1508 = (() => {
      finds none is left out of that picture (row -1) and counted (G.left). A piece drawn by itself, which every red warning and every green safe place is, always has one: the rows
      nobody may hold, and last of all row LAST, which is never lent. It is never left out and never drawn without its outline. */
   const LAST = ROWS - 1, PART = G.PART = 70, SIGN = G.SIGN = 86;
-  const same = (q, p) => !!q && q !== p && rows[q.row] === q && q.at === field.key && q.whole && !q.lost && Math.abs(q.x - p.x) < .02 && Math.abs(q.z - p.z) < .02;
-  const twin = p => {
-    if (same(p.twin, p)) return p.twin; p.twin = null;
+  const same = (q, p, far) => !!q && q !== p && rows[q.row] === q && q.at === field.key && q.whole && !q.lost && q.reach >= far && Math.abs(q.x - p.x) < .02 && Math.abs(q.z - p.z) < .02;
+  const twin = (p, far) => {
+    if (same(p.twin, p, far)) return p.twin; p.twin = null;
     if (rows[p.row] === p && p.row) return null;
-    for (let i = 2; i < LAST; i++) if (same(rows[i], p)) return (p.twin = rows[i]);
+    for (let i = 2; i < LAST; i++) if (same(rows[i], p, far)) return (p.twin = rows[i]);
     return null;
   };
   let turn = 0;
@@ -357795,8 +357837,9 @@ window.GroveCue1508 = (() => {
   const holds = q => !!q && q.held >= G.frame - 1, held = () => { let n = 0; for (let i = 2; i < LAST; i++) if (holds(rows[i])) n++; return n; };
   G.row = (p, far, most) => {
     p.used = G.frame; if (!ready()) return 0;
-    seat(p); if (p.near - .4 > far) return 0;
-    p = twin(p) || p; p.used = G.frame; if (most) { if (!(holds(p) && rows[p.row] === p) && held() >= most) { G.left = (G.left || 0) + 1; return -1; } p.held = G.frame; } outline(p);
+    seat(p); if (p.near - .4 > far) return 0; far = Math.min(FAR, far); if (p.walks) p.want = Math.max(p.want, far);
+    p = twin(p, far) || mate(p, far) || p;
+    p.used = G.frame; if (most) { if (!(holds(p) && rows[p.row] === p) && held() >= most) { G.left = (G.left || 0) + 1; return -1; } p.held = G.frame; } outline(p, far);
     if (!p.row || rows[p.row] !== p || most && p.row === LAST) { const k = free(); if (rows[k]) rows[k].row = 0; rows[k] = p; p.row = k; p.dirty = true; }
     p.turn = ++turn; if (p.dirty) send(p);
     return p.row;
@@ -357816,7 +357859,9 @@ window.GroveCue1508 = (() => {
   };
 
   /* a part of a draw that holds many casts */
-  G.part = (p, x, z, s, most = PART) => { if (!G.on) return 0; if (!inCrawl()) return arena() + .5; if (!p) return 0; if (p.at === field.key && field.ok && field.L === C().layout) { p.used = G.frame; if (Math.hypot(x - p.x, z - p.z) + s < p.near - .4) return 0; } const r = G.row(p, FAR, most); return r > 0 ? r + .5 : r; };
+  G.part = (p, x, z, s, most = PART) => { if (!G.on) return 0; if (!inCrawl()) return arena() + .5; if (!p) return 0;
+    if (p.tick === G.frame && p.at === field.key && p.row && rows[p.row] === p && Math.hypot(x - p.x, z - p.z) + s <= p.reach) return p.row + .5;   /* the sparks of one cast, hundreds in a picture */
+    if (p.at === field.key && field.ok && field.L === C().layout) { p.used = G.frame; if (Math.hypot(x - p.x, z - p.z) + s < p.near - .4) return 0; } const r = G.row(p, Math.min(FAR, Math.hypot(x - p.x, z - p.z) + s), most); if (r > 0 && rows[r] === p) p.tick = G.frame; return r > 0 ? r + .5 : r; };
 
   /* ---- The hit follows the same line as the picture ----
      sees(x, z, u): does what lies at (x, z) reach u? The same outline, the same numbers. Everything that hangs on it (stun, sleep, slow, pull) asks it first.
@@ -357830,6 +357875,8 @@ window.GroveCue1508 = (() => {
     if (d < wall(x, z) - .4) return true; if (d > FAR - .5) return C().hasLineOfSight(x, z, u.x, u.z);   /* past what any outline holds */
     const p = seat(G.spot(x, z)); return !p.lost && room46(p, u.x, u.z) > 0;
   };
+  G.sight = G.sees;   /* asked where the game asked for the sight from that place before too: with the switch off it still does */
+  G.lands = (by, u, at) => G.sees(at.x, at.z, u);   /* whatever stops or taunts asks it as it lands: here the area's own sight, with the switch off the attacker's */
   G.from = (p, o) => Object.assign({}, o, { originX: p.x, originZ: p.z });
   G.shot = (a, u) => !inCrawl() || (a.team && a.team !== u.team ? C().hasLineOfSight(a.x, a.z, u.x, u.z) : G.sees(a.x, a.z, u));
   G.named = o => !!o && Number.isFinite(o.originX) && Number.isFinite(o.originZ);
@@ -357893,21 +357940,25 @@ window.GroveCue1508 = (() => {
   const U = { g46T: { value: tex }, g46V: { value: new T.Matrix4() }, g46R: { value: new T.Vector4(0, 0, 1, 1) } };
   const base = T.Material.prototype.onBuild;
   T.Material.prototype.onBuild = function (p) { if (base) base.apply(this, arguments); if (this.defines && this.defines.G46 && p.uniforms) for (const k in U) Object.defineProperty(p.uniforms, k, { value: U[k], enumerable: false, configurable: true, writable: true }); };
-  const VERT = 'uniform mat4 modelMatrix;\nflat out highp float g46S; mat4 g46M;\nvoid g46I() { g46M = modelMatrix; g46S = g46M[0][3]; g46M[0][3] = 0.0; }\n#define G46ON\n#define modelMatrix g46M\n';
-  const FRAG = ['uniform highp sampler2D g46T; uniform highp mat4 g46V; uniform highp vec4 g46R; flat in highp float g46S;',
+  /* g46S is the same at every corner of a triangle. It is not 'flat': for a flat one Windows' drivers build one more program (a geometry shader) at the first draw, a stop of up to 0.8 s in the fight */
+  const VERT = 'uniform mat4 modelMatrix;\nout highp float g46S; mat4 g46M;\nvoid g46I() { g46M = modelMatrix; g46S = g46M[0][3]; g46M[0][3] = 0.0; }\n#define G46ON\n#define modelMatrix g46M\n';
+  const FRAG = ['uniform highp sampler2D g46T; uniform highp mat4 g46V; uniform highp vec4 g46R; in highp float g46S;',
     'float g46C() {',
-    '  if (g46S < 0.5) return 1.0;',
+    '  if (g46S < 0.4) return 1.0;',
     '  highp vec4 g46p = g46V * vec4((gl_FragCoord.xy - g46R.xy) * g46R.zw * 2.0 - 1.0, gl_FragCoord.z * 2.0 - 1.0, 1.0); highp vec2 g46w = g46p.xz / g46p.w;',
-    '  int g46row = int(g46S + 0.01); highp float g46s;',
+    '  int g46row = int(g46S + 0.01); highp float g46s; bool g46in = false;',
     '  if (g46row == 1) { highp float g46a = texelFetch(g46T, ivec2(0, 1), 0).r; g46s = g46a > 0.0 ? g46a - length(g46w) : -g46a - max(abs(g46w.x), abs(g46w.y)); }',
     '  else {',
     '    highp vec2 g46d = g46w - vec2(texelFetch(g46T, ivec2(' + DIRS + ', g46row), 0).r, texelFetch(g46T, ivec2(' + (DIRS + 1) + ', g46row), 0).r);',
+    '    highp float g46l = length(g46d), g46n = texelFetch(g46T, ivec2(' + (DIRS + 2) + ', g46row), 0).r - 0.5;',
+    '    if (g46l < g46n) { g46in = true; g46s = g46n + 0.5 - g46l; } else {',   /* nearer than any end: most of a spell's points, and they need no direction */
     '    highp float g46a = fract(atan(g46d.y, g46d.x) * 0.15915494 + 1.0) * ' + DIRS + '.0, g46f = fract(g46a); int g46i = int(g46a) & ' + (DIRS - 1) + ';',
     '    highp float g46v0 = texelFetch(g46T, ivec2(g46i, g46row), 0).r, g46v1 = texelFetch(g46T, ivec2((g46i + 1) & ' + (DIRS - 1) + ', g46row), 0).r;',
     '    highp float g46v = abs(g46v0 - g46v1) > 0.08 * max(g46v0, g46v1) + 0.002 ? (g46f < 0.5 ? g46v0 : g46v1) : mix(g46v0, g46v1, g46f);',
-    '    g46s = 1.0 / max(g46v, 0.001) - length(g46d);',
+    '    g46s = 1.0 / max(g46v, 0.001) - g46l; }',
     '  }',
-    '  return fract(g46S + 0.01) > 0.2 ? smoothstep(0.0, 0.4, g46s) : clamp(g46s / max(fwidth(g46s), 0.0001) + 0.5, 0.0, 1.0);',
+    '  highp float g46k = max(fwidth(g46s), 0.0001);',
+    '  return fract(g46S + 0.01) > 0.2 ? smoothstep(0.0, 0.4, g46s) : g46in ? 1.0 : clamp(g46s / g46k + 0.5, 0.0, 1.0);',
     '}'].join('\n');
   const END = ['', 'gl_FragColor.a *= g46c;', 'gl_FragColor *= g46c;', 'gl_FragColor = mix(vec4(1.0), gl_FragColor, g46c);', ''];
   const MAIN = /void\s+main\s*\(\s*(?:void)?\s*\)\s*\{/;
@@ -357926,18 +357977,50 @@ window.GroveCue1508 = (() => {
     if (e[12] || e[14]) return V3.set(e[12], e[13], e[14]); if (g && !g.boundingSphere) g.computeBoundingSphere(); if (g && g.boundingSphere) V3.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld); else V3.set(0, 0, 0);
     if (Math.hypot(V3.x, V3.z) < 3 && (g && g.isInstancedBufferGeometry || o.material && o.material.isShaderMaterial || !V3.x && !V3.z)) { const n = (o.name || o.parent && o.parent.name || '') + ' ' + ((o.material && o.material.name) || o.type); const w = G.nowhere || (G.nowhere = {}); (w[n] || (w[n] = [0, o]))[0]++; }   /* it stands at 0, 0 (no wing does) and its shader moves it: it must say where it lies (userData.g46o); the test in the game fails with its name */
     return V3; };
-  const size = (o, g, m, p) => { /* how far from its place the piece can reach; shaders that move their points themselves count as far */
-    if (m.isShaderMaterial && !(m.name === 'P217Hostile' || m.name === 'P152Sigil')) return FAR; const e = o.matrixWorld.elements; if (!g || !g.attributes || !g.attributes.position || o.isInstancedMesh || o.isSkinnedMesh || g.isInstancedBufferGeometry) return FAR; if (!g.boundingSphere) g.computeBoundingSphere(); const b = g.boundingSphere, s = Math.sqrt(Math.max(e[0] * e[0] + e[1] * e[1] + e[2] * e[2], e[4] * e[4] + e[5] * e[5] + e[6] * e[6], e[8] * e[8] + e[9] * e[9] + e[10] * e[10])); V3.copy(b.center).applyMatrix4(o.matrixWorld); return b.radius * s + Math.hypot(V3.x - p.x, V3.z - p.z); };
-  /* a place that goes with something: the same record moves, so a walking fighter's ring does not fill the list */
-  const follow = (o, x, z) => { let p = o.g46f; if (!p) { p = o.g46f = { x, z, row: 0, used: 0, near: 0, inv: null }; } if (Math.abs(p.x - x) > .02 || Math.abs(p.z - z) > .02) { p.x = x; p.z = z; p.at = null; } return p; };
+  /* how far from its place the piece can reach. Shaders that move their points themselves count as far, but for those that say by how much: here is what the shader adds, on the shape's own scale */
+  const val = (m, k) => { const u = m.uniforms && m.uniforms[k]; return u ? Math.abs(u.value) || 0 : 0; }, still = () => 0, waves = (m, r) => r * val(m, 'uWobble');
+  const ADDS = { P217Hostile: still, P152Sigil: still, P215Decal: still, P152Solid: () => 1.2, P152Volume: waves, P215Volume: waves };
+  const size = (o, g, m, p) => {
+    let more = 0; if (m.isShaderMaterial) {
+      if (/^P(152|215)Beam$/.test(m.name) && m.uniforms.uA && m.uniforms.uB && !o.isInstancedMesh) { const a = m.uniforms.uA.value, b = m.uniforms.uB.value; return Math.min(FAR, Math.max(Math.hypot(a.x - p.x, a.z - p.z), Math.hypot(b.x - p.x, b.z - p.z)) + val(m, 'uWidth') + 1.5 * val(m, 'uAmp') + .2); }
+      if (!ADDS[m.name]) return FAR;
+    }
+    const e = o.matrixWorld.elements; if (!g || !g.attributes || !g.attributes.position || o.isInstancedMesh || o.isSkinnedMesh || g.isInstancedBufferGeometry) return FAR; if (!g.boundingSphere) g.computeBoundingSphere(); const b = g.boundingSphere; if (m.isShaderMaterial) more = ADDS[m.name](m, b.radius); const s = Math.sqrt(Math.max(e[0] * e[0] + e[1] * e[1] + e[2] * e[2], e[4] * e[4] + e[5] * e[5] + e[6] * e[6], e[8] * e[8] + e[9] * e[9] + e[10] * e[10])); V3.copy(b.center).applyMatrix4(o.matrixWorld); return (b.radius + more) * s + Math.hypot(V3.x - p.x, V3.z - p.z); };
+  /* A place that goes with something: the same record moves, so a walking fighter's ring does not fill the list. The first outline is always made at once. After that the walls
+     stay where they are, only the place moves. So a walker keeps the outline of a place up to ON behind it; if something hides behind a corner within reach (p.corner), up to STEP (what reaches 9 m and more, a wave or a cloud that moves, always up to WIDE), and it gets a new one too when it stands still again. At
+     most WALKS of them in one picture, those that wait longest first. At once, out of turn, only when it is a metre on (two for what reaches far) or the old outline no longer holds it (round a corner).
+     Red warnings and green safe places that move (EXACT) are never behind: near a corner they get theirs in every picture. What is put down has its own. */
+  const STEP = G.STEP = .25, WALKS = G.WALKS = 2, EXACT = /^(P217Hostile|P152Sigil)$/, due = new Set(); let served = -1;
+  const waits = (p, x, z, d) => {   /* may it keep the outline it has */
+    if (p.kept === G.frame && x === p.lx && z === p.lz && p.at === field.key) return true;   /* every ring of one body asks the same */
+    if (!p.whole || p.at !== field.key || wall(x, z) - .4 > p.reach || d > (p.reach < 9 ? 1 : 2) || p.holds && room46(p, x, z) <= 0) return false;
+    p.kept = G.frame; if (p.exact) return !p.corner && d <= ON; if (d <= (p.reach >= 9 ? WIDE : p.corner ? STEP : ON) && !(p.corner && p.still > 2)) return true;   /* still: the drawing and the game's own turn may both ask with one step */
+    if (served !== G.frame) { served = G.frame; [...due].sort((a, b) => a.due - b.due).forEach((q, i) => { if (i < WALKS) { q.go = G.frame; due.delete(q); } else if (q.used < G.frame - 2) { q.due = 0; due.delete(q); } }); }
+    if (p.go === G.frame) return false; if (!p.due) p.due = G.frame; due.add(p); return true;
+  };
+  /* how: nothing = it was put down, WALK = it walks, SIGNAL = it walks and is a red warning or a green safe place */
+  const WALK = 1, SIGNAL = 2, step = (p, x, z) => {
+    /* once in a picture: what hangs on the same body a few centimetres aside must not pull its outline to and fro */
+    if (p.seen === G.frame && !p.exact && Math.abs(p.lx - x) < .2 && Math.abs(p.lz - z) < .2) return p;
+    if (p.seen !== G.frame) { p.still = x === p.lx && z === p.lz ? p.still + 1 : 0; p.lx = x; p.lz = z; p.seen = G.frame; }
+    const d = Math.hypot(p.x - x, p.z - z); if (d > .02 && !waits(p, x, z, d)) { p.x = x; p.z = z; p.at = null; p.due = 0; due.delete(p); } return p;
+  };
+  const follow = (o, x, z, how) => {
+    let p = o.g46f; if (!p) p = o.g46f = { x, z, row: 0, used: 0, near: 0, inv: null, walks: !!how, exact: how === SIGNAL, want: 0, due: 0, still: 0 };
+    if (!p.walks) { if (Math.hypot(p.x - x, p.z - z) > .02) { p.x = x; p.z = z; p.at = null; } return p; }
+    /* several pieces of one spell that move as one (a bolt, its glow and its trail) share the outline of the first */
+    const q = p.mate; if (q) { if (q.seen >= G.frame - 1 && rows[q.row] === q && q.whole && q.at === field.key && (q.seen !== G.frame || Math.abs(q.lx - x) < .02 && Math.abs(q.lz - z) < .02)) return q; p.mate = null; }
+    return step(p, x, z);
+  };
+  const mate = (p, far) => { if (!p.walks || p.exact || p.whole) return null; for (let i = 2; i < LAST; i++) { const q = rows[i]; if (q && q !== p && q.row === i && q.walks && !q.exact && q.whole && q.at === field.key && !q.lost && q.seen === G.frame && q.reach >= far && Math.abs(q.lx - p.x) < .02 && Math.abs(q.lz - p.z) < .02) return (p.mate = q); } return null; };
   const placeOf = (o, g) => {
-    G.from1 = null; let n = 0, t0 = 0;   /* the last use further down, and when */
-    for (let a = o; a && !a.isScene; a = a.parent) { const u = a.userData; if (u.g46o) return follow(o, u.g46o[0], u.g46o[1]); if (u._p15o) return follow(o, u._p15o[0], u._p15o[1]); if (u._isDeployable85) return follow(a, a.position.x, a.position.z); if (u.g46at === null) break; if (u.g46at && ((a.g46n || 0) >= n || u.g46t + 90 > t0)) {   /* the second: what the same effect adds to its own group a moment later */ const c = own(o, g), p = u.g46at; G.from1 = a; if (u.g46big && G.spot && Math.hypot(c.x - p.x, c.z - p.z) > .5 && inCrawl() && G.sees(p.x, p.z, c)) return follow(o, c.x, c.z); return p; } if (a.g46n > n) { n = a.g46n; t0 = a.g46t0; } }
-    const c = own(o, g); return follow(o, c.x, c.z);
+    G.from1 = null; const walks = o.material && EXACT.test(o.material.name) ? SIGNAL : WALK; let n = 0, t0 = 0;   /* the last use further down, and when */
+    for (let a = o; a && !a.isScene; a = a.parent) { const u = a.userData; if (u.g46o) return follow(o, u.g46o[0], u.g46o[1], walks); if (u._p15o) return follow(o, u._p15o[0], u._p15o[1], walks); if (u._isDeployable85) return follow(a, a.position.x, a.position.z); if (u.g46at === null) break; if (u.g46at && ((a.g46n || 0) >= n || u.g46t + 90 > t0)) {   /* the second: what the same effect adds to its own group a moment later */ const c = own(o, g), p = u.g46at; G.from1 = a; if (u.g46big && G.spot && Math.hypot(c.x - p.x, c.z - p.z) > .5 && inCrawl() && G.sees(p.x, p.z, c)) return follow(o, c.x, c.z, walks); return p; } if (a.g46n > n) { n = a.g46n; t0 = a.g46t0; } }
+    const c = own(o, g); return follow(o, c.x, c.z, walks);
   };
   G.place = placeOf;
   /* the row for what stands about a body in a draw that holds many bodies: the body's own place, the same record its ring on the floor uses */
-  G.under = (u, x, z, far) => { const m = u && R3().meshMap.get(u.id), p = !inCrawl() ? null : m ? follow(m, x, z) : G.spot(Math.round(x * 2) / 2, Math.round(z * 2) / 2); if (p && ready()) seat(p); /* a walker in the open: only the way to the nearest wall is looked up */ return G.part(p, x, z, far, SIGN); };
+  G.under = (u, x, z, far) => { const m = u && R3().meshMap.get(u.id), p = !inCrawl() ? null : m ? follow(m, x, z, WALK) : G.spot(Math.round(x * 2) / 2, Math.round(z * 2) / 2); if (p && ready()) seat(p); /* a walker in the open: only the way to the nearest wall is looked up */ return G.part(p, x, z, far, SIGN); };
   /* Something wide that was put down (sandbags) throws the shadow of what is left of it: a copy of its shape without the triangles past the boundary, made
      once, seen by the shadow pass only. The shadow's own program stays the one everybody uses. */
   let SHADE = null;
@@ -357949,13 +358032,15 @@ window.GroveCue1508 = (() => {
     if (!SHADE) { SHADE = new T.MeshBasicMaterial({ colorWrite: false }); SHADE.userData.shared = true; }
     const h = new T.BufferGeometry(); h.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); const m = new T.Mesh(h, SHADE); m.name = 'p1546shade'; m.g46shade = true; m.castShadow = true; m.frustumCulled = false; m.userData.noCamCollide = true; o.castShadow = false; o.add(m);
   };
-  const flatUp = (o, g) => { const ax = __PATCH_P189.flatAxis(g); if (ax < 0) return false; const e = o.matrixWorld.elements, k = ax * 4, l = Math.hypot(e[k], e[k + 1], e[k + 2]); return l > 1e-6 && Math.abs(e[k + 1]) / l >= .94; };
+  const flatUp = o => { const ax = o.g46ax, e = o.matrixWorld.elements, k = ax * 4, l = Math.hypot(e[k], e[k + 1], e[k + 2]); return l > 1e-6 && Math.abs(e[k + 1]) / l >= .94; };
   const stands = (o, g) => { const e = o.g46b.matrixWorld.elements, x = e[12], z = e[14]; if (inCrawl()) { const p = placeOf(o, g); return G.sees(p.x, p.z, { x, z }); } const c = R3().clampToArena(x, z, .3); return !c || Math.hypot(c.x - x, c.z - z) < .05; };
   /* a standing figure whose feet the spell does not reach: neither it nor its shadow is there */ const gone = (o, g) => { const k = kindOf(o); return !!o.g46b && k !== NONE && k !== WAIT && o.g46b.userData.g46body !== 'flies' && !stands(o, g); };
-  G.slot = (o, g, m) => {
-    const k = kindOf(o); if (k === NONE || k === WAIT) return 0; if (o.g46b) return gone(o, g) ? -1 : 0;
-    const flat = o.g46flat === g ? o.g46isflat : (o.g46flat = g, o.g46isflat = !!(window.__PATCH_P189 && g && g.attributes && __PATCH_P189.flatAxis(g) >= 0)), soft = flat && flatUp(o, g) ? 0 : .5;
-    if (k === RING) { const q = o.userData.g46top; if (!q || soft || o.matrixWorld.elements[13] - q.position.y > .9 && o.matrixWorld.elements[13] < 1e3) return 0; if (!inCrawl()) return arena(); const p = follow(q, q.position.x, q.position.z); return G.row(p, size(o, g, m, p)); }
+  G.slot = (o, g, m, k = kindOf(o)) => {
+    if (k === NONE || k === WAIT) return 0; if (o.g46b) return gone(o, g) ? -1 : 0;
+    if (k === RING && !m.transparent && !(m.defines && m.defines.G46)) return 0;   /* a solid flat piece of the body: its program has no cut */
+    const top = k === RING ? o.userData.g46top : null; if (k === RING && (!top || o.matrixWorld.elements[13] - top.position.y > .9 && o.matrixWorld.elements[13] < 1e3)) return 0;   /* flat, but up on the body */
+    const flat = o.g46flat === g ? o.g46isflat : (o.g46flat = g, o.g46ax = window.__PATCH_P189 && g && g.attributes ? __PATCH_P189.flatAxis(g) : -1, o.g46isflat = o.g46ax >= 0), soft = flat && flatUp(o) ? 0 : .5;
+    if (k === RING) { if (soft) return 0; if (!inCrawl()) return arena(); const p = follow(top, top.position.x, top.position.z, WALK); return G.row(p, size(o, g, m, p)); }
     if (!inCrawl()) return arena() + soft;
     if (o.userData.g46many) return .5;   /* many casts in one draw: each part brings its own row */
     if (G.trace) G.who = (m.name || m.type) + ' ' + (o.name || o.parent && o.parent.name);
@@ -357983,7 +358068,7 @@ window.GroveCue1508 = (() => {
   const pin = r => { for (const p of r.info.programs) if (!p._p131Pinned) { p._p131Pinned = true; p.usedTimes++; } };   /* what was made ready stays ready when the pieces go */
   /* A wing may light its last lamps after it was made ready (Ash's: 6, then 10), and every program belongs to a number of lamps. So once a picture is drawn
      under lamps not seen before, all of this is made ready again for them, still before anybody fights: lamps never change in a fight. */
-  const lit = { m: null, v: -1, done: new Set() };
+  const lit = { m: null, at: -1, v: -1, done: new Set() };
   const lamps = r => {
     const v = lit.m ? r.properties.get(lit.m).lightsStateVersion : -1; if (!(v >= 0) || v === lit.v) return; lit.v = v;
     const c = window.__PATCH_P133 && __PATCH_P133.liveLightCounts ? JSON.stringify(__PATCH_P133.liveLightCounts()) : ''; if (!c || lit.done.has(c)) return; lit.done.add(c);
@@ -358002,16 +358087,18 @@ window.GroveCue1508 = (() => {
     const gl = r.getContext(), src = gl.shaderSource; gl.shaderSource = function (s, t) { return src.call(this, s, G.on ? cut(t) : t); };
     const prev = r.renderBufferDirect;
     r.renderBufferDirect = function (cam, scene, g, m, o, group) {
-      if (o.g46shade && scene) return; if (!scene && G.on && gone(o, g)) return;   /* no scene: the shadow pass, which comes before the picture */
-      if (m.isMeshStandardMaterial && scene === R.scene && cam === R.camera) lit.m = m;
-      if (!G.on || scene !== R.scene || !kindOf(o)) return prev.apply(this, arguments);
-      let s = 0; try { s = G.slot(o, g, m); if (o.g46k === FX || m.transparent) mark(m, o); } catch (e) { if (!G.err) { G.err = String(e && e.stack || e); console.warn('[P1546]', e); } }
-      if (!s) return prev.apply(this, arguments); if (s < 0) return;
+      /* this runs for everything drawn, some 700 times a picture: what has no cut must be through after two or three looks */
+      if (m === SHADE && scene) return; if (!scene && G.on && gone(o, g)) return;   /* no scene: the shadow pass, which comes before the picture */
+      if (lit.at !== G.frame && m.isMeshStandardMaterial && scene === R.scene && cam === R.camera) { lit.m = m; lit.at = G.frame; }
+      const k = G.on && scene === R.scene ? kindOf(o) : NONE; if (k === NONE) return prev.call(this, cam, scene, g, m, o, group);
+      const has = !!m.defines && !!m.defines.G46, thin = m.transparent; if (k === RING && !thin && !has) return prev.call(this, cam, scene, g, m, o, group);   /* a solid flat piece of the body: its program has no cut */
+      let s = 0; try { s = G.slot(o, g, m, k); if (!has && (k === FX || thin)) mark(m, o); } catch (e) { if (!G.err) { G.err = String(e && e.stack || e); console.warn('[P1546]', e); } }
+      if (!s) return prev.call(this, cam, scene, g, m, o, group); if (s < 0) return;
       if (fresh || cam !== lastCam) look(this, cam);
-      const mw = o.matrixWorld; DET = mw.determinant(); for (let i = 0; i < 16; i++) TMP.elements[i] = mw.elements[i]; TMP.elements[3] = s; o.matrixWorld = TMP;
-      try { return prev.apply(this, arguments); } finally { o.matrixWorld = mw; }
+      const mw = o.matrixWorld, e = TMP.elements, f = mw.elements; DET = mw.determinant(); for (let i = 0; i < 16; i++) e[i] = f[i]; e[3] = s; o.matrixWorld = TMP;
+      try { return prev.call(this, cam, scene, g, m, o, group); } finally { o.matrixWorld = mw; }
     };
-    const render = r.render; r.render = function (scene) { if (scene === R.scene) { fresh = true; if (arguments[1] === R.camera) { G.frame++; if (G.on) try { lamps(r); } catch (e) { G.err = said(e); } if (G.frame % 240 === 0) SPOTS.forEach((p, k) => { if (p.used < G.frame - 600) { if (p.row && rows[p.row] === p) rows[p.row] = null; SPOTS.delete(k); } }); } } try { return render.apply(this, arguments); } finally { if (scene === R.scene) fresh = true; } };
+    const render = r.render; r.render = function (scene) { if (scene === R.scene) { fresh = true; if (arguments[1] === R.camera) { G.frame++; if (G.on) try { lamps(r); } catch (e) { G.err = said(e); } if (G.frame % 240 === 0) SPOTS.forEach((p, k) => { if (p.used < G.frame - 600) { if (p.row && rows[p.row] === p) rows[p.row] = null; SPOTS.delete(k); } }); } } const was = live; if (scene === R.scene && G.on) { live = null; const crawl = inCrawl(); live = { crawl, ok: crawl && ready() }; } try { return render.apply(this, arguments); } finally { live = was; if (scene === R.scene) fresh = true; } };
     const compile = r.compile; r.compile = function (scene) {
       let l = [], h = null;
       if (G.on) try {
@@ -359260,9 +359347,16 @@ const AutoHit1537 = window.AutoHit1537 = (() => {
      for a clear in time what it unlocks. Before the cloud has answered nobody knows what was paid already: the leader says it again, unless it is the last word. */
   const mine = (d) => (Array.isArray(d.who88) && d.who88.find((w) => w[0] && w[0] === save88())) || null;
   const given = (f) => { const a = SoulForge.awardShards; let n = 0; SoulForge.awardShards = function () { const g = a.apply(this, arguments); n += Number(g) || 0; return g; }; try { f(); } finally { SoulForge.awardShards = a; } return n; };   /* PATCH_P1570: what was really given meanwhile; the purse may also have grown by what another window was paid */
-  function claim(d, now1) {
-    const who = mine(d), V = window.Saves1487, own = d.own88 || Array.isArray(d.owed88) && d.owed88.includes(me());   /* own: this very page was in the run */
-    if (G.inRun || !d.run88 || done.includes(d.run88) || !who || d.runRules !== RunRules.version) return 0;
+  /* PATCH_P1632. A result this browser kept itself (Saves1487.hold) is paid by the rules it was won under, also after an update of the game: every number from KEPT, the first version that kept
+     results (P1535, in the form they still have), up to today's. kept1 says so, and only the timer below passes it: whatever another player's page sends needs today's number, whatever is in it.
+     later: it cannot be paid now, but one day it may be, so it stays in the list: a newer version's (somebody went back to an older page), a reset this browser has not heard of yet, a save the cloud keeps for another spelling.
+     It leaves the list only when it is paid with all it unlocks, or can never be. What fails stays; asked: it is tried again after the next run, under another name or on the next page, not every second. */
+  const KEPT = 5, ownRun = (d) => d.own88 || Array.isArray(d.owed88) && d.owed88.includes(me());   /* own: this very page was in the run */
+  const later = (d) => { const who = mine(d), V = window.Saves1487; return !V.known() || Number(d.runRules) > RunRules.version || !who || !ownRun(d) && !V.kept() || (Number(who[2]) || 0) > V.gen(); };
+  function claim(d, now1, kept1) {
+    const who = mine(d), V = window.Saves1487, own = ownRun(d);
+    if (G.inRun || !d.run88 || done.includes(d.run88) || !who || !(d.runRules === RunRules.version || kept1 && d.runRules >= KEPT && d.runRules < RunRules.version)) return 0;
+    const step = (f) => { try { f(); } catch (e) { if (kept1) kept1.failed = e; } };
     if (V && !V.known()) {   /* a new browser that has not heard from the cloud: whether this save was reset since, nobody can say yet */
       if (now1) { close(d.run88); V.hold({ run88: d.run88, own88: own ? 1 : 0, runRules: d.runRules, pay88: d.pay88, who88: [who], boss88: d.boss88, victory: d.victory, chambersCleared: d.chambersCleared, keystone: d.keystone, elapsedSec: d.elapsedSec, releases: d.releases }); }
       return 0;
@@ -359272,11 +359366,12 @@ const AutoHit1537 = window.AutoHit1537 = (() => {
     if (V && !own && !V.kept()) return 0;   /* a save the cloud does not keep (a name without A to Z, or one taken by somebody else): nobody can say what another page of it was paid */
     const born = Number(who[2]) || 0, still = () => !V || V.gen() === born; if (!still()) return 0;   /* won before a Reset Progress. PATCH_P1570: another window can do one at any moment, so it is asked again at each step */
     const gain = SoulForge.awardShards(Math.max(0, (Number(d.pay88) || 0) - R.paid(d.run88)), d.run88, Number(d.pay88) || 0, born) || 0, was = [G.keystone, G.elapsedSec, G.releases1437];
+    if (kept1 && still() && V.paid(d.run88) < Math.floor(Number(d.pay88) || 0)) kept1.failed = 'not in the ledger';
     if (d.victory && Number(d.chambersCleared) >= 16) try {
       [G.keystone, G.elapsedSec, G.releases1437] = [d.keystone, Number(d.elapsedSec) || 0, Number(d.releases) || 0];
       if (RunClock1439.timed()) {
-        if (still()) call(() => RaceUnlockSystem.commitFullRunBossKills(d.boss88 || [], d.keystone));
-        if (who[1] && still()) call(() => SkinSystem.unlockForMythicVictory(who[1], d.keystone));
+        if (still()) step(() => RaceUnlockSystem.commitFullRunBossKills(d.boss88 || [], d.keystone));
+        if (who[1] && still()) step(() => SkinSystem.unlockForMythicVictory(who[1], d.keystone));
         const best = call(() => MythicProgress1201.best(SoulForge.data.bestMythicClear)), sec = RunClock1439.sec(), ks = Number(d.keystone) || 1;
         if (still() && KEYSTONE891.allowed(ks) && (!best || ks > best.tier || (ks === best.tier && sec < best.timeSec))) { SoulForge.data.bestMythicClear = { tier: ks, timeSec: sec, parSec: Crawl85P2.getParSeconds(ks) }; SoulForge.save(); }
       }
@@ -359284,8 +359379,16 @@ const AutoHit1537 = window.AutoHit1537 = (() => {
     return gain;
   }
   S.refused = (d) => { for (const c of Array.isArray(d && d.claims88) ? d.claims88 : []) { const gain = claim(c, true); if (gain > 0) tellResult(c, gain); } };   /* PATCH_P1535: no place in the party, but what was earned there; the menu calls it too (menu_party.js) */
-  const tellResult = (d, gain) => setTimeout(() => { if (!G.inRun) call(() => MM.notice(d.victory ? 'Dungeon complete' : 'The run is over', (gain > 0 ? '+' + gain + ' Soul Shards. ' : '') + 'The party is back in the menu.')); }, 600);   /* the menu closes what is open when it comes up */
-  setInterval(() => call(() => { if (!G.inRun && window.Saves1487) for (const d of Saves1487.due()) { const i = done.indexOf(d.run88); if (i >= 0) done.splice(i, 1); const gain = claim(d, true); if (gain > 0) tellResult(d, gain); } }), 1000);
+  const tellResult = (d, gain) => { const who = save88(), z = gen().z || 0; setTimeout(() => { if (!G.inRun && save88() === who && (gen().z || 0) === z) call(() => MM.notice(d.victory ? 'Dungeon complete' : 'The run is over', (gain > 0 ? '+' + gain + ' Soul Shards. ' : '') + 'The party is back in the menu.')); }, 600); };   /* the menu closes what is open when it comes up. PATCH_P1632: only to the save that was paid, not after another name or a Reset Progress */
+  const asked = new Set();
+  setInterval(() => call(() => {
+    if (G.inRun) return asked.clear();
+    if (window.Saves1487) for (const d of Saves1487.due((x) => !later(x))) call(() => {
+      const id = save88() + ' ' + d.run88, i = done.indexOf(d.run88), kept1 = {}; if (asked.has(id)) return; asked.add(id); if (i >= 0) done.splice(i, 1);
+      const gain = claim(d, true, kept1); if (gain > 0) tellResult(d, gain);
+      if (!kept1.failed && !later(d)) Saves1487.drop(d.run88);
+    });
+  }), 1000);
   const ping = () => { pinged = now(); Net.send('PING', { from: me(), t: now() }); };
   const nudge = () => { if (now() - pinged > 1000) ping(); };
   S.ping = () => { if (isGuest() && G.inRun) ping(); };
@@ -359629,7 +359732,7 @@ const Guest1513 = window.Guest1513 = (() => {
   'use strict';
   const S = window.SoulForge;
   if (!S || window.Saves1487) return;
-  const BOX = 'mm1487', HEIR = 'mm1487heir', SEATS = 'mm1487seat', MARK = '~1487~', HERO = 'HERO', DAY = 864e5;
+  const BOX = 'mm1487', DUE = 'mm1487due', HEIR = 'mm1487heir', SEATS = 'mm1487seat', MARK = '~1487~', HERO = 'HERO', DAY = 864e5;
   const obj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
   const int = (v) => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? n : 0; };
   const pos = (v) => Math.max(0, int(v));
@@ -359752,7 +359855,7 @@ const Guest1513 = window.Guest1513 = (() => {
   const atReset = (x, z) => Object.assign({}, x, { L: Object.assign({}, x.L, { z }) });
   const joinRec = (a, b) => {   /* a: this browser's */
     if (!a || !b) return copy(a || b);
-    const keep = { nat: Math.max(int(a.nat), int(b.nat)), n0: a.n0 === undefined || b.n0 === undefined ? undefined : a.n0 && b.n0 ? Math.min(a.n0, b.n0) : a.n0 || b.n0, a0: a.a0 === undefined ? b.a0 : a.a0, nm: a.nm || b.nm, g: a.g || b.g, ok: a.ok || b.ok ? 1 : 0, tw: a.tw === undefined ? b.tw : a.tw, du: a.du === undefined ? b.du : a.du, zs: a.zs === undefined ? b.zs : a.zs, cd: a.cd === undefined ? b.cd : a.cd };   /* this browser's own notes, never sent */
+    const keep = { nat: Math.max(int(a.nat), int(b.nat)), n0: a.n0 === undefined || b.n0 === undefined ? undefined : a.n0 && b.n0 ? Math.min(a.n0, b.n0) : a.n0 || b.n0, a0: a.a0 === undefined ? b.a0 : a.a0, nm: a.nm || b.nm, g: a.g || b.g, ok: a.ok || b.ok ? 1 : 0, tw: a.tw === undefined ? b.tw : a.tw, zs: a.zs === undefined ? b.zs : a.zs, cd: a.cd === undefined ? b.cd : a.cd };   /* this browser's own notes, never sent */
     if (resetOver(a, b)) a = atReset(a, a.L.b.r); else if (resetOver(b, a)) b = atReset(b, b.L.b.r);
     if (a.L.z < b.L.z && a.L.b && a.L.b.r === b.L.z) a = atReset(a, b.L.z); else if (b.L.z < a.L.z && b.L.b && b.L.b.r === a.L.z) b = atReset(b, a.L.z);
     if (a.L.z !== b.L.z) return Object.assign(copy(a.L.z > b.L.z ? a : b), keep);
@@ -359760,35 +359863,56 @@ const Guest1513 = window.Guest1513 = (() => {
   };
   const cleanCode = (raw) => { const b = (v) => (obj(v) ? cleanLedger({ b: v }).b : null); return obj(raw) && obj(raw.b) ? { z: pos(raw.z), b: b(raw.b), m: b(raw.m), o: raw.o ? 1 : 0 } : undefined; };
   const txt = (v) => (typeof v === 'string' ? v : undefined);
-  const cleanRec = (raw) => {   /* nat: time of the native slot as last written here; n0: only while this browser knew nothing at all of the name: when it first changed something (0: not yet); a0: refund time known here at first sight; nm: the spelling this entry belongs to; g: its birth: an entry whose earnings went to a new name begins again with another one; ok: 1 once a row with this spelling was read; tw: the other spelling the row carried when it was last read; du: results of runs that wait until the cloud has answered; zs: the reset this browser has cleared up after; cd: a save code without a ledger that waits for the cloud: z the reset it was loaded after, b what it holds, m the older copy it stands in for, o 1 when it was made under this very name */
+  const cleanRec = (raw) => {   /* nat: time of the native slot as last written here; n0: only while this browser knew nothing at all of the name: when it first changed something (0: not yet); a0: refund time known here at first sight; nm: the spelling this entry belongs to; g: its birth: an entry whose earnings went to a new name begins again with another one; ok: 1 once a row with this spelling was read; tw: the other spelling the row carried when it was last read; (du: only an older version's page writes it, see boxes); zs: the reset this browser has cleared up after; cd: a save code without a ledger that waits for the cloud: z the reset it was loaded after, b what it holds, m the older copy it stands in for, o 1 when it was made under this very name */
     const L = obj(raw) && cleanLedger(raw.L);
     if (!L) return null;
     const eq = {}; keysOf(raw.eq).forEach((c) => { const v = raw.eq[c]; if (Array.isArray(v) && typeof v[0] === 'string') eq[c] = [v[0], pos(v[1])]; });
-    return { w: pos(raw.w), L, u: joinUnlocks(unlocksOf(null), Object.assign(unlocksOf(null), obj(raw.u) ? raw.u : {})), eq, nat: pos(raw.nat), n0: raw.n0 == null ? undefined : pos(raw.n0), a0: raw.a0 == null ? undefined : pos(raw.a0), nm: txt(raw.nm) || undefined, g: txt(raw.g) || undefined, ok: raw.ok ? 1 : 0, tw: txt(raw.tw), du: Array.isArray(raw.du) ? raw.du.filter(obj) : undefined, zs: raw.zs == null ? undefined : pos(raw.zs), cd: raw.cd === null ? null : cleanCode(raw.cd) };
+    return { w: pos(raw.w), L, u: joinUnlocks(unlocksOf(null), Object.assign(unlocksOf(null), obj(raw.u) ? raw.u : {})), eq, nat: pos(raw.nat), n0: raw.n0 == null ? undefined : pos(raw.n0), a0: raw.a0 == null ? undefined : pos(raw.a0), nm: txt(raw.nm) || undefined, g: txt(raw.g) || undefined, ok: raw.ok ? 1 : 0, tw: txt(raw.tw), zs: raw.zs == null ? undefined : pos(raw.zs), cd: raw.cd === null ? null : cleanCode(raw.cd) };
   };
   const mem = new Map(); let moved = '';
+  /* PATCH_P1632. Results that wait to be paid, in a place of their own: DUE, by entry and by the run's number. No window has a copy in memory, only what it still owes the store (owe: a result
+     to keep, or null for one that is done with): every reading and every write takes what lies there and adds that, so no window takes away what another one kept, also after the space was full.
+     A page of an older version, which empties its own list (du, in the entry) before it knows a result is not for it, never sees them. What such a page left in du is moved here whenever the
+     entries are read (boxes), and stays in the entry until it really lies here. MANY is only against rubbish: that many ends of runs while the cloud never once answers is days of play. */
+  const MANY = 200, owe = {}, resetOf = (id, all) => Math.max(...[mem.get(id), obj(all) && all[id]].map((r) => (r && r.L ? pos(r.L.z) : 0)));
+  const dues = () => {
+    let all = null; try { all = parse(localStorage.getItem(DUE)); } catch (_e) { /* a browser without a store: what is owed is all there is */ } if (!obj(all)) all = {};
+    const ids = keysOf(owe), box = ids.length ? get(BOX) : null;
+    ids.forEach((id) => { const o = obj(all[id]) ? all[id] : {}, z = resetOf(id, box); keysOf(owe[id]).forEach((run) => { const d = owe[id][run]; if (!d || pos(((d.who88 || [])[0] || [])[2]) < z) delete o[run]; else if (o[run] || keysOf(o).length < MANY) o[run] = d; }); if (keysOf(o).length) all[id] = o; else delete all[id]; });
+    return all;
+  };
+  const settle1632 = () => { const ids = keysOf(owe); if (!ids.length) return true; try { localStorage.setItem(DUE, canon(dues())); } catch (_e) { return false; } ids.forEach((id) => { delete owe[id]; }); return true; };   /* no room: tried again whenever the entries are read, each second at least */
+  const waits = (id) => { const o = dues()[id]; return keysOf(o).map((k) => o[k]).filter(obj); };
+  const wait = (id, runs) => { owe[id] = Object.assign(owe[id] || {}, runs); return settle1632(); };
+  const byRun = (list) => Object.fromEntries(list.filter((d) => obj(d) && d.run88).map((d) => [d.run88, d]));
+  const boxes = () => {
+    settle1632(); const all = get(BOX), left = keysOf(all).filter((id) => obj(all[id]) && Array.isArray(all[id].du) && all[id].du.length); if (!left.length) return all;
+    if (left.map((id) => wait(id, byRun(all[id].du))).pop()) { left.forEach((id) => { delete all[id].du; }); put(BOX, all); }
+    return all;
+  };
+  const entry = (rec, was) => (was && Array.isArray(was.du) && was.du.length ? { ...rec, du: was.du } : rec);   /* an entry written anew keeps the list that could not be moved yet */
   /* this page's copy and the stored one of the same entry. Another birth: its earnings went to a new name in another window, and this page's memory never brings them back */
   const pair = (id, rec, kept) => { if (rec && kept && rec.g && kept.g && rec.g !== kept.g) { if (live === id) { live = ''; moved = id; } return kept; } return joinRec(rec, kept); };
   const refresh = (key) => {   /* this page's copy joined with what other windows of this browser stored */
-    const all = get(BOX), rec = pair(key, mem.get(key), obj(all) ? cleanRec(all[key]) : null);
+    const all = boxes(), rec = pair(key, mem.get(key), obj(all) ? cleanRec(all[key]) : null);
     if (rec) mem.set(key, rec);
     return rec;
   };
   const store = (key, rec, over) => {
-    const all = get(BOX), box = obj(all) ? all : {};
+    const all = boxes(), box = obj(all) ? all : {};
     if (!over && box[key]) rec = pair(key, rec, cleanRec(box[key]));
-    mem.set(key, rec); box[key] = rec; put(BOX, box);
+    mem.set(key, rec); box[key] = over ? rec : entry(rec, box[key]); put(BOX, box);
     return rec;
   };
   const born = (name, z) => Object.assign(newRec(z), { nm: name, g: uid() });   /* an entry that knows nothing yet */
   const empty = (name) => Object.assign(born(name), { n0: 0, a0: 0 });
   /* The previous version had one entry for all spellings, without a name in it: it belongs to the one this browser played last under it. What the cloud had confirmed is a copy of the row (ok). */
   const adopt = () => {
-    const all = get(BOX), names = call(() => S._readLocalProfiles()) || {}; let n = 0;
+    const all = boxes(), names = call(() => S._readLocalProfiles()) || {}; let n = 0;
     if (obj(all)) keysOf(all).forEach((key) => {
       const rec = key.includes('~') || !obj(all[key]) || txt(all[key].nm) ? null : cleanRec(all[key]); if (!rec) return;
       const said = names[key] && txt(names[key].name), name = said && S.normalizeName(said).key === key ? said : key, id = idOf(key, name), had = id !== key && cleanRec(all[id]);
-      rec.nm = name; rec.ok = rec.L.b && rec.L.b.c ? 1 : 0; if (!had) rec.g = uid(); delete all[key]; all[id] = had ? joinRec(had, rec) : rec; n++;
+      rec.nm = name; rec.ok = rec.L.b && rec.L.b.c ? 1 : 0; if (!had) rec.g = uid(); delete all[key]; all[id] = entry(had ? joinRec(had, rec) : rec, all[id]); n++;
     });
     if (n) put(BOX, all);
   };
@@ -359976,7 +360100,7 @@ const Guest1513 = window.Guest1513 = (() => {
   const anew = (id) => { const h = heirs(); if (h[id]) { delete h[id]; put(HEIR, h); } };
   const elses = (id, box) => !obj(box[id]) || !!box[id].tw;
   const carry = (id) => {   /* after answer(): the save as it is now, with whatever Reset Progress it has had */
-    const all = get(BOX), h = heirs(), had = []; let rec = mem.get(id); const line = keysOf(h).filter((k) => h[k].includes(id)); if (!line.length) return rec;
+    const all = boxes(), h = heirs(), had = []; let rec = mem.get(id); const line = keysOf(h).filter((k) => h[k].includes(id)); if (!line.length) return rec;
     while (line.length) {
       const from = line.shift(), src = refresh(from); if (!src || src.ok || !goods(src)) { delete h[from]; continue; }
       if (from === here() || !src.tw || !h[from].slice(0, h[from].indexOf(id)).every((k) => elses(k, all || {}))) continue;   /* on screen again, or nobody knows yet: it waits */
@@ -359987,9 +360111,9 @@ const Guest1513 = window.Guest1513 = (() => {
       if (sum) e['m.' + as] = sum; L.e = e; L.n = nodes(L); if (L.b && L.b.q) L.p['x.' + as] = [L.b.q, '']; L.b = null; L.f = 0;
       owns.forEach((k) => { if (L.p[k] && !rec.L.p[k]) back1535(L, k, L.p[k][0]); });   /* that save owns it inside its lump sum */
       rec = joinRec(rec, Object.assign(newRec(), { w: src.w, L: Object.assign(L, { z }), u: src.u, eq: src.eq }));
-      const left = Object.assign(empty(src.nm), { tw: src.tw }); mem.set(from, left); if (obj(all)) all[from] = left; forget(from); had.push('"' + src.nm.slice(0, 16) + '"');   /* the older stores forget it too */
+      const left = Object.assign(empty(src.nm), { tw: src.tw }); mem.set(from, left); if (obj(all)) all[from] = entry(left, all[from]); forget(from); had.push('"' + src.nm.slice(0, 16) + '"');   /* the older stores forget it too */
     }
-    if (had.length) { touch(rec); mem.set(id, rec); if (obj(all)) { all[id] = rec; put(BOX, all); } }
+    if (had.length) { touch(rec); mem.set(id, rec); if (obj(all)) { all[id] = entry(rec, all[id]); put(BOX, all); } }
     put(HEIR, h); if (!had.length) return rec;
     say('What you earned as ' + had.join(' and ') + ' came along to "' + rec.nm.slice(0, 16) + '".'); return rec;
   };
@@ -360314,7 +360438,7 @@ const Guest1513 = window.Guest1513 = (() => {
     });
     wrap(window.ResetProgress77, 'executeFullReset', (f) => function () {
       const key = active();
-      if (key) { const old = refresh(key), z = Math.max(Date.now(), old.L.z + 1), rec = Object.assign(newRec(z), { nat: old.nat, nm: old.nm, g: old.g, ok: old.ok, tw: old.tw, zs: z }); rec.L.b = zeroBase(); touch(rec); store(key, rec, true); anew(key); }
+      if (key) { const old = refresh(key), z = Math.max(Date.now(), old.L.z + 1), rec = Object.assign(newRec(z), { nat: old.nat, nm: old.nm, g: old.g, ok: old.ok, tw: old.tw, zs: z }); rec.L.b = zeroBase(); touch(rec); const old1632 = waits(key).map((d) => [d.run88, null]); store(key, rec, true); wait(key, Object.fromEntries(old1632)); anew(key); }
       else if (plain()) { meet(); plainPut(plain(), { ...plainOf(plain()), z: baseZ = Math.max(Date.now(), baseZ + 1) }); }
       call(() => __PATCH_P1488.regen());
       return f.apply(this, arguments);
@@ -360329,10 +360453,11 @@ const Guest1513 = window.Guest1513 = (() => {
     /* PATCH_P1535, for the menu: whose is the save this name leads to, if it is somebody else's? The cloud says; a silent one leaves what this browser has read before. */
     taken: (key, name, ms) => { adopt(); const id = idOf(key, name), mine = refresh(id); if (mine && mine.ok) return ''; const all = get(BOX), near = mine && mine.tw || Object.keys(all || {}).filter((k) => k !== id && keyOf(k) === key && obj(all[k]) && all[k].ok).map((k) => all[k].nm)[0] || '';
       return sbClient ? within(lookup(key), ms).then((g) => { if (g.failed || g.late) return near; const theirs = other(g, name), r = theirs && refresh(id); if (r && r.tw !== theirs) { r.tw = theirs; store(id, r); } return theirs; }) : near; },
-    /* PATCH_P1535, for a result of a run: gen: the Reset Progress this save began after; hold: a result that comes before the cloud has said which that is; due: those it can be asked about now */
+    /* PATCH_P1535, for a result of a run: gen: the Reset Progress this save began after; hold: a result that comes before the cloud has said which that is; due: those it can be asked about now; drop: this one is done with */
     gen: () => { const r = active() && mem.get(here()); return r ? r.L.z : plain() ? plainOf(plain()).z : 0; }, known: () => !active() || known(mem.get(here())), kept: () => { const r = active() && mem.get(here()); return !!r && !!r.ok && !r.tw; },   /* kept: the row in the cloud is this save's */
-    hold: (d) => { const key = active(), r = key && refresh(key); if (r) { r.du = [...(r.du || []).filter((x) => x.run88 !== d.run88), d].slice(-4); store(key, r); } },
-    due: () => { const key = active(), r = key && refresh(key); /* PATCH_P1570: with what other windows were paid. Two windows may both hand one out: the second gets what is missing, nothing */ if (!r || !r.du || !r.du.length || !known(r)) return []; const d = r.du; r.du = []; store(key, r); return d; },
+    hold: (d) => { const key = active(); if (key && refresh(key)) wait(key, byRun([d])); }, waits: () => { const key = active(); return key && refresh(key) ? waits(key) : []; },
+    due: (can) => { const key = active(), r = key && refresh(key); /* PATCH_P1570: with what other windows were paid. Two windows may both ask for one: the second gets what is missing, nothing */ return r && known(r) ? waits(key).filter((d) => !can || can(d)) : []; },   /* PATCH_P1632: a look only, they stay until drop */
+    drop: (run) => { const key = active(); if (!key || full[BOX]) return; const all = boxes(), e = obj(all) && all[key]; if (e && Array.isArray(e.du)) { e.du = e.du.filter((d) => !d || d.run88 !== run); put(BOX, all); } wait(key, { [run]: null }); },   /* not while what it paid could not be stored */
     paid: (run) => { const key = active(), r = key && refresh(key); return r ? int(r.L.e[runKey(run)]) : plain() ? plainPaid(plain(), run) : 0; },   /* what this run has paid this profile, on any page or computer that has been heard */ state: (key) => engine(key || here()).state, joinRec, cleanRec };
   adopt();
 
