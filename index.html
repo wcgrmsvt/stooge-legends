@@ -274508,7 +274508,7 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
     const me870 = window.Game && Game.inRun && Game.getLocalUnit && Game.getLocalUnit(), nm870 = me870 && String(me870.name || '').toLowerCase();
     if (nm870 && p.text.toLowerCase().endsWith(' ' + nm870 + '!')) {
       const v = p.text.split(' ')[0].toLowerCase(), own = { spread: 'Spread from allies!', free: 'You’re trapped!', heal: 'Held! Keep casting!' /* PATCH_P1588: only Dooku's choke names a hero to heal */, shield: 'Use a defensive!' }[v];
-      if (own) p.text = own;
+      if (own) { p.all = p.text; p.text = own; }
     }
     age();
     const secs = p.secs != null ? Math.max(P.MIN_CD, Math.min(P.MAX_CD, p.secs)) : null;
@@ -274543,7 +274543,7 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
       P.stats.evicted++;
     }
     clearTimeout(row.outT);
-    const it = { text: p.text, key: p.key, type: p.type, secs, total: hold, left: hold * 1000, seq: ++seq, rec, cdShown: -1, leaving: false, at: now() };
+    const it = { text: p.text, all: p.all /* PATCH_P1588: what everybody else reads, if this player was named */, key: p.key, type: p.type, secs, total: hold, left: hold * 1000, seq: ++seq, rec, cdShown: -1, leaving: false, at: now() };
     row.item = it;
     const wrap = document.getElementById('dbm-warning');
     if (wrap) wrap.classList.remove('hidden');
@@ -274567,6 +274567,12 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
     it.secs = v; it.total = v; it.left = v * 1000;
     startCountdown(row, it);
     layout();
+  };
+  /* PATCH_P1588: other words on a line that is up. Its key, countdown and sound stay, so whatever clears it still does. No words given: what everybody else reads */
+  P.reword = (from, to) => {
+    const rows = P.rows.filter(r => r.item && !r.item.leaving && r.item.text === from && (to || r.item.all));
+    rows.forEach(r => { r.item.text = to || r.item.all; P.drawText(r, r.item.text); });
+    if (rows.length) layout();
   };
   P.dismiss = (key, why) => {
     const k = String(key || '').toLowerCase();
@@ -297939,7 +297945,9 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     P.heldSoon = (me) => {
       const b = me && S.key === 'dooku' && window.Game && Game.enemies.find((e) => e && e.alive && e.casting && /Force Choke/.test(e.casting.name || '')), c = b && b.casting;
       if (!c) { if (!MY.on || holdOf(me)) return false; if (MY.had && !MY.said) unread(); MY.on = false; return false; }
-      if (c.targetId ? c.targetId !== me.id : !c.name.endsWith('(' + me.name + ')')) { MY.on = false; return false; }
+      if (c.targetId !== me.id) { // somebody else of that name: they read what everybody reads. No id: a leader from before v2026.12.26.2, who holds nobody; they walk, and read what that version tells them
+        MY.on = false; try { window.__P790.reword('Held! Keep casting!', c.targetId ? null : 'Use a defensive!'); } catch (_e) {} return false;
+      }
       const e = c.total - c.remaining, now = performance.now(); if (!MY.on || e < MY.e - 0.5) Object.assign(MY, { on: true, t0: now - e * 1000, had: false, said: false, kept: false }); MY.e = e;
       const t = isClient() ? Math.max(e, (now - MY.t0) / 1000) : e, h = !!holdOf(me); if (h) MY.had = true; // between two worlds a guest's page counts on
       if (e < HO.UP) MY.kept = kept(me, HO.UP - e); else if (!MY.had && kept(me, 0)) MY.kept = true; if (MY.kept && !h) { unread(); return false; } // the host will not hold them: they walk on
