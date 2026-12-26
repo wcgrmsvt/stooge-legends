@@ -1,0 +1,40 @@
+Stooge Legends: music and sounds of Ron Sölözer's stadium that ask for a credit
+The game shows them under Settings, Credits.
+
+Trumpet, clarinet and cello notes by MTG (Music Technology Group, Universitat Pompeu Fabra), from the Good-sounds collection, https://freesound.org/people/MTG/
+licensed under Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/); changed and mixed into biome_ron_stadium.mp3.
+
+Flugelhorn and horns from "ChoraleBricks" by Balke, Berndt and Müller, https://zenodo.org/records/20849469
+licensed under Creative Commons Attribution 4.0; edited and mixed into biome_ron_stadium.mp3.
+
+"Slap on skin, sharp, hard, snap" by MattRuthSound, https://freesound.org/s/562056/
+licensed under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/); cut, slowed, filtered and layered into ron_ribs_tennis_1.mp3 to ron_ribs_tennis_3.mp3, and with the first of them into ron_victory_fx.mp3.
+
+"NPC/Player - Death Groans (Male)" by SoundBiterSFX, https://freesound.org/s/731506/
+licensed under Creative Commons Attribution 4.0; two groans cut out, slowed and levelled: ron_grunt_6.mp3, ron_grunt_7.mp3; his cry in ron_victory_fx.mp3; five for the people of the stadium, cut out, levelled and three of them slowed: ron_dies_man_*.mp3.
+
+"NPC/Player - Effort Grunts (Male)" by SoundBiterSFX, https://freesound.org/s/731509/
+licensed under Creative Commons Attribution 4.0; one breath cut out and levelled: ron_breath_baseliner.mp3.
+
+"Women being grabbed", https://freesound.org/s/345045/, "dying female", https://freesound.org/s/345049/, and "Female battle cries/grunts", https://freesound.org/s/264982/, by AmeAngelofSin
+licensed under Creative Commons Attribution 4.0; cut out and levelled: ron_dies_woman_a.mp3; ron_dies_woman_b.mp3, ron_dies_woman_d.mp3; ron_breath_server.mp3.
+
+"taiko1.aif" by whatsanickname4u, https://freesound.org/s/95624/
+licensed under Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/); cut, slowed, filtered and layered into ron_victory_fx.mp3 and ron_entrance_fx.mp3.
+
+"Industrial/Warehouse Lights Turn On Epic" by GaryQ, https://freesound.org/s/135434/
+licensed under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/); cut, slowed and layered into ron_entrance_fx.mp3.
+
+"Mercury Vapour Lamp ballast noise" by namikiri, https://freesound.org/s/522951/
+licensed under Creative Commons Attribution 4.0; cut, tuned, filtered and layered into ron_entrance_fx.mp3.
+
+"Shoe polishing - double wipe stroke" by 221098HariPotter, https://freesound.org/s/655567/
+licensed under Creative Commons Attribution 4.0; cut and filtered into ron_entrance_fx.mp3.
+
+Ron's voice (voice_ron_*.mp3, with the line he says when he is beaten, voice_ron_rematch.mp3), ron_grunt_1.mp3, ron_grunt_3.mp3 and the shouted words (ron_ref_*.mp3, ron_mine.mp3, ron_hey_*.mp3) were made with a voice tool (Qwen3-TTS, Alibaba Qwen team, Apache 2.0) from written descriptions.
+
+biome_ron_corridor_once.mp3, boss_ron_apex.mp3 and boss_ron_center_stage.mp3 were made with Gemini and edited. ron_victory_music.mp3, the song of his defeat, is our own edit of boss_ron_center_stage.mp3. The crowd in boss_ron_apex.mp3 is made of recordings in the public domain (CC0) by FoolBoyMedia and SEF7 on freesound.org.
+
+These files are made of recordings in the public domain (CC0) only: ron_back_*.mp3, ron_bag_*.mp3, ron_block_*.mp3, ron_boot_*.mp3, ron_bounce_*.mp3, ron_bunker_*.mp3, ron_chip_*.mp3, ron_cup_*.mp3, ron_dive_*.mp3, ron_drive_*.mp3, ron_flash.mp3, ron_kick_*.mp3, ron_land_*.mp3, ron_pass_*.mp3, ron_pull_football.mp3, ron_pull_golf.mp3, ron_pull_tennis.mp3, ron_pull_trophy.mp3, ron_ribs_football_*.mp3, ron_ribs_golf_*.mp3, ron_serve_*.mp3, ron_struck_*.mp3, ron_swish_*.mp3, ron_tennis_*.mp3, ron_torch.mp3, ron_torch_hum.mp3, ron_torch_on.mp3, ron_victory_heroes.mp3, ron_wall_*.mp3 and ron_whistle.mp3. The other recordings in ron_ribs_tennis_*.mp3, ron_victory_fx.mp3 and ron_entrance_fx.mp3, beside those named above, are in the public domain too. Thanks to their authors on freesound.org: EchoCinematics, saturdaysoundguy, 200221-WeanBekker, Aegersum, AslakHostaker, betostado99, cognito perceptu, csengeri, C-V, decembered, follytowers, jessepash, Johnmode, keirofinch, Khrinx, klangfabrik, kyles, leonelmail, lolamadeus, Lunardrive, qubodup, samueljustice00, SamsterBirdies, scarbelly25, Selector, TRP, xkeril, apothekerry, bassimat, bolkmar, Brsjak, clothespeg, cobwebjoe, Department64, dossantosbarbosa, drivr3joe, Firecat_the_potato_YT, Heosound, itinerantmonk108, itsadrizzit, jacklilley, jcampbe8, Kinoton, Marissrar, Nightflame, padpad, purchasing102, Rae_chuuu, rsellick, Scottrex05, SignatureSoundsOrg, SpliceSound, trexlasso, vckhaze, Wigglesworth, zazz.sound.design, deleted_user_7146007.
+
+The breaking scoreboard in ron_victory_fx.mp3 is made of recordings in the public domain (CC0) on freesound.org: sounds 155620, 721072, 187767, 342546, 415962, 703247 and 48980.
