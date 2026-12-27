@@ -1198,11 +1198,9 @@ body.mm-in #soulforge-modal :is(.text-indigo-200,.text-amber-300,.text-amber-200
 /* the stone and leather arrive softly instead of popping over the flat buttons; the struck logo fades in over the word one */
 #mm.mm-dressed :is(.mm-plate,.mm-big):before{animation:mmDress .5s ease-out both}@keyframes mmDress{from{opacity:0}}
 #mm #mm-logo img{animation:mmDress .6s ease-out both}
-#mm .mm-lb-row:not(.mm-lb-hdr){background:#0006;border:1px solid #000;box-shadow:inset 0 0 0 1px var(--mm-edge)}
-#mm .mm-lb-row.mm-lb-top1{background:#251c12;box-shadow:inset 0 0 0 1px var(--mm-edge2)}
-#mm .mm-lb-row.mm-lb-me{background:var(--mm-tab-fill);box-shadow:var(--mm-tab-edge);--mm-dim:var(--mm-ink)}
-#mm .mm-lb-you{background:var(--mm-gold);color:#120e0a}
-#mm .mm-lb-note{background:#231b11cc;border:1px solid var(--mm-edge2);color:var(--mm-gold)}
+#mm .mm-lb-row:not(.mm-lb-hdr){background:#0007}
+#mm .mm-lb-row.mm-lb-top1{background:#2c2114}
+#mm .mm-lb-row.mm-lb-me{background:var(--mm-tab-fill);--mm-dim:var(--mm-ink)}
 #mm #mm-st #mm-logo>b{font-size:184px;line-height:.9;letter-spacing:.03em}#mm #mm-st #mm-logo>b small{font-size:60px}
 /* tooltips are solid */
 #mm #mm-tip{background:#15110e;border:var(--mm-u-frame);box-shadow:0 8px 22px #000c}
@@ -1453,6 +1451,19 @@ body.practice1177 #end-modal:not(.hidden){z-index:2147483600!important}
 #mm .mm-k{height:38px;text-align:center!important;font:700 17px/38px var(--mm-font-body)!important;padding:0!important}#mm .mm-k.on{background:var(--mm-tab-fill);box-shadow:var(--mm-tab-edge);color:#fff}#mm .mm-k:disabled:not(.on){opacity:.4}#mm .mm-k.on:disabled{opacity:1}
 #mm #mm-kst{padding:12px 18px 0}#mm #mm-kst div{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #ffffff0d;font-size:17px;color:var(--mm-dim)}#mm #mm-kst div:last-child{border:0}#mm #mm-kst b{font-variant-numeric:tabular-nums;color:var(--mm-bright)}
 #mm #mm-notes{position:absolute;left:16px;right:16px;bottom:18px;display:grid;gap:8px}#mm .mm-note{padding:7px 12px;font-size:15px;line-height:20px;border-left:3px solid var(--mm-accent);background:#0006}#mm .mm-note b{display:block;color:var(--mm-gold);font-size:16px;line-height:19px}#mm .mm-note span{display:block;height:20px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#mm .mm-note.mm-nx span{height:40px;white-space:pre-line}#mm .mm-note.mm-an span{height:100px;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5}/* PATCH_P991: fixed heights, so the notes never climb into the stats. PATCH_P992d: five lines, the room the longest anomaly takes with its portal line (measured at 1080 and 720); still one fixed height. PATCH_P999d: Next unlock takes two lines (the look, then what it takes), 20 px of the 36 px gap above the notes */
+/* PATCH_P1646. No letter of the dungeon panel under 12 px on a small window: the stage is drawn at two thirds at 1280x720, so its words grow there. --more is 0 from 1600x900 up
+   (nothing changes) and 3px at 1280x720; notes, rows and gaps give up a little padding for it, so the longest anomaly still ends under the Practice button. */
+#mm #mm-pdun{--more:clamp(0px,15px - 18*min(100vw/1920,100vh/1080),3px)}
+#mm #mm-pdun #mm-kt{font-size:calc(15px + var(--more))}
+#mm #mm-pdun .mm-k{font-size:calc(17px + var(--more)/3)!important}
+#mm #mm-pdun #mm-kst div{font-size:calc(17px + var(--more)/3)}
+#mm #mm-pdun.mm-can-train:not(.mm-training) #mm-kst div{padding:calc(5px - var(--more)/3) 0}
+#mm.mm-a #mm-pdun.mm-can-train:not(.mm-training) #mm-kst div{padding:3px 0}
+#mm #mm-pdun #mm-notes{gap:calc(8px - var(--more)*2/3);bottom:calc(18px - var(--more)*4/3)}
+#mm #mm-pdun #mm-notes .mm-note{padding:calc(7px - var(--more)*2/3) calc(12px - var(--more)*2/3);font-size:calc(15px + var(--more));line-height:calc(20px + var(--more)/3)}
+#mm #mm-pdun #mm-notes .mm-note b{font-size:calc(16px + var(--more)*2/3);line-height:calc(19px + var(--more)/3)}
+#mm #mm-pdun.mm-training #mm-kst .mm-pr-name{font-size:calc(17px + var(--more)/3)}
+#mm #mm-pdun.mm-training #mm-kst :is(small,.mm-pr-actions button){font-size:calc(16px + var(--more)*2/3)}
 #mm #mm-lock{position:absolute;left:1606px;top:960px;width:290px;height:96px;font-size:25px;letter-spacing:.01em}
 #mm #mm-why{position:absolute;left:1606px;top:924px;width:290px;height:32px;line-height:32px;text-align:center;font-size:16px;font-weight:600;color:var(--mm-gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* skins */
@@ -1568,30 +1579,36 @@ body.practice1177 #end-modal:not(.hidden){z-index:2147483600!important}
 /* P1002 three presets: the preset row is a labelled row like Detail and the nameplate rows (label column, then three) */
 #mm #mm-frpre{grid-template-columns:150px repeat(3,1fr);align-items:center}#mm #mm-frpre>span{font-size:17px}
 #mm #mm-frl .mm-set{grid-template-columns:150px repeat(3,1fr)}
-/* PATCH_P1117: Leaderboard modal layout (fixed 1920x1080 stage coordinates) */
-#mm #mm-mbox.mm-lb{width:860px;max-height:920px;padding:28px 38px 30px}
-/* PATCH_P1581. The season button stands on the middle line, as wide as Refresh, and keeps its size when it changes its words. */
-#mm .mm-lb-top{display:grid;grid-template-columns:1fr 140px 1fr;align-items:center;gap:12px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #ffffff12}
-#mm .mm-lb-sub{font-size:15px;color:var(--mm-dim)}
-#mm .mm-lb-top .mm-btn{width:140px;height:36px;padding:0;font-size:15px}
-#mm .mm-lb-top .mm-btn:last-child{justify-self:end}
-/* PATCH_P1581. A list of ten and what stands there while it loads are equally high, so the buttons above stay under the mouse. */
-#mm .mm-lb-list{display:flex;flex-direction:column;gap:6px;min-height:550px}
-#mm .mm-lb-row{display:grid;grid-template-columns:54px minmax(150px,1.15fr) minmax(220px,1.45fr) 74px 132px;align-items:center;gap:12px;min-height:46px;padding:6px 14px;font-size:16px}
-#mm .mm-lb-hdr{min-height:30px;padding:2px 14px 6px;font:700 13px var(--mm-font-title);letter-spacing:.08em;text-transform:uppercase;color:var(--mm-dim)}
-#mm .mm-lb-rk{font:800 17px var(--mm-font-title);color:var(--mm-gold);font-variant-numeric:tabular-nums}
-#mm .mm-lb-nm{font-weight:700;color:var(--mm-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:8px;min-width:0}
-#mm .mm-lb-nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#mm .mm-lb-you{flex:none;font:700 11px/1 var(--mm-font-body);letter-spacing:.06em;text-transform:uppercase;padding:3px 6px;border-radius:3px}
-#mm .mm-lb-rc{color:var(--mm-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#mm .mm-lb-ks{font:800 16px var(--mm-font-body);text-align:right;font-variant-numeric:tabular-nums;color:var(--mm-gold)}
-#mm .mm-lb-tm{font:600 16px var(--mm-font-body);text-align:right;font-variant-numeric:tabular-nums;color:var(--mm-bright);white-space:nowrap}
-#mm .mm-lb-tm small{font-size:14px;color:var(--mm-dim);font-weight:500}
-#mm .mm-lb-sep{margin:12px 0 8px;padding-top:10px;border-top:1px solid #ffffff16;font:700 13px var(--mm-font-title);letter-spacing:.08em;text-transform:uppercase;color:var(--mm-gold)}
-#mm .mm-lb-state{display:flex;flex-direction:column;justify-content:center;min-height:550px;padding:44px 24px;text-align:center;font-size:18px;line-height:1.5;color:var(--mm-dim)}
-#mm .mm-lb-state b{display:block;font:700 21px var(--mm-font-title);color:var(--mm-bright);margin-bottom:8px}
-#mm .mm-lb-note{margin-top:14px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:15px}
-#mm .mm-lb-note .mm-btn{height:36px;padding:0 16px;font-size:15px;flex:none}
+/* PATCH_P1117, PATCH_P1613: the leaderboard (fixed 1920x1080 stage coordinates). Nothing under 18 px, which is 12 at 1280x720. Every part has its room whether it is filled or not. */
+#mm #mm-mbox.mm-lb{width:1010px;max-height:1000px;padding:28px 38px 28px}#mm #mm-mbox.mm-lb #mm-mt{padding-left:3px}#mm #mm-mbox.mm-lb #mm-mb{padding:10px;margin:-6px}
+#mm .mm-lb-head{display:flex;gap:8px;height:66px;margin-bottom:16px}#mm .mm-lb-steps{display:flex;gap:8px}
+#mm .mm-lb-head .mm-btn{height:66px;padding:0;font-size:18px;width:104px;flex:none}
+#mm .mm-lb-head #mm-lb-dates{width:346px;display:flex;flex-direction:column;justify-content:center;gap:4px;line-height:1.1}
+#mm #mm-lb-name{font:700 22px/1.1 var(--mm-font-body);color:var(--mm-bright);font-variant-numeric:tabular-nums}
+#mm #mm-lb-state{font-size:18px;color:var(--mm-dim);font-weight:500}#mm #mm-lb-state:empty{display:none}#mm #mm-lb-dates.on #mm-lb-state{color:var(--mm-ink)}
+#mm .mm-lb-reset{flex:1;display:flex;flex-direction:column;justify-content:center;gap:4px;text-align:right;font-size:18px;line-height:1.1;color:var(--mm-ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+#mm .mm-lb-reset p{margin:0}#mm .mm-lb-reset b{font-size:22px;color:var(--mm-bright);margin-left:2px}#mm .mm-lb-reset b:empty{margin:0}
+#mm #mm-lb-body{height:550px}
+#mm #mm-lb-mine{height:46px;margin:12px 0}
+#mm .mm-lb-list{display:flex;flex-direction:column;gap:6px}
+#mm .mm-lb-row{display:grid;grid-template-columns:44px 330px minmax(0,1fr) 60px 150px;align-items:center;gap:12px;height:46px;padding:0 14px;font-size:18px}
+#mm .mm-lb-hdr{height:30px;font:600 18px var(--mm-font-body);color:var(--mm-dim)}#mm .mm-lb-hdr span:nth-child(n+4){text-align:right}
+#mm .mm-lb-rk{font-weight:700;color:var(--mm-gold);font-variant-numeric:tabular-nums}
+#mm .mm-lb-nm{font-weight:700;color:var(--mm-bright);white-space:nowrap;display:flex;align-items:baseline;gap:10px;min-width:0}
+#mm .mm-lb-you{flex:none;font:700 18px var(--mm-font-body);color:var(--mm-gold)}
+#mm .mm-lb-rc{color:var(--mm-ink);white-space:nowrap}
+#mm .mm-lb-ks{font-weight:700;text-align:right;font-variant-numeric:tabular-nums;color:var(--mm-gold)}
+#mm .mm-lb-tm{font-weight:600;text-align:right;font-variant-numeric:tabular-nums;color:var(--mm-bright);white-space:nowrap}
+#mm .mm-lb-tm small{font-size:18px;color:var(--mm-dim);font-weight:500}
+#mm .mm-lb-state{display:flex;flex-direction:column;justify-content:center;height:550px;padding:0 60px;text-align:center;font-size:18px;line-height:1.5;color:var(--mm-dim)}
+#mm .mm-lb-state b{display:block;font:700 24px var(--mm-font-title);color:var(--mm-bright);margin-bottom:8px}
+#mm .mm-lb-note,#mm .mm-lb-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;height:46px;font-size:18px;color:var(--mm-ink)}
+#mm .mm-lb-note .mm-btn,#mm .mm-lb-foot .mm-btn{height:46px;width:150px;padding:0;font-size:18px;flex:none}
+#mm .mm-lb-pick{height:612px;margin:0 -10px;padding:0 10px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--mm-edge2) transparent}
+#mm .mm-lb-pick h3{margin:0 0 6px;font:700 20px/28px var(--mm-font-body);color:var(--mm-bright);font-variant-numeric:tabular-nums lining-nums}
+#mm .mm-lb-pick>div{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+#mm .mm-lb-pick .mm-btn{height:44px;padding:0 6px;font-size:18px;display:flex;align-items:center;justify-content:center;gap:8px;font-variant-numeric:tabular-nums}
+#mm .mm-lb-pick em{font-style:normal;color:var(--mm-gold)}
 
 /* P1245. Named window placement and magnification. */
 html body [data-hud-fit]{
@@ -3568,7 +3585,7 @@ html body #win-party[data-hud-fit]:not([data-hud-grab]){zoom:var(--z);scale:1!im
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
       <small id="mm-observe">Online games may be observed by the admin</small>
-      <small id="mm-version">v2026.12.27.2</small>
+      <small id="mm-version">v2026.12.28.1</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -3621,7 +3638,7 @@ html body #win-party[data-hud-fit]:not([data-hud-grab]){zoom:var(--z);scale:1!im
     <div id="mm-toast"></div>
   </div>
 </div>
-<i hidden class="on mm-a mm-ab mm-abd mm-abs mm-abx mm-accent mm-acquired mm-action-size mm-acts mm-affixes mm-ai mm-aid mm-aim mm-aim-hub mm-aim-rim mm-alert-glow mm-alive mm-ally mm-ally-cast mm-ally-effects mm-ally-life mm-ally-stopped mm-ally-title mm-alt mm-an mm-arcana mm-arr mm-arrange mm-arranging mm-arrow mm-art mm-artwork mm-ash-order mm-back mm-back-label mm-bands mm-banner-size mm-bar mm-bar-end mm-bar-start mm-bar-track mm-base-look mm-bg mm-big mm-big-focus-cut mm-boss mm-boss-head mm-boss-life mm-boss-size mm-boundary mm-bright mm-brightness-sel mm-bst mm-btn mm-build mm-busy mm-button-fill mm-c mm-call mm-can-train mm-car mm-card mm-cast mm-cb mm-cbb mm-cbi mm-cbl mm-cblk mm-cbm mm-cbx mm-cd-edge mm-chip mm-choice mm-cleanse mm-clock-armed mm-code mm-codew mm-codex mm-cooling mm-copied mm-count mm-cpy mm-credits mm-danger mm-dark mm-depart mm-destination mm-digits mm-dim mm-dng mm-done mm-dots mm-dps mm-dressed mm-duration mm-edge mm-edge2 mm-effect mm-effect-head mm-elapsed mm-em mm-ember mm-ember-fall mm-ember-rise mm-ember-turn mm-embers mm-emblem mm-end mm-enemy mm-engraved mm-err mm-f mm-face-ring mm-facet mm-faint mm-field mm-fig mm-fight-bevel mm-fight-dim mm-fight-hide mm-fight-hot mm-fight-ink mm-fight-letter mm-fight-line mm-fight-portrait mm-fight-rim mm-fight-section mm-fight-tip mm-fight-title mm-fight-well mm-figures mm-fill mm-filt mm-finale mm-find mm-fit-name mm-fl mm-focus-cut mm-font-body mm-font-data mm-font-title mm-fradv mm-fradvb mm-frb mm-frdev mm-frgo mm-friend mm-friend-name mm-frl mm-frm mm-frpre mm-frpv mm-frpvw mm-frr mm-frs mm-frsay mm-frsub mm-frtest mm-frveil mm-fs mm-gains mm-game mm-games mm-gap mm-gate mm-gd mm-gh mm-gilt mm-go mm-gold mm-grid mm-grid-reset mm-grid-snap mm-grid-tools mm-grip mm-grip-dot mm-hascb mm-hc mm-head mm-healer mm-held mm-hglow mm-hhead mm-hide mm-hn mm-home mm-home-actions mm-host mm-hot mm-hover-health mm-hr mm-hub mm-hud mm-hud-hint mm-hud-scale mm-hudtag mm-hurt mm-ico mm-icon mm-icon-sz mm-in mm-info mm-ink mm-ink-edge mm-interrupt mm-irace mm-iskin mm-join mm-k mm-key-frame mm-kk mm-knob mm-knob-angle mm-knob-edge mm-ks mm-kst mm-ksw mm-kt mm-last mm-last-edge mm-late mm-lb mm-lb-hdr mm-lb-ks mm-lb-list mm-lb-me mm-lb-nm mm-lb-note mm-lb-rc mm-lb-rk mm-lb-row mm-lb-sep mm-lb-state mm-lb-sub mm-lb-tm mm-lb-top mm-lb-top1 mm-lb-you mm-lc mm-ld mm-ldin mm-ldp mm-level mm-levels mm-line mm-link mm-lit mm-live mm-lk mm-lkd mm-lock mm-locked mm-log mm-logo mm-long mm-lord mm-mana mm-mb mm-mbox mm-me mm-med mm-mem mm-metal mm-metal-shadow mm-meter-total mm-mhead mm-milestones mm-min mm-modal mm-mode mm-moving mm-mt mm-muted mm-mx mm-n mm-n5 mm-n6 mm-n7 mm-n8 mm-n9 mm-name mm-name-white mm-nameback mm-namebox mm-namego mm-namehint mm-new mm-nm mm-nm2 mm-nml mm-no-cast mm-note mm-notes mm-nx mm-observe mm-off mm-ok mm-old mm-on mm-open mm-opening mm-option-defaults mm-option-title mm-options mm-options-body mm-ours mm-pabs mm-packed mm-page-size mm-pan mm-panel mm-panel-art mm-panel2 mm-party mm-party-heads mm-party-size mm-pause-quit mm-pause-settings mm-pause-title mm-pauser mm-pchat mm-pdun mm-pet-row mm-pgrid mm-ph mm-ph2 mm-pick mm-picking mm-pinfo mm-ping mm-place-find mm-places mm-plain mm-plate mm-plate-name mm-plate-shadow mm-play mm-play-size mm-playb mm-por mm-portrait mm-portrait-display mm-pparty mm-pr-actions mm-pr-name mm-practice mm-predressed mm-primary-art mm-pv mm-quarry mm-r mm-r-dps mm-r-healer mm-r-support mm-r-tank mm-races mm-rank-four mm-rc mm-reply mm-reply-bottom mm-reply-width mm-reply-x mm-res mm-reset-ask mm-reset-detail mm-reset-title mm-resume-size mm-rh mm-rl mm-role mm-role-edge mm-room mm-roomcode mm-route-head mm-row mm-row2 mm-rule mm-rw mm-s1 mm-s2 mm-s3 mm-saved mm-say mm-scene mm-score-choices mm-scr mm-seats mm-section-size mm-seg mm-sel mm-set mm-setting mm-settings-layer mm-settings-title mm-setup mm-shade mm-shade-in mm-shards mm-shared-settings mm-shd mm-side mm-sil mm-sk mm-slide mm-slim mm-slot-fill mm-slot-line mm-slot-rim mm-slot-shadow mm-small-relief mm-st mm-st2 mm-stage mm-stagecard mm-stamp mm-stamp-icon mm-stamps mm-step mm-stepper mm-steps mm-stl mm-stone-art mm-stop mm-stopped mm-support mm-sync mm-sys mm-t1 mm-t2 mm-t3 mm-t4 mm-tab mm-tab-edge mm-tab-fill mm-tab-hover mm-tank mm-target-time mm-tck mm-tg mm-thumb mm-tiers mm-tight mm-time mm-tip mm-tip-icon mm-title mm-title-fill mm-title-paint mm-title-plate mm-title-relief mm-title-size mm-title-weight mm-toast mm-tools mm-torches mm-track mm-train mm-train-link mm-training mm-trim mm-trim-fill mm-trim-shadow mm-tsm mm-two mm-u mm-u-blades mm-u-clasp mm-u-eddy mm-u-ember mm-u-faces mm-u-fittings mm-u-frame mm-u-hide mm-u-home mm-u-horns mm-u-key mm-u-plate mm-u-plates mm-u-red mm-u-ring mm-u-targets mm-unit mm-unit-head mm-unit-life mm-unit-stack mm-up mm-urgent mm-veil mm-version mm-vital mm-wait mm-well mm-well-line mm-who mm-whoname mm-why mm-wide mm-win mm-win-in mm-window-fill mm-window-shadow mm-wn mm-world mm-world-colour mm-world-edge mm-world-font mm-world-ground mm-worn mm-x"></i>
+<i hidden class="on mm-a mm-ab mm-abd mm-abs mm-abx mm-accent mm-acquired mm-action-size mm-acts mm-affixes mm-ai mm-aid mm-aim mm-aim-hub mm-aim-rim mm-alert-glow mm-alive mm-ally mm-ally-cast mm-ally-effects mm-ally-life mm-ally-stopped mm-ally-title mm-alt mm-an mm-arcana mm-arr mm-arrange mm-arranging mm-arrow mm-art mm-artwork mm-ash-order mm-back mm-back-label mm-bands mm-banner-size mm-bar mm-bar-end mm-bar-start mm-bar-track mm-base-look mm-bg mm-big mm-big-focus-cut mm-boss mm-boss-head mm-boss-life mm-boss-size mm-boundary mm-bright mm-brightness-sel mm-bst mm-btn mm-build mm-busy mm-button-fill mm-c mm-call mm-can-train mm-car mm-card mm-cast mm-cb mm-cbb mm-cbi mm-cbl mm-cblk mm-cbm mm-cbx mm-cd-edge mm-chip mm-choice mm-cleanse mm-clock-armed mm-code mm-codew mm-codex mm-cooling mm-copied mm-count mm-cpy mm-credits mm-danger mm-dark mm-depart mm-destination mm-digits mm-dim mm-dng mm-done mm-dots mm-dps mm-dressed mm-duration mm-edge mm-edge2 mm-effect mm-effect-head mm-elapsed mm-em mm-ember mm-ember-fall mm-ember-rise mm-ember-turn mm-embers mm-emblem mm-end mm-enemy mm-engraved mm-err mm-f mm-face-ring mm-facet mm-faint mm-field mm-fig mm-fight-bevel mm-fight-dim mm-fight-hide mm-fight-hot mm-fight-ink mm-fight-letter mm-fight-line mm-fight-portrait mm-fight-rim mm-fight-section mm-fight-tip mm-fight-title mm-fight-well mm-figures mm-fill mm-filt mm-finale mm-find mm-fit-name mm-fl mm-focus-cut mm-font-body mm-font-data mm-font-title mm-fradv mm-fradvb mm-frb mm-frdev mm-frgo mm-friend mm-friend-name mm-frl mm-frm mm-frpre mm-frpv mm-frpvw mm-frr mm-frs mm-frsay mm-frsub mm-frtest mm-frveil mm-fs mm-gains mm-game mm-games mm-gap mm-gate mm-gd mm-gh mm-gilt mm-go mm-gold mm-grid mm-grid-reset mm-grid-snap mm-grid-tools mm-grip mm-grip-dot mm-hascb mm-hc mm-head mm-healer mm-held mm-hglow mm-hhead mm-hide mm-hn mm-home mm-home-actions mm-host mm-hot mm-hover-health mm-hr mm-hub mm-hud mm-hud-hint mm-hud-scale mm-hudtag mm-hurt mm-ico mm-icon mm-icon-sz mm-in mm-info mm-ink mm-ink-edge mm-interrupt mm-irace mm-iskin mm-join mm-k mm-key-frame mm-kk mm-knob mm-knob-angle mm-knob-edge mm-ks mm-kst mm-ksw mm-kt mm-last mm-last-edge mm-late mm-lb mm-lb-at mm-lb-back mm-lb-body mm-lb-dates mm-lb-foot mm-lb-hdr mm-lb-head mm-lb-ks mm-lb-lead mm-lb-left mm-lb-list mm-lb-me mm-lb-mine mm-lb-name mm-lb-nm mm-lb-note mm-lb-on mm-lb-pick mm-lb-rc mm-lb-reset mm-lb-rk mm-lb-row mm-lb-state mm-lb-steps mm-lb-tm mm-lb-top1 mm-lb-you mm-lc mm-ld mm-ldin mm-ldp mm-level mm-levels mm-line mm-link mm-lit mm-live mm-lk mm-lkd mm-lock mm-locked mm-log mm-logo mm-long mm-lord mm-mana mm-mb mm-mbox mm-me mm-med mm-mem mm-metal mm-metal-shadow mm-meter-total mm-mhead mm-milestones mm-min mm-modal mm-mode mm-moving mm-mt mm-muted mm-mx mm-n mm-n5 mm-n6 mm-n7 mm-n8 mm-n9 mm-name mm-name-white mm-nameback mm-namebox mm-namego mm-namehint mm-new mm-nm mm-nm2 mm-nml mm-no-cast mm-note mm-notes mm-nx mm-observe mm-off mm-ok mm-old mm-on mm-open mm-opening mm-option-defaults mm-option-title mm-options mm-options-body mm-ours mm-pabs mm-packed mm-page-size mm-pan mm-panel mm-panel-art mm-panel2 mm-party mm-party-heads mm-party-size mm-pause-quit mm-pause-settings mm-pause-title mm-pauser mm-pchat mm-pdun mm-pet-row mm-pgrid mm-ph mm-ph2 mm-pick mm-picking mm-pinfo mm-ping mm-place-find mm-places mm-plain mm-plate mm-plate-name mm-plate-shadow mm-play mm-play-size mm-playb mm-por mm-portrait mm-portrait-display mm-pparty mm-pr-actions mm-pr-name mm-practice mm-predressed mm-primary-art mm-pv mm-quarry mm-r mm-r-dps mm-r-healer mm-r-support mm-r-tank mm-races mm-rank-four mm-rc mm-reply mm-reply-bottom mm-reply-width mm-reply-x mm-res mm-reset-ask mm-reset-detail mm-reset-title mm-resume-size mm-rh mm-rl mm-role mm-role-edge mm-room mm-roomcode mm-route-head mm-row mm-row2 mm-rule mm-rw mm-s1 mm-s2 mm-s3 mm-saved mm-say mm-scene mm-score-choices mm-scr mm-seats mm-section-size mm-seg mm-sel mm-set mm-setting mm-settings-layer mm-settings-title mm-setup mm-shade mm-shade-in mm-shards mm-shared-settings mm-shd mm-side mm-sil mm-sk mm-slide mm-slim mm-slot-fill mm-slot-line mm-slot-rim mm-slot-shadow mm-small-relief mm-st mm-st2 mm-stage mm-stagecard mm-stamp mm-stamp-icon mm-stamps mm-step mm-stepper mm-steps mm-stl mm-stone-art mm-stop mm-stopped mm-support mm-sync mm-sys mm-t1 mm-t2 mm-t3 mm-t4 mm-tab mm-tab-edge mm-tab-fill mm-tab-hover mm-tank mm-target-time mm-tck mm-tg mm-thumb mm-tiers mm-tight mm-time mm-tip mm-tip-icon mm-title mm-title-fill mm-title-paint mm-title-plate mm-title-relief mm-title-size mm-title-weight mm-toast mm-tools mm-torches mm-track mm-train mm-train-link mm-training mm-trim mm-trim-fill mm-trim-shadow mm-tsm mm-two mm-u mm-u-blades mm-u-clasp mm-u-eddy mm-u-ember mm-u-faces mm-u-fittings mm-u-frame mm-u-hide mm-u-home mm-u-horns mm-u-key mm-u-plate mm-u-plates mm-u-red mm-u-ring mm-u-targets mm-unit mm-unit-head mm-unit-life mm-unit-stack mm-up mm-urgent mm-veil mm-version mm-vital mm-wait mm-well mm-well-line mm-who mm-whoname mm-why mm-wide mm-win mm-win-in mm-window-fill mm-window-shadow mm-wn mm-world mm-world-colour mm-world-edge mm-world-font mm-world-ground mm-worn mm-x"></i>
 <script id="mm-early">
 /* PATCH_P971 (early part): runs before the game has loaded. Scales the stage, starts the Home scene, shows the name screen
    (with the last name filled in) and keeps the player's click or typed name until the game is ready (menu.js takes over). */
@@ -6187,7 +6204,7 @@ window.Cast1543 = (() => {
   function hear(e, c, at) {
     const k = known.get(e);
     if (!c) { if (k && k.over == null) k.over = fight(); return null; }
-    if (!k || k.over != null || k.cast.name !== c.name || k.cast.total !== c.total || c.remaining > k.heard + 0.02) known.set(e, { no: ++count, cast: c, heard: c.remaining, said: false, over: null, lo: 1, hi: 1, mid: 1, from: { at, left: c.remaining }, was: { at, left: c.remaining } });
+    if (!k || k.over != null || k.cast.name !== c.name || k.cast.total !== c.total || c.remaining > k.heard + 0.02) known.set(e, { no: ++count, cast: c, born: worlds, heard: c.remaining, said: false, over: null, lo: 1, hi: 1, mid: 1, from: { at, left: c.remaining }, was: { at, left: c.remaining } });
     else {
       k.cast = c; k.heard = c.remaining;
       if (at > k.was.at) {
@@ -6202,8 +6219,13 @@ window.Cast1543 = (() => {
   }
   /* The cast a warning belongs to: { e, no }. null = the warning is of something else. 'over' = it is of a cast that has ended or was broken off.
      'soon' = a guest has not heard of that cast yet. With quiet, one like it was called already or has just ended: this is a repeat of that call, or the
-     next cast's. Nothing is drawn until the next worlds tell. look = only to know; the cast does not count as called. */
-  function find(title, look) {
+     next cast's. Nothing is drawn until the next worlds tell. look = only to know; the cast does not count as called.
+     PATCH_P1637. A guest can know of a cast without having read its warning: it was lost, or they joined after it. Then the next warning of that name may be
+     a newer cast's that no world has brought yet. The seconds a warning says are what the host showed as it went out, so they fit the cast it is of
+     (fits). One that fits only badly waits up to two worlds for a cast nobody had heard of when it came (since); after that it is a late warning of the known
+     cast if it says more than that has left, and is dropped if it says less. since, until = when it came and how long it waits, for one that asks again. */
+  const fits = (says, k) => !Number.isFinite(says) || (says < k.heard + 0.1 && says > k.heard - 0.3);
+  function find(title, look, since = worlds, until = 0) {
     const is = whose(title);
     if (!is) return null;
     if (chosen) return left(chosen) == null ? 'over' : chosen;   /* the caller has said which cast it is */
@@ -6214,6 +6236,13 @@ window.Cast1543 = (() => {
       if (k.over != null || !e.alive || (guest() ? k.said : !c)) { if (fight() - (k.over ?? fight()) < 3) ended = true; continue; }
       const now = guest() ? k.cast : k.view, at = (k.said ? 1 : 0) - now.remaining / now.total;   /* one that has not been called yet, then the youngest */
       if (!best || at < best.at) best = { e, k, at };
+    }
+    if (best && guest() && best.k.born < since) {
+      const says = parseFloat((TIME.exec(String(title)) || [])[1]);
+      if (!fits(says, best.k)) {
+        if (!until || worlds < until) return { soon: until || worlds + 2, quiet: true };
+        if (says < best.k.heard) return 'over';
+      }
     }
     if (best) { if (!look) best.k.said = true; return { e: best.e, no: best.k.no }; }
     return guest() ? { soon: worlds + 3, quiet: ended } : 'over';
@@ -8070,37 +8099,35 @@ window.Settings1441 = (() => {
          timer           seconds to beat for a timed run
          shards          Soul Shards for a timed full clear, before any vault / shrine / bounty bonus
          old             the original keystone this one is as hard as (17, 18: past the original top) */
-    /* PATCH_P1115_THIRD_MYTHIC_CRUNCH (supersedes PATCH_P891/P892/P895/P1017 table rows & thresholds):
-       Third mythic crunch: every selectable keystone becomes as hard as the next one up was
-       (new 1=old 3, new 3=old 5, new 5=old 8, new 8=old 10, new 10=old 12, new 12=old 15;
-       new 15 is ~4% more enemy HP and damage than new 12). Soul Shard rewards, unlock levels,
-       and prices are untouched. All keystone-gated rules shift down one step to match. */
+    /* PATCH_P1115_THIRD_MYTHIC_CRUNCH moved every key one step up, P1201 added +16 to +20, P1304 flattened health above +12.
+       PATCH_P1646_FOURTH_MYTHIC_CRUNCH: every selectable keystone is again as hard as the next one up was
+       (new 1=old 3, 3=5, 5=8, 8=10, 10=12, 12=15, 15=16, 16=17, 17=18, 18=19, 19=20; new 20 is one more step of the
+       same size, 0.02 health and 2% direct damage). Time limits, Soul Shards, prices, unlocks (+15 is the last), saves and leaderboard
+       entries stay with the number on the key. Every rule that starts at a key moved down with it.
+       Check: demos/race_ng/qa/crunch1646.js compares each number and rule with the page from before. */
     const KEYSTONE891 = (() => {
       const keys = Object.freeze([1, 3, 5, 8, 10, 12, 15, 16, 17, 18, 19, 20]);
       const TABLE = {
         //     hp    dmg   aoe   timer shards old
-        1:  [  3.64, 3.39, 2.62, 1800, 160,  8 ],
-        2:  [  3.90, 3.53, 2.71, 1060, 185,  9 ],
-        3:  [  4.15, 3.66, 2.80, 1680, 210, 10 ],
-        4:  [  4.75, 3.97, 3.00, 1125, 235, 11 ],
-        5:  [  5.34, 4.28, 3.20, 1560, 260, 12 ],
-        6:  [  5.71, 4.72, 3.47, 1200, 285, 13 ],
-        7:  [  6.08, 5.16, 3.73, 1230, 310, 15 ],
-        8:  [  6.45, 5.60, 4.00, 1440, 335, 16 ],
-        9:  [  7.10, 5.90, 4.15, 1305, 365, 17 ],
-        10: [  7.74, 6.20, 4.30, 1380, 400, 17 ],
-        11: [  7.90, 7.00, 4.60, 1395, 465, 18 ],
-        12: [  8.05, 7.80, 4.90, 1290, 540, 18 ],
-        // P1304: taper health above +12, keeping damage and rewards independent.
-        13: [  8.10, 7.90, 4.97, 1450, 615, 18 ],
-        14: [  8.15, 8.01, 5.03, 1460, 695, 19 ],
-        15: [  8.20, 8.11, 5.10, 1200, 780, 19 ]
+        1:  [  4.15, 3.66, 2.80, 1800, 160, 10 ],
+        2:  [  4.75, 3.97, 3.00, 1060, 185, 11 ],
+        3:  [  5.34, 4.28, 3.20, 1680, 210, 12 ],
+        4:  [  5.90, 4.94, 3.60, 1125, 235, 14 ],
+        5:  [  6.45, 5.60, 4.00, 1560, 260, 16 ],
+        6:  [  6.88, 5.80, 4.10, 1200, 285, 16 ],
+        7:  [  7.31, 6.00, 4.20, 1230, 310, 17 ],
+        8:  [  7.74, 6.20, 4.30, 1440, 335, 17 ],
+        9:  [  7.90, 7.00, 4.60, 1305, 365, 18 ],
+        10: [  8.05, 7.80, 4.90, 1380, 400, 18 ],
+        11: [  8.13, 7.96, 5.00, 1395, 465, 18 ],
+        12: [  8.20, 8.11, 5.10, 1290, 540, 19 ],
+        13: [  8.20, 8.16, 5.10, 1450, 615, 19 ],
+        14: [  8.21, 8.21, 5.10, 1460, 695, 19 ]
       };
-      // P1201. Only health, direct damage and rewards scale beyond +15.
-      // Keep the same AoE scale, par and legacy encounter mechanics.
-      for (let k = 16; k <= 20; k++) {
-        const n = k - 15, [hp, damage, aoe, par, shards, old] = TABLE[15];
-        TABLE[k] = [+(hp + 0.02 * n).toFixed(2), damage * 1.02 ** n, aoe, par, shards + 100 * n, old];
+      // Above +12 only health and direct damage climb, one small step a key. Above +15 the time stays and the shards climb.
+      for (let k = 15; k <= 20; k++) {
+        const n = k - 14, [hp, damage, aoe, , , old] = TABLE[12];
+        TABLE[k] = [+(hp + 0.02 * n).toFixed(2), damage * 1.02 ** n, aoe, 1200, 780 + 100 * (k - 15), old];
       }
       const FULL_CLEAR = 104;   // computeShardReward's units for all 16 chambers and 4 bosses: 48 + 32 + 24
       const TIMER_CHEST = 1.25; // the timed-run chest
@@ -8110,18 +8137,18 @@ window.Settings1441 = (() => {
         keys,
         allowed: k => keys.includes(k),
         TABLE,
-        // the original keystone this one is worth (8 .. 19)
+        // the original keystone this one is worth (10 .. 19)
         old: (k) => TABLE[num(k == null ? cur() : k)][5],
-        // how far along the old +1 .. +15 line this keystone sits: 0.50 at +1, 1.07 at +8, 1.21 at +12, 1.29 at +15. Callers keep their own caps.
+        // how far along the old +1 .. +15 line this keystone sits: 0.64 at +1, 1.07 at +5, 1.21 at +10, 1.29 from +12. Callers keep their own caps.
         frac: (k) => (K.old(k) - 1) / 14,
-        // the party-pressure surge (from +3): 0.17 at +3, 0.50 at +5, 1.06 at +8, 1.12 at +10, 1.18 at +12, 1.24 at +15
+        // the party-pressure surge (from +1): 0.17 at +1, 0.50 at +3, 1.06 at +5, 1.12 at +8, 1.18 at +10, 1.24 from +12
         surge: (k) => Math.max(0, Math.min(1, (K.old(k) - 9) / 6)) + Math.max(0, K.old(k) - 15) * 0.06,
-        // a boss's unavoidable hits (P868: one every 10 s) come this much sooner at +10 and +12..15 (PATCH_P1115: shifted down 1 step)
-        pace: (k) => ({ 10: 0.8, 11: 0.8, 12: 0.7, 13: 0.7, 14: 0.7, 15: 0.7 }[Math.min(15, num(k == null ? cur() : k))] || 1),
-        // a boss's share of the health multiplier (PATCH_P1115: shifted down 1 step: 0.92 at +8, 0.891 at +10..14; PATCH_P1129: 1.025 at +15, 15% more boss health there)
-        bossHp: (k) => { k = num(k == null ? cur() : k); return k >= 15 ? 1.025 : k >= 10 ? 0.891 : (k >= 8 ? 0.92 : (k >= 6 ? 0.96 : 1)); },
-        // PATCH_P1115: boss-room adds trim 3.2% from +10 (shifted down 1 step from +12)
-        addHp: (k) => (num(k == null ? cur() : k) >= 10 ? 0.92 / 0.95 : 1),
+        // a boss's unavoidable hits (P868: one every 10 s) come this much sooner at +8 and from +10 (PATCH_P1646: shifted down 1 step)
+        pace: (k) => { k = num(k == null ? cur() : k); return k >= 10 ? 0.7 : (k >= 8 ? 0.8 : 1); },
+        // a boss's share of the health multiplier (PATCH_P1646: shifted down 1 step: 0.92 at +5, 0.891 at +8 and +10; PATCH_P1129's 15% more boss health, 1.025, now from +12)
+        bossHp: (k) => { k = num(k == null ? cur() : k); return k >= 12 ? 1.025 : k >= 8 ? 0.891 : (k >= 5 ? 0.92 : (k >= 4 ? 0.96 : 1)); },
+        // PATCH_P1646: boss-room adds trim 3.2% from +8 (shifted down 1 step from +10)
+        addHp: (k) => (num(k == null ? cur() : k) >= 8 ? 0.92 / 0.95 : 1),
         timer: (k) => TABLE[num(k)][3],
         apply: () => {
           for (let k = 1; k <= 20; k++) {
@@ -11939,7 +11966,7 @@ window.Settings1441 = (() => {
     // P1320. Older clients cannot build the desert wing or share the worm
     // camera. Reject mixed rooms before a random draw or portal can reach it.
     const RunRules = {
-      version: 9,   // the stadium: gym leaders and their lessons, the referee's whistle, everybody on the way strikes, the boss films' messages name their run and only its leader ends one, and walls stop hits (P1507/P1546) (8: P1588, a boss's cast says whom it lifts (g), and that hero's own page holds them still; P1569, every word of a start names that start, and a guest waits for the go whatever it missed; 7: P1552, a guest answers the count before the start, or it is stopped; 6: P1537, what counts as a hit on purpose, and whose Riptide heals; 5: P1535, receipts for what a run has paid, who picks a boon and who holds a hero; 4: P1437/P1439, releases and their time penalty)
+      version: 10,   // P1646, every key fights one step harder, so a page from before must not share a run; the end of a run carries the leader's finish, which decides the leaderboard's fortnight (P1613) (P1627 goes out with the same number) (9: the stadium: gym leaders and their lessons, the referee's whistle, everybody on the way strikes, the boss films' messages name their run and only its leader ends one, and walls stop hits (P1507/P1546); 8: P1588, a boss's cast says whom it lifts (g), and that hero's own page holds them still; P1569, every word of a start names that start, and a guest waits for the go whatever it missed; 7: P1552, a guest answers the count before the start, or it is stopped; 6: P1537, what counts as a hit on purpose, and whose Riptide heals; 5: P1535, receipts for what a run has paid, who picks a boon and who holds a hero; 4: P1437/P1439, releases and their time penalty)
       message: 'Different dungeon rules. Update the game and rejoin.',
       practice(p) {
         return p === null || (!!p && typeof p === 'object' && !Array.isArray(p)
@@ -12376,6 +12403,7 @@ window.Settings1441 = (() => {
           Game.tries1438 = Math.max(0, Math.floor(Number(data.retries) || 0));
           // the last vault, shrine or bounty bonus may not have been synced yet
           if (Array.isArray(data.bonus) && window.Crawl85P2) [Crawl85.bonusShardMult, Crawl85P2.extraShardBonus] = data.bonus.map(v => Number(v) || 0);
+          window.Leaderboard1117?.heard(data.done1613);   // PATCH_P1613: the leader's finish, not the moment this page hears of it
           Game.showEndState(data.victory, data.chambersCleared, data.reason);
         }
       },
@@ -15430,14 +15458,17 @@ const SandsEncounter=(()=>{
     }
     return best;
   }
-  const pressure=(key=1)=>Math.min(1,Math.max(0,(key-1)/19));
+  // P1646. Each key fights as the next one up did, so read its former number here.
+  // +19 has the former +20. +20 stays at that cap, beyond it no ride or shelter was laid out.
+  const formerKey=(key=1)=>[1,3,4,5,6.5,8,8.67,9.33,10,11,12,13.5,15,15.33,15.67,16,17,18,19,20,20][Math.max(0,Math.min(20,Math.round(key)))];
+  const pressure=(key=1)=>Math.min(1,Math.max(0,(formerKey(key)-1)/19));
   function begin(kind,seed,team,boss,key=1){
     if(!sequence.includes(kind)||!team.length)return null;
     const v={kind,rocks:[],formed:false,active:false,warning:0,duration:0};
     const state={view:v,pressure:pressure(key),t:0,seed,paths:new Map(),damaged:new Map(),nextTick:0};
     if(kind==='storm'||kind==='call'){
       if(team.some(h=>h.forced||!(h.speed>0)))return null;
-      const count=key>=12?3:key>=6?4:5;
+      const count=formerKey(key)>=12?3:formerKey(key)>=6?4:5;
       const plan=T.plan(seed,team,8,1.25,null,count)||T.plan(seed,team,10,1.25,null,count);
       if(!plan)return null;
       Object.assign(v,{wind:plan.wind,rocks:plan.rocks,forecast:3,warning:kind==='storm'?6:W.thumper});
@@ -56027,7 +56058,7 @@ composer: null,
                   /* PATCH_P1072: the rim shockwave and Astral Fallout ease off above +12 (the user: their sum was a little too much at +15, +12 fine):
                      x1 up to +12, down to x0.885 at +15, on the shockwave's max-HP cap (which is what binds from about +5 on) and on the DoT tick;
                      with the party-wide dodge pulse that lands with it, the whole landing comes about 10% lighter at +15 */
-                  const fall1072 = 1 - 0.115 * Math.max(0, Math.min(1, ((Game.keystone || 1) - 10) / 2)); // PATCH_P1115: shifted down 1 step (x1 at <=+10, x0.885 at +12/+15)
+                  const fall1072 = 1 - 0.115 * Math.max(0, Math.min(1, ((Game.keystone || 1) - 8) / 2)); // PATCH_P1646: shifted down 1 step (x1 up to +8, x0.885 from +10)
                   Combat.dealDamage(src, a, 255 * tier.dmgMult * fall1072, here({ noCrit: true, maxHpPctCap: 0.44 * fall1072, heavy1588: !!(window.__P1588 && __P1588.big(src, a, 255 * tier.dmgMult * fall1072, 0.44 * fall1072)) }));
                   Combat.addDebuff(a, here({ id: 'astral_fallout', icon: '✨', dotTick: Math.round(24 * tier.dmgMult * fall1072), remaining: 4.5, cleansable: true, sourceId: tg.sourceId }));
                 }
@@ -57009,7 +57040,9 @@ composer: null,
       },
       /* A straight walk with the room they really need to walls and pillars, and no pack on it that the party has not pulled. */
       wayClear1486(p, a, b) {
-        if (!Crawl85.isSegmentClearOfPillars(a.x, a.z, b.x, b.z, 1.29) || !Crawl85.isSegmentWalkable(a.x, a.z, b.x, b.z, 1.29)) return false;
+        return Crawl85.isSegmentClearOfPillars(a.x, a.z, b.x, b.z, 1.29) && Crawl85.isSegmentWalkable(a.x, a.z, b.x, b.z, 1.29) && this.wayQuiet1637(p, a, b);
+      },
+      wayQuiet1637(p, a, b) {
         const dx = b.x - a.x, dz = b.z - a.z, len2 = dx * dx + dz * dz || 1;
         return !Game.enemies.some(e => {
           if (!e.alive || e.isBoss || e.aggroed) return false;
@@ -57034,7 +57067,7 @@ composer: null,
         return ways.length ? [ways.reduce((m, c) => cost(c) < cost(m) ? c : m), b] : null;
       },
       /* The shortest such way over the wing's waypoints to a spot within 18.5 m of the ally, or null. */
-      wayTo1486(p, to) {
+      wayTo1486(p, to, from = p) {
         /* a waypoint too close to a pillar to stand on counts as the nearest free spot beside it */
         const free = (x, z) => Crawl85.isPointClearOfPillars(x, z, 1.3), spot = w => {
           const q = free(w.x, w.z) ? null : (Crawl85.layout.pillars || []).reduce((m, c) => Math.hypot(c.x - w.x, c.z - w.z) - c.r < Math.hypot(m.x - w.x, m.z - w.z) - m.r ? c : m);
@@ -57047,7 +57080,7 @@ composer: null,
           return { id: w.id, next: w.neighbors || [], x: at.x, z: at.z };
         };
         const spots = Crawl85.layout.waypoints.filter(q => q.id !== 'sanctum' || Crawl85.gateOpen).map(spot), goal = { id: 'goal1486', x: to.x, z: to.z };
-        const open = [{ x: p.x, z: p.z, cost: 0, way: [] }], done = new Set();
+        const open = [{ x: from.x, z: from.z, cost: 0, way: [] }], done = new Set();
         let best = null;
         while (open.length) {
           const at = open.splice(open.reduce((m, q, i) => q.cost < open[m].cost ? i : m, 0), 1)[0];
@@ -57071,7 +57104,16 @@ composer: null,
             if (end) best = { cost, way }; else open.push({ ...q, cost, way });
           }
         }
-        return best && best.way;
+        if (best || from !== p) return best && best.way;
+        /* PATCH_P1637: from a corner beside a rock or a wall no line with that much room leads anywhere. The floor leads out of it, turn by turn, till one does */
+        for (let a = p, out = []; out.length < 6;) {
+          const b = Crawl85.wayAround ? Crawl85.wayAround(a.x, a.z, to.x, to.z) : to;
+          if (b.x === to.x && b.z === to.z || !this.wayQuiet1637(p, a, b)) return null;
+          out.push(a = { x: b.x, z: b.z });
+          const on = this.wayTo1486(p, to, a);
+          if (on) return [...out, ...on];
+        }
+        return null;
       },
 
       chooseAndCast(p, justMoved) {
@@ -60667,7 +60709,7 @@ composer: null,
               enemiesIn.forEach(e => {
                 if (z.fx?.mortar && !this.canFireOn(z, e)) return;
                 const baseTick = z.kind === 'meteor_crater' ? 115 : (z.kind === 'flame_patch' ? (z.mega ? 115 : 78) : (z.mega ? 135 : 90));
-                Combat.dealDamage(owner, e, z.live1462 ? z.live1462.hit : baseTick * (z.rankMult || 1), here({ tick1449: true }));   /* PATCH_P1462 */
+                Combat.dealDamage(owner, e, z.live1462 ? z.live1462.hit : baseTick * (z.rankMult || 1), z.fx?.mortar ? Ground1546.placed(z, { tick1449: true }) : here({ tick1449: true }));   /* PATCH_P1462; PATCH_P1637: a mortar's fire burns whom the mortar reached */
                 if (z.kind === 'arcane_orb' && Combat.canDisplace(e)) {
                   const odx = z.x - e.x, odz = z.z - e.z, od = Math.hypot(odx, odz);
                   if (od > 0.6 && (!window.Crawl85 || !Crawl85.active || Crawl85.phase !== 'crawl' || Ground1546.sight(z.x, z.z, e))) {
@@ -60860,8 +60902,8 @@ composer: null,
                 if (validTeslaTargets.length > 0) {
                   const targets = d.mega ? validTeslaTargets.slice(0, A.foes) : [validTeslaTargets[0]];
                   targets.forEach(t => {
-                    Combat.dealDamage(owner, t, A.hit * (d.rankMult || 1), Ground1546.from(d, { threatTargetId: anchorId, threatMult: 4.8, tick1449: true }));   /* PATCH_P1546: a turret hits what the turret sees */
-                    if (d.mega) Combat.addDebuff(t, Ground1546.from(d, { id: 'tesla_v', icon: '🗼', vuln: A.vuln, remaining: A.vulnSec, sourceId: d.ownerId }));
+                    Combat.dealDamage(owner, t, A.hit * (d.rankMult || 1), Ground1546.placed(d, { threatTargetId: anchorId, threatMult: 4.8, tick1449: true }));   /* PATCH_P1546: a turret hits what the turret sees */
+                    if (d.mega) Combat.addDebuff(t, Ground1546.placed(d, { id: 'tesla_v', icon: '🗼', vuln: A.vuln, remaining: A.vulnSec, sourceId: d.ownerId }));
                     VFX.spawn({ kind: 'beam', x1: d.x, z1: d.z, x2: t.x, z2: t.z, color: 0x38bdf8, style: 'lightning' });
                   });
                 }
@@ -60889,7 +60931,7 @@ composer: null,
                 const gTgt = focused || _gPick || (inRng(en) ? en : null);
                 if (gTgt) {
                   d.facing = Math.atan2(gTgt.x - d.x, gTgt.z - d.z);
-                  Combat.dealDamage(owner, gTgt, A.hit * (d.rankMult || 1), Ground1546.from(d, { tick1449: true }));
+                  Combat.dealDamage(owner, gTgt, A.hit * (d.rankMult || 1), Ground1546.placed(d, { tick1449: true }));
                   if (Game.fireTurretMuzzleVfx64) Game.fireTurretMuzzleVfx64(d, owner, gTgt, 'gatling'); else VFX.spawn({ kind: 'beam', x1: d.x, z1: d.z, x2: gTgt.x, z2: gTgt.z, color: 0xfbbf24, width: 0.055, style: 'gatling' });
                 }
               } else if (d.kind === 'mortar') {
@@ -60904,7 +60946,7 @@ composer: null,
                   d.facing = Math.atan2(mTgt.x - d.x, mTgt.z - d.z);
                   const rad = A.area;
                   this.enemies.filter(e => Math.hypot(e.x - mTgt.x, e.z - mTgt.z) <= rad && (e === mTgt || this.canFireOn(mTgt, e))).forEach(t => {   /* PATCH_P1546: the mortar sees the one it shoots at (inRng); the shell bursts from there */
-                    Combat.dealDamage(owner, t, A.hit * (d.rankMult || 1), Ground1546.from(mTgt, { tick1449: true }));
+                    Combat.dealDamage(owner, t, A.hit * (d.rankMult || 1), Ground1546.placed(mTgt, { tick1449: true }));
                   });
                   if (Game.fireTurretMuzzleVfx64) Game.fireTurretMuzzleVfx64(d, owner, mTgt, 'mortar'); else VFX.spawn({ kind: 'projectile', x1: d.x, z1: d.z, x2: mTgt.x, z2: mTgt.z, color: 0xf97316, size: 0.36, dur: 0.22, style: 'tank_shell' });
                   VFX.spawn({ kind: 'ring', x: mTgt.x, z: mTgt.z, radius: rad, color: 0xf97316, dur: 0.60, style: 'explosion' });
@@ -61025,7 +61067,7 @@ composer: null,
                   const mMesh = Renderer3D.meshMap.get(m.id);
                   if (mMesh) { mMesh.userData.swingDur = 0.44; mMesh.userData.swingTimer = 0.44; }
                   const owner = this.findEntityById(m.ownerId) || m;
-                  Combat.dealDamage(owner, eTarget, (m.baseDmg || 76) * (m.empowerMult || 1.0) * woodsMult, { tick1449: true });
+                  Combat.dealDamage(owner, eTarget, (m.baseDmg || 76) * (m.empowerMult || 1.0) * woodsMult, Ground1546.placed(m, { tick1449: true }));   /* PATCH_P1637 */
                   if (owner && owner.classId === 'woodland_queen' && owner.alive && this.combatActive && !(this.countdownTimer > 0)) {
                     const fgMax = owner.maxForestGrowth || 100;
                     owner.forestGrowth = Math.min(fgMax, (owner.forestGrowth || 0) + Live1462.KIT.woodland_queen.passive(owner).back) /* PATCH_P1462 */;
@@ -61072,8 +61114,8 @@ composer: null,
                   if (!en || !en.alive || en.sarumanInvisible || en.tagReserve) return;
                   const pad = en.shape === 'kitava' ? 4.5 : 0.6;
                   if (Math.hypot(en.x - m.x, en.z - m.z) <= rad + pad && Ground1546.sees(m.x, m.z, en)) {
-                    Combat.dealDamage(owner, en, dotVal, Ground1546.from(m, { tick1449: true }));
-                    Combat.addDebuff(en, Ground1546.from(m, {
+                    Combat.dealDamage(owner, en, dotVal, Ground1546.placed(m, { tick1449: true }));
+                    Combat.addDebuff(en, Ground1546.placed(m, {
                       id: 'toilet_flush_dot', icon: '🌊',
                       dotTick: A.acid,
                       vuln: A.vuln,
@@ -61299,9 +61341,10 @@ composer: null,
       finishRun(victory, reason) {
         this.combatActive = false;
         Meters.inCombat = false;
+        const moment = window.Leaderboard1117 ? Leaderboard1117.finished(victory) : {};   // PATCH_P1613: one finish for the whole party
         if (Net.connected && Net.isHost) {
           Net.send('END_STATE', { victory, chambersCleared: this.chambersCleared, reason, elapsedSec: Math.round(this.elapsedSec || 0), releases: this.releases1437 || 0, retries: this.tries1438 || 0,
-            bonus: [window.Crawl85?.bonusShardMult || 0, window.Crawl85P2?.extraShardBonus || 0], keystone: this.keystone });
+            bonus: [window.Crawl85?.bonusShardMult || 0, window.Crawl85P2?.extraShardBonus || 0], keystone: this.keystone, ...moment });
         }
         this.showEndState(victory, this.chambersCleared, reason);
       },
@@ -64721,7 +64764,8 @@ composer: null,
         // Only the full HUD tick ages bubbles. Both paths share the screen layout.
         for (let i = this.barkItems.length - 1; i >= 0; i--) {
           const b = this.barkItems[i];
-          b.age += dt;
+          /* PATCH_P1637: by the seconds that have really passed. The HUD runs ten times a second since P125, and P123 lets no step count for more than 0.05 s: every line stood twice as long as written. In a pause it waits, as its recording does */
+          if (!window.PauseSys78?.isPaused()) b.age += this.step1637 ?? dt;
           if (b.age >= b.dur) { b.el.remove(); this.barkItems.splice(i, 1); }
         }
         this._stabilizeNameplateLayout(dt);
@@ -64999,7 +65043,7 @@ composer: null,
         el.className = 'speech-bark';
         el.textContent = text;
         document.getElementById('overlay-layer').appendChild(el);
-        this.barkItems.push({ el, entityId: entity.id, age: 0, dur: 2.6 });
+        this.barkItems.push({ el, entityId: entity.id, age: 0, dur: Math.max(2.6, 1.2 + String(text).length / 14) });   /* PATCH_P1637: a moment to notice it, then 14 letters a second */
       },
 
       clearOverlays() {
@@ -73821,7 +73865,7 @@ composer: null,
           // Keep the new tier titles supplied by the selector itself.
           if (k > 15) return;
           const title = tierTitles[k] || ('Tier ' + k);
-          const tag = k >= 10 ? ', near-lethal AoEs' : ''; // PATCH_P1115: was 12
+          const tag = k >= 8 ? ', near-lethal AoEs' : ''; // PATCH_P1646: was 10
           opt.textContent = 'Mythic +' + k + ': ' + title + ' (' + t.hpMult.toFixed(2) + '× HP, ' + t.dmgMult.toFixed(2) + '× Dmg' + tag + ')';
         });
       };
@@ -116075,9 +116119,9 @@ composer: null,
         { id: 'singularity',   tier: 1,  label: '🧲 Singularity Drift' },
         { id: 'cinder_wake',   tier: 1,  label: '🔥 Cinder Wake' },
         { id: 'arc_charge',    tier: 1,  label: '⚡ Arc Charge' },
-        { id: 'glass_doppel',  tier: 3,  label: '🪞 Glass Doppelgänger' },
-        { id: 'rift_bounty',   tier: 5,  label: '👁️ Rift Bounty' }
-      ]; /* PATCH_P1115: tiers shifted down 1 step (3->1, 5->3, 8->5) */
+        { id: 'glass_doppel',  tier: 1,  label: '🪞 Glass Doppelgänger' },
+        { id: 'rift_bounty',   tier: 3,  label: '👁️ Rift Bounty' }
+      ]; /* PATCH_P1646: tiers shifted down 1 step (3->1, 5->3) */
 
       // -----------------------------------------------------------------------
       // 2. BESPOKE BIOME DRESSING KITS FOR EVERY BOSS (ZERO GENERIC KITS!)
@@ -127455,7 +127499,9 @@ return {mount,warm,prepare,forget,update,cross};
           const now = performance.now();
           if (!(now - this._told1484 < 4000)) {
             this._told1484 = now;
-            Game.broadcastDbm('Claim your boon first!', 'The boss waits until every boon you have earned is claimed.', 'info', 3.5);
+            /* PATCH_P1637: while enemies still run after the party no boon can open, so the fight is what comes first */
+            if (this.inPullCombat) Game.broadcastDbm('Defeat your pursuers first!', 'Enemies are still after you. Defeat them, then claim your boon.', 'kill', 3.5);
+            else Game.broadcastDbm('Claim your boon first!', 'The boss waits until every boon you have earned is claimed.', 'info', 3.5);
           }
           return true;
         },
@@ -127871,6 +127917,7 @@ return {mount,warm,prepare,forget,update,cross};
               }
               // Check proximity aggro: ONLY human players (or Tank when leading) — NEVER non-tank AI!
               // Bonus Side Alcove guardians (p5_side) ONLY aggro when a HUMAN player actually enters the Side Alcove!
+              // PATCH_P1637: and the bypass pack (p5_bypass) only for a human too: a companion tank on the road 8 m beside it woke it before the player had seen it
               const aggroR = e.packId === 'p3_patrol' ? 7.0 : (e.isGatekeeper85 ? 9.5 : 8.0);
               const ac = this.layout && this.layout.alcoveCenter;
               const aliveHumanCount = alivePlayers.filter(u => !u.isAI && !u.isBot).length;
@@ -127880,7 +127927,7 @@ return {mount,warm,prepare,forget,update,cross};
                 if (e.packId === 'p5_side') {
                   if (p.isAI || p.isBot) continue;
                   if (ac && Math.hypot(p.x - ac.x, p.z - ac.z) > 13.5) continue;
-                } else if (p.isAI && (p.role !== 'tank' || aliveHumanCount > 1)) {
+                } else if (p.isAI && (p.role !== 'tank' || aliveHumanCount > 1 || e.packId === 'p5_bypass')) {
                   continue; // In multi-human co-op, AI companions NEVER proximity-aggro unpulled packs!
                 }
                 if (Math.hypot(p.x - e.x, p.z - e.z) <= aggroR && this.hasLineOfSight(p.x, p.z, e.x, e.z)) {
@@ -128109,7 +128156,7 @@ return {mount,warm,prepare,forget,update,cross};
           }
           const picks = shuffled.slice(0, 2);
           const ks = Game.keystone || 1;
-          const anomCount = ks >= 8 ? 2 : (ks >= 3 ? 1 : 0); // PATCH_P1115: was 10 / 5 (originally 12 / 8)
+          const anomCount = ks >= 5 ? 2 : (ks >= 1 ? 1 : 0); // PATCH_P1646: was 8 / 3 (originally 12 / 8)
           const eligibleAnoms = ANOMALY_PREVIEWS_85.filter(a => ks >= a.tier);
 
           const buildOption = (bossDef, idx) => {
@@ -129808,30 +129855,36 @@ return {mount,warm,prepare,forget,update,cross};
           };
         }
 
-        /* PATCH_P1567: is this player off the road, on the way to something optional? Then the tank stays with them and pulls nothing. More than 15 m beside the
-           middle says so in most wings. The stadium's halls lie farther out than that, and there the tank led in no gym: in it a player is off the road when the way
-           to a living optional pack is shorter than to every living pack of the road, or when they stand in that pack's room. Asked three times a second */
+        /* PATCH_P1567: is this player off the road, on the way to something optional? Then the tank stays with them and pulls nothing. PATCH_P1637: one rule for every
+           wing. More than 15 m beside the middle was enough before, but the road itself lies farther out than that in nearly all of them, and there a companion tank
+           led nobody. A player is off the road when the way to a living optional pack is shorter than to every living pack of the road, or when they stand in that
+           pack's room and no pack of the road is in it; outside the stadium only beyond those 15 m, as before. Asked three times a second */
         const sides = new WeakMap(); /* beside the heroes, not on them: a new attempt starts with nothing of the last one */
-        const inSideLane = h => {
-          const rooms = Crawl85.layout?.bossId === 'ash' && Crawl85.layout.vis?.optional;
-          if (!rooms || !Crawl85.wayLength) return Math.abs(h.x) > 15.0;
+        const inSideLane = (h, within = Infinity) => {
+          const L = Crawl85.layout, rooms = L?.bossId === 'ash' && L.vis?.optional, far = Math.abs(h.x) > 15.0, OFF = { p5_side: [L?.alcoveCenter, 10], p5_bypass: [L?.bypassMidPos, 13] };
+          if (!Crawl85.wayLength) return far;
+          if (!rooms && !far) return false;
           const now = performance.now(), was = sides.get(h);
-          if (was && now - was.at < 330) return was.on;
+          if (was && now - was.at < 330) return was.on && !(was.side > within);
           const packs = new Map();
           for (const e of Game.enemies) {
             if (!e || !e.alive || e.isBoss || !e.packId) continue;
             const d = Math.hypot(e.x - h.x, e.z - h.z), p = packs.get(e.packId);
             if (!p || d < p.d) packs.set(e.packId, { d, x: e.x, z: e.z });
           }
-          let side = Infinity, road = Infinity, on = false;
+          let side = Infinity, road = Infinity, patrol = Infinity, on = false;
           for (const [id, p] of packs) {
-            if (rooms[id]) {
+            if (rooms ? rooms[id] : OFF[id]) {
               side = Math.min(side, Crawl85.wayLength(h.x, h.z, p.x, p.z));
-              if (rooms[id].some(r => h.x > r.x0 && h.x < r.x1 && h.z > r.z0 && h.z < r.z1)) on = true;
-            } else road = Math.min(road, Crawl85.wayLength(h.x, h.z, p.x, p.z));
+              const [c, r] = OFF[id] || [], within = q => !!c && Math.hypot(q.x - c.x, q.z - c.z) <= r;
+              if (rooms ? rooms[id].some(r => h.x > r.x0 && h.x < r.x1 && h.z > r.z0 && h.z < r.z1) : within(h) && ![...packs].some(([k, q]) => !OFF[k] && within(q))) on = true;
+            } else if (id === 'p3_patrol' && !rooms) patrol = Crawl85.wayLength(h.x, h.z, p.x, p.z);   /* it only passes by: it calls nobody out of a lane they are in */
+            else road = Math.min(road, Crawl85.wayLength(h.x, h.z, p.x, p.z));
           }
-          on = on || side < road; sides.set(h, { at: now, on });
-          return on;
+          if (side > 16) road = Math.min(road, patrol);
+          on = on || side < road || !rooms && !!packs.size && side === road;   /* the same only when no way was found: then as before */
+          sides.set(h, { at: now, on, side });
+          return on && !(side > within);
         };
 
         const origCompGoal85 = CompanionAI.computeMoveGoal.bind(CompanionAI);
@@ -129883,6 +129936,7 @@ return {mount,warm,prepare,forget,update,cross};
                   if (distToHuman > 3.2) return Crawl85.steerTowards(p.x, p.z, humanLead.x, humanLead.z);
                   return null;
                 }
+                if (inSideLane(p, 14)) return null;   /* PATCH_P1637: its way leads right past an optional pack: there it waits for the player, who decides */
                 if (Crawl85.gateOpen) {
                   if (humanLead.z <= 16.5 && distToHuman < 9.0 && Game.getPartyAvgHpPct() > 0.78) {
                     return Crawl85.steerTowards(p.x, p.z, 0, 15.0);
@@ -130065,15 +130119,15 @@ return {mount,warm,prepare,forget,update,cross};
 
       const ANOMALIES_P2 = [
         // PATCH_P999c: every anomaly line in plain words (no symbols, shorthand or exclamations), checked against the tick code
-        // PATCH_P1115: tiers shifted down 1 step (3->1, 5->3, 8->5)
+        // PATCH_P1646: tiers shifted down 1 step (3->1, 5->3)
         { id: 'soul_tether',    tier: 1,  icon: '⛓️', name: 'Soul Tether',       color: 0xf43f5e, desc: 'Two allies are chained for 6 seconds. Drift more than 9 m apart and both burn; enemies caught across the chain are cut.' },
         { id: 'chrono_pockets', tier: 1,  icon: '⏳', name: 'Chrono-Pockets',    color: 0xfacc15, desc: 'Gold bubbles speed up anyone inside them, ally or enemy; violet bubbles slow anyone inside them.' },
         { id: 'crowned_van',    tier: 1,  icon: '👑', name: 'Crowned Vanguard',  color: 0xf59e0b, desc: 'Each pack has a crowned enemy. It takes 30% of the damage aimed at its packmates and pulses every 6 seconds. Slay it to stun the pack.' },
         { id: 'singularity',    tier: 1,  icon: '🧲', name: 'Singularity Drift', color: 0xa855f7, desc: 'A slow gravity well pulls allies and enemies in, then bursts after 3.5 seconds.' },
         { id: 'cinder_wake',    tier: 1,  icon: '🔥', name: 'Cinder Wake',       color: 0xf97316, desc: 'Enemies under half health leave burning embers where they walk. Stay out of them.' },
         { id: 'arc_charge',     tier: 1,  icon: '⚡', name: 'Arc Charge',        color: 0x38bdf8, desc: 'A random hero charges with lightning for 4 seconds, then bursts: allies close by are hurt, enemies close by are struck hard.' },
-        { id: 'glass_doppel',   tier: 3,  icon: '🪞', name: 'Glass Doppelgänger',color: 0xc084fc, desc: 'At half health, elites, pack leaders and gatekeepers split off a fragile glass copy that casts a blast at the party. Interrupt or kill it.' },
-        { id: 'rift_bounty',    tier: 5,  icon: '👁️', name: 'Rift Bounty',       color: 0xef4444, desc: 'Kill the Rift Stalker within 10 s to cut remaining Ultimate cooldowns by 25% and earn bonus Shards.' }   // PATCH_P992c/d/e: plain words and one colon; the real window (bountyRem, 10 s) and a one-off cut of the time left, as the kill does (each living hero's remaining Ultimate cooldown x0.75), not a lasting cooldown change
+        { id: 'glass_doppel',   tier: 1,  icon: '🪞', name: 'Glass Doppelgänger',color: 0xc084fc, desc: 'At half health, elites, pack leaders and gatekeepers split off a fragile glass copy that casts a blast at the party. Interrupt or kill it.' },
+        { id: 'rift_bounty',    tier: 3,  icon: '👁️', name: 'Rift Bounty',       color: 0xef4444, desc: 'Kill the Rift Stalker within 10 s to cut remaining Ultimate cooldowns by 25% and earn bonus Shards.' }   // PATCH_P992c/d/e: plain words and one colon; the real window (bountyRem, 10 s) and a one-off cut of the time left, as the kill does (each living hero's remaining Ultimate cooldown x0.75), not a lasting cooldown change
       ];
 
       const RELICS_P2 = [
@@ -130221,7 +130275,7 @@ return {mount,warm,prepare,forget,update,cross};
               `</div>`;
           } else {
             const def = this.getAnomalyDef(anomId);
-            const extraTxt = ks >= 8 ? ', +2 Portal Anomalies' : (ks >= 3 ? ', +1 Portal Anomaly' : ''); // PATCH_P1115: was 10 / 5
+            const extraTxt = ks >= 5 ? ', +2 Portal Anomalies' : (ks >= 1 ? ', +1 Portal Anomaly' : ''); // PATCH_P1646: was 8 / 3
             badge.innerHTML =
               `<div class="flex items-center justify-between gap-2">` +
                 `<span class="font-bold text-fuchsia-300">${def.icon} Keystone Anomaly: ${def.name}</span>` +
@@ -131262,7 +131316,7 @@ return {mount,warm,prepare,forget,update,cross};
         const out = origSpawnPortalsP2();
         if (this.portals && Array.isArray(this.portals.options)) {
           const ks = (window.Game && Game.keystone) || 1;
-          const cnt = ks >= 8 ? 2 : (ks >= 3 ? 1 : 0); // PATCH_P1115: was 10 / 5 (originally 12 / 8)
+          const cnt = ks >= 5 ? 2 : (ks >= 1 ? 1 : 0); // PATCH_P1646: was 8 / 3 (originally 12 / 8)
           const pool = ANOMALIES_P2.filter(a => ks >= a.tier && a.id !== Crawl85P2.runKeystoneAnomalyId);
           this.portals.options.forEach(opt => {
             const picks = pool.slice().sort(() => Math.random() - 0.5).slice(0, cnt);
@@ -132241,8 +132295,8 @@ return {mount,warm,prepare,forget,update,cross};
         const A = window.Crawl85P2;
         if ((Game.tethers || []).length || (A && (A.tether || (A.singularities && A.singularities.length)))) return true;
         if ((Game.telegraphs || []).some((t) => t && !/^(boss_expose_trap|lava_puddle|water_pool|fire_tornado)$/.test(t.kind) && (t.p840 || t._p49bCustom || t.sourceId === b.id || (b.partnerId && t.sourceId === b.partnerId)))) return true;
-        const F = Game._p90FightT, ph = (Game.keystone || 1) >= 3 && F >= 8 ? (F - 8) % 26 : 20; // PATCH_P1115: was 5
-        if (ph < 9 || ph > ((Game.keystone || 1) >= 5 && (window.__P840.MECHS[S.key] || {}).pressureEvery ? 20 : 25)) return true; // PATCH_P1115: was 8 (P880: leave time to heal before a surge)
+        const F = Game._p90FightT, ph = (Game.keystone || 1) >= 1 && F >= 8 ? (F - 8) % 26 : 20; // PATCH_P1646: was 3
+        if (ph < 9 || ph > ((Game.keystone || 1) >= 3 && (window.__P840.MECHS[S.key] || {}).pressureEvery ? 20 : 25)) return true; // PATCH_P1646: was 5 (P880: leave time to heal before a surge)
         return S.key === P1141.key && p1019.clock - (b._p1141PulseAt == null ? -99 : b._p1141PulseAt) < P1141.pulseGap; // PATCH_P1141: well clear of his Eclipse Pulse
       };
       /* PATCH_P1415_RAID_HIT_THEN_BURN: at +15 Dooku's Force Tempest (42%) and the static it leaves took more than a whole health bar
@@ -132259,7 +132313,7 @@ return {mount,warm,prepare,forget,update,cross};
       const p1415Tick = (dt) => {
         const b = Game.enemies.find((e) => e && e.alive && e.isBoss && e.bossDef && P1415.who[e.bossDef.id]); if (!b) return;
         const after = b._p1415Gap > 0; if (after) b._p1415Gap -= dt;
-        const F = Game._p90FightT; if (F == null || (Game.keystone || 1) < 3) return;
+        const F = Game._p90FightT; if (F == null || (Game.keystone || 1) < 1) return; /* PATCH_P1646: was 3 */
         const n = F < 8 ? -1 : Math.floor((F - 8) / 26), left = 8 + 26 * (n + 1) - F; // the surge to come, and the seconds until it
         if (b._p1415N !== n) { b._p1415N = n; b._p1415Held = 0; }
         const c = b.casting, raid = !!(c && c.remaining > 0 && P1415.gap[c.effect]);
@@ -132314,7 +132368,7 @@ return {mount,warm,prepare,forget,update,cross};
         return c && [c[0], p1588Haste(c[1])];
       };
       const p1588Due = () => { // everything heavy on its way: from a to z seconds from now, on whom
-        const out = [], all = p1588All(), pets = (Game.minions || []).filter((m) => m && m.alive && m.kind === 'golem' && m.isTankMinion) /* it soaks and is struck like a tank */, tanks = all.filter((p) => p.role === 'tank').concat(pets), dm = (MYTHIC_TIERS[Game.keystone] || MYTHIC_TIERS[1]).dmgMult, fall = 1 - 0.115 * clamp(((Game.keystone || 1) - 10) / 2, 0, 1); /* PATCH_P1072: her landing */
+        const out = [], all = p1588All(), pets = (Game.minions || []).filter((m) => m && m.alive && m.kind === 'golem' && m.isTankMinion) /* it soaks and is struck like a tank */, tanks = all.filter((p) => p.role === 'tank').concat(pets), dm = (MYTHIC_TIERS[Game.keystone] || MYTHIC_TIERS[1]).dmgMult, fall = 1 - 0.115 * clamp(((Game.keystone || 1) - 8) / 2, 0, 1); /* PATCH_P1072: her landing (PATCH_P1646: eases between +8 and +10) */
         const put = (a, z, who, gap = P1588.GAP, soft = gap) => { if (z >= 0 && who.length) out.push({ a: Math.max(0, a), z, who, gap, soft }); };
         Game.enemies.forEach((b) => { const c = b && b.alive && b.isBoss && b.casting; if (c && P1588.CASTS[c.effect] && c.remaining > 0) { const t = p1588Haste(c.remaining); put(t, t, p1588Who(c.effect, c.targetId).concat(/^(dooku_choke|frieren_bolt|ash_aura_sphere)$/.test(c.effect) ? [] : pets)); } });
         (Game.telegraphs || []).forEach((t) => {
@@ -132428,8 +132482,8 @@ return {mount,warm,prepare,forget,update,cross};
       window.__P868 = p868;
 
       /* PATCH_P1019_HEALER_PRESSURE: at +12 Zilean and Morvath hardly needed a healer (the user's playtest; measured: the party
-         took about 166 HP/s at Morvath with the healer overhealing half of it). From keystone 12 they add a raid pulse on a clear
-         rhythm: every 10 s x KEYSTONE891.pace (8 s at +12 and +13, 7 s at +14 and +15) every hero takes a light hit (about 8% of
+         took about 166 HP/s at Morvath with the healer overhealing half of it). From keystone 8 (P1646) they add a raid pulse on a clear
+         rhythm: every 10 s x KEYSTONE891.pace (8 s at +8, 7 s from +10) every hero takes a light hit (about 8% of
          health) and a short affliction (four ticks of about 2.5%, cleansable), and every second pulse also opens a bleed on the
          tank. All of it is healable and none of it can be dodged; it never lands while a P840 mechanic is up or due, or while the
          boss is away or shielded, so it never stacks on a mechanic's spike. P868's caps still hold every hit and tick. */
@@ -132453,7 +132507,7 @@ return {mount,warm,prepare,forget,update,cross};
         const S = window.__P840 && window.__P840.S, b = S && S.boss, cfg = S && S.key && P1019[S.key];
         const live = !!(S && S.live); if (live) p1019.liveAt = p1019.clock;
         if (live && !p1019.was && p1019.rng) p1019.extra = 0.5 + 1.5 * p1019.rng(); p1019.was = live;
-        if (!cfg || !b || !b.alive || (Game.keystone || 1) < 10) { if (p1019.wind) fx1040({ ph: 'x', boss: p1019.wind.key, id: p1019.wind.id }); p1019.wind = null; p1019.key = null; return; } // PATCH_P1115: was 12
+        if (!cfg || !b || !b.alive || (Game.keystone || 1) < 8) { if (p1019.wind) fx1040({ ph: 'x', boss: p1019.wind.key, id: p1019.wind.id }); p1019.wind = null; p1019.key = null; return; } // PATCH_P1646: was 10
         if (p1019.key !== S.bossId) { p1019.key = S.bossId; p1019.t = 6; p1019.n = 0; p1019.wind = null; let h = 2166136261; String(b.id || S.bossId).split('').forEach((c) => { h = Math.imul(h ^ c.charCodeAt(0), 16777619); }); p1019.rng = rng1040(h + 1040); p1019.extra = 0.5 + 1.5 * p1019.rng(); }
         const away = b.phaseLocked || b.tagReserve || b.untargetable || b.dormant85;
         if (p1019.wind) { // winding up: the hit lands at the peak, unless a mechanic or a phase took him away meanwhile
@@ -132499,7 +132553,7 @@ return {mount,warm,prepare,forget,update,cross};
         const ecl = b.pendingSeq || (Game.telegraphs || []).some((t) => t && t.sourceId === b.id && (t.kind === 'outer_safe' || t.kind === 'donut'));
         if (ago(p868.at) < 4 || (p868.t < P1141.clear + room && !ecl && !(c && c.effect === 'partyWave'))) return true; // a P868 hit and its own ticks, or one due (while his Pulse or his eclipse holds it back, the ticks may run)
         const F = Game._p90FightT, ph = F >= 8 ? (F - 8) % 26 : F - 8 + 26;
-        return (Game.keystone || 1) >= 3 && F != null && (ph < 9 || ph > 25 - room); // the surge
+        return (Game.keystone || 1) >= 1 && F != null && (ph < 9 || ph > 25 - room); // the surge (PATCH_P1646: was 3)
       };
       const p1141Tick = (dt, alivePlayers) => {
         const S = window.__P840 && window.__P840.S, b = S && S.boss;
@@ -135123,7 +135177,7 @@ return {mount,warm,prepare,forget,update,cross};
               if (doPulse) {
                 enemies.forEach(en => {
                   if (Math.hypot(en.x - golem.x, en.z - golem.z) <= A.weakArea && Ground1546.sees(golem.x, golem.z, en) && (Crawl85.phase !== 'crawl' || Game.canFireOn(golem, en))) {   /* PATCH_P1537: a resting pack sleeps on */
-                    Combat.addDebuff(en, Ground1546.from(golem, { id: 'arc_tether_deb', icon: '🗼', dmgDown: A.weak, remaining: A.weakSec, sourceId: p.id }));
+                    Combat.addDebuff(en, Ground1546.placed(golem, { id: 'arc_tether_deb', icon: '🗼', dmgDown: A.weak, remaining: A.weakSec, sourceId: p.id }));
                   }
                 });
               }
@@ -135965,7 +136019,7 @@ return {mount,warm,prepare,forget,update,cross};
               const isMajorOrTele = !!(opts && (opts.isMajorCast || opts.isTelegraph || opts.isSoakFail || opts.isLethalMech));   /* PATCH_P1484 */
               // Tank M+15 survivability margin calibration (applied BEFORE anti-one-shot caps so caps can never be exceeded!)
               const ks = (window.Game && Game.keystone) || 1;
-              if (ks >= 5 && !isMajorOrTele) { // PATCH_P1115: was 8 (originally 10; covers tank & P1108 Aegis Golem)
+              if (ks >= 3 && !isMajorOrTele) { // PATCH_P1646: was 5 (originally 10; covers tank & P1108 Aegis Golem)
                 if (target.classId === 'artificer' || isTankGolem1108) {
                   const g = isTankGolem1108 ? target : ((window.Game && typeof Game.getArtificerGolem === 'function') ? Game.getArtificerGolem(target.id) : null);
                   amt = amt * ((g && g.alive) ? 0.72 : 0.78);
@@ -136043,7 +136097,7 @@ return {mount,warm,prepare,forget,update,cross};
         const origTick90 = Game.tickHostSimulation.bind(Game);
         Game.tickHostSimulation = function(dt) {
           const out = origTick90(dt);
-          if (this.inRun && this.combatActive && (this.keystone || 1) >= 3 && Array.isArray(this.enemies) && Array.isArray(this.players)) { // PATCH_P1115: was 5
+          if (this.inRun && this.combatActive && (this.keystone || 1) >= 1 && Array.isArray(this.enemies) && Array.isArray(this.players)) { // PATCH_P1646: was 3
             const liveBoss = this.enemies.find(e => e && e.alive && e.isBoss && !e._isDummy && !e.dormant85);
             if (liveBoss) {
               if (this._p90BossId !== liveBoss.id) {
@@ -136072,7 +136126,7 @@ return {mount,warm,prepare,forget,update,cross};
                   this._p90RotAcc = (this._p90RotAcc || 0) + dt;
                   if (this._p90RotAcc >= 1.65) {
                     this._p90RotAcc -= 1.65;
-                    const scale = KEYSTONE891.surge(this.keystone); // PATCH_P892: 0.17 at +5, 0.5 at +8, 1 at +10, 1.18 at +15
+                    const scale = KEYSTONE891.surge(this.keystone); // PATCH_P1646: 0.17 at +1, 0.5 at +3, 1.06 at +5, 1.24 from +12
                     const nowSec = this.elapsedSec || 0;
                     this.players.forEach(p => {
                       if (!p || !p.alive || p.untargetable) return;
@@ -148903,7 +148957,7 @@ return {mount,warm,prepare,forget,update,cross};
           const def = typeof Crawl85P2.getAnomalyDef === 'function' ? Crawl85P2.getAnomalyDef(anomId) : null;
           const anomName = def ? stripEmojis112(def.name) : String(anomId);
           const anomDesc = def ? stripEmojis112(def.desc) : '';
-          const portalLine = ks >= 8 ? '+2 Portal Anomalies' : (ks >= 3 ? '+1 Portal Anomaly' : ''); // PATCH_P1115: was 10 / 5
+          const portalLine = ks >= 5 ? '+2 Portal Anomalies' : (ks >= 1 ? '+1 Portal Anomaly' : ''); // PATCH_P1646: was 8 / 3
           badge.innerHTML =
             '<div class="flex items-center justify-between gap-2 w-full">' +
               '<span class="font-bold text-fuchsia-300 inline-flex items-center">' + RIFT_ANOMALY_SVG_112 + '<span>Rift Anomaly: ' + anomName + '</span></span>' +
@@ -158389,6 +158443,7 @@ return {mount,warm,prepare,forget,update,cross};
             lastHudMs125 = now;
             lastHudInRun125 = inRun;
             hudDepth125++;
+            UI.step1637 = stepDt;   /* PATCH_P1637 */
             try {
               const res = origUpdateHud(stepDt);
               if (inRun) {
@@ -158396,6 +158451,7 @@ return {mount,warm,prepare,forget,update,cross};
               }
               return res;
             } finally {
+              UI.step1637 = null;
               hudDepth125--;
             }
           };
@@ -256625,8 +256681,8 @@ window.EnemyKit206 = (function () {
     const st = { sp: [-0.02, 0, 0], nk: [0.03, 0.06, 0],   /* her head held high */ pel: [0, 0, 0], pp: [0, 0, 0], fL: [0.02, 0, 0.08], fR: [0.04, 0, -0.06], aR: STAFF, aL: CHAOS };
     // her held cast: the sceptre lifted before her, the chaos hand thrust out, open and commanding (the Crush and the Cataclysm)
     const LIFT = G([0.38, -0.3, 0.86], [0.1, 0.55, 0.83], [0.05, 0.9, -0.42]), COMMAND = G([0.62, 0.02, 0.78], [0.3, 0.2, 0.93], [0.05, 0.98, 0.18]);
-    const cast = Object.assign({}, st, { sp: [-0.05, 0, 0], nk: [-0.02, 0.06, 0], aR: LIFT, aL: COMMAND });
-    return { idle: st, stance: st, cast };
+    const cast = { k: { sp: [-0.05, 0, 0], nk: [-0.02, 0.06, 0], aR: LIFT, aL: COMMAND } };   /* PATCH_P1637: under k, as the game reads it: until then she stood at rest while she cast */
+    return { idle: st, stance: st, cast, castSlot: null, sup: null };
   };
   // ---------------------------------------------------------------- the def
   EH.register(ID, {
@@ -266546,9 +266602,9 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
     trashOf(bossId).forEach((id) => list.push(id));
     (SUMMONS[bossId] || []).forEach((s) => list.push(s));
     SHRINE.forEach((s) => { if (list.indexOf(s) < 0) list.push(s); });
-    // the rift bounty (about 0.6 s to build) only when its M+5 anomaly is rolled for this run (PATCH_P1115: was M+8)
+    // the rift bounty (about 0.6 s to build) only when its M+3 anomaly is rolled for this run (PATCH_P1646: was M+5)
     const P2 = window.Crawl85P2;
-    const bounty = keystone != null ? keystone >= 5 : (P2 && Array.isArray(P2.activeAnomalyIds) ? P2.activeAnomalyIds.includes('rift_bounty') : !!(window.Game && Game.keystone >= 5));
+    const bounty = keystone != null ? keystone >= 3 : (P2 && Array.isArray(P2.activeAnomalyIds) ? P2.activeAnomalyIds.includes('rift_bounty') : !!(window.Game && Game.keystone >= 3));
     if (bounty) ANY.forEach((s) => list.push(s));
     return list;
   };
@@ -272994,16 +273050,49 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
      via RPC submit_leaderboard_run_v2. Both solo/host and co-op guests submit their own run under
      their own adventurer name; AI companions never submit; default name "Hero" is refused with
      a prompt to choose a name.
-   - Failed sends are persisted locally per (season, nameKey) keeping only the best run and retried
-     automatically on next boot / leaderboard open. */
+   - Failed sends are persisted locally and retried on the next boot, run end or leaderboard open.
+   PATCH_P1613_FORTNIGHTS. The board starts anew every 14 days (leaderboard_fortnights.sql). Lists have numbers: -1 Season 1, 0 the
+   list until the first reset, 1 and up the fortnights.
+   - The moment a run ended is written down by the database's clock. This page knows that clock from get_mythic_clock (asked at the
+     start of a run) and carries it on with performance.now(), so the PC's own clock never decides. Only a run that ended without any
+     answer from the database and is sent by a later page is measured with the PC's clock.
+   - That moment is a whole millisecond, made once and kept with the run: every try works out its age from it, so a run sent twice
+     lands in one list (settle). In a party it is the leader's: END_STATE brings done1613, [the moment by the database's clock or
+     null, its age in ms when it was said], in every way the end is told again. The moment and not only the age, because an age says nothing
+     of the time on the way. A leader with an older page sends none: then it is the moment the guest heard of it.
+   - Every timed run waits in the browser first, under a key of its own (sl_p1613_run_...), so that two tabs cannot write over each
+     other. The run's id goes with it (p_run_id), so it counts once whichever tab sends it, and an equal run with another id is another run.
+     It leaves once the database has taken or finally refused it: for good when it comes more than 24 hours after its fortnight.
+     Where the browser stores nothing (full, forbidden) it waits in memory as long as the page is open (held).
+   - Without the new functions in the database nobody can say on which side of the reset a run lies, so it waits. The lists of before
+     can still be read. */
 (function () {
   'use strict';
   if (window.__PATCH_P1117) return;
   const SEASON = 2;
   const MIN_VALID_SEC = 120;
   const legacyPar = Object.freeze({ 1: 1040, 3: 1080, 5: 1170, 8: 1260, 10: 1350, 12: 1440, 15: 1470 });
-  const retry = Object.freeze({ queueOnFail: false });
-  const QUEUE_KEY = 'sl_p1117_lb_pending_v1';
+  const QUEUE_KEY = 'sl_p1117_lb_pending_v1';   // season 1 runs, and what a page from before P1613 left
+  const RUN_KEY = 'sl_p1613_run_';   // and the run's own id
+  const LOOK_KEY = 'sl_p1613_looked', CLAIMED = 9;   // see adopt
+  const FIRST = Date.UTC(2026, 11, 28), LENGTH = 14 * 864e5, LATE = 864e5;
+  const PAGE = Math.random().toString(36).slice(2);
+  const fortnightAt = (ms) => Math.max(0, Math.floor((ms - FIRST) / LENGTH) + 1);
+
+  /* The database's clock, carried on by this page. An answer can be off by half the time it took. So the quickest one counts, and a slower one takes its place only when
+     it is still the surer of the two: a computer's own clock runs away by a ten-thousandth at most */
+  let clock = null, asking = null;
+  const mono = () => performance.now();
+  const learn = (from, now) => {
+    if (!Number.isFinite(now)) return;
+    const to = mono(), wait = to - from;
+    if (!clock || wait <= clock.wait + (to - clock.mono) * 2e-4) clock = { off: now - (from + to) / 2, wait, mono: to, wall: Date.now() };
+  };
+  /* null when unknown. When the PC's clock and the page's own have come apart, one of them was changed or stood still: ask again */
+  const dbNow = () => {
+    if (clock && Math.abs((Date.now() - clock.wall) - (mono() - clock.mono)) > 3000) clock = null;
+    return clock ? clock.off + mono() : null;
+  };
 
   const normalizeName = (raw) => {
     try {
@@ -273056,25 +273145,87 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
       return Array.isArray(parsed) ? parsed : [];
     } catch (_e) { return []; }
   };
-  const writeQueue = (list) => {
-    try { localStorage.setItem(QUEUE_KEY, JSON.stringify(list)); } catch (_e) {}
+  /* The older pages' list. They and other tabs write it too, and nothing locks it: so it is read, changed and written in one go, and read once more just before */
+  const change = (f) => {
+    try {
+      for (let turn = 0; turn < 9; turn++) {
+        const was = localStorage.getItem(QUEUE_KEY), list = readQueue(), next = f(list);
+        if (next === list) return;   // nothing to change: nothing is written
+        if (localStorage.getItem(QUEUE_KEY) === was) { localStorage.setItem(QUEUE_KEY, JSON.stringify(next)); return; }
+      }
+    } catch (_e) {}
   };
-  const enqueuePending = (entry) => {
-    const q = readQueue();
-    const idx = q.findIndex((x) => x && x.season === entry.season && x.name_key === entry.name_key);
-    if (idx >= 0) {
-      if (isBetter(entry, q[idx])) q[idx] = entry;
-    } else {
-      q.push(entry);
-    }
-    writeQueue(q);
+  const readRun = (key) => { try { const x = JSON.parse(localStorage.getItem(key)); return x && x.id && x.done ? x : null; } catch (_e) { return null; } };
+  const held = new Map();   // runs the browser would not store
+  const readWaiting = () => {
+    const keys = [];
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(RUN_KEY)) keys.push(k); } } catch (_e) {}
+    return keys.map(readRun).filter((x) => x && !held.has(x.id)).concat([...held.values()]).sort((a, b) => (a.done.at || a.done.wall || 0) - (b.done.at || b.done.wall || 0));
   };
-  const removePending = (season, nameKey, keystone, timeSec) => {
-    const q = readQueue().filter((x) => {
-      if (!x || x.season !== season || x.name_key !== nameKey) return true;
-      return x.keystone > keystone || (x.keystone === keystone && x.time_sec < timeSec);
+  /* a mark of adopt: { since, at, n } and the run's id */
+  const markOf = (x) => { const [since, at, n] = String(x.s).split('.').map((v) => parseInt(v, 36) || 0); return { since, at, n, id: ['old', normalizeName(x.player_name).key, x.keystone, x.time_sec, since.toString(36), n].join('-') }; };
+  const lastMark = (list) => Math.max(0, ...list.map((x) => (x && x.season === CLAIMED ? x.n || markOf(x).n : 0)));
+  const takeOff = (id) => change((list) => { const rest = list.filter((x) => !(x && x.s && markOf(x).id === id)); return rest.length === list.length ? list : rest.filter((x) => !(x && x.n)).concat({ season: CLAIMED, n: lastMark(list) }); });
+  const drop = (id) => { held.delete(id); try { localStorage.removeItem(RUN_KEY + id); } catch (_e) {} if (id.startsWith('old-')) takeOff(id); };
+  /* A run taken over from an older page has no finish: done.at is when it was taken over, done.since when this browser had last looked and it was not waiting yet.
+     Never looked since the first reset (less ten seconds for a call under way): nobody can say that it ended after it, so it belongs to the list before.
+     Once that list takes nothing more, such a run is kept here, unsent: it is not thrown away on a guess */
+  const undated = (done) => !!done.old && !(done.since >= FIRST + 1e4);
+  const listOf = (done) => (undated(done) ? 0 : fortnightAt(done.at));
+  const kept0 = (x) => undated(x.done) && dbNow() > FIRST + LATE;   // null > a number is false
+  /* Every run waits by itself until it is answered. None takes the place of another here, not even a better one of the same name: which list an older page's run stands on,
+     only the database can say, and it keeps the better one of each list by itself */
+  const wait = (entry) => {   // true: stored
+    const text = JSON.stringify(entry); let stored = false;
+    try { localStorage.setItem(RUN_KEY + entry.id, text); stored = localStorage.getItem(RUN_KEY + entry.id) === text; } catch (_e) {}
+    if (stored) held.delete(entry.id); else held.set(entry.id, entry);
+    return stored;
+  };
+  const newId = () => PAGE + '-' + Math.random().toString(36).slice(2);
+  /* What an older page left waiting. That page may still be open beside this one and send it too. So the run is first marked as taken over, where it stands: season 9 instead
+     of 2, which that page neither sends nor changes. Its limit and the key of its name follow from the rest; in their place stands, in short, when this browser had last
+     looked (0: never, -1: its limit is one of long ago, it counts nowhere), when it was taken over (0: not known) and its number: one more than the last mark of this list, which
+     stays there as { season: 9, n }. That takes no more room, so it fits a full store. Then the run moves to a key of its own, if there is room. If the browser lets nothing be
+     changed at all, the run stays the older page's.
+     Its id is made of the win, the last look and the number, of nothing that only this page knows. So two tabs that read the waiting run at the same instant, before either has
+     written, give it the same id, and the database counts it once; the next one, however equal, has another number. No lock is needed, and none could hold the older page */
+  const adopt = () => {
+    change((list) => {
+      if (!list.some((x) => x && x.season === SEASON)) return list;
+      const looked = Number(localStorage.getItem(LOOK_KEY)) || 0, now = Math.floor(dbNow() || 0), n = lastMark(list) + 1;
+      return list.map((x) => { if (!x || x.season !== SEASON) return x; const { par_sec, name_key, ...rest } = x; return { ...rest, season: CLAIMED, s: [par_sec === parFor(x.keystone) ? looked : -1, now, n].map((v) => v.toString(36)).join('.') }; });
     });
-    writeQueue(q);
+    for (const x of readQueue()) {
+      if (!x || x.season !== CLAIMED || !x.s) continue;
+      const { s, ...run } = x, { since, at, id } = markOf(x);
+      if (wait(held.get(id) || readRun(RUN_KEY + id) || { ...run, name_key: normalizeName(x.player_name).key, season: SEASON, par_sec: since < 0 ? 0 : parFor(x.keystone), id, done: { old: true, since, at: at || null, mono: mono(), page: PAGE } })) takeOff(id);   // not stored: it leaves the older list when it is sent
+    }
+  };
+  const look = () => { const now = dbNow(); if (now != null && !readQueue().some((x) => x && x.season === SEASON)) { try { localStorage.setItem(LOOK_KEY, String(Math.floor(now))); } catch (_e) {} } };
+  /* The moment a run ended, by the database's clock: a whole millisecond, rounded down so that it stays on its side of a reset, and never made twice.
+     An older page's run has none: it gets the moment it was taken over, and the database is told that it is such a run.
+     ends: those of this page, because the leader's own run, its copy in the browser and what the guests are told must all say the same one */
+  const ends = [];
+  const settle = (done) => {
+    const now = dbNow(); if (done.at != null || now == null) return done.at;
+    const own = done.page === PAGE && !done.old ? ends.find((x) => x.mono === done.mono) : null;
+    done.at = own && own.at != null ? own.at : Math.floor(now - (done.page === PAGE ? mono() - done.mono : done.old ? 0 : Date.now() - done.wall));   // an older page's run in a later page: the PC's clock is not asked, a wrong one would cost the run
+    if (own) own.at = done.at;
+    return done.at;
+  };
+  const endedNow = (ago = 0, at = null) => {
+    const done = { at, mono: mono() - ago, wall: Date.now() - ago, page: PAGE };
+    ends.push(done); if (ends.length > 6) ends.shift(); settle(done); return done;
+  };
+  /* The end of the run that is on, for its result screen, which may come seconds later (the last film). Game.finishRun and the leader's END_STATE set it */
+  let ended = null;
+  const telling = (out, done = ended) => (done ? Object.defineProperty(out, 'done1613', { enumerable: true, configurable: true, get: () => [settle(done) ?? null, Math.max(0, Math.round(mono() - done.mono))] }) : out);   // worked out whenever it is said
+  const finished = (won) => { ended = won && !(window.Game && Game.practice1177) ? endedNow() : null; return telling({}); };
+  const heard = (v) => {
+    const [at, ago] = Array.isArray(v) ? v : [], now = dbNow(); ended = null; if (!Number.isFinite(ago) || ago < 0) return;
+    /* two minutes on the way at most; anything further off is no moment of this run, and its age is taken alone */
+    const fits = Number.isInteger(at) && (now == null || (at <= now + 5000 && at >= now - ago - 12e4));
+    ended = endedNow(ago, fits ? at : null);
   };
 
   const getLocalNameInfo = () => {
@@ -273113,94 +273264,106 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
     };
   };
 
-  const sendOne = async (entry, opts) => {
+  const online = () => {
+    const client = getClient();
+    return client && typeof client.rpc === 'function' && !(typeof navigator !== 'undefined' && navigator.onLine === false && api._client === undefined) ? client : null;
+  };
+  /* one call: { data } or { status, error } */
+  const ask = async (name, args) => {
+    const client = online(); if (!client) return { status: 'offline' };
+    try {
+      const from = mono(), res = await withTimeout(client.rpc(name, args), 8000);
+      if (res && res.error) return { status: classifyError(res.error), error: res.error };
+      const data = (res && res.data) || {};
+      if (data.now != null) { learn(from, Number(data.now)); look(); }
+      return { data };
+    } catch (err) { return { status: classifyError(err), error: err }; }
+  };
+  /* The first answer on a cold line can take seconds, nearly all of them on the way out: up to three are asked for, until one is quick */
+  const askClock = () => asking || (asking = (async () => {
+    for (let turn = 1; ; turn++) {
+      const r = await ask('get_mythic_clock', {});
+      if (dbNow() == null || (r.status && turn < 2)) return r.status || 'error';
+      if (r.status || turn > 2 || clock.wait <= 200) return 'ok';
+    }
+  })().finally(() => { asking = null; }));
+
+  const args = (e) => ({ p_player_name: e.player_name, p_race_id: e.race_id, p_class_id: e.class_id, p_keystone: e.keystone, p_time_sec: e.time_sec, p_par_sec: e.par_sec });
+  const oldArgs = (e) => { const a = { p_season: e.season, ...args(e) }; if (e.season === 1) delete a.p_par_sec; return a; };
+  /* Sends one waiting run. It leaves the list when it was taken, or when it can never be taken any more */
+  const sendOne = async (entry) => {
     if (window.Game && Game.practice1177) return { ok: false, status: 'practice' };
     const v = validateEntry(entry);
-    if (!v.ok) return { ok: false, status: 'invalid', reason: v.reason };
+    if (!v.ok) { if (entry && entry.id) drop(entry.id); return { ok: false, status: 'invalid', reason: v.reason }; }
     const e = v.entry;
     // Only retry a season 1 record that was already queued by an older build.
-    if (e.season === 1 && opts !== retry) return { ok: false, status: 'invalid', reason: 'invalid_season' };
-    const client = getClient();
-    if (!client || typeof client.rpc !== 'function' || (typeof navigator !== 'undefined' && navigator.onLine === false && api._client === undefined)) {
-      if (!opts || opts.queueOnFail !== false) enqueuePending(e);
-      return { ok: false, status: 'offline' };
-    }
-    try {
-      const res = await withTimeout(client.rpc(e.season === 1 ? 'submit_leaderboard_run' : 'submit_leaderboard_run_v2', {
-        p_season: e.season,
-        p_player_name: e.player_name,
-        p_race_id: e.race_id,
-        p_class_id: e.class_id,
-        p_keystone: e.keystone,
-        p_time_sec: e.time_sec,
-        ...(e.season === 1 ? {} : { p_par_sec: e.par_sec })
-      }), 8000);
-      if (res && res.error) {
-        const st = classifyError(res.error);
-        if (!opts || opts.queueOnFail !== false) enqueuePending(e);
-        return { ok: false, status: st, error: res.error };
+    if (e.season === 1) return { ok: false, status: 'invalid', reason: 'invalid_season' };
+    const { id = newId(), done = endedNow() } = entry, listed = !!readRun(RUN_KEY + id);
+    for (let turn = 0; ; turn++) {
+      if (dbNow() == null) { const st = await askClock(); if (st !== 'ok') return { ok: false, status: st }; }
+      const now = Math.floor(dbNow()), kept = readRun(RUN_KEY + id);
+      if (listed && !kept) { drop(id); return { ok: false, status: 'gone' }; }   // another tab sent it meanwhile
+      if (done.at == null || done.at > now + 5000) {   // not known yet, or by a clock that was wrong: no run ends in time to come
+        if (done.at != null) { ends.forEach((x) => { if (x.mono === done.mono) x.at = null; }); done.at = null; }
+        else if (kept && kept.done.at != null) done.at = kept.done.at;   // another tab was first
+        settle(done); if (kept || held.has(id)) wait({ ...e, id, done });
       }
-      const data = res && res.data;
-      if (!data || data.ok !== true) {
-        if (!opts || opts.queueOnFail !== false) enqueuePending(e);
-        return { ok: false, status: 'rejected', reason: (data && data.reason) || 'rejected' };
-      }
-      removePending(e.season, e.name_key, e.keystone, e.time_sec);
-      return { ok: true, status: 'ok', improved: !!(data && data.improved), rank: data && data.rank, entry: (data && data.entry) || e };
-    } catch (err) {
-      const st = classifyError(err);
-      if (!opts || opts.queueOnFail !== false) enqueuePending(e);
-      return { ok: false, status: st, error: err };
+      if (kept0({ done })) return { ok: false, status: 'undated' };
+      if (now > FIRST + listOf(done) * LENGTH + LATE) { drop(id); return { ok: false, status: 'rejected', reason: 'too_late' }; }
+      const sent = Math.max(now, done.at);   // sent less age is always the same moment
+      const r = await ask('submit_mythic_run', { ...args(e), p_age_sec: (sent - done.at) / 1000, p_sent_ms: sent, p_run_id: id, ...(done.old ? { p_since_ms: Math.min(done.since || 0, done.at) } : {}) });
+      if (r.status) { if (r.status === 'unconfigured') clock = null; return { ok: false, status: r.status, error: r.error }; }
+      const data = r.data;
+      if (data.ok === true) { drop(id); return { ok: true, status: 'ok', improved: !!data.improved, rank: data.rank, fortnight: data.fortnight, entry: data.entry || e }; }
+      if (data.reason === 'bad_clock' && turn < 1) { clock = null; continue; }
+      if (!undated(done) && (data.reason === 'too_late' || data.reason === 'invalid_age')) drop(id);
+      return { ok: false, status: 'rejected', reason: data.reason || 'rejected' };
     }
   };
 
-  let flushing = null;
-  const flushPending = async () => {
+  let flushing = null, again = 0;
+  const flushPending = () => {
     if (flushing) return flushing;
     flushing = (async () => {
-      const q = readQueue().filter((x) => x && (x.season === SEASON || x.season === 1));
-      const results = [];
-      for (let i = 0; i < q.length; i++) {
-        const r = await sendOne(q[i], retry);
-        results.push(r);
-        if (r.status === 'offline') break;
+      const results = [], stop = (r) => { results.push(r); return ['offline', 'error', 'unconfigured', 'practice'].includes(r.status); };
+      adopt(); [...held.values()].forEach(wait);   // there may be room by now
+      for (const x of readQueue().filter((q) => q && q.season === 1)) {
+        const v = validateEntry(x), r = v.ok ? await ask('submit_leaderboard_run', oldArgs(v.entry)) : { status: 'invalid' }, ok = !!(r.data && r.data.ok === true);
+        if (ok) change((list) => list.filter((q) => !(q && q.season === 1 && q.name_key === x.name_key && !isBetter(q, x))));
+        if (stop({ ok, status: ok ? 'ok' : r.status || 'rejected' })) return results;
       }
+      const sent = new Set();
+      for (let x; (x = readWaiting().find((q) => !sent.has(q.id)));) { sent.add(x.id); if (stop(await sendOne(x))) break; }
       return results;
-    })().finally(() => { flushing = null; });
+    })().finally(() => {
+      flushing = null; clearTimeout(again);
+      if (readWaiting().some((x) => !kept0(x))) again = setTimeout(() => { flushPending().catch(() => {}); }, 3e5);   // the line may come back while the page stays open
+    });
     return flushing;
   };
 
-  const fetchBoard = async (nameOverride, requestedSeason = SEASON) => {
-    const season = requestedSeason === 1 ? 1 : SEASON;
-    const client = getClient();
-    const meInfo = normalizeName(nameOverride != null ? nameOverride : getLocalNameInfo().clean);
-    if (!client || typeof client.rpc !== 'function' || (typeof navigator !== 'undefined' && navigator.onLine === false && api._client === undefined)) {
-      return { status: 'offline', season, top10: [], me: null, myKey: meInfo.key };
+  /* One list, the running one when none is named. now and the dates are the database's */
+  const fetchBoard = async (nameOverride, fortnight = null) => {
+    const meInfo = normalizeName(nameOverride != null ? nameOverride : getLocalNameInfo().clean), myKey = meInfo.key, p_name_key = myKey === 'HERO' ? null : myKey;
+    const none = (status, old) => ({ status, old: !!old, fortnight, top10: [], me: null, myKey });
+    if (!online()) return none('offline');
+    try { if (fortnight == null && (readWaiting().length || readQueue().some((x) => x && !x.n))) await flushPending(); } catch (_e) {}
+    let r = await ask('get_mythic_board', { p_fortnight: fortnight, p_name_key });
+    const old = r.status === 'unconfigured', season = fortnight === -1 ? 1 : SEASON;
+    if (old) {
+      if (fortnight > 0) return none('unconfigured', true);
+      r = await ask('get_leaderboard_board', { p_season: season, p_name_key });
     }
-    try {
-      if (season === SEASON) await flushPending();
-    } catch (_e) {}
-    try {
-      const res = await withTimeout(client.rpc('get_leaderboard_board', {
-        p_season: season,
-        p_name_key: meInfo.key === 'HERO' ? null : meInfo.key
-      }), 8000);
-      if (res && res.error) {
-        return { status: classifyError(res.error), season, top10: [], me: null, myKey: meInfo.key };
-      }
-      const data = (res && res.data) || {};
-      if (data.season !== season) return { status: 'error', season, top10: [], me: null, myKey: meInfo.key };
-      const top10 = Array.isArray(data.top10) ? data.top10.slice(0, 10) : [];
-      const me = data.me || null;
-      return { status: top10.length ? 'ok' : 'empty', season, top10, me, myKey: meInfo.key };
-    } catch (err) {
-      return { status: classifyError(err), season, top10: [], me: null, myKey: meInfo.key };
-    }
+    if (r.status) return none(r.status, old);
+    const d = r.data;
+    if (old ? d.season !== season : d.ok !== true || (fortnight != null && d.fortnight !== fortnight)) return none('error', old);
+    const top10 = Array.isArray(d.top10) ? d.top10.slice(0, 10) : [];
+    return { status: top10.length ? 'ok' : 'empty', old, fortnight: old ? season - 2 : d.fortnight, current: old ? 0 : d.current, top10, me: d.me || null, myKey };
   };
 
   let runSeq = 0;
   let lastHandledSeq = -1;
-  const onRunEnd = (victory, ksIn, secIn) => {
+  const onRunEnd = (victory, ksIn, secIn, done) => {
     if (window.Game && Game.practice1177) return { skipped: 'practice' };
     if (!victory) return { skipped: 'defeat' };
     const ks = ksIn != null ? ksIn : (window.Game && Game.keystone);
@@ -273224,6 +273387,8 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
       return { skipped: 'default_name_hero' };
     }
     const entry = {
+      id: newId(),
+      done: done || endedNow(),
       season: SEASON,
       name_key: nameInfo.key,
       player_name: nameInfo.clean,
@@ -273233,8 +273398,9 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
       time_sec: sec,
       par_sec: parSec
     };
-    const p = sendOne(entry, { queueOnFail: true });
-    p.catch(() => {});
+    wait(entry);
+    const p = sendOne(entry);
+    p.then(() => { if (readWaiting().length) return flushPending(); }).catch(() => {});
     return { submitted: true, entry, promise: p };
   };
 
@@ -273244,7 +273410,11 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
     if (!G || typeof G.showEndState !== 'function') return;
     if (typeof G.startRun === 'function' && !G.startRun._p1117) {
       const prevStart = G.startRun;
-      const wStart = function () { runSeq++; return prevStart.apply(this, arguments); };
+      const wStart = function () {
+        runSeq++; ended = null;
+        if (online() && (dbNow() == null || clock.wait > 200 || mono() - clock.mono > 6e5)) askClock().catch(() => {});   // so that the end of the run has its moment
+        return prevStart.apply(this, arguments);
+      };
       wStart._p1117 = true;
       G.startRun = wStart;
     }
@@ -273256,6 +273426,7 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
       depth++;
       const ks = this.keystone;
       const sec = RunClock1439.sec();
+      const done = victory ? ended || endedNow() : null; ended = null;   // before the result screen is built
       let out;
       try {
         out = prev.apply(this, arguments);
@@ -273265,7 +273436,7 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
       try {
         if (victory && runSeq !== lastHandledSeq) {
           lastHandledSeq = runSeq;
-          onRunEnd(true, ks, sec);
+          onRunEnd(true, ks, sec, done);
         }
       } catch (_e) {}
       return out;
@@ -273275,15 +273446,21 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
   };
 
   const api = window.Leaderboard1117 = window.__PATCH_P1117 = {
-    version: 2,
+    version: 3,
     SEASON,
+    FIRST,
+    LENGTH,
+    dbNow,
+    askClock,
+    fortnightAt,
     MIN_VALID_SEC,
     _client: undefined,
     fetchBoard,
+    finished, telling, heard,
     submitRun: sendOne,
     flushPending,
-    getPending: readQueue,
-    clearPending: () => writeQueue([]),
+    getPending: () => readQueue().filter((x) => x && !x.n).concat(readWaiting()),
+    clearPending: () => { change((list) => list.filter((x) => x && x.n)); readWaiting().forEach((x) => drop(x.id)); },
     isHeroName,
     getLocalNameInfo,
     onRunEnd,
@@ -276276,7 +276453,7 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
       if (!LP || !LP.mounted || G.inRun || isGuest() || T || !HN || !HN.tplSpec || !K || window.__P620_NOPREFETCH) { lobbySince = 0; return; }
       if (!lobbySince) { lobbySince = now(); return; }
       if (now() - lobbySince < 3000) return;
-      const b = want(), sig = b + '|' + (keystone() >= 5); // PATCH_P1115: rift_bounty shifted 8 -> 5
+      const b = want(), sig = b + '|' + (keystone() >= 3); // PATCH_P1646: rift_bounty shifted 5 -> 3
       if (S.prefetchSig === sig) return;
       const svc = K.get(window.Renderer3D.renderer).headSvc; if (!svc) return;
       S.prefetchSig = sig;
@@ -278544,12 +278721,12 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
   // PATCH_P1017 (the user: at +12 the waves came faster than an AI party could clear them, so it hardly ever reached Rex): from +12 a
   // new wave waits until the last is mostly cleared. The clock's pawn only comes while fewer than 2 pawns and 5 pieces in all stand;
   // Pawn Storm brings only as many as fit one over those caps (none: Rex marks a diagonal instead); a new phase places pieces only
-  // up to 4 standing non-pawns (the queen first). The opening board is unchanged, and so is every keystone below +12.
-  const GATE = () => lvl() >= 10, CAP = { pawns: 2, pieces: 4, all: 5 }; // PATCH_P1115: was 12
+  // up to 4 standing non-pawns (the queen first). The opening board is unchanged, and so is every keystone below +8 (P1646).
+  const GATE = () => lvl() >= 8, CAP = { pawns: 2, pieces: 4, all: 5 }; // PATCH_P1646: was 10
   const liveCount = () => { let pw = 0, pc = 0; S.pieces.forEach((e) => { if (e && e.alive && e.p750 && !e.p750.removed) { if (e.p750.kind === 'pawn') pw++; else pc++; } }); return { pw, pc, all: pw + pc }; };
   const stormRoom = () => { if (!GATE()) return 2; const c = liveCount(); return Math.max(0, Math.min(2, CAP.pawns + 1 - c.pw, CAP.all + 1 - c.all)); };
   const isClient = () => !!(window.Net && Net.connected && !Net.isHost);
-  const lvl = () => { const k = (window.Game && Game.keystone) || 1; return Math.max(1, Math.min(15, k)); };
+  const lvl = () => { const k = (window.Game && Game.keystone) || 1; return Math.max(1, Math.min(12, k)); }; // PATCH_P1646: was 15, the top of his own scale one key lower
   const tierOf = () => { const T = window.MYTHIC_TIERS || {}; return T[lvl()] || T[1] || { hpMult: 1, dmgMult: 1 }; };
   const lerpL = (a, b) => a + (b - a) * Math.min(1, KEYSTONE891.frac()); // PATCH_P891: never past the old top, two of these together are already 92%
   let warned = false;
@@ -278715,7 +278892,7 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
   };
 
   // ---------------------------------------------------------------- the clock (host)
-  const curPeriod = () => PERIOD[S.phase], curArm = () => ARM[S.phase] - (lvl() >= 5 ? 0.15 : 0); // PATCH_P1115: was 8
+  const curPeriod = () => PERIOD[S.phase], curArm = () => ARM[S.phase] - (lvl() >= 3 ? 0.15 : 0); // PATCH_P1646: was 5
   const arm = () => {
     const per = new Map(), th = computeThreat(true, per), cnt = th.cnt, rays = th.rays, fixed = new Uint8Array(64);
     if (S.phase >= 1 && S.boss && S.boss.alive) { const bq = sqOf(S.boss.x, S.boss.z); if (bq >= 0) threatOf('king', bq & 7, bq >> 3, th.occ, fixed, null); }
@@ -280045,8 +280222,8 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
   const bind1543 = (it, cast, secs) => { it.soon = 0; it.cast = cast; it.secs = it.total = secs; it.left = secs * 1000; born1543(it); };
   /* PATCH_P1543. A guest's row that waits for its cast: has it been heard of by now? */
   const meet1543 = (r) => {
-    const it = r.item, c = Cast1543.find(it.title1543);
-    if (!c || c.soon) return false;
+    const it = r.item, c = Cast1543.find(it.title1543, false, it.since1637, it.soon);   /* PATCH_P1637 */
+    if (!c || !c.e) return false;
     bind1543(it, c, Cast1543.left(c)); startCountdown(r, it); layout(); return true;
   };
   /* PATCH_P1457. Outside a run there is no fight to follow, so a countdown goes by drawn frames too. */
@@ -280459,7 +280636,7 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
     /* PATCH_P1543. A cast's warning counts what that cast has left, however late it comes. */
     const cast = Cast1543.find(title), soon = cast && cast.soon;
     if (cast === 'over') return false;
-    if (soon && (cast.quiet || P.rows.some(r => r.item && !r.item.leaving && r.item.key === p.key))) { if (P.later1543.length < 6) P.later1543.push({ title, sub, typeArg, dur, until: soon }); return false; }   /* the same words again may be another caster's */
+    if (soon && (cast.quiet || P.rows.some(r => r.item && !r.item.leaving && r.item.key === p.key))) { if (P.later1543.length < 6) P.later1543.push({ title, sub, typeArg, dur, until: soon, since: Cast1543.worlds() }); return false; }   /* the same words again may be another caster's */
     const secs = soon ? null : cast ? Cast1543.left(cast) : p.secs != null ? Math.max(P.MIN_CD, Math.min(P.MAX_CD, p.secs)) : null;
     const hold = secs != null ? secs : P.HOLD;
     P.stats.byType[p.type] = (P.stats.byType[p.type] || 0) + 1;
@@ -280495,7 +280672,7 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
       P.stats.evicted++;
     }
     clearTimeout(row.outT);
-    const it = { text: p.text, all: p.all /* PATCH_P1588: what everybody else reads, if this player was named */, key: p.key, type: p.type, secs, total: hold, left: hold * 1000, seq: ++seq, rec, cdShown: -1, leaving: false, at: now(), cast: soon ? null : cast, soon: soon || 0, title1543: title };
+    const it = { text: p.text, all: p.all /* PATCH_P1588: what everybody else reads, if this player was named */, key: p.key, type: p.type, secs, total: hold, left: hold * 1000, seq: ++seq, rec, cdShown: -1, leaving: false, at: now(), cast: soon ? null : cast, soon: soon || 0, since1637: Cast1543.worlds(), title1543: title };
     if (it.cast) born1543(it);
     row.item = it;
     const wrap = document.getElementById('dbm-warning');
@@ -280513,8 +280690,8 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
   P.heard1543 = () => {
     for (const r of P.rows) if (r.item && !r.item.leaving && r.item.soon) meet1543(r);   /* what is on screen already goes first */
     for (const l of P.later1543.splice(0)) {
-      const c = Cast1543.find(l.title, true);
-      if (c && !c.soon) UI.showDbm(l.title, l.sub, l.typeArg, l.dur);
+      const c = Cast1543.find(l.title, false, l.since, l.until);   /* PATCH_P1637: it is this cast's now, whoever asks again on the way to its row */
+      if (c && c.e) Cast1543.call(c, () => UI.showDbm(l.title, l.sub, l.typeArg, l.dur));
       else if (c && c.soon && Cast1543.worlds() < l.until) P.later1543.push(l);
     }
   };
@@ -281351,7 +281528,7 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
       poseTick();
       // clients warm at the pull too (the host warms from P1019's clock)
       const S = window.__P840 && __P840.S, key = S && S.key;
-      if (key && PAL[key] && !st.warmed[key] && (window.Game && (Game.keystone || 1) >= 10) && S.boss) warm(key, S.boss.x, S.boss.z); // PATCH_P1115: was 12
+      if (key && PAL[key] && !st.warmed[key] && (window.Game && (Game.keystone || 1) >= 8) && S.boss) warm(key, S.boss.x, S.boss.z); // PATCH_P1646: was 10
     } catch (e) { warn(e); }
     return out;
   };
@@ -282717,9 +282894,9 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
   const paused = () => { try { const p = typeof PauseSys78 !== 'undefined' ? PauseSys78 : window.PauseSys78; return !!(p && p.isPaused()); } catch (_e) { return false; } };
   const isHostNet = () => !!(window.Net && Net.connected && Net.isHost);
   const TAU = Math.PI * 2, clamp01 = (v) => Math.max(0, Math.min(1, v)), rnd = Math.random;
-  const lvl = () => Math.max(1, Math.min(15, (window.Game && Game.keystone) || 1));
+  const lvl = () => Math.max(1, Math.min(12, (window.Game && Game.keystone) || 1)); // PATCH_P1646: was 15, the top of this scale one key lower
   const tierOf = () => { const T = typeof MYTHIC_TIERS !== 'undefined' ? MYTHIC_TIERS : {}; return T[lvl()] || T[1] || { hpMult: 1, dmgMult: 1 }; };
-  const byLvl = (a, b) => a + (b - a) * KEYSTONE891.frac(); // PATCH_P1115: 0.50 of the way at +1, 1.07 at +8, 1.21 at +12, 1.28 at +15
+  const byLvl = (a, b) => a + (b - a) * KEYSTONE891.frac(); // PATCH_P1646: 0.64 of the way at +1, 1.07 at +5, 1.21 at +10, 1.29 from +12
   const R = () => (window.Renderer3D && Renderer3D.arenaRadius) || 21;
   const alive = () => Game.players.filter((p) => p && p.alive);
   const free = (p) => Release1437.open(p); // P1444: may be marked or counted: standing, in reach and not just brought back
@@ -283012,6 +283189,34 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
     CA.isInTelegraphDanger = function (p) { if (S.live && P.enabled && MECHS[S.key] && MECHS[S.key].pen) return this.evalHazardPenalty(p.x, p.z, p) > 0; return oDan.apply(this, arguments); };
     const oGoal = CA.computeMoveGoal;
     CA.computeMoveGoal = function (p) { if (S.live && P.enabled && p && p.isAI) { const m = MECHS[S.key]; if (m && m.ai) try { const g = m.ai(p, S.live, S.t); if (g) return g === true ? null : g; } catch (e) { warn(e); } } return oGoal.apply(this, arguments); };
+    /* PATCH_P1637. One rule for every place, whatever boss, pack or mechanic. Three spells put their hero down somewhere else: Blade Waltz (beside any enemy in
+       reach, picked anew at every strike, 1.3 s later or 2.0 s with its mega; nothing hurts her on the way), Triage Dash (beside the ally) and Shadowstep Kick (behind the target). A companion keeps them while the mechanic of the moment has a place for it (MECHS.ai),
+       and whenever it would come down worse than it stands: in a marker, off the safe spot, out of its soak, away from its tether partner. A player decides for themselves. */
+    const beside = (t) => { const k = t.shape === 'kitava', r = k ? 7.2 : 2.1; return Array.from({ length: 8 }, (_q, i) => { const a = k ? KITAVA_VITAL_ARC_START + KITAVA_VITAL_ARC_SPAN * i / 7 : i * TAU / 8; return R3.clampToArena(t.x + Math.cos(a) * r, t.z - Math.sin(a) * r, 1.3); }); };
+    /* The dance as Combat.beginWaltz and tickFencerBladeWaltz play it: the first strike after 0.05 s, she stands beside the last one struck. With so little life left in reach that all of
+       them may die first, she stands there at once */
+    const dance = (u) => { const n = u.abilityRanks && u.abilityRanks[4] || 0, A = Live1462.KIT.fencer[4](u, n, n >= 4), foes = Combat.fencerWaltzPool139(u.x, u.z, Combat.bountyAssist(u)); return { to: foes.flatMap(beside), sec: foes.reduce((s, e) => s + e.hp, 0) > 4 * A.hits * A.hit ? 0.05 + (A.hits - 1) * A.often : 0 }; };
+    const CARRY = {
+      fencer: { slot: 4, dance },
+      nurse: { slot: 1, sec: 0, to: (u, t) => { const d = Math.hypot(t.x - u.x, t.z - u.z), k = d > 1.85 ? 1 - Math.min(1.25, d * 0.35) / d : 0; return [{ x: u.x + (t.x - u.x) * k, z: u.z + (t.z - u.z) * k }]; } },
+      rogue: { slot: 2, sec: 0, foe: true, to: (u, t) => [getRogueBackstabSpot(t, u.x, u.z)] }
+    };
+    const worse = (u, q, sec) => {
+      const all = Game.telegraphs || [], at = (o, r) => Math.hypot(o.x - q.x, o.z - q.z) <= r, here = (o, r) => Math.hypot(o.x - u.x, o.z - u.z) <= r;
+      if (all.some((t) => t && (t.kind === 'soak' || t.kind === 'tank_tower') && here(t, t.radius) && !at(t, t.radius - 0.3))) return true;
+      if ((Game.tethers || []).some((h) => { const o = h && (h.a === u.id || h.b === u.id) && Game.findEntityById(h.a === u.id ? h.b : h.a); return o && o.alive && (h.mode === 'stack' ? here(o, h.threshold) && !at(o, h.threshold) : h.mode === 'spread' && !here(o, h.threshold) && at(o, h.threshold)); })) return true;
+      Game.telegraphs = all.filter((t) => t && !(t.remaining < sec));   /* what goes off while she dances is over when she lands */
+      try { return CA.evalHazardPenalty(q.x, q.z, u) > CA.evalHazardPenalty(u.x, u.z, u); } finally { Game.telegraphs = all; }
+    };
+    const needed = (u, slot, id) => {
+      const c = u && u.isAI && CARRY[u.classId]; if (!c || c.slot !== slot) return false;
+      const m = S.live && P.enabled && MECHS[S.key]; if (m && m.ai && m.ai(u, S.live, S.t)) return true;
+      if (c.dance) { const d = c.dance(u); return d.to.some((q) => worse(u, q, d.sec)); }
+      const t = c.foe ? Game.findEntityById(id) || Game.findPriorityEnemy(u) : Combat.resolveNurseTarget(u, slot, id);
+      return !!t && t !== u && c.to(u, t).some((q) => worse(u, q, c.sec));
+    };
+    const oCan = Combat.canCast;
+    Combat.canCast = Object.assign(function (u, slot, id) { const r = oCan.apply(this, arguments); if (r && r.ok) try { if (needed(u, slot, id)) return { ok: false, reason: 'Needed here' }; } catch (e) { warn(e); } return r; }, oCan);
     const oPrio = Game.findPriorityEnemy;
     Game.findPriorityEnemy = function (u) { const fb = oPrio.apply(this, arguments); if (S.key && P.enabled && u && (u.isAI || u.isMinion)) { const m = MECHS[S.key]; if (m && m.target) try { const t = m.target(u, fb, S.live); if (t) return t; } catch (e) { warn(e); } } return fb; };
     const oD = Combat.dealDamage;
@@ -284712,6 +284917,7 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
       }
       if (!speaking) return;
       const { audio, bubble } = speaking;
+      P.heardOut(bubble, audio);
       if (!Game.inRun || !S.boss || !S.boss.alive || !Game.players.some(p => p.alive) ||
           !bubble.el.isConnected || bubble.age >= bubble.dur || window._slCinematicActive) return silence();
       if (!audio || audio.ended) return P.mixSpeech(null);
@@ -284737,7 +284943,7 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
       bark(text);
       const bubble = UI.barkItems[UI.barkItems.length - 1];
       if (!bubble || bubble.entityId !== S.boss.id || bubble.el.textContent !== text) return;
-      bubble.dur = dur; bubble.voiced = true;
+      bubble.dur = Math.max(bubble.dur || 0, dur); bubble.voiced = true;   /* PATCH_P1637 */
       let audio = clips.get(cue);
       if (!audio) {
         audio = new Audio('music/voice_solarius_' + cue + '.mp3?v=1263');
@@ -285864,8 +286070,8 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
     const tell = (text, type, secs) => { try { Game.broadcastDbm(text + ' (' + secs.toFixed(1) + 's)', '', type, secs); } catch (_e) {} };
     const speak = (e, t) => { try { UI.spawnSpeechBark(e, t); } catch (_e) {} };
     const pickTank = () => { const l = alive().filter(free); return l.find((p) => p.role === 'tank') || l.find((p) => S.boss && p.id === S.boss.targetId) || l[0]; };
-    // the pressure surge (from keystone 8: 8 s of every 26) bites on its own: near it their party hits are softer and the mages' extra hits stop
-    const surge = () => { const F = Game._p90FightT, ph = lvl() >= 5 && F >= 8 ? (F - 8) % 26 : 15; return ph > 22 || ph < 9 ? 0.5 : 1; }; // PATCH_P1115: was 8
+    // the pressure surge (from keystone 3: 8 s of every 26) bites on its own: near it their party hits are softer and the mages' extra hits stop
+    const surge = () => { const F = Game._p90FightT, ph = lvl() >= 3 && F >= 8 ? (F - 8) % 26 : 15; return ph > 22 || ph < 9 ? 0.5 : 1; }; // PATCH_P1646: was 5
     let last = null; // the last hero sniped, so it isn't the same one twice
     const pickHero = (not) => { const l = alive().filter((p) => free(p) && p.role !== 'tank' && !not.includes(p.id)), o = l.filter((p) => p.id !== last); const p = (o.length ? o : l.length ? l : alive().filter((q) => free(q) && !not.includes(q.id)))[0] && (o.length ? o : l.length ? l : alive().filter((q) => free(q) && !not.includes(q.id))); if (!p) return null; const q = p[Math.floor(rnd() * p.length)]; last = q.id; return q; };
 
@@ -304795,12 +305001,15 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     // a marked hero who dies or leaves: their ball still comes down where they last stood, and its ring stays there on every screen
     const markAt = (m, id) => { const q = m.at[id], p = Game.players.find((r) => r && r.id === id); if (!q.gone) { if (p && p.alive) { q.x = p.x; q.z = p.z; } else q.gone = true; } return q; };
     const left = (m) => { if (!m || !m.at) return undefined; const l = m.ids.map((id) => { const q = markAt(m, id); return q.gone ? [+q.x.toFixed(2), +q.z.toFixed(2)] : 0; }); return l.some(Boolean) ? l : undefined; };
+    /* PATCH_P1637. Who counts as in the ring or the wall as the ball comes: whoever stands in it, and a guest whom only the last bit of a walk the leader made up carried out of it
+       (Game.missed1518, as with the patches and the bunkers): they had stopped in time. */
+    const caught = (m, p) => { const out = (x, z) => !inside(m, { x, z }, 0.35); return !out(p.x, p.z) || !!(Game.missed1518 && Game.missed1518(p, out)); };
     // a move lands
     const land = (b, eff) => {
       const m = H && H.mv, k = eff.slice(4); if (!m || m.k !== k) return;
       if (k === 'flash') { const l = allies(); l.forEach((a) => { hit(b, a, N.flash.all); burn(b, a, 'ron_glare'); }); over(b, 'lands', { ids: alive().map((p) => p.id) }); return; }
       if (k === 'rally') {
-        const t = alive().filter((p) => inside(m, p, 0.35)).sort((p, q) => dist(p, m) - dist(q, m))[0];
+        const t = alive().filter((p) => caught(m, p)).sort((p, q) => dist(p, m) - dist(q, m))[0];
         if (!t) { allies().forEach((a) => hit(b, a, N.rally.miss)); H.ease = N.rally.calm; over(b, 'missed', { x: m.x, z: m.z, ids: alive().map((p) => p.id) }); return; }
         allies().forEach((a) => hit(b, a, N.rally.all)); hit(b, t, N.rally.taker); m.back[t.id] = (m.back[t.id] || 0) + 1;
         const done = m.i >= N.rally.balls.length - 1; if (done) allies().forEach((a) => burn(b, a, 'ron_bruise'));
@@ -304808,7 +305017,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
         return;
       }
       if (k === 'kick') {
-        const l = alive().filter((p) => inside(m, p, 0.35)), n = needed();
+        const l = alive().filter((p) => caught(m, p)), n = needed();
         if (l.length >= n) { l.forEach((p) => { hit(b, p, N.kick.wall, N.kick.need / Math.max(N.kick.need, l.length)); burn(b, p, 'ron_bruise'); }); over(b, 'caught', { x: m.x, z: m.z, ids: l.map((p) => p.id) }); }
         else { allies().forEach((a) => hit(b, a, N.kick.miss)); over(b, 'missed', { x: m.x, z: m.z, ids: alive().map((p) => p.id) }); }
         return;
@@ -304999,7 +305208,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       return null;
     };
 
-    /* Blade Waltz, Triage Dash and Shadowstep Kick put their hero down somewhere else, the Waltz up to 2.3 s later. A companion keeps them while a patch or a place waits; a player decides for themselves. */
+    /* Blade Waltz, Triage Dash and Shadowstep Kick put their hero down somewhere else, the Waltz up to 2 s later. A companion keeps them while a patch or a place waits; a player decides for themselves. */
     const CARRIES = { fencer: 4, nurse: 1, rogue: 2 };
     const carried = (u, slot) => { if (!u || !u.isAI || CARRIES[u.classId] !== slot) return false; if (kit.goal && kit.goal(u)) return true; if (!H) return false; if (S.key === 'ash' && S.live && !(S.live.pub && S.live.pub.r)) return true; const m = H.mv; return !!m && /^(rally|kick|bunkers)$/.test(m.k) && (u.classId === 'fencer' || !!goal(u)); };
 
@@ -306688,7 +306897,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
   if (window.Ron1521 && Ron1521.enabled) Ron1521.referee = (() => {
     const R = Ron1521, K = R.kit, G1 = R.gyms, CAST = 'ron_bribe';
     /* seconds: the cast, from his arrival to the first, from the end of one to the next, how long he looks for a gap that is wide enough. open: how long the sport's own move waits at most for the first whistle of one who has just arrived. wait: how long companions leave him to the players. after: how long the calm of his first whistle lasts beyond it. apart: how far everybody else stays from him. spare: what whoever stops him in a Rally has left. idle: stunned longer than this, he no longer holds the others up. lies: what is red for longer than this is ground to keep off, not an attack to wait for. sec, done: shares of his patron's health, for each second of the cast and for a finished one */
-    const N = { dur: 4, after: 1, apart: 3, spare: 1, idle: 2.5, lies: 8, first: { ron: 0.1, gym: 2.5 }, open: 4, wait: (key) => (key >= 8 ? 1 : 1.5), every: 12, patient: 5, ron: { sec: 0.0025, done: 0.03 }, gym: { sec: 0.01, done: 0.05 } };
+    const N = { dur: 4, after: 1, apart: 3, spare: 1, idle: 2.5, lies: 8, first: { ron: 0.1, gym: 2.5 }, open: 4, wait: (key) => (key >= 5 ? 1 : 1.5) /* PATCH_P1646: was 8 */, every: 12, patient: 5, ron: { sec: 0.0025, done: 0.03 }, gym: { sec: 0.01, done: 0.05 } };
     let words = [], said = 0, W = [];   /* the whistles he got through with, for every screen; W: a guest's copy */
     const T = new Map(), crawl = () => window.Crawl85 && Crawl85.active && Crawl85.phase === 'crawl';
     /* for whom he whistles: Ron, or in the gym the leader, and when she is down somebody of her team */
@@ -323266,7 +323475,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
        the Heart's pulse waits for both. Host only (the signature core's tick). The bleed's tick is capped where it is applied (finishEnemyCast). */
     const PRS = { clear: 0, held: 0 };
     const pressure = (dt, b) => {
-      const F = Game._p90FightT, ph = F >= 8 ? (F - 8) % 26 : -1, surge = (Game.keystone || 1) >= 3 && ph >= 0 && ph < 8.3, c = b.casting;
+      const F = Game._p90FightT, ph = F >= 8 ? (F - 8) % 26 : -1, surge = (Game.keystone || 1) >= 1 && ph >= 0 && ph < 8.3, c = b.casting; /* PATCH_P1646: from +1, was +3 */
       const raid = !!(c && c.remaining > 0 && /^(kitava_blood_rain|partyWave)$/.test(c.effect)), bleed = alive().some((p) => (p.debuffs || []).some((d) => d && d.id === 'kitava_bleed'));
       PRS.clear = raid || bleed ? 1.6 : Math.max(0, PRS.clear - dt);
       if (surge) PRS.held = 0;
@@ -331306,6 +331515,8 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       const audible = audio && !audio.paused && !audio.ended && !audio.error && audio.readyState >= 2 && gain > 0;
       P.musicTo('speech', audible ? QUIETER[P.S?.key] ?? SPEECH : 1);
     };
+    /* PATCH_P1637. The words stay until the recording is out, also when it began late or is longer than written: a bubble that goes takes the voice with it */
+    P.heardOut = (bubble, audio) => { const left = audio && !audio.paused && !audio.ended && !audio.error ? audio.duration - audio.currentTime : 0; if (left > 0 && left < 60) bubble.dur = Math.max(bubble.dur, bubble.age + left + .3); };
     // PATCH_P1526. One small clock for as long as a line runs. Drawing stops in a pause, in the boon window and under the end screen; the line must still
     // stop for the pause, follow the sliders and give the music back.
     let clock = null;
@@ -331343,7 +331554,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
     }
     let current, waiting, pending, phase, quiet, film = null;
     const blocked = () => window.Combo900?.playingCombo?.();
-    /* PATCH_P1567. How many seconds of his recording are still to be heard. The bubble does not tell: it stays longer than the voice */
+    /* PATCH_P1567. How many seconds of his recording are still to be heard. The bubble does not tell: it may stay longer than the voice */
     P.speaking = id => { const a = current && current.bubble.entityId === id && current.audio; return a && !a.paused && !a.ended && !a.error ? Math.max(0, (a.duration || current.bubble.dur) - a.currentTime) : 0; };
     function stop() {
       pending = waiting = null;
@@ -331377,7 +331588,7 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       const bubble = UI.barkItems.at(-1);
       if (!bubble || bubble.entityId !== boss.id || bubble.el.textContent !== text) return;
       bubble.last = !!last;
-      bubble.dur = duration; bubble.voiced = bubble.encounterSpeech = true;
+      bubble.dur = Math.max(bubble.dur || 0, duration); bubble.voiced = bubble.encounterSpeech = true;   /* PATCH_P1637: never shorter than it takes to read */
       if (opens) { bubble.opens = opens; bubble.el.style.visibility = 'hidden'; }   /* he only pants so far: the words are not to be read yet */
       const audio = getClip(key, cue);
       audio.currentTime = 0;
@@ -331443,10 +331654,11 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       if (!current) return;
       const { audio, bubble, key, cue } = current;
       if (!S.boss?.alive || key !== S.key || bubble.entityId !== S.bossId || window._slCinematicActive) return stop();
+      P.heardOut(bubble, audio);
       if (!bubble.el.isConnected || bubble.age >= bubble.dur) return finishLine();
       const hold = paused();
       // Let the glass warning through and fade the reef echo before the flood.
-      const fade = cue === 'shatter' ? Math.max(0, Math.min(1, (1.03 - bubble.age) / 0.26)) :
+      const fade = cue === 'shatter' ? Math.max(0, Math.min(1, (2.15 - bubble.age) / 0.54)) :   /* PATCH_P1637: real seconds; the same moment as before, after the word */
         cue === 'hall' ? Math.max(0, Math.min(1, (3.45 - bubble.age) / 0.45)) : 1;
       if (hold !== current.held && !audio.ended) {
         current.held = hold;
@@ -343307,11 +343519,11 @@ function react(x,t,grab){
   window.__PATCH_P1012 = { version: 2, DEF, applyDefaults };
 })();
 /* PATCH_P1012_END */
-/* PATCH_P1017_BOSS_ADD_HEALTH - from +12, the units a boss fight brings in have 8% less health, like the boss.
+/* PATCH_P1017_BOSS_ADD_HEALTH - from +8 (P1646), the units a boss fight brings in have 8% less health, like the boss.
    KEYSTONE891's table already takes 5% off every enemy at +12 and +15; a boss's own share (bossHp) takes the rest off the boss.
    Its adds come from many places (cocoons, droid waves, chess pieces, summons, the P840 mechanics), each with its own
    health formula on the keystone's multiplier, so they are scaled once as they appear: every enemy that joins while the
-   crawl is in its boss phase, other than a boss itself, gets KEYSTONE891.addHp (0.968 from +12, 1 below). Enemies already
+   crawl is in its boss phase, other than a boss itself, gets KEYSTONE891.addHp (0.968 from +8, 1 below). Enemies already
    there when the boss phase began are left alone. Only the host (or a solo game) scales; guests get health from the host. */
 (function applyPatchP1017BossAdds() {
   'use strict';
@@ -354083,7 +354295,7 @@ A.ready = (c, r, s, bodyBuild) => A.peek({ classId: c, raceId: r, skinId: s, bod
       }
       const x = (v) => (+v || 1).toFixed(2) + '×';
       $('mm-kst').innerHTML = [['Enemy health', x(T[0])], ['Boss health', x((T[0] || 1) * (call(() => KEYSTONE891.bossHp(k)) || 1))], ['Enemy damage', x(T[1])], ['Time to beat', mmss(call(() => KEYSTONE891.timer(k)) || T[3])], ['Soul Shards', N0(T[4])]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
-      const what = (ad ? clean(ad.name) + ': ' + clean(ad.desc) : 'One strengthens the dungeon.') + (k >= 8 ? ' Two more wait behind portals.' : k >= 3 ? ' One more waits behind a portal.' : ''); // PATCH_P1115: active from +1, portals at +3/+8 (was +3, +5/+10)
+      const what = (ad ? clean(ad.name) + ': ' + clean(ad.desc) : 'One strengthens the dungeon.') + (k >= 5 ? ' Two more wait behind portals.' : k >= 1 ? ' One more waits behind a portal.' : ''); // PATCH_P1646: portals at +1/+5 (was +3/+8)
       // PATCH_P999d: skins unlock per class (its own best keystone), while 'Your best' is the account's best run, so the note names the class; an earned look only needs its shards. Two lines (the look, then what it takes): the longest names fit
       const nx = skins(cid()).filter((s) => !s.owned && s.req).sort((a, b) => a.req - b.req)[0];
       $('mm-notes').innerHTML = `${note('mm-an', 'Rift Anomaly', what)}${note('mm-nx', 'Next unlock', nx ? nx.name + '\n' + (nx.able ? 'Earned: ' + N0(nx.cost) + ' Soul Shards' : 'Time a +' + nx.req + ' as ' + plain(CLASSES[cid()].name)) : 'Every look for this class is yours')}${note('', 'Your best', best && best.tier ? 'Mythic +' + best.tier + (best.timeSec ? ' in ' + mmss(best.timeSec) : '') : 'Nothing cleared yet')}`;
@@ -354225,57 +354437,127 @@ A.ready = (c, r, s, bodyBuild) => A.peek({ classId: c, raceId: r, skinId: s, bod
     if (cid() === 'chef') modal('codex', 'Recipe book', '<div class="mm-codex">' + CHEF_RECIPES.map((r) => { const gs = (r.ings || [r.base, r.spice]).map(getChefIngredient).filter(Boolean).map((g) => esc(plain(g.name))); return `<div><i>${call(() => getChefRecipeIconSvg(r.id, 54)) || ''}</i><div><h3>${esc(plain(r.name))}</h3><p class="mm-dim">${gs.length > 2 ? gs.slice(0, -1).join(', ') + ' and ' + gs[gs.length - 1] : gs.join(' and ')}</p><p>${esc(clean(r.desc))}</p>${four(r)}</div></div>`; }).join('') + '</div><p class="mm-dim">Plan three of them as your Menu. A dish left on the grill too long burns to Tavern Slop.</p>', true);
     else if (cid() === 'cartomancer') modal('codex', 'The deck', '<div class="mm-codex">' + ARCANA_DECK.map((c) => `<div><i>${call(() => getArcanaCardArt(c, false)) || ''}</i><div><h3>${esc(plain(c.name))}</h3><p>In hand: ${esc(clean(c.baseDesc))}</p><p>Banked: ${esc(clean(c.bankDesc))}</p>${four(c)}</div></div>`).join('') + '</div>', true);
   }
-  /* PATCH_P1117: Leaderboard modal in the menu's own style (top 10 + caller's own row/rank, clean states) */
-  let lbReqId = 0, lbSeason = 2;
-  function lbRowHtml(r, myKey, season) {
+  /* PATCH_P1117, PATCH_P1613: the leaderboard, one list for each fortnight. Which list: -1 Season 1, 0 the one until the first reset, 1 and up the fortnights; null the running one */
+  /* P1613 dates begin */
+  const LB_DAY = 864e5;
+  const lbPart = (ms, o) => Object.fromEntries(new Intl.DateTimeFormat('en-GB', o).formatToParts(new Date(ms)).map((p) => [p.type, p.value]));
+  const lbDate = (ms) => { const p = lbPart(ms, { day: 'numeric', month: 'short', year: 'numeric' }); return { day: p.day + ' ' + p.month.slice(0, 3), year: p.year }; };
+  /* a moment on the clock of this computer: "Mon 28 Dec, 10:00" */
+  const lbMoment = (ms) => { const p = lbPart(ms, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }); return p.weekday + ' ' + p.day + ' ' + p.month.slice(0, 3) + ', ' + p.hour + ':' + p.minute; };
+  const lbSpan = (LB, f) => [LB.FIRST + (f - 1) * LB.LENGTH, LB.FIRST + f * LB.LENGTH];
+  const lbName = (LB, f, short) => {
+    if (f === -1) return 'Season 1';
+    const [from, to] = lbSpan(LB, f).map(lbDate); if (f === 0) return 'Until ' + to.day + ' ' + to.year;
+    return from.day + (short || from.year === to.year ? '' : ' ' + from.year) + ' to ' + to.day + (short ? '' : ' ' + to.year);
+  };
+  const lbLeft = (ms) => {
+    const s = Math.max(0, Math.ceil(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60;
+    return s > 3600 ? (d ? d + (d === 1 ? ' day ' : ' days ') : '') + h + ' h ' + m + ' min' : Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0') + ' s';
+  };
+  /* P1613 dates end */
+  const lb = { req: 0, f: null, cur: null, old: false, pick: false, res: null, kept: new Map(), beat: 0, later: 0, slow: 0, asked: 0 };
+  const lbOpen = () => S.modal === 'leaderboard';
+  const lbText = (id, t) => { const e = $(id); if (e && e.textContent !== t) e.textContent = t; };
+  function lbRowHtml(r, myKey) {
     const isMe = !!(myKey && myKey !== 'HERO' && r.name_key === myKey);
     const raceName = (window.RACES && RACES[r.race_id] && plain(RACES[r.race_id].name)) || String(r.race_id || '');
     const className = (window.CLASSES && CLASSES[r.class_id] && plain(CLASSES[r.class_id].name)) || String(r.class_id || '');
-    const par = r.par_sec || (window.Leaderboard1117 && Leaderboard1117.parFor(r.keystone, season)) || 0;
     const cls = 'mm-lb-row' + (isMe ? ' mm-lb-me' : '') + (r.rank === 1 ? ' mm-lb-top1' : '');
-    return `<div class="${cls}"><span class="mm-lb-rk">${r.rank}.</span><span class="mm-lb-nm" title="${esc(r.player_name)}"><span>${esc(r.player_name)}</span>${isMe ? '<em class="mm-lb-you">You</em>' : ''}</span><span class="mm-lb-rc" title="${esc(raceName + ' ' + className)}">${esc(raceName)} ${esc(className)}</span><span class="mm-lb-ks">+${Number(r.keystone) || 1}</span><span class="mm-lb-tm">${mmss(r.time_sec)} <small>/ ${mmss(par)}</small></span></div>`;
+    return `<div class="${cls}"><span class="mm-lb-rk">${Number(r.rank)}.</span><span class="mm-lb-nm"><span>${esc(r.player_name)}</span>${isMe ? '<em class="mm-lb-you">You</em>' : ''}</span><span class="mm-lb-rc">${esc(raceName)} ${esc(className)}</span><span class="mm-lb-ks">+${Number(r.keystone) || 1}</span><span class="mm-lb-tm">${mmss(r.time_sec)} <small>/ ${mmss(r.par_sec)}</small></span></div>`;
   }
-  function renderLeaderboard(res) {
-    if (S.modal !== 'leaderboard') return;
-    const LB = window.Leaderboard1117;
-    const season = (res && res.season) || (LB && LB.SEASON) || 1;
-    const onHome = !!($('mm-home') && $('mm-home').classList.contains('mm-on'));
-    const heroWarn = season !== 1 && LB && LB.isHeroName && LB.isHeroName()
-      ? (onHome
-        ? '<div class="mm-lb-note"><span>Choose an adventurer name to appear on the leaderboard.</span><button class="mm-btn" data-a="rename">Change name</button></div>'
-        : '<div class="mm-lb-note"><span>Choose an adventurer name on the home screen to appear on the leaderboard.</span></div>')
-      : '';
-    const top = `<div class="mm-lb-top"><span class="mm-lb-sub">Season ${season}, top 10</span><button class="mm-btn" data-a="lb-switch">${season === 1 ? "Season 2" : "Season 1 archive"}</button><button class="mm-btn" data-a="lb-refresh">Refresh</button></div>`;
-    let body = '';
-    if (!res || res.status === 'loading') {
-      body = '<div class="mm-lb-state"><b>Loading leaderboard...</b><span>Fetching the fastest Mythic+ clears.</span></div>';
-    } else if (res.status === 'offline') {
-      body = '<div class="mm-lb-state"><b>Leaderboard unavailable offline</b><span>Connect to the internet to view rankings. Any timed runs you finish will be sent next time you open the game.</span></div>';
-    } else if (res.status === 'unconfigured') {
-      body = '<div class="mm-lb-state"><b>Leaderboard not set up yet</b><span>The leaderboard table has not been created on the server yet.</span></div>';
-    } else if (res.status === 'error') {
-      body = '<div class="mm-lb-state"><b>Could not load leaderboard</b><span>Try refreshing in a moment.</span></div>';
-    } else if (season === 1 && (!res.top10 || !res.top10.length)) {
-      body = '<div class="mm-lb-state"><b>No Season 1 runs recorded</b></div>';
-    } else if (!res.top10 || !res.top10.length) {
-      body = '<div class="mm-lb-state"><b>No runs recorded yet</b><span>Finish a Mythic+ dungeon inside the timer to claim the first spot in Season ' + season + '.</span></div>';
-    } else {
-      const hdr = '<div class="mm-lb-row mm-lb-hdr"><span>#</span><span>Adventurer</span><span>Lineage &amp; Class</span><span style="text-align:right">Key</span><span style="text-align:right">Time / Limit</span></div>';
-      const rows = res.top10.map((r) => lbRowHtml(r, res.myKey, season)).join('');
-      const inTop = !!(res.me && res.top10.some((r) => r.name_key === res.me.name_key));
-      const mine = (res.me && !inTop) ? '<div class="mm-lb-sep">Your Best Run</div>' + lbRowHtml(res.me, res.myKey, season) : '';
-      body = '<div class="mm-lb-list">' + hdr + rows + '</div>' + mine;
+  /* the line at the top: which fortnight, and how long until the reset. It changes its own words and nothing else */
+  function lbHead() {
+    const LB = window.Leaderboard1117; if (!lbOpen() || !$('mm-lb-dates') || !LB) return;
+    const known = lb.cur != null, f = lb.f == null ? lb.cur : lb.f, a = document.activeElement;
+    lbText('mm-lb-name', lb.old ? (f === -1 ? 'Season 1' : 'Season 2') : f == null ? 'This fortnight' : lbName(LB, f));
+    lbText('mm-lb-state', !known || lb.old ? '' : f === lb.cur ? 'Running now' : 'Finished');
+    const back = $('mm-lb-back'), on = $('mm-lb-on'); back.disabled = !known || f <= -1; on.disabled = !known || f >= lb.cur; $('mm-lb-dates').disabled = !known;
+    if (a === back && back.disabled) on.focus(); else if (a === on && on.disabled) back.focus();
+    $('mm-lb-dates').classList.toggle('on', lb.pick); $('mm-lb-dates').setAttribute('aria-expanded', String(lb.pick));
+    lbBeat();
+  }
+  /* once a second while the window is open, by the database's clock */
+  function lbBeat() {
+    const LB = window.Leaderboard1117; if (!lbOpen()) { clearInterval(lb.beat); clearTimeout(lb.later); lb.beat = 0; return; }
+    if (lb.old || lb.cur == null) { lbText('mm-lb-lead', lb.res && lb.res.status !== 'loading' ? 'Next reset not known yet' : ''); lbText('mm-lb-left', ''); lbText('mm-lb-at', ''); return; }
+    const now = LB.dbNow();
+    if (now == null) { if (Date.now() - lb.asked > 3e4 || Date.now() < lb.asked) { lb.asked = Date.now(); LB.askClock(); } return; }
+    const cur = LB.fortnightAt(now);
+    if (cur > lb.cur) {   /* the reset, with the window open. The new list begins empty; everybody asks for it at a moment of their own */
+      const seen = lb.f == null || lb.f === lb.cur; lb.cur = cur;
+      if (seen) {
+        lb.f = cur; lb.req++; clearTimeout(lb.slow); clearTimeout(lb.later); lb.res = { status: 'empty', fortnight: cur, top10: [], me: null, myKey: LB.getLocalNameInfo().key };
+        lbSoon(cur);
+      }
+      lbBody(); return lbHead();
     }
-    $('mm-mb').innerHTML = top + body + heroWarn;
+    const end = lbSpan(LB, lb.cur)[1]; lbText('mm-lb-lead', 'Next reset in'); lbText('mm-lb-left', lbLeft(end - now)); lbText('mm-lb-at', lbMoment(end));
   }
-  function openLeaderboard(season = 2) {
-    lbSeason = season;
-    const req = ++lbReqId;
-    modal('leaderboard', 'Leaderboard', '', 'lb');
-    renderLeaderboard({ season, status: 'loading' });
-    const LB = window.Leaderboard1117;
-    if (!LB || typeof LB.fetchBoard !== 'function') return renderLeaderboard({ season, status: 'unconfigured' });
-    LB.fetchBoard(undefined, season).then((res) => { if (req === lbReqId && S.modal === 'leaderboard') renderLeaderboard(res); }).catch(() => { if (req === lbReqId && S.modal === 'leaderboard') renderLeaderboard({ season, status: 'error' }); });
+  /* asks for the running list again, everybody at a moment of their own */
+  function lbSoon(f) { clearTimeout(lb.later); lb.later = setTimeout(() => { if (lbOpen() && lb.f === f) lbLoad(f, 0, true); }, 5e3 + Math.random() * 55e3); }
+  function lbBody() {
+    const LB = window.Leaderboard1117, res = lb.res; if (!lbOpen()) return;
+    const state = (title, more) => '<div class="mm-lb-state"><b>' + title + '</b>' + (more ? '<span>' + more + '</span>' : '') + '</div>'; let body = '', mine = '';
+    if (lb.pick) body = lbPick(LB);
+    else if (!res) body = '';
+    else if (res.status === 'loading') body = state('Loading the leaderboard');
+    else if (res.status === 'offline') body = state('No connection to the leaderboard', 'Runs you finish in time are kept and sent once it is back, up to 24 hours after their fortnight.');
+    else if (res.status === 'unconfigured') body = state('The leaderboard is not set up yet', 'Runs you finish in time are kept until it is.');
+    else if (res.status === 'error') body = state('The leaderboard could not be loaded', 'Refresh tries again.');
+    else if (!res.top10 || !res.top10.length) body = lb.f == null || lb.f === lb.cur ? state('No runs yet', 'Finish a Mythic+ dungeon in time to take first place.') : state('No runs in this fortnight');
+    else {
+      body = '<div class="mm-lb-list"><div class="mm-lb-row mm-lb-hdr"><span>#</span><span>Adventurer</span><span>Lineage &amp; Class</span><span>Key</span><span>Time / limit</span></div>' + res.top10.map((r) => lbRowHtml(r, res.myKey)).join('') + '</div>';
+      if (res.me && !res.top10.some((r) => r.name_key === res.me.name_key)) mine = lbRowHtml(res.me, res.myKey);
+    }
+    if (!lb.pick && LB && LB.isHeroName() && lb.f !== -1) mine = $('mm-home').classList.contains('mm-on') ? '<div class="mm-lb-note"><span>Choose an adventurer name to appear here.</span><button class="mm-btn" data-a="rename">Change name</button></div>' : '<div class="mm-lb-note"><span>Choose an adventurer name on the home screen to appear here.</span></div>';
+    $('mm-lb-body').innerHTML = body; $('mm-lb-mine').innerHTML = mine;
+  }
+  /* every fortnight by its dates, the newest first, under the year it began in */
+  function lbPick(LB) {
+    const shown = lb.f == null ? lb.cur : lb.f, years = [], b = (f, t) => `<button class="mm-btn${f === shown ? ' on' : ''}" data-a="lb-go" data-f="${f}"${f === shown ? ' aria-current="true"' : ''}><span>${t}</span>${f === lb.cur && !lb.old ? '<em>running</em>' : ''}</button>`;
+    for (let f = lb.cur; f > 0; f--) { const y = lbDate(lbSpan(LB, f)[0]).year; if (!years.length || years[years.length - 1][0] !== y) years.push([y, '']); years[years.length - 1][1] += b(f, lbName(LB, f, true)); }
+    years.push([years.length ? 'Before' : '', b(0, lb.old ? 'Season 2' : lbName(LB, 0)) + b(-1, 'Season 1')]);
+    return '<div class="mm-lb-pick">' + years.map(([y, h]) => (y ? '<h3>' + y + '</h3>' : '') + '<div>' + h + '</div>').join('') + '</div>';
+  }
+  /* wait: ms before asking, so that stepping through quickly asks once. quiet: what stands there stays until the answer */
+  function lbLoad(f, wait, quiet) {
+    const LB = window.Leaderboard1117, req = ++lb.req; lb.f = f; clearTimeout(lb.slow); clearTimeout(lb.later);
+    if (!LB) { lb.res = { status: 'unconfigured' }; return lbBody(); }
+    const key = f + ' ' + LB.getLocalNameInfo().key, kept = lb.kept.get(key);
+    if (kept) { lb.res = kept; lbBody(); return lbHead(); }
+    if (!quiet) { lb.res = null; lbBody(); lb.slow = setTimeout(() => { if (req === lb.req && !lb.res) { lb.res = { status: 'loading' }; lbBody(); } }, 400 + wait); }
+    lbHead();
+    const show = (res) => {
+      if (req !== lb.req || !lbOpen()) return; clearTimeout(lb.slow);
+      if (quiet && res.status !== 'ok' && res.status !== 'empty') {   /* the first look after a reset failed: nobody knows whether the list is empty. Say so, and ask again */
+        const news = !lb.res || lb.res.status !== res.status; lb.res = res; if (news && !lb.pick) lbBody(); return lbSoon(f);
+      }
+      if (res.status === 'ok' || res.status === 'empty') {
+        lb.old = res.old; lb.cur = res.old ? 0 : Math.max(res.current, lb.old ? 0 : lb.cur || 0); lb.f = res.fortnight;
+        const now = LB.dbNow(); if (!res.old && now != null && now > lbSpan(LB, res.fortnight)[1] + LB_DAY) lb.kept.set(res.fortnight + key.slice(key.indexOf(' ')), res);   /* nothing can be added to it any more */
+      } else if (lb.f == null && lb.cur != null) lb.f = lb.cur;
+      lb.res = res; if (!lb.pick) lbBody(); lbHead();
+    };
+    setTimeout(() => { if (req === lb.req && lbOpen()) LB.fetchBoard(undefined, f).then(show, () => show({ status: 'error' })); }, wait);
+  }
+  function openLeaderboard() {
+    lb.pick = false; lb.old = false; lb.cur = null;
+    modal('leaderboard', 'Leaderboard', '<div class="mm-lb-head"><button class="mm-btn" id="mm-lb-dates" data-a="lb-all" data-tip="Show all fortnights" aria-expanded="false"><b id="mm-lb-name"></b><span id="mm-lb-state"></span></button><div class="mm-lb-steps"><button class="mm-btn" id="mm-lb-back" data-a="lb-back">Earlier</button><button class="mm-btn" id="mm-lb-on" data-a="lb-on">Later</button></div><div class="mm-lb-reset"><p><span id="mm-lb-lead"></span> <b id="mm-lb-left"></b></p><p id="mm-lb-at"></p></div></div>'
+      + '<div id="mm-lb-body"></div><div id="mm-lb-mine"></div><div class="mm-lb-foot"><span>A run counts when the dungeon is finished before the reset.</span><button class="mm-btn" data-a="lb-refresh">Refresh</button></div>', 'lb');
+    clearInterval(lb.beat); lb.beat = setInterval(lbBeat, 1000); lbLoad(null, 0);
+  }
+  function lbStep(by) { const f = (lb.f == null ? lb.cur : lb.f) + by; if (lb.cur == null || f < -1 || f > lb.cur) return; click(by > 0); lb.pick = false; lbLoad(f, 180); }
+  function lbPicking(on) { lb.pick = on; lbBody(); lbHead(); const b = on && $('mm-lb-body').querySelector('.on'); if (b) { b.scrollIntoView({ block: 'nearest' }); b.focus({ preventScroll: true }); } else if (!on) $('mm-lb-dates').focus(); }
+  function lbKey(e) {
+    const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (e.key === 'Escape' && lb.pick && !e.repeat) { click(false); lbPicking(false); } else if (!way) return false;
+    else if (!lb.pick) { if (!way[0]) return false; lbStep(way[0]); }
+    else {
+      const all = [...$('mm-lb-body').querySelectorAll('button')], i = all.indexOf(document.activeElement), at = (b) => b.getBoundingClientRect(); let to = all[i + way[0]];
+      if (i < 0) to = all[0]; else if (way[1]) { const me = at(all[i]), far = (b) => Math.abs(at(b).top - me.top) * 100 + Math.abs(at(b).left - me.left); to = all.filter((b) => (at(b).top - me.top) * way[1] > 4).sort((a, b) => far(a) - far(b))[0]; }
+      if (to) to.focus();
+    }
+    e.preventDefault(); e.stopImmediatePropagation(); return true;
   }
   function tip(el) {
     const T = $('mm-tip'), d = el ? el.dataset : {}; let h = '';
@@ -354331,7 +354613,7 @@ A.ready = (c, r, s, bodyBuild) => A.peek({ classId: c, raceId: r, skinId: s, bod
       click(true); $('join-code-input').value = v; connect(() => Net.joinRoom(), 'Joining ' + v + '...', () => { $('mm-code').value = ''; if (!(window.Game && Game.inRun)) go('pick', 'A'); });
     },
     leave: () => { click(false); call(() => Net.leaveRoom()); MM.say(''); toast('You left the party'); draw(); },
-    copy, leaderboard: () => { click(true); openLeaderboard(); }, 'lb-refresh': () => { click(true); openLeaderboard(lbSeason); }, 'lb-switch': () => { click(true); openLeaderboard(lbSeason === 1 ? 2 : 1); }, forge: () => { click(true); openSoulForge(); }, settings: () => { click(true); settings(); }, fullscreen: () => { click(true); if (window.FullScreen984) FullScreen984.toggle(); }, close: () => { click(false); closeModal(); },
+    copy, leaderboard: () => { click(true); openLeaderboard(); }, 'lb-refresh': () => { click(true); lb.pick = false; lbLoad(lb.f === lb.cur ? null : lb.f, 0); }, 'lb-back': () => lbStep(-1), 'lb-on': () => lbStep(1), 'lb-all': () => { click(!lb.pick); lbPicking(!lb.pick); }, 'lb-go': (d) => { click(true); lb.pick = false; lbLoad(+d.f, 0); $('mm-lb-dates').focus(); }, forge: () => { click(true); openSoulForge(); }, settings: () => { click(true); settings(); }, fullscreen: () => { click(true); if (window.FullScreen984) FullScreen984.toggle(); }, close: () => { click(false); closeModal(); },
     rename: () => { closeModal(); click(true); go('home'); const n = plain($('player-name-input').value); $('mm-name').value = MM.okName(n) ? n : ''; $('mm-nameback').classList.remove('mm-hide'); savedNames(); MM.homeView('name'); },
     'name-back': () => { click(false); unask(); MM.homeView('hub'); }, 'name-go': () => setName($('mm-name').value), saved: (d) => setName(d.n),
     import: () => { closeModal(); click(true); call(() => CrossPatchSync74.openTransferModal()); },
@@ -354392,6 +354674,7 @@ A.ready = (c, r, s, bodyBuild) => A.peek({ classId: c, raceId: r, skinId: s, bod
     if (!MM.ready) { if (e.key === 'Enter' && !inMenu) e.stopImmediatePropagation(); return; }
     if (MM.countKey && MM.countKey(e)) return;   // PATCH_P1552: the start is being counted
     if (MM.keyHook && MM.keyHook(e)) return;   // PATCH_P1002: Enter on the first-run screen
+    if (S.modal === 'leaderboard' && lbKey(e)) return;   // PATCH_P1613
     if (e.key === 'Escape') { if (e.repeat) { e.stopImmediatePropagation(); return; } if (S.modal) { if (S.modal === 'settings') Settings1441.back(); else closeModal(); e.stopImmediatePropagation(); } else if (!window.Update1440?.W?.view && closeWindow()) { click(false); e.stopImmediatePropagation(); } else if (typing && inMenu) t.blur(); else if (S.view === 'pick' && !otherWindow()) ACT.back(); return; }
     if (e.key === 'Enter') {
       if (!inMenu) { if (otherWindow()) return; e.stopImmediatePropagation(); if (S.view === 'pick' && !S.modal) { e.preventDefault(); $('mm-say').focus(); } return; }
@@ -357657,13 +357940,15 @@ window.GroveCue1508 = (() => {
   'use strict';
   if (window.Ground1546 || typeof THREE === 'undefined') return;
   /* The switch, read once, before anything is built. false: the game as before P1546. No program, no draw, no timer and no event is touched, and a hit asks only what it asked
-     before: the attacker's own sight. Everybody who calls Ground1546 gets the plain answers below. It is off since 27 Dec: with the cut the first seconds of a pull ran about a
+     before: the attacker's own sight. PATCH_P1637: except what stands by itself (placed): turrets, pylon, throne, Treants. They aim by their own sight, so their hits are judged
+     from there with the switch off too, or they fired at whoever only they saw and did nothing. Everybody who calls Ground1546 gets the plain answers below. It is off since 27 Dec: with the cut the first seconds of a pull ran about a
      tenth slower, and why is not found yet. window.__P1546 = true (or false) before the page loads decides instead: the checks of the cut say true. */
   const CUT = false;
   if (!(typeof window.__P1546 === 'boolean' ? window.__P1546 : CUT)) {
-    const seen = (x, z, u) => { const c = window.Crawl85; return !u || !c || !c.active || c.phase !== 'crawl' || c.hasLineOfSight(x, z, u.x, u.z); }, none = () => null, yes = () => true, zero = () => 0;
+    const seen = (x, z, u) => { const c = window.Crawl85; return !u || !c || !c.active || c.phase !== 'crawl' || c.hasLineOfSight(x, z, u.x, u.z); }, none = () => null, yes = () => true, zero = () => 0, named = o => !!o && Number.isFinite(o.originX) && Number.isFinite(o.originZ);
     window.Ground1546 = { on: false, BEHIND: 3.5, WHOLE: [], join: none, use: none, stamp: none, now: none, here: none, of: none, spot: none, lend: yes, part: zero, under: zero,
-      at: (p, fn, self, args) => fn.apply(self, args), keep: fn => fn, sees: yes, sight: seen, shot: (a, u) => seen(a.x, a.z, u), named: () => false, reaches: (a, u) => !a || seen(a.x, a.z, u), from: (p, o) => Object.assign({}, o),
+      at: (p, fn, self, args) => fn.apply(self, args), keep: fn => fn, sees: yes, sight: seen, shot: (a, u) => seen(a.x, a.z, u), named, reaches: (a, u, o) => named(o) ? seen(o.originX, o.originZ, u) : !a || seen(a.x, a.z, u), from: (p, o) => Object.assign({}, o),
+      placed: (p, o) => Object.assign({}, o, { originX: p.x, originZ: p.z }),   /* PATCH_P1637 */
       /* a stun, a sleep, a broken cast or a taunt lands on whom the hit lands on: the question dealDamage asks, bosses excepted there too */
       lands: (by, u) => !by || by.isBoss || u.isBoss || seen(by.x, by.z, u) };
     return;
@@ -357878,6 +358163,7 @@ window.GroveCue1508 = (() => {
   G.sight = G.sees;   /* asked where the game asked for the sight from that place before too: with the switch off it still does */
   G.lands = (by, u, at) => G.sees(at.x, at.z, u);   /* whatever stops or taunts asks it as it lands: here the area's own sight, with the switch off the attacker's */
   G.from = (p, o) => Object.assign({}, o, { originX: p.x, originZ: p.z });
+  G.placed = G.from;   /* PATCH_P1637: a hit of what stands by itself names its place with the switch off too */
   G.shot = (a, u) => !inCrawl() || (a.team && a.team !== u.team ? C().hasLineOfSight(a.x, a.z, u.x, u.z) : G.sees(a.x, a.z, u));
   G.named = o => !!o && Number.isFinite(o.originX) && Number.isFinite(o.originZ);
   G.reaches = (a, u, o) => !inCrawl() || (G.named(o) ? G.sees(o.originX, o.originZ, u) : C().hasLineOfSight(a.x, a.z, u.x, u.z));
@@ -359210,6 +359496,7 @@ const AutoHit1537 = window.AutoHit1537 = (() => {
     }
     if (type === 'END_STATE') {
       const r = record(run), out = { ...d, run88: run, ...(r.end ? { born88: r.end.born88 } : born()) };
+      if (d.done1613) Leaderboard1117.telling(out);   /* PATCH_P1613: told again later, the finish says how long ago it is by then */
       if (!r.end) {
         const add = (cid, who, classId) => { r.owed.push(cid); const k = named(who); if (k) r.who.push([k, classId, zOf(cid, k)]); };
         r.end = out; r.pay = G.practice1177 ? 0 : G.computeShardReward(!!d.victory);
