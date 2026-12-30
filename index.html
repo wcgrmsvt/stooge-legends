@@ -2898,6 +2898,29 @@ html body #win-party[data-hud-fit]:not([data-hud-grab]){zoom:var(--hud-magnify,1
 #win-player .mm-portrait{left:0}
 #win-target{padding-right:calc(var(--face) - 7px);padding-left:0}
 #win-target .mm-portrait{left:auto;right:0}
+/* PATCH_P1701. The ring of a heavy swing: four red hooked blades close on the frame, a guard is a wall of green plates round it. Both have a dark edge, for bright and dark floors. */
+.pr1701{position:absolute;inset:0;z-index:3;width:100%;height:100%;overflow:visible;pointer-events:none;display:none}
+.pr1701.on{display:block}
+.p93-pet-unit:has(.pr1701.on) .mm-ally-title{position:relative;z-index:4}
+/* His own numbers stand over the ring at every size of the frame. The health bar is no layer of its own meanwhile, so its digits rise above the portrait and the bar stays under it. */
+#win-player:has(>.mm-portrait>.pr1701.on){
+  & .mm-portrait{z-index:4}
+  & .mm-unit-life{isolation:auto}
+  & :is(.mm-unit-life>span,.mm-figures){z-index:6}
+}
+.pr1701 *{fill:none;stroke-linejoin:miter}
+.pr1701 .edge{stroke:#100a06;stroke-width:6}
+.pr1701 .blade{fill:#e8402a}
+.pr1701 .dark{fill:#7d180d}
+.pr1701 .hot{stroke:#ffcf9e;stroke-width:2}
+.pr1701 .wall .edge{stroke-width:14}
+.pr1701 .wall .band{stroke:#5fbf58;stroke-width:9;stroke-dasharray:35.4 4.65}
+.pr1701 .wall .lip{stroke:#d3f7bd;stroke-width:2;stroke-dasharray:37.7 5}
+.pr1701[data-small] .edge{stroke-width:10}
+.pr1701[data-small] .blade{stroke:#f0452b;stroke-width:5}
+.pr1701[data-small] :is(.hot,.dark),.pr1701[data-small] .wall .lip{display:none}
+.pr1701[data-small] .wall .edge{stroke-width:22}
+.pr1701[data-small] .wall .band{stroke-width:13}
 #win-target[data-side=fallen] .mm-portrait{--inlay:#817f7d!important}
 #win-target[data-side=fallen] .mm-portrait:after{filter:grayscale(1) brightness(.61)}
 /* Dim the class ink without losing dark reds, violets or blues on leather. */
@@ -3131,7 +3154,7 @@ body.mm-arranging #win-class-hud[data-strip=note]{visibility:visible}
 }
 /* 1293. The player's own effects in their own place: two rows as high as the portrait's ring, the first beside it, the next below, then to the left.
    A place never changes while others come and go. More than fit go into three rows. */
-#win-status[data-own-seat]{padding:0;width:var(--st-w,148px);height:var(--st-h,70px);min-height:0;pointer-events:none}
+#win-status[data-own-seat]{padding:0;width:var(--st-w,148px);height:var(--st-h,70px);min-height:0;pointer-events:none;z-index:21}   /* PATCH_P1701: over the player's window (20), so that the ring's blades pass under an effect and its number */
 #win-status[data-own-seat] #status-window-body{
   --rows:2;--mark:calc((var(--st-h,70px) - 4px * (var(--rows) - 1)) / var(--rows));height:100%;direction:rtl;
   display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--rows),var(--mark));grid-auto-columns:var(--mark);gap:4px;justify-content:start;
@@ -4165,7 +4188,7 @@ html body #win-class-hud[style*='--book-w']{min-width:0!important;width:var(--bo
       <div id="mm-torches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="mm-logo"><b>Stooge<small>Legends</small></b></div>
       <small id="mm-observe">Online games may be observed by the admin</small>
-      <small id="mm-version">v2026.12.30.1</small>
+      <small id="mm-version">v2026.12.30.2</small>
       <div id="mm-namebox" class="mm-pan mm-hide">
         <h2 class="mm-title">Name your adventurer</h2>
         <p class="mm-dim">Your heroes, skins and Soul Shards are saved under this name.</p>
@@ -6389,32 +6412,40 @@ window.FightHud1441 = (() => {
     // loose: for my target and a mini-boss that have no place with their name, over somebody else's head; and where the edge of
     // the picture leaves no room over its own, down to the chin.
     // Who stands there already keeps the place a little longer than somebody new would get it: else they come and go as the heads sway.
-    function at(m, dx, dy, loose, ease = 0, deep = 0) {
+    // PATCH_P1698. want: only one of the three is asked for (1 with the name, 2 without it, 3 low), and only that one is worked out and given back.
+    const free = (boxes, x, b) => {
+      const A = boxes.all;
+      for (let i = 0; i < walls.length; i++) { const z = walls[i]; if (A[0] + x < z[2] && A[2] + x > z[0] && A[1] + b < z[3] && A[3] + b > z[1]) for (let k = 0; k < boxes.length; k++) { const q = boxes[k]; if (q[0] + x < z[2] && q[2] + x > z[0] && q[1] + b < z[3] && q[3] + b > z[1]) return false; } }
+      return true;
+    };
+    const lay = (m, boxes, x, b) => { const A = boxes.all; return { first:!!m.rank, boxes, x, y:b, l:A[0] + x, t:A[1] + b, r:A[2] + x, b:A[3] + b }; };
+    function at(m, dx, dy, loose, ease = 0, deep = 0, want = 0) {
       const x = m.x + dx, b = m.y + dy, foot = m.shown ? b : b - m.row - 7 + m.edge, bar = b - m.row - 7 - m.high - m.edge, l = x - m.w, r = x + m.w, L = l - (m.head && m.head + 2), y = b - m.whole;
       if (L < 4 || r > W - 4 || m.x < L + 10 - ease || m.x > r - 10 + ease || foot - m.y > Math.max(lowest, deep, m.under || 0) + .5 + ease / 4 || (m.icons ? y + m.line : bar) < 3) return null;
-      const mid = (L + r) / 2, own = Math.hypot(m.x - mid, m.y - foot);
-      if (!loose) for (const p of heads) if (p.x > L && p.x < r && p.who !== m.who && p.y - foot > -.7 * tall && Math.hypot(p.x - mid, Math.max(0, p.y - foot)) < own - ease) return null;
-      const end = Math.max(r, x + m.ends), free = form => {
-        const boxes = shape(m, form), A = boxes.all;
-        for (const z of walls) if (A[0] + x < z[2] && A[2] + x > z[0] && A[1] + b < z[3] && A[3] + b > z[1]) for (const q of boxes) if (q[0] + x < z[2] && q[2] + x > z[0] && q[1] + b < z[3] && q[3] + b > z[1]) return null;
-        return { first:!!m.rank, boxes, x, y:b, l:A[0] + x, t:A[1] + b, r:A[2] + x, b:A[3] + b };
-      };
-      const bare = free(forms1627[1]); if (!bare) return null;
-      return { bare, low:m.head && m.shown && m.rank < 3 && free(low1627[2]), full:end > W - 4 || y < 3 ? null : free(forms1627[0]) };
+      const named = Math.max(r, x + m.ends) <= W - 4 && y >= 3; if (want === 1 && !named) return null;
+      if (!loose) {
+        const mid = (L + r) / 2; let own = -1;   // how far its own head is: reckoned only once another head is over the bar
+        for (let i = 0; i < heads.length; i++) { const p = heads[i]; if (p.x > L && p.x < r && p.who !== m.who && p.y - foot > -.7 * tall) { if (own < 0) own = Math.hypot(m.x - mid, m.y - foot); if (Math.hypot(p.x - mid, Math.max(0, p.y - foot)) < own - ease) return null; } }
+      }
+      const bare = shape(m, forms1627[1]); if (!free(bare, x, b)) return null;
+      const low = (!want || want === 3) && m.head && m.shown && m.rank < 3 ? shape(m, low1627[2]) : null, full = named && want < 2 ? shape(m, forms1627[0]) : null, lies = low && free(low, x, b) ? lay(m, low, x, b) : null, whole = full && free(full, x, b) ? lay(m, full, x, b) : null;
+      return want === 1 ? whole : want === 3 ? lies : want ? lay(m, bare, x, b) : { bare:lay(m, bare, x, b), low:lies, full:whole };
     }
     // Its own head comes first: far above it, or down over the face, a place is worth less with every line.
     const aloof = (m, dy) => { const foot = dy - (m.shown ? 0 : m.row + 7 - m.edge); return foot > .015 * H ? 60 + 4 * (foot - .015 * H) : 2.5 * Math.max(0, -foot - tall); };
     // The longer somebody has been without his name, the more it is worth: in a knot too tight for all of them they have it in turn.
     const long = (st, m) => st.form || st.gap ? Math.min(2400, 600 * Math.max(0, (now - (st.lost || now)) / 1000 - 1)) : 0;
-    const worth = (st, m, dx, dy, bare) => Math.abs(dx) + (dy > 0 ? .4 : -1.2) * dy + aloof(m, dy) + (bare ? 400 * m.dear + (m.stop ? 22000 : 0) + (st.form ? long(st, m) : now - st.hold < READ1627 ? 1500 : 500) : 0) + Math.min(400, 3 * Math.hypot(dx - st.tx, dy - st.ty))
-      + (face && m.x + dx - m.w < face.right && m.x + dx + m.w > face.x && m.y + dy > face.y && m.y + dy - m.whole < face.bottom ? 45 : 0);
+    // PATCH_P1698. What a place costs, in four parts added up in this order: the way, the missing name, the move from where it stands, my hero under it. Only the second differs with and without the name.
+    const way = (m, dx, dy) => Math.abs(dx) + (dy > 0 ? .4 : -1.2) * dy + aloof(m, dy), lack = (st, m) => 400 * m.dear + (m.stop ? 22000 : 0) + (st.form ? long(st, m) : now - st.hold < READ1627 ? 1500 : 500), move = (st, dx, dy) => Math.min(400, 3 * Math.hypot(dx - st.tx, dy - st.ty));
+    const veil = (m, dx, dy) => face && m.x + dx - m.w < face.right && m.x + dx + m.w > face.x && m.y + dy > face.y && m.y + dy - m.whole < face.bottom ? 45 : 0;
+    const worth = (st, m, dx, dy, bare) => way(m, dx, dy) + (bare ? lack(st, m) : 0) + move(st, dx, dy) + veil(m, dx, dy);
     // A cast that has to be stopped, or my target, without a place for its name goes before a neighbour's name that is just back; the cast goes before all idle names together.
     // A cast whose key does not show (this player has nothing that stops it) has nothing but its name: it comes before the pinned names near it from the start (Astra, 30 Dec: 2.85 s without it beside a cast that asks nothing).
     const bereft = [...C.all].filter(([st, m]) => m.stop && (!st.keep || m.mute) || m.rank === 3 && st.form > 0).map(o => o[1]), needs = st => { const m = bereft.length && C.all.get(st); return !!m && bereft.some(q => Math.abs(q.x - m.x) < q.w + m.w + 20 && Math.abs(q.y - m.y) < q.whole + 20); };
     // A name just back stays where it is until it has been read: for that time the others go round it.
     const pinned = st => !needs(st) && !st.form && now > st.hold && now - st.hold < READ1627 && st.plan && !st.plan.away && !st.plan.bare;
     const kept = (st, m) => m.stop && st.keep ? st.keep : pinned(st) ? st.plan : null;
-    const stands = ([st, m]) => { const own = kept(st, m), p = own || st.plan, box = p && !p.away ? at(m, p.dx, p.dy, p.loose || !!own, own ? 8 : 4, own?.deep)?.[p.low ? 'low' : p.bare ? 'bare' : 'full'] || null : undefined; if (box && own && m.stop) { box.kept = true; box.late = m.late; } if (box) box.first = !!m.rank; return box; };   // null: no longer allowed
+    const stands = ([st, m]) => { const own = kept(st, m), p = own || st.plan, box = p && !p.away ? at(m, p.dx, p.dy, p.loose || !!own, own ? 8 : 4, own?.deep, p.low ? 3 : p.bare ? 2 : 1) : undefined; if (box && own && m.stop) { box.kept = true; box.late = m.late; } if (box) box.first = !!m.rank; return box; };   // null: no longer allowed
     // Where my target, a mini-boss or a cast has no place by the laws, it goes by the old way, and under a warning all of them do: there they ask each other for room.
     let again = false;
     // fixed: a key that came in the middle of the cast (the hero is up again). The player aims at it from then on, so the others find no place rather than that it goes (Astra, 30 Dec: 17 px, half a second after it had come).
@@ -6453,7 +6484,13 @@ window.FightHud1441 = (() => {
         const team = group.filter(([st]) => !(st.old > now)).sort((a, b) => b[1].rank - a[1].rank || b[1].y - a[1].y).slice(0, 7), pick = [], n = team.length;
         for (const o of group) if (!team.includes(o)) o[0].plan = null;
         const places = team.map(([st, m]) => {
-          const list = [], step = (m.w - 12) / 3, down = 3 * Math.floor(((m.shown ? 0 : m.row + 7 - m.edge) + lowest) / 3), see = (dx, dy, loose) => { const o = at(m, dx, dy, loose); if (!o) return; if (loose) { if (o.full) list.push({ dx, dy, bare:false, loose, boxes:o.full, c:2000 + worth(st, m, dx, dy, false) }); return; } if (o.full) list.push({ dx, dy, bare:false, boxes:o.full, c:worth(st, m, dx, dy, false) }); list.push({ dx, dy, bare:true, boxes:o.bare, c:worth(st, m, dx, dy, true) }); if (o.low) list.push({ dx, dy, bare:true, low:true, boxes:o.low, c:worth(st, m, dx, dy, true) + 3 }); };
+          const list = [], step = (m.w - 12) / 3, down = 3 * Math.floor(((m.shown ? 0 : m.row + 7 - m.edge) + lowest) / 3), none = lack(st, m), see = (dx, dy, loose) => {
+            const o = at(m, dx, dy, loose, 0, 0, loose ? 1 : 0); if (!o) return;
+            const a = way(m, dx, dy), b = move(st, dx, dy), c = veil(m, dx, dy);
+            if (loose) { list.push({ dx, dy, bare:false, loose, boxes:o, c:2000 + (a + b + c) }); return; }
+            if (o.full) list.push({ dx, dy, bare:false, boxes:o.full, c:a + b + c });
+            list.push({ dx, dy, bare:true, boxes:o.bare, c:a + none + b + c }); if (o.low) list.push({ dx, dy, bare:true, low:true, boxes:o.low, c:a + none + b + c + 3 });
+          };
           const own = kept(st, m), box = own && at(m, own.dx, own.dy, true, 8, own.deep), stay = box?.full; if (box && m.stop) for (const b of [box.bare, stay]) if (b) { b.kept = true; b.late = m.late; }
           see(0, 0); if (st.tx || st.ty) see(st.tx, st.ty);
           if (under(m)) for (const high of m.stop ? [m.whole, m.whole - m.line] : [m.whole]) { const dy = Math.ceil(over.end - 6 - m.y + high - 1.9); if (dy <= down && dy >= -top) for (let i = -3; i <= 3; i++) see(i * step, dy); }   // right under the warning's letters, with the name and without it
@@ -7584,6 +7621,7 @@ window.FightHud1441 = (() => {
     el.setAttribute('aria-label', title + '. ' + detail);
     el.style.borderColor = colour;
     if (item?.summary) el.textContent = String(item.summary.length);
+    else if (item?.art) el.innerHTML = item.art;   /* PATCH_P1701 */
     else if (item?.stat1467) {
       el.innerHTML = window.getStatBoonSquareIcon?.(item, 30) || '';
       if (item?.stacks > 1) words(part('b','mm-count',el), String(item.stacks));
@@ -7638,7 +7676,8 @@ window.FightHud1441 = (() => {
     const gate = !inBoss && run.phase !== 'portals' && run.gateOpen;
     const ids = mods?.activeAnomalyIds || [], relic = mods?.activeRelic;
     const shards = !Game.practice1177 && (guest ? run._shardHud1467 : shardGain(run, mods));
-    const key = [run.wing,gate,portal?.id,guest,...ids,relic?.id,!!mods?.cursedWing,shards,me?._gainKey1467].join('|');
+    const swing = window.Press1701?.mark(me, run.bossId, run.wing);   /* PATCH_P1701 */
+    const key = [run.wing,gate,portal?.id,guest,...ids,relic?.id,!!mods?.cursedWing,shards,me?._gainKey1467,swing?.text].join('|');
     if (previousRun === me && lastKey === key) return;
     if (previousRun !== me) { collected = []; lastKey = null; previousRun = me; }
     if (hintFor && affixes.contains(hintFor)) closeHint();
@@ -7647,6 +7686,7 @@ window.FightHud1441 = (() => {
       const d = mods.getAnomalyDef(id);
       if (d) modifier(affixes, String(id), '#da9cce', d.name, d.desc);
     }
+    if (swing) modifier(affixes, swing.id, '#fe806b', swing.title, swing.text, { art: window.getEffectIconSvg?.('raised_guard', 24, false) || '' });
     const next = new Map();
     function add(...args) { next.set(args[0],args); }
     if (portal) add('portal_' + portal.id, '#6ab8d2', portal.label, portalDetail(portal));
@@ -7733,7 +7773,7 @@ window.PartyRow1631 = (() => {
   const $ = id => document.getElementById(id), KEY = 'sl_hud_party_shape_1631', GRIP = 24, UNDER = 36, LEAST = .65;
   const SIDES = { horizontal:['below','above'], vertical:['right','left'] };
   const shape = { layout:'horizontal', side:'below', kept:{} };
-  let now = null, column = null, size = 0, facing = false;
+  let now = null, column = null, size = 0, sizeKey = '', faces = 0, facing = false;
   const across = () => shape.layout === 'horizontal';
   const again = at => { const v = window.HudScale1245?.view() || at.view || 1; return v / (at.view || v); };   // a place chosen in a window of another size
   const units = () => window.HudScale1245?.factor($('win-party')) || 1;
@@ -7839,8 +7879,20 @@ window.PartyRow1631 = (() => {
       write(party, '--pr-top', o.top + 'px'); write(party, '--pr-foot', o.foot + 'px');
       write(party, '--pr-pull', Math.min(32, o.foot - o.top - GRIP - 1) + 'px');
     }
-    size++;
+    const key = lengths(party); if (key !== sizeKey) { sizeKey = key; size++; }
     for (const r of $('party-frames-list').children) (r.classList.contains('mm-pet-row') ? fit : seat)(r);
+  }
+  // PATCH_P1698. hud_scale.js lays the windows out again and again in a fight, and each time every companion's name was fitted anew: copies put on the
+  // page, measured and taken off. All that a fitted name depends on besides its own text stands in this key: the window, the party's styles and marks, the
+  // letters that have loaded, and of each bar the room its name has and the size of the letters. Only when it changes is everything measured again.
+  function lengths(party) {
+    const list = $('party-frames-list'), out = [innerWidth, innerHeight, window.devicePixelRatio, units(), across(), shape.side, faces, document.documentElement.dataset.hudRoom];
+    for (const el of [party, list]) for (const a of el.attributes) out.push(a.name + '=' + a.value);
+    for (const r of list.children) {
+      const u = r.firstElementChild, tag = u?.querySelector('.mm-name-tag'), room = tag ? tag.parentElement : u?.querySelector('.mm-ally-title'), value = u?.querySelector('.mm-ally-life'); if (!room) { out.push('-'); continue; }
+      const c = getComputedStyle(room); out.push(r.dataset.pet || '', c.width, c.columnGap, getComputedStyle(u).fontSize, tag ? getComputedStyle(tag).width + ' ' + c.fontSize : value ? getComputedStyle(value).font : '');
+    }
+    return out.join('|');
   }
   // 1269. The last column from its head to its foot, seen from the row's top: the beasts, or the last hero with the places of his effects.
   function outer(h) {
@@ -8040,6 +8092,7 @@ window.PartyRow1631 = (() => {
     if (across() && party && window.HudScale1245 && prepare(...HudScale1245.room())) P.applyFullLayout(P.getActiveLayout());   // its size was cut to the column's limits
   }
 
+  try { document.fonts?.addEventListener('loadingdone', () => { faces++; }); } catch (_) {}
   let held = false;
   document.addEventListener('pointerdown', e => { held = !!e.target.closest?.('#win-party>.rpg-header>.drag-handle,#win-party>.p93-resize-handle'); if (held) limit(); }, true);
   window.addEventListener('pointerup', e => { if (held || e.target.closest?.('#mm-arrange')) setTimeout(settle, 220); held = false; }, true);
@@ -8912,6 +8965,7 @@ window.CombatText1452 = (() => {
   function barrier(t,layer,source,amount) {
     if (t.team !== 'ally') return;
     const by = owner(source);
+    window.Press1701?.note(t,layer,by,amount);   /* PATCH_P1701 */
     const left = layer === 'aegis' ? t.aegisShield : t.stdShield;
     if (!amount && !left) return;
     const previous = barrierBy(t,layer);
@@ -14381,7 +14435,7 @@ window.Settings1441 = (() => {
     // P1320. Older clients cannot build the desert wing or share the worm
     // camera. Reject mixed rooms before a random draw or portal can reach it.
     const RunRules = {
-      version: 13,   // PATCH_P1708, from +15 on the bosses of wings 2 to 4 have more health when this page leads (P1672), and the leader's Nurse heals herself when that was chosen and never picks a resting enemy by herself for the Dart and the Jab (P1606 B), so a page from before must not share a run (12: P1604, the leader keeps a guest's key that comes a moment too early and answers it when it goes off or is refused, and a cast says whether its friend was chosen (11: P1627, a click on the key over an enemy names the cast it is for, and the leader stops that one or nothing; the world says which enemy is the Crowned Vanguard (cw) (10: P1646, every key fights one step harder, so a page from before must not share a run; the end of a run carries the leader's finish, which decides the leaderboard's fortnight (P1613) (9: the stadium: gym leaders and their lessons, the referee's whistle, everybody on the way strikes, the boss films' messages name their run and only its leader ends one, and walls stop hits (P1507/P1546); 8: P1588, a boss's cast says whom it lifts (g), and that hero's own page holds them still; P1569, every word of a start names that start, and a guest waits for the go whatever it missed; 7: P1552, a guest answers the count before the start, or it is stopped; 6: P1537, what counts as a hit on purpose, and whose Riptide heals; 5: P1535, receipts for what a run has paid, who picks a boon and who holds a hero; 4: P1437/P1439, releases and their time penalty)
+      version: 14,   // PATCH_P1701, from +15 a boss's announced swing stands in the leader's world and strikes harder when no guard is up; the ring that shows it and its sound exist only from here on, so a tank on a page from before would be struck without having seen it (13: P1708, from +15 on the bosses of wings 2 to 4 have more health when this page leads (P1672), and the leader's Nurse heals herself when that was chosen and never picks a resting enemy by herself for the Dart and the Jab (P1606 B), so a page from before must not share a run (12: P1604, the leader keeps a guest's key that comes a moment too early and answers it when it goes off or is refused, and a cast says whether its friend was chosen (11: P1627, a click on the key over an enemy names the cast it is for, and the leader stops that one or nothing; the world says which enemy is the Crowned Vanguard (cw) (10: P1646, every key fights one step harder, so a page from before must not share a run; the end of a run carries the leader's finish, which decides the leaderboard's fortnight (P1613) (9: the stadium: gym leaders and their lessons, the referee's whistle, everybody on the way strikes, the boss films' messages name their run and only its leader ends one, and walls stop hits (P1507/P1546); 8: P1588, a boss's cast says whom it lifts (g), and that hero's own page holds them still; P1569, every word of a start names that start, and a guest waits for the go whatever it missed; 7: P1552, a guest answers the count before the start, or it is stopped; 6: P1537, what counts as a hit on purpose, and whose Riptide heals; 5: P1535, receipts for what a run has paid, who picks a boon and who holds a hero; 4: P1437/P1439, releases and their time penalty)
       message: 'Different dungeon rules. Update the game and rejoin.',
       practice(p) {
         return p === null || (!!p && typeof p === 'object' && !Array.isArray(p)
@@ -16641,7 +16695,7 @@ window.Settings1441 = (() => {
               icon: ab.icon,
               title: isMega ? `⚡ MEGA: ${ab.megaName}` : `${ab.name} (Rank ${nextRank}/4)`,
               subtitle: isMega ? `Rank 4 Mega-Evolution for [${ab.key}] ${ab.name}` : `Upgrades [${ab.key}] ${ab.name}`,
-              desc: isMega ? Live1462.mega(unit, idx) : Live1462.boonLine(unit, idx, nextRank)   /* PATCH_P1462 */
+              desc: isMega ? (Live1462.level1701(unit, idx, 4) + Live1462.mega(unit, idx)).trim() /* PATCH_P1701 */ : Live1462.boonLine(unit, idx, nextRank)   /* PATCH_P1462 */
             });
           }
         });
@@ -24636,6 +24690,8 @@ function installSandsFight({S,P,MECHS,hurt,say,bark,publish,emit,isClient,paused
       }
       if(!S.live&&!hasRidden&&count)S.cd=Math.min(S.cd,2.2-.9*E.pressure(Game.keystone));
       if(!S.live&&window.Combo900?.playingCombo?.())S.cd=Math.max(S.cd,.39);
+      // P1701. His next move waits out the second after a warned swing.
+      if(!S.live&&window.Press1701?.reserved())S.cd=Math.max(S.cd,.11);
       if(!a?.timers)return;
       if(!S.live&&a.arcCharge)S.cd=Math.max(S.cd,.43);
       if((S.live||S.cd<=.65)&&a.timers.arc<.58)a.timers.arc=.58;
@@ -49601,6 +49657,141 @@ composer: null,
     };
 
     /* =========================================================================
+       PATCH_P1701_TANK_AND_HEALER_PRESSURE (the user, 30 Dec 13:52, option 1 of refs/handover/p1701-pressure30-result.md; lever C, the warned burst, waits for the open beta).
+       From +15 on, against the bosses in COVERED: those of the open beta's eight dungeons (the user, 30 Dec 13:47) but Linnoreth (morvath), Solarius and Aurelia. Not on the way, not against adds, and nothing in any other room.
+       A  own shields hold only part of a boss's ordinary swing. After the guards, shields from others hold in full, then SHARE of the rest goes past the tank's own shields. Every other blow: as before.
+       B  now and then one of these swings is announced LEAD seconds ahead: he raises his weapon, a ring closes on the tank's frame. It is the swing that was due anyway, nothing is added or held
+          back. With one of the keys in KEYS it is an ordinary swing. Without, guards stop at GUARD and own shields do not help. The Hemomancer is only warned. An Artificer without a Golem gets none.
+       D  the party-pressure surge: one tick takes at most SURGE_CAP of a hero who is no tank, so four never take a whole bar. SURGE is its clock, for everybody who reads it.
+       E  ranks 1 to 4 of the healers' healing all count as rank 1 in these fights (P1649 stays on the way and in the other rooms).
+       To switch one off: SHARE_X 0, EVERY 0, SURGE_CAP 0.24, FLAT 99. The keys +13 and +14 cannot be chosen (KEYSTONE891), so nothing slides in below +15.
+       Host only, but for what a player reads and sees. The swing itself: BossAI.updateEnemies. Ring, pose, sound and companions: PATCH_P1701_WARNED_SWING near the end.
+       Check: demos/race_ng/qa/pressure.js
+       ========================================================================= */
+    const Press1701 = window.Press1701 = (() => {
+      const FROM = 15, FLAT = 15, SHARE_X = 1, LEAD = 1.5, AFTER = 1, GUARD = 0.60, SURGE_CAP = 0.237, RON = 0.5;
+      const EVERY = (k, id) => (k < 18 ? 10 : id === 'dooku' ? 7.7 : 8.2);   /* seconds from one warned swing to the next, at least. Dooku strikes every 2.6 s or so: three of his swings are shorter than 8.2 s */
+      const SURGE = Object.freeze({ GRACE: 8, ON: 8, CYCLE: 26 });   /* one number for everybody, the same all through a fight */
+      const COVERED = new Set(['chess_king', 'kitava', 'dooku', 'ash', 'paul']);   /* ash: Ron too. Another dungeon that joins the open beta adds its boss here */
+      /* what goes past the own shields: at +15, and more with each key. Wing 1, wing 2, wings 3 and 4 */
+      const SHARE = { warrior: [[0.40, 0.05], [0.50, 0.05], [0.85, 0.03]], equinox: [[0.25, 0.04], [0.35, 0.03], [0.55, 0.02]], golem: [[0.25, 0.04], [0.35, 0.03], [0.55, 0.02]], bastion: [[0, 0], [0, 0], [0, 0.05]] };
+      /* what answers: the effect that runs as the swing lands. By night the Equinox's [2] and [4] leave shields and no effect: they count for NIGHT seconds */
+      const KEYS = { warrior: ['raised_guard', 'shield_wall'], bastion: ['prism_shell', 'diamond_carapace'], equinox: ['lunar_eclipse', 'solar_eclipse', 'eq_high_noon', 'eq_full_moon'], golem: ['aegis_brace', 'aegis_fort'] }, NIGHT = 3.5;
+      const G = () => window.Game, key = () => { const g = G(); return g && g.inRun ? Number(g.keystone) || 1 : 1; };
+      const kind = t => (!t ? '' : t.isMinion ? (t.kind === 'golem' && t.isTankMinion ? 'golem' : '') : t.classId);
+
+      /* ---- where ---- */
+      function here() {   /* the boss whose fight this is, on every page */
+        const C = window.Crawl85, g = G(); if (!g || !g.inRun) return '';
+        if (C && C.active) return C.phase === 'boss' ? C.bossId || '' : '';
+        const b = (g.enemies || []).find(e => e && e.isBoss && e.alive && e.bossDef); return b ? b.bossDef.id : '';
+      }
+      const covered = id => COVERED.has(id === undefined ? here() : id);
+      const on = () => key() >= FROM && covered();
+      const flat = () => (api.force != null ? api.force : key() >= FLAT && covered());
+
+      /* ---- A ---- */
+      function shareOf(who, wing, k, ron) {
+        const row = SHARE[who]; if (!row || k < FROM) return 0;
+        const [at, more] = row[Math.min(3, Math.max(1, wing || 1)) - 1]; return Math.min(1, (at + more * (Math.min(20, k) - FROM)) * SHARE_X * (ron ? RON : 1));
+      }
+      const ron = (id = here()) => !!(window.Ron1521 && Ron1521.enabled && id === 'ash');
+      const share = t => shareOf(kind(t), (G() || {}).wing, key(), ron());
+      /* Shields remember who gave them: how much of a pool came from others. All else, the Artificer's on the Golem too, is the tank's own. */
+      const gifts = new WeakMap();
+      const given = (t, layer) => { return Math.min(Math.max(0, (layer === 'aegis' ? t.aegisShield : t.stdShield) || 0), (gifts.get(t) || {})[layer] || 0); };
+      const put = (t, layer, v) => { let g = gifts.get(t); if (!g) gifts.set(t, g = {}); g[layer] = v; };
+      const note = (t, layer, by, amount) => put(t, layer, given(t, layer) + (amount > 0 && by && by !== t.id && by !== t.ownerId ? amount : 0));   /* asked before the pool grows */
+      const spent = (t, layer, abs) => { const g = gifts.get(t); if (g && g[layer] > 0) g[layer] = Math.max(0, g[layer] - abs); };   /* theirs go first */
+      const faded = (t, layer, was) => { const g = gifts.get(t), pool = (layer === 'aegis' ? t.aegisShield : t.stdShield) || 0; if (g && g[layer] > 0 && was > 0) g[layer] = Math.min(g[layer], was) * pool / was; };   /* both grow old alike */
+      const fresh = t => { gifts.delete(t); };
+      const holds = (part, s) => (!s ? part : s.miss ? 0 : Math.min(part, 1 - s.share));   /* the most his own shields take of what others' leave. part: what his class allows (a Bastion's prism) */
+      function split(t, x, s, part = 1) {   /* what each pool takes of a boss's swing. The rest is his health */
+        const std = Math.max(0, t.stdShield || 0), aegis = Math.max(0, t.aegisShield || 0), a = Math.min(given(t, 'std'), x), b = Math.min(given(t, 'aegis'), x - a);
+        const room = (x - a - b) * holds(part, s), c = Math.min(std - given(t, 'std'), room), d = Math.min(aegis - given(t, 'aegis'), room - c);
+        return { std: a + c, aegis: b + d };
+      }
+
+      /* ---- B ---- */
+      let clock = 0, next = 0, quietTo = 0, live = null, fight = null; const night = new WeakMap();
+      const takes = t => { const who = kind(t); return who === 'golem' || who !== 'artificer' && !!t && !t.isMinion && t.role === 'tank'; };   /* who is warned at all */
+      const stern = t => !!KEYS[kind(t)];   /* who pays for not answering */
+      const answered = t => { const list = KEYS[kind(t)]; return !!list && ((t.buffs || []).some(b => b && list.includes(b.id) && !(b.remaining <= 0)) || night.get(t) > clock); };
+      const pressed = (u, slot) => { if (u && u.classId === 'equinox' && (slot === 1 || slot === 3) && Combat.isEquinoxNight(u)) night.set(u, clock + NIGHT); };
+      /* does this key answer a warning that runs on this hero or his Golem, and is it not answered yet? Then the shared delay does not hold it back: 1.5 s are no longer than that delay. Asked by every gate of it, on every page */
+      const QUICK = { bastion: () => [1], artificer: () => [1], equinox: u => (Combat.isEquinoxNight(u) ? [1, 3] : []) };
+      function free(u, slot) {
+        const g = G(); if (!u || !QUICK[u.classId] || !g || !g.enemies) return false;
+        for (const e of g.enemies) { const w = e && e.warn1701; if (!w || w.out || w.up) continue; const t = g.findEntityById(w.on); if (t && (t === u || t.isMinion && t.ownerId === u.id)) return QUICK[u.classId](u).includes(slot); }
+        return false;
+      }
+      const pace = e => Math.max(0.45, 1 - (e.debuffs || []).reduce((m, d) => Math.max(m, d.atkSlow || 0), 0));   /* as the swing's own clock runs */
+      const reach = (e, t) => Math.hypot(t.x - e.x, t.z - e.z) <= e.range + 0.6;
+      const LASTING = /^(boss_expose_trap|lava_puddle|water_pool|fire_tornado)$/;
+      function quiet(s) {   /* is nothing else of the boss's on, or due within s seconds? */
+        const g = G(), F = g._p90FightT, ph = F == null ? -99 : F < SURGE.GRACE ? F - SURGE.GRACE : (F - SURGE.GRACE) % SURGE.CYCLE;
+        if (ph >= 0 ? ph < SURGE.ON || SURGE.CYCLE - ph < s : -ph < s) return false;
+        const S = window.__P840 && window.__P840.S, A = window.Crawl85P2, H = window.__P1588, X = window.__PATCH_P750 && window.__PATCH_P750.S;
+        if (X && X.active && (X.armed || X.nextArm - X.simT < s)) return false;   /* Rex's board: never while squares are lit, nor so late that they light under the warning */
+        if (S && S.key && (S.live || S.cd < (S.key === 'paul' ? s - AFTER : s) /* Paul's moves follow each other in 2 to 4 s: the swing lands before the next is due, which then waits out the second after it (sands, always) */) || (window.__P1019 && window.__P1019.wind) || (g.tethers || []).length || (A && (A.tether || (A.singularities && A.singularities.length)))) return false;
+        if ((g.telegraphs || []).some(t => t && !LASTING.test(t.kind))) return false;
+        for (const b of g.enemies) if (b && b.alive && b.isBoss && !b.tagReserve && (b.casting || b.pendingSeq || b.tagTransition || b.phaseLocked || b.untargetable || b.sarumanInvisible || b.aureliaDive || b.pegasusRoulette || b.pegasusHandQueue || b.dookuLightningActive
+          || b.mechTimer < s || b._p49bTbCd < s || b._p49bHeroicCd < s)) return false;
+        return !(H && H.due().some(q => q.a < s));
+      }
+      /* Once announced it lands after the seconds the ring showed, whatever slows or hurries him: his swing's clock is set by the ring's (at). A stop or a push that is no pace ends the warning (watch) */
+      const hold = (e, w) => { w.at = e.atkTimer = Math.max(1e-4, w.left * pace(e)); };
+      const tell = () => { if (window.Net && Net.connected && Net.isHost && Net.requestQuickFlush) Net.requestQuickFlush(); };   /* a warning that starts, is answered or ends goes out at once */
+      const reserved = () => !!live || clock < quietTo;   /* whoever strikes without a warning of his own asks: wave, rotation, tank attacks, phases, the surge */
+      function end(e, out, t) { const w = e.warn1701; if (live === e) live = null; if (!w) return; if (out) { w.out = out; w.t = 0.6; w.left = 0; w.up = out === 'held'; quietTo = clock + AFTER; } else e.warn1701 = null; tell(); /* last: with two people the world leaves inside this call */ }
+      function watch(dt) {   /* the host, once a step, after the bosses' turn */
+        const g = G(); if (!g || window.Net && Net.connected && !Net.isHost) return; clock += dt;
+        for (const e of g.enemies) { const w = e && e.warn1701; if (!w) continue;
+          if (w.out) { if ((w.t -= dt) <= 0) e.warn1701 = null; continue; }
+          const t = g.findEntityById(w.on);
+          if (!e.alive || !t || !t.alive || t.untargetable || e.targetId !== w.on || e.casting || e.phaseLocked || e.tagReserve || e.sarumanInvisible || e.noBasicAttack || !(e.atkTimer > 0 && e.atkTimer < w.at) || !reach(e, t)) end(e);   /* no catching up: that swing is an ordinary one */
+          else { w.left = Math.max(0, w.left - dt); hold(e, w); const up = answered(t); if (up !== w.up) { w.up = up; tell(); } } }
+        if (live && (!live.warn1701 || !g.enemies.includes(live))) live = null;
+        const all = on() && g.combatActive ? g.enemies.filter(e => e && e.alive && e.isBoss && e.bossDef && !e.tagReserve && !e.dormant85) : []; if (!all.length) { fight = null; return; }
+        const every = EVERY(key(), here()); if (!(every > 0)) return;
+        const id = g._p90BossId || all[0].id; if (fight === null) next = clock + every; fight = id;
+        if (live || clock < next) return;
+        for (const e of all) { const t = g.findEntityById(e.targetId), left = e.atkTimer / pace(e);
+          if (!(left <= LEAD && left > LEAD - 0.12) || e.noBasicAttack || !t || !t.alive || t.untargetable || !takes(t) || !reach(e, t) || !quiet(LEAD + AFTER)) continue;
+          const w = e.warn1701 = { on: t.id, left, up: answered(t) }; hold(e, w); live = e; next = clock + every; tell(); return; }
+      }
+      function blow(e, t) {   /* a boss's ordinary swing lands on t now: what of it goes past the own shields, and was a warning left unanswered? null: as ever */
+        if (!on()) return null; const w = e.warn1701; let miss = false;
+        if (w && !w.out) { if (w.on === t.id) { const up = answered(t); miss = !up && stern(t); end(e, up ? 'held' : miss ? 'hit' : 'past'); } else end(e); }
+        return stern(t) ? { share: share(t), miss } : null;   /* a Bastion with no share as well: shields from others go first for him too, or a guard could cost him more than none */
+      }
+      /* The leader's world carries it in every row, so a guest who missed one or comes late has it too: [whose slot, hundredths of a second left, 0 open 1 guard up 2 held 3 hit 4 past] */
+      const CODE = ['held', 'hit', 'past'];
+      const pack = e => { const w = e.warn1701, g = G(); if (!w) return null; const i = g.players.findIndex(p => p.id === w.on), slot = i >= 0 ? i + 1 : -1 - g.minions.findIndex(m => m.id === w.on); return slot ? [slot, Math.round(w.left * 100), w.out ? 2 + CODE.indexOf(w.out) : w.up ? 1 : 0] : null; };
+      function hear(e, row, snap) {   /* a guest: the line there takes half the time of there and back */
+        const was = e.warn1701, unit = Array.isArray(row) && Number.isSafeInteger(row[0]) && e.alive ? (row[0] > 0 ? snap.p : snap.m)?.[Math.abs(row[0]) - 1] : null; if (!unit) return null;
+        const far = Math.min(0.25, Math.max(0, (window.Net && Net.rttMs) || 0) / 2000), left = Math.max(0, Math.min(4, (Number(row[1]) || 0) / 100) - far), out = CODE[row[2] - 2], w = { on: unit.id, left, up: row[2] === 1 || out === 'held' }; if (out) w.out = out;
+        else if (was && was.on === w.on && !was.out) { const d = left - was.left; if (Math.abs(d) < 0.3) w.left = Math.max(0, was.left + d / 4); if (was.over) w.over = was.over; }   /* it runs by itself between two worlds, and a late one only nudges it */
+        return w;
+      }
+      function tick(dt) {   /* a guest, once a picture: the ring runs on by itself, and one that stands at the frame without a word of its end is over */
+        for (const e of G().enemies) { const w = e && e.warn1701; if (w && !w.out && !(w.left = Math.max(0, w.left - dt)) && (w.over = (w.over || 0) + dt) > 0.4) e.warn1701 = null; }
+      }
+      function mark(u, id, wing) {   /* what the row under the timer tells the tank, at this boss and on the way to him. Nothing for the others */
+        if (!u || u.role !== 'tank' || key() < FROM || !covered(id) || !CLASSES[u.classId]) return null;
+        const golem = u.classId === 'artificer', who = golem ? 'golem' : u.classId, part = Math.round(shareOf(who, wing, key(), ron(id)) * 100), ab = CLASSES[u.classId].abilities, name = i => '[' + ab[i].key + '] ' + ab[i].name;
+        const use = { warrior: () => '[Q] Raised Guard or ' + name(4), bastion: () => name(1) + ' or ' + name(4), golem: () => name(1) + ' or ' + name(4), equinox: () => 'a charged [Q] Eclipse Shift, ' + name(4) + ' or, by night, [' + ab[1].key + '] or [' + ab[3].key + ']' }[who];
+        const past = who === 'bastion' ? Math.max(part, Math.round((1 - Live1462.PRISM.own) * 100)) : part, less = who === 'bastion' ? Math.max(part, Math.round((1 - Live1462.PRISM.carapace) * 100)) : past;   /* his prism lets some past at any key */
+        const text = (past ? past + '% of each normal boss attack goes past ' + (golem ? 'the shields you give your Golem' : 'your own shields') + (less < past ? ', ' + less + '% during ' + ab[4].name : '') + '. Shields from others hold in full. ' : '')
+          + 'When a ring closes on ' + (golem ? 'your portrait and your Golem' : 'your portrait') + ', a heavy swing is coming.' + (use ? ' Use ' + use() + ' before it lands, or your guards and shields hold less of it.' : '');
+        return { id: 'press1701', title: 'Heavy swings', text };
+      }
+      const api = { mark, FROM, LEAD, AFTER, GUARD, SURGE, SURGE_CAP, COVERED, SHARE, KEYS, EVERY, force: null, key, kind, here, covered, on, flat, shareOf, share, given, note, spent, faded, fresh, holds, split,
+        takes, stern, answered, pressed, free, pace, quiet, reserved, watch, blow, pack, hear, tick, surgeCap: () => (on() ? SURGE_CAP : 0.24), state: () => ({ clock, next, quietTo, live }), later: s => { next = clock + s; } };
+      return api;
+    })();
+
+    /* =========================================================================
        PATCH_P1462_LIVE_NUMBERS: the numbers of an ability, once, for the cast and for its description.
        AMOUNTS  KIT[class][slot](unit, rank, mega) names every amount of an ability before any bonus. The cast code reads it, the text reads it.
        BONUSES  Each patch that changes an ability's damage, healing, shield or duration for its caster registers that rule with layer(), and its
@@ -49695,7 +49886,8 @@ composer: null,
          rank 2 late in a run has no healing to spare. Rank 1, everything else a rank gives (what Rank 4 adds, cooldowns, shares of full health, damage) and every other class, tanks above all, stay.
          A run gives the same upgrades on every key, so the key has to say it. Read live, so cards and tooltips tell the truth. late: as how many ranks of 18 % each rank counts from +15 on. */
       const RANKS1649 = { from: 10, to: 15, late: [0, 1, 0.32 / 0.18, 0.34 / 0.18, 2] };
-      const tended = rank => { const G = window.Game, k = G && G.inRun ? Number(G.keystone) || 1 : 1, far = Math.max(0, Math.min(1, (k - RANKS1649.from) / (RANKS1649.to - RANKS1649.from)));
+      const tended = rank => { if (rank > 1 && Press1701.flat()) return 1;   /* PATCH_P1701 */
+        const G = window.Game, k = G && G.inRun ? Number(G.keystone) || 1 : 1, far = Math.max(0, Math.min(1, (k - RANKS1649.from) / (RANKS1649.to - RANKS1649.from)));
         return rank > 1 ? rank + ((RANKS1649.late[rank] ?? 2) - rank) * far : rank; };
       const tend = rank => step(tended(rank));
       const pool = u => Math.max(1000, u.maxHp || 1600);
@@ -50534,7 +50726,7 @@ composer: null,
       const row = (l, r) => l || r ? `<div class="flex items-center justify-between gap-4 text-[12px] text-slate-300"><span>${l}</span><span>${r}</span></div>` : '';
       /* When a paragraph applies, in the heading's gold so the eye finds it: the effect's name if it has one, else the condition. */
       const NAMED = /^((?:When|If)\b[^:]*?\b(?:gain|land a|becomes) |(?:If the target has|With|Without|In) (?:your )?)([A-Z][^:,.]*?)(?=[:,]| for \d)/;
-      const WHEN = /^(?:By (?:day|night)|On an (?:ally|enemy)|On yourself(?: or an ally right beside you)?|In your (?:hand|bank|tank)|While [^:,.]*(?=[:,])|Out of combat|From behind|During [A-Z][^:]*(?=:)|A successful interrupt|[A-Z][^.:]*\[Space\](?=:)|(?:With|Without|When|If|At|After) [^:,.]*(?=[:,]))/;
+      const WHEN = /^(?:By (?:day|night)|On an (?:ally|enemy)|On yourself(?: or an ally right beside you)?|In your (?:hand|bank|tank)|While [^:,.]*(?=[:,])|Out of combat|From behind|During [A-Z][^:]*(?=:)|A successful interrupt|Against this boss|In some boss fights at this key|[A-Z][^.:]*\[Space\](?=:)|(?:With|Without|When|If|At|After) [^:,.]*(?=[:,]))/;
       const gilt = (p, quiet) => { const on = s => (quiet ? '<span style="color:rgba(252,211,77,.7)">' : '<span class="text-amber-300">') + s + '</span>'; return NAMED.test(p) ? p.replace(NAMED, (m, w, n) => w + on(n)) : p.replace(WHEN, on); };
       const lines = (t, quiet) => t.split('\n\n').map(p => gilt(p.replace(/\n/g, ' '), quiet).replace(/(\d) (m|s)\b/g, '$1&nbsp;$2')).join('<br><br>');
       const rankTag = (rank, next, most = 4) => `Rank ${rank}${next ? `<i class="hud-arrow" role="img" aria-label="to"></i>${next}` : ''}/${most}`;
@@ -50568,7 +50760,7 @@ composer: null,
         const { cost, cast, cd, need } = terms(u, slot, at);
         const far = ab.range <= 0 || ab.targetType === 'self' ? '' : ab.allyRange ? reaches(ab) : ab.range < 5 ? 'Melee range' : `${few(ab.range)} m range`;
         return frame(`[${ab.key}] ${rank >= 4 ? ab.megaName : ab.name}`, rankTag(rankOf(u, slot), next), [cost > 0 ? `${need ? 'Needs ' : ''}${num(cost)} ${c.resName}` : '', far],
-          [cast > 0.05 ? `${few(cast)} s cast` : 'Instant', cd > 0.05 && ab.cd > 0 ? `${few(cd)} s cooldown` : ''], desc(at, slot, rank), ab.megaName, rank < 4 ? mega(u, slot) : '');
+          [cast > 0.05 ? `${few(cast)} s cast` : 'Instant', cd > 0.05 && ab.cd > 0 ? `${few(cd)} s cooldown` : ''], desc(at, slot, rank) + (l => l && '\n\n' + l.trim())(past1701(u, slot) + (next ? level1701(u, slot, next) : Press1701.flat() ? level1701(u, slot, rank, true) : '')) /* PATCH_P1701 */, ab.megaName, rank < 4 ? mega(u, slot) : '');
       }
       const Q = { warrior: { name: 'Raised Guard', wait: u => guardCd(u) }, equinox: { name: 'Eclipse Shift', wait: u => of(u, 'Q', 0).cd / (1 + hasteOf(u) * 0.50) }, pyromancer: { name: 'Snap Pyroblast', wait: u => of(u, 'Q', 0).cd / rate(hasteOf(u), 0), more: u => rankOf(u, 1) >= 4 ? ' Other enemies within {area:m} of the target take {splash:tickdamage} damage.' : '' } };
       function cardTip(u, id, next) {   /* a card in the deck: a boon, or the card in the hand or the bank */
@@ -50580,6 +50772,28 @@ composer: null,
       const GROWS = [['deals more damage', /(damage|dot|crit|backstab|revenge|overture|byone|bytwo)$/], ['shields for more', /shield(pct)?$/], ['heals for more', /(heal|hot|linger|atleast|allypct|healpct|bloodpct)$/], ['lasts longer', /sec$/]];
       const OWN = { warrior0guard: 'reduces more of the damage you take', bard0more: 'gives a larger damage bonus', paladin3out: 'makes all three auras stronger', paladin3guard: '', paladin3haste: '', hydromancer2vuln: 'makes enemies take more damage',
         artificer3mend: '', artificer3cap: v => 'heals your Golem for more while it is below ' + v + ' health', plumber4hp: 'gives the throne more health', chef2from: 'makes a Perfect dish easier to get', engineer1who: '' };
+      /* PATCH_P1701 A: Diamond Carapace says how much of a hit the shields take. At the highest keys more of a boss's ordinary swing goes past his own */
+      function past1701(u, slot) {
+        const part = u.classId !== 'bastion' || slot !== 4 ? 0 : Press1701.on() ? Press1701.share(u) /* half of it at Ron */ : Press1701.shareOf('bastion', (window.Game || {}).wing, Press1701.key());
+        return part > 1 - PRISM.carapace + 1e-6 ? (Press1701.on() ? 'Against this boss' : 'In some boss fights at this key') + ', ' + Math.round(part * 100) + '% of each normal attack goes past the shields you give yourself. ' : '';
+      }
+      /* PATCH_P1701 E: what a rank does not do in the fights where every rank heals like the first. Each amount of healing or shield is worked out with and without that rule, and only one
+         that really grows by less counts. The card compares the rank with the one before it, the tooltip with Rank 1. */
+      function level1701(u, slot, next, now1701) {
+        const id = u.classId; if (next < 2 || Press1701.key() < Press1701.FROM) return '';
+        const at = r => Object.assign({}, u, { panzerTimer: 0, abilityRanks: Object.assign([], u.abilityRanks, { [slot]: r })}), ranks = [now1701 ? 1 : next - 1, next, 1];
+        const read = flat => { const was = Press1701.force, got = []; Press1701.force = flat; try {
+          for (const l of TEXT[id][slot].split('\n')) if (!/^[-+*]?\|?[+*]/.test(l)) { const time = (l.match(/By (?:day|night):/) || [''])[0];
+            for (const m of l.match(/\{[^}]*\}/g) || []) { const [name, how] = m.slice(1, -1).split(':'), kind = GROWS.findIndex(g => g[1].test(how)); if ((kind !== 1 && kind !== 2) || OWN[id + slot + name] !== undefined) continue;
+              got.push([kind, ...ranks.map(r => parseFloat(fill(time + m, amounts(at(r), slot, r), ctx(at(r), slot, r)).slice(time.length).replace(/,/g, '')))]); } }
+        } finally { Press1701.force = was; } return got; };
+        const adds = kind => next >= 4 && TEXT[id][slot].split('\n').some(l => /^\|?\+/.test(l) && (kind === 2 && /gets? .*healing/.test(l) || (l.match(/\{[^}]*\}/g) || []).some(m => GROWS[kind][1].test(m.slice(1, -1).split(':')[1]) && !TEXT[id][slot].split('\n').some(o => !/^\|?[+*]/.test(o) && o.includes(m)))));   /* Rank 4 heals or shields more on top, not the same amount in other words */
+        const way = read(false), room = read(true), say = [[2, 'healing', 's'], [1, 'shields', '']].map(([kind, name, s]) => {
+          if (!room.some((r, i) => r[0] === kind && r[2] - r[1] < way[i][2] - way[i][1] - 1e-6)) return null;
+          return [name, adds(kind) || room.some(r => r[0] === kind && Math.abs(r[2] - r[3]) > 1e-6) ? ['rise' + s + ' by less with rank', 'rise by less with rank'] : ['stay' + s + ' as at Rank 1', 'stay as at Rank 1']]; }).filter(Boolean); if (!say.length) return '';
+        const one = say.length > 1 && say[0][1][1] === say[1][1][1];
+        return (now1701 ? 'Against this boss' : 'In some boss fights at this key') + ', its ' + (one ? 'healing and shields ' + say[0][1][1] : say.map(([name, does]) => name + ' ' + does[0]).join(' and its ')) + '. ';
+      }
       const listed = (all, more) => { const l = [...all]; if (!l.length) return ''; const s = l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l[0]; return s.charAt(0).toUpperCase() + s.slice(1) + (more || '') + '. '; };
       const inOrder = got => [...GROWS.map(g => g[0]).filter(w => got.has(w)), ...[...got].filter(w => !GROWS.some(g => g[0] === w))];
       const grown = (got, id, name, how, v) => { const own = OWN[id + name], g = GROWS.find(g => g[1].test(how)); const w = own === undefined ? g ? g[0] : '?' + id + name + ':' + how : typeof own === 'function' ? own(v) : own; if (w) got.add(w); };
@@ -50592,7 +50806,7 @@ composer: null,
         if (id === 'artificer' && slot === 4) out.push('has a shorter cooldown while your Golem is up');   /* with the Golem down the cooldown is always the same */
         else if (b.cd < a.cd - .005) out.push('has a shorter cooldown');
         const find = id === 'chef' && slot < 4 && next === 2 ? 'You find more ' + kitchen().TILT[slot].map(kitchen().ingName).join(' and ') + '. ' : id === 'engineer' && slot === 1 && next === 1 ? 'When it stands near your Mortar Turret, both turrets now deal more damage. ' : '';
-        return (listed(out) + find || 'This rank changes nothing yet. ') + 'Rank 4: ' + ab.megaName + '.';
+        return (listed(out) + find || 'This rank changes nothing yet. ') + level1701(u, slot, next) + 'Rank 4: ' + ab.megaName + '.';
       }
       function boonCard(u, id, next) {
         const from = [new Set(), new Set()], c = ARCANA_DECK.find(c => c.id === id);   /* PATCH_P1606 B: from the hand and from the bank, only the lines that hold there */
@@ -50648,7 +50862,7 @@ composer: null,
         for (const id of Object.keys(TEXT.race)) if (RACES[id] && RACES[id].active) say(RACES[id].active, 'desc', () => raceText(plain(played()), id));
       }
 
-      return { hotOf, dotOn, leechOf, reaches, cardMega, CRIT, MANA_FAST, rankTag, onceHit, onceShield, install, dress, again, PULL, PET, SPLASH, PRISM, BLOOD, vital, frame, terms, tip, tipQ, tipRace, statTip, facts, finaleText, dishText, dishTip, cardFoes, burnShare, card, cardText, cardTip, boonLine, boonCard, guardCd, lines, KIT, RACE, TEXT, layer, fold, power, mend, pack, host, rate, gain, regen, hit, heal, shield, hasteOf, step, tend, poison, unseen, of, race, raw, fill, setSplit,
+      return { level1701, WHEN, hotOf, dotOn, leechOf, reaches, cardMega, CRIT, MANA_FAST, rankTag, onceHit, onceShield, install, dress, again, PULL, PET, SPLASH, PRISM, BLOOD, vital, frame, terms, tip, tipQ, tipRace, statTip, facts, finaleText, dishText, dishTip, cardFoes, burnShare, card, cardText, cardTip, boonLine, boonCard, guardCd, lines, KIT, RACE, TEXT, layer, fold, power, mend, pack, host, rate, gain, regen, hit, heal, shield, hasteOf, step, tend, poison, unseen, of, race, raw, fill, setSplit,
         plain, amounts, has, said, desc, mega, passive, raceText, traits, raceDesc, sec, pct, few, num };
     })();
 
@@ -51193,7 +51407,7 @@ composer: null,
         }
 
         const maxDrCap = (target.buffs || []).reduce((m, b) => Math.max(m, b.drCap || 0.82), 0.82);
-        const totalDr = Math.min(maxDrCap, drProviders.reduce((acc, x) => acc + x.weight, 0));
+        const totalDr = Math.min(opts.swing1701 && opts.swing1701.miss ? Math.min(maxDrCap, Press1701.GUARD) : maxDrCap, drProviders.reduce((acc, x) => acc + x.weight, 0));   /* PATCH_P1701: a warned swing nobody answered */
         const drPrevented = preDrDmg * totalDr;
         let postDrDmg = Math.max(1, preDrDmg - drPrevented);
 
@@ -51287,7 +51501,9 @@ composer: null,
         if (lastTook) CombatText1452.absorb(target, target.lastBy1448, lastTook);
         let toShield = postDrDmg - lastTook;
         let toHp = 0;
-        if (target.classId === 'bastion') {
+        /* PATCH_P1701: of a boss's swing the shields from others take theirs in full, the own ones only a part; what neither takes is health */
+        const hold1701 = opts.swing1701 ? Press1701.split(target, toShield, opts.swing1701, target.classId !== 'bastion' ? 1 : target.diamondCarapaceTimer > 0 ? Live1462.PRISM.carapace : Live1462.PRISM.own) : null;
+        if (target.classId === 'bastion' && !hold1701) {
           const split = target.diamondCarapaceTimer > 0 ? Live1462.PRISM.carapace : Live1462.PRISM.own;   /* PATCH_P1462 */
           toHp = toShield * (1 - split);
           toShield *= split;
@@ -51298,9 +51514,9 @@ composer: null,
         // preserving Aegisweaver's inner regenerative shield underneath so its trickle HoT keeps ticking!
         if (toShield > 0 && (target.stdShield || 0) > 0) {
           const prevStdSh = target.stdShield;
-          const abs = Math.min(target.stdShield, toShield);
+          const abs = Math.min(target.stdShield, toShield, hold1701 ? hold1701.std : Infinity);
           CombatText1452.absorb(target, CombatText1452.barrierBy(target, 'std'), abs);
-          target.stdShield -= abs;
+          target.stdShield -= abs; Press1701.spent(target, 'std', abs);   /* PATCH_P1701 */
           toShield -= abs;
           absorbedTotal += abs;
           if (target.stdAmpProviders && target.stdAmpProviders.length) {
@@ -51318,9 +51534,9 @@ composer: null,
           }
         }
         if (toShield > 0 && (target.aegisShield || 0) > 0) {
-          const abs = Math.min(target.aegisShield, toShield);
+          const abs = Math.min(target.aegisShield, toShield, hold1701 ? hold1701.aegis : Infinity);
           CombatText1452.absorb(target, CombatText1452.barrierBy(target, 'aegis'), abs);
-          target.aegisShield -= abs;
+          target.aegisShield -= abs; Press1701.spent(target, 'aegis', abs);   /* PATCH_P1701 */
           toShield -= abs;
           absorbedTotal += abs;
           if (target.aegisAmpProviders && target.aegisAmpProviders.length) {
@@ -52008,7 +52224,7 @@ composer: null,
           return { ok: false, reason: 'Boarding Panzer IV...' };
         }
         if (!isPanzerExit && (unit.cds[slotIdx] || 0) > 0.05) return { ok: false, reason: 'On Cooldown' };
-        if (ab.gcd && unit.gcd > 0.05) return { ok: false, reason: 'GCD' };
+        if (ab.gcd && unit.gcd > 0.05 && !Press1701.free(unit, slotIdx)) return { ok: false, reason: 'GCD' };   /* PATCH_P1701 */
 
         if (unit.classId === 'engineer' && slotIdx === 4 && window.Crawl85?.active && Crawl85.phase === 'crawl' &&
             !this.orbitalTargets(unit, targetId, ab.range, false).length) {
@@ -56427,7 +56643,7 @@ composer: null,
             const ds = e.dookuState;
             if (ds.gapTimer > 0) ds.gapTimer = Math.max(0, ds.gapTimer - dt);
             const hpPct = e.hp / e.maxHp;
-            const dookuBusy = !!e.casting || !!e.dookuLightningActive || Game.telegraphs.some(t => t && (t.kind === 'safespot' || t.kind === 'force_lightning' || t.kind === 'tankbuster' /* PATCH_P1588: both ask the tank to be somewhere */));
+            const dookuBusy = Press1701.reserved() /* PATCH_P1701 */ || !!e.casting || !!e.dookuLightningActive || Game.telegraphs.some(t => t && (t.kind === 'safespot' || t.kind === 'force_lightning' || t.kind === 'tankbuster' /* PATCH_P1588: both ask the tank to be somewhere */));
             /* PATCH_P1415: the droids wait for Tempest's static to end (its cast already counts as busy). The thresholds after them wait too, so nothing is skipped or out of order */
             const burn1415 = e._p1415Gap > 0 && e._p1415By === 'dooku_tempest';
             if (ds.gapTimer <= 0 && !dookuBusy) {
@@ -56460,6 +56676,7 @@ composer: null,
             for (let pi = 0; pi < e.bossDef.phases.length; pi++) {
               const thresh = e.bossDef.phases[pi];
               if (!e.phasesTriggered[pi] && hpPct <= thresh) {
+                if (Press1701.reserved()) break;   /* PATCH_P1701 */
                 if (e.bossDef.id === 'aurelia' && window.__P1588 && !__P1588.free(3.9)) break; // PATCH_P1588: nobody can step out of her landing: 5 s from any other heavy blow
                 e.phasesTriggered[pi] = true;
                 this.triggerBossPhase(e, pi + 2);
@@ -56554,7 +56771,8 @@ composer: null,
             Renderer3D.triggerSwing(e.id);
             /* PATCH_V2_14_APPLIED */
             const bossAutoBoost = e.isBoss ? 1.28 : 1.0;
-            Combat.dealDamage(e, tgt, e.baseDmg * bossAutoBoost * tier.dmgMult * (e.phaseEnrageMult || 1.0), tgt.isMinion ? { p894Auto: true } : undefined); // PATCH_P894: marks a swing aimed at a pet
+            const swing1701 = e.isBoss ? Press1701.blow(e, tgt) : null;   /* PATCH_P1701 */
+            Combat.dealDamage(e, tgt, e.baseDmg * bossAutoBoost * tier.dmgMult * (e.phaseEnrageMult || 1.0), tgt.isMinion || swing1701 ? { ...(tgt.isMinion && { p894Auto: true }), ...(swing1701 && { swing1701 }) } : undefined); // PATCH_P894: marks a swing aimed at a pet
             AudioSys.playEnemyAttackSfx(e);
             if (e.archDef?.sands || e.shape === 'paul') SandsPatrol.basic(e, tgt);
             else if (e.isB1Droid || e.shape === 'b1_droid' || e.shape === 'b2_droid' || e.shape === 'droideka') {
@@ -62264,7 +62482,7 @@ composer: null,
           existing.alive = true;
           existing.maxHp = maxHp;
           existing.hp = maxHp;
-          existing.stdShield = mega ? Math.round(maxHp * A.own) : 0;
+          existing.stdShield = mega ? Math.round(maxHp * A.own) : 0; Press1701.fresh(existing);   /* PATCH_P1701 */
           existing.x = artificer.x; existing.z = artificer.z - 2.2;
           /* PATCH_P1119: ensure re-summoned golem mesh matches owner's current skin variant (e.g. AI AdMech Dreadnought) */
           try {
@@ -62987,8 +63205,8 @@ composer: null,
             // Aegis Shield decays smoothly after its 10s hold timer expires
             u.aegisShieldTimer = Math.max(0, (u.aegisShieldTimer != null ? u.aegisShieldTimer : 10.0) - dt);
             if (u.aegisShieldTimer <= 0) {
-              u.aegisShield = Math.max(0, u.aegisShield - Math.max(u.maxHp * 0.18, u.aegisShield * 0.65) * dt);
-              if (u.aegisShield < 1) u.aegisShield = 0;
+              const was1701 = u.aegisShield; u.aegisShield = Math.max(0, u.aegisShield - Math.max(u.maxHp * 0.18, u.aegisShield * 0.65) * dt);
+              if (u.aegisShield < 1) u.aegisShield = 0; Press1701.faded(u, 'aegis', was1701);   /* PATCH_P1701 */
             }
           }
           // Standard & Bastion Active Shields Expiration/Decay (Bastion preserves his 50% start-of-room flat floor)
@@ -62997,8 +63215,8 @@ composer: null,
             if (u.stdShield > stdFloor) {
               u.stdShieldTimer = Math.max(0, (u.stdShieldTimer != null ? u.stdShieldTimer : 9.0) - dt);
               if (u.stdShieldTimer <= 0) {
-                u.stdShield = Math.max(stdFloor, u.stdShield - Math.max(u.maxHp * 0.16, (u.stdShield - stdFloor) * 0.60) * dt);
-                if (u.stdShield - stdFloor < 1) u.stdShield = stdFloor;
+                const was1701 = u.stdShield; u.stdShield = Math.max(stdFloor, u.stdShield - Math.max(u.maxHp * 0.16, (u.stdShield - stdFloor) * 0.60) * dt);
+                if (u.stdShield - stdFloor < 1) u.stdShield = stdFloor; Press1701.faded(u, 'std', was1701);   /* PATCH_P1701 */
                 if (u.classId === 'bastion' && (u.bastionSelfShield || 0) > u.stdShield) u.bastionSelfShield = u.stdShield;
               }
             }
@@ -64547,6 +64765,7 @@ composer: null,
           if (u.stunTimer > 0) obj.st = +u.stunTimer.toFixed(2);
           if (BossAI.steadyCasts1542(u)) obj.kt = 1;   /* PATCH_P1542 */
           if (u.phaseLocked) obj.pl = 1;
+          const warn1701 = u.isBoss && Press1701.pack(u); if (warn1701) obj.ws = warn1701;   /* PATCH_P1701 */
           if (u.isBoss && u.phaseIdx) obj.phx = u.phaseIdx; // PATCH_P870: a guest's boss bar shows the phase too
           if (u.sarumanInvisible) obj.si = 1;
           if (u.chessColor) obj.cc = u.chessColor;
@@ -64863,6 +65082,7 @@ composer: null,
           if (Number.isFinite(se.f)) e.facing = se.f;
           e.stunTimer = se.st || 0;
           e.steady1542 = !!se.kt;   /* PATCH_P1542 */
+          e.warn1701 = Press1701.hear(e, se.ws, snap);   /* PATCH_P1701: the ring runs by itself between two worlds */
           e.isCrowned85 = e.alive && se.cw === 1;   /* PATCH_P1627: only what this world says, never kept and never chosen here. For the mark alone: a guest knows no packs */
           e.phaseLocked = !!se.pl; e.sarumanInvisible = !!se.si;
           if (e.isBoss) e.phaseIdx = se.phx || 0;
@@ -66796,7 +67016,7 @@ composer: null,
             cdEl.classList.add('hidden');
           }
           const _curGcdMax = Math.max(1.00, 1.50 / (1 + Combat.getUnitHaste(me) * 0.72));
-          gcdEl.style.height = (ab.gcd && me.gcd > 0.04) ? `${Math.min(100, (me.gcd / _curGcdMax) * 100)}%` : '0%';
+          gcdEl.style.height = (ab.gcd && me.gcd > 0.04 && !Press1701.free(me, i)) ? `${Math.min(100, (me.gcd / _curGcdMax) * 100)}%` : '0%';
           const rank = me.abilityRanks[i] || 0;
           btn.classList.toggle('mm-rank-four', rank >= 4);
 
@@ -78643,7 +78863,7 @@ composer: null,
           const out = origExec49B(unit, slotIdx, targetId, groundPos);
           if (unit && unit.alive && unit.team === 'ally' && unit.role === 'tank') {
             if (TANK_SLOTS_MIT.has(slotIdx)) {
-              unit._p49bMitWindow = Math.max(unit._p49bMitWindow || 0, slotIdx === 4 ? 6.0 : 3.5);
+              unit._p49bMitWindow = Math.max(unit._p49bMitWindow || 0, slotIdx === 4 ? 6.0 : 3.5); Press1701.pressed(unit, slotIdx);   /* PATCH_P1701 */
             }
             // PATCH_P1130: an Artificer gathers enemies onto its golem while it stands; this used to give the Artificer the threat and take them off it
             // PATCH_P1486: a player's too, as the golem is the tank
@@ -78745,15 +78965,15 @@ composer: null,
         };
         const p862Hold = (b, dt, busy) => {
           // PATCH_P865: the time a held surge loses comes off the calm after it, so as many surges land as before
-          const f = Game._p90FightT, pt = f != null && f >= 8 ? (f - 8) % 26 : 0;
-          if (b._p865Surge > 0 && pt > 8 && pt < 25) { const k = Math.min(dt, b._p865Surge); b._p865Surge -= k; Game._p90FightT += k; }
+          const f = Game._p90FightT, pt = f != null && f >= 8 ? (f - 8) % Press1701.SURGE.CYCLE : 0;
+          if (b._p865Surge > 0 && pt > 8 && pt < Press1701.SURGE.CYCLE - 1) { const k = Math.min(dt, b._p865Surge); b._p865Surge -= k; Game._p90FightT += k; }
           if (!busy) { b._p862Held = 0; return; }
           const A = window.Crawl85P2;
           if (A && A.timers) { if (A.timers.tether < 0.4) A.timers.tether = 0.4; if (A.timers.singularity < 0.4) A.timers.singularity = 0.4; }
           const S = window.__P840 && window.__P840.S;
           if (S && S.key && (S.live || S.cd < 4.5)) return; // the signature core holds the surge itself
           if (f == null) return;
-          const left = f < 8 ? 8 - f : 26 - (f - 8) % 26;
+          const left = f < 8 ? 8 - f : Press1701.SURGE.CYCLE - (f - 8) % Press1701.SURGE.CYCLE;
           if (left < 0.35 && (b._p862Held = (b._p862Held || 0) + dt) < 5.5) {  Game._p90FightT -= dt; b._p865Surge = (b._p865Surge || 0) + dt; }
         };
 
@@ -78984,7 +79204,7 @@ composer: null,
             const hasCustomActive = Game.telegraphs.some(t => t && t._p49bCustom && t.kind !== 'boss_expose_trap');
             // ZERO IMPOSSIBLE OVERLAPS: Block conflicting Tank mechanics while ANY arena-wide boss mechanic, tether, or major cast is live!
             const ARENA_LOCK_52 = new Set(['donut', 'outer_safe', 'safespot', 'sweep', 'zoltraak_beam', 'wing_sweep', 'gravity_pull', 'tidal_push', 'chess_check', 'force_lightning', 'soak']);
-            const hasArenaLock = Game.telegraphs.some(t => t && ARENA_LOCK_52.has(t.kind)) || (Array.isArray(Game.tethers) && Game.tethers.length > 0) || !!activeBoss.casting
+            const hasArenaLock = Game.telegraphs.some(t => t && ARENA_LOCK_52.has(t.kind)) || (Array.isArray(Game.tethers) && Game.tethers.length > 0) || !!activeBoss.casting || Press1701.reserved() /* PATCH_P1701 */
               // PATCH_P862: circles, lines and cones count too, and so do a queued follow-up and the soul-tether affix
               || !!activeBoss.pendingSeq || !!(window.Crawl85P2 && Crawl85P2.tether)
               || Game.telegraphs.some(t => t && !t._p49bCustom && !P862_LASTING.has(t.kind) && (t.p840 || t.sourceId === activeBoss.id || (activeBoss.partnerId && t.sourceId === activeBoss.partnerId)));
@@ -110223,7 +110443,7 @@ composer: null,
         const cls = window.CLASSES && CLASSES[unit.classId];
         const ab = cls && cls.abilities && cls.abilities[slotIdx];
         if (!ab || ab.gcd === false) return false;
-        return ((unit.gcd || 0) > 0.02 || (unit._p75Gcd || 0) > 0.02);
+        return ((unit.gcd || 0) > 0.02 || (unit._p75Gcd || 0) > 0.02) && !Press1701.free(unit, slotIdx);   /* PATCH_P1701 */
       };
 
       // Per-slot tactical power multipliers calibrated to match longer cooldowns (net 60s DPS/HPS parity!)
@@ -110630,7 +110850,7 @@ composer: null,
           [0, 1, 2, 3, 4].forEach(slotIdx => {
             const gcdEl = document.getElementById('ab-gcd-' + slotIdx);
             if (gcdEl) {
-              gcdEl.style.height = (slotIdx !== 2 && gcdPct > 1) ? (gcdPct.toFixed(1) + '%') : '0%';
+              gcdEl.style.height = (slotIdx !== 2 && gcdPct > 1 && !Press1701.free(me, slotIdx)) ? (gcdPct.toFixed(1) + '%') : '0%';
             }
           });
           return out;
@@ -134895,8 +135115,8 @@ return {mount,warm,prepare,forget,update,cross};
         const A = window.Crawl85P2;
         if ((Game.tethers || []).length || (A && (A.tether || (A.singularities && A.singularities.length)))) return true;
         if ((Game.telegraphs || []).some((t) => t && !/^(boss_expose_trap|lava_puddle|water_pool|fire_tornado)$/.test(t.kind) && (t.p840 || t._p49bCustom || t.sourceId === b.id || (b.partnerId && t.sourceId === b.partnerId)))) return true;
-        const F = Game._p90FightT, ph = (Game.keystone || 1) >= 1 && F >= 8 ? (F - 8) % 26 : 20; // PATCH_P1646: was 3
-        if (ph < 9 || ph > ((Game.keystone || 1) >= 3 && (window.__P840.MECHS[S.key] || {}).pressureEvery ? 20 : 25)) return true; // PATCH_P1646: was 5 (P880: leave time to heal before a surge)
+        const F = Game._p90FightT, cycle = Press1701.SURGE.CYCLE, ph = (Game.keystone || 1) >= 1 && F >= 8 ? (F - 8) % cycle : 20; // PATCH_P1646: was 3
+        if (ph < 9 || ph > ((Game.keystone || 1) >= 3 && (window.__P840.MECHS[S.key] || {}).pressureEvery ? cycle - 6 : cycle - 1)) return true; // PATCH_P1646: was 5 (P880: leave time to heal before a surge)
         return S.key === P1141.key && p1019.clock - (b._p1141PulseAt == null ? -99 : b._p1141PulseAt) < P1141.pulseGap; // PATCH_P1141: well clear of his Eclipse Pulse
       };
       /* PATCH_P1415_RAID_HIT_THEN_BURN: at +15 Dooku's Force Tempest (42%) and the static it leaves took more than a whole health bar
@@ -134914,13 +135134,13 @@ return {mount,warm,prepare,forget,update,cross};
         const b = Game.enemies.find((e) => e && e.alive && e.isBoss && e.bossDef && P1415.who[e.bossDef.id]); if (!b) return;
         const after = b._p1415Gap > 0; if (after) b._p1415Gap -= dt;
         const F = Game._p90FightT; if (F == null || (Game.keystone || 1) < 1) return; /* PATCH_P1646: was 3 */
-        const n = F < 8 ? -1 : Math.floor((F - 8) / 26), left = 8 + 26 * (n + 1) - F; // the surge to come, and the seconds until it
+        const cycle = Press1701.SURGE.CYCLE, n = F < 8 ? -1 : Math.floor((F - 8) / cycle), left = 8 + cycle * (n + 1) - F; // the surge to come, and the seconds until it
         if (b._p1415N !== n) { b._p1415N = n; b._p1415Held = 0; }
         const c = b.casting, raid = !!(c && c.remaining > 0 && P1415.gap[c.effect]);
         const pats = b.bossDef.patterns || [], next = pats[(b.patternCursor || 0) % Math.max(1, pats.length)];
         if (!raid && P1415.lasts[next] && b.mechTimer < 0.4 && left + P1415.hold - b._p1415Held < P1415.lasts[next] + P1415.gap[next]) b.mechTimer = 0.4; /* PATCH_P1530 */
         if ((raid || after) && left < 0.35 && b._p1415Held < P1415.hold) { b._p1415Held += dt; Game._p90FightT = F - dt; return; }
-        if (((n >= 0 && left > 18) || left < 0.15) && !raid && P1415.gap[next] && b.mechTimer < 0.4) b.mechTimer = 0.4; // a surge is on, or starts next tick
+        if (((n >= 0 && left > cycle - 8) || left < 0.15) && !raid && P1415.gap[next] && b.mechTimer < 0.4) b.mechTimer = 0.4; // a surge is on, or starts next tick
       };
       /* PATCH_P1588_HEAVY_BLOWS_APART (the user, 25 Dec: Dooku "insta-killed my tank"; lead: at least 5 s between two blows of 35 % or more on one hero, for every boss).
          Each of these blows was capped, but nobody looked at the others: the rotation could strike in the same moment as "Tank to the edge" or the party wave.
@@ -135012,6 +135232,7 @@ return {mount,warm,prepare,forget,update,cross};
         const heavy = p1588Listed(st) || ask.all >= full; return { heavy, light: st.profile === 'tank' ? !heavy : ask.hp < full };
       };
       const p1588Clear = (b, st, alivePlayers) => { // may this step of the rotation land now, on everybody it may strike?
+        if (Press1701.reserved()) { p1588.near = false; return false; } /* PATCH_P1701: not while a swing is announced, nor in the second after it */
         if (!(st.m1Pct > 0 || st.m15Pct > 0)) return true;
         const dps = st.profile === 'dps' && [alivePlayers.filter((p) => p.role === 'dps'), alivePlayers.filter((p) => p.role !== 'tank')].find((l) => l.length);
         const who = (st.profile === 'tank' ? [pickTankTarget87(b, alivePlayers)] : dps || alivePlayers).filter(Boolean), step = p1588Step(b, st), now = p1019.clock; p1588.near = false;
@@ -135130,7 +135351,7 @@ return {mount,warm,prepare,forget,update,cross};
           return;
         }
         if ((p1019.t -= dt) > 0) return;
-        if (live || S.cd < 1.5 + WU1040 || p1019Grace(true) || away || b.mechTimer < 0.4 + WU1040) return; // waits, then winds up
+        if (live || Press1701.reserved() /* PATCH_P1701 */ || S.cd < 1.5 + WU1040 || p1019Grace(true) || away || b.mechTimer < 0.4 + WU1040) return; // waits, then winds up
         const gap = 10 * KEYSTONE891.pace() * (0.8125 + 0.375 * p1019.rng());
         p1019.t = gap; p1019.wind = { left: WU1040, key: S.key, id: b.id };
         p1019.log.push([+p1019.clock.toFixed(2), +gap.toFixed(2)]); if (p1019.log.length > 40) p1019.log.shift();
@@ -135160,8 +135381,8 @@ return {mount,warm,prepare,forget,update,cross};
         if ((c && c.effect === 'partyWave' && c.remaining < P1141.clear) || ago(b._p1141PulseAt) < 2) return true; // the Eclipse Pulse
         const ecl = b.pendingSeq || (Game.telegraphs || []).some((t) => t && t.sourceId === b.id && (t.kind === 'outer_safe' || t.kind === 'donut'));
         if (ago(p868.at) < 4 || (p868.t < P1141.clear + room && !ecl && !(c && c.effect === 'partyWave'))) return true; // a P868 hit and its own ticks, or one due (while his Pulse or his eclipse holds it back, the ticks may run)
-        const F = Game._p90FightT, ph = F >= 8 ? (F - 8) % 26 : F - 8 + 26;
-        return (Game.keystone || 1) >= 1 && F != null && (ph < 9 || ph > 25 - room); // the surge (PATCH_P1646: was 3)
+        const F = Game._p90FightT, cycle = Press1701.SURGE.CYCLE, ph = F >= 8 ? (F - 8) % cycle : F - 8 + cycle;
+        return (Game.keystone || 1) >= 1 && F != null && (ph < 9 || ph > cycle - 1 - room); // the surge (PATCH_P1646: was 3)
       };
       const p1141Tick = (dt, alivePlayers) => {
         const S = window.__P840 && window.__P840.S, b = S && S.boss;
@@ -135746,7 +135967,7 @@ return {mount,warm,prepare,forget,update,cross};
             if (isPlayerUnit88(unit)) {
               const cls = window.CLASSES && CLASSES[unit.classId];
               const ab = cls && cls.abilities && cls.abilities[slotIdx];
-              if (ab && ab.gcd !== false && getUnitGcdRem88(unit) > 0.03) {
+              if (ab && ab.gcd !== false && getUnitGcdRem88(unit) > 0.03 && !Press1701.free(unit, slotIdx)) {   /* PATCH_P1701 */
                 return { ok: false, reason: 'GCD' };
               }
             }
@@ -135761,7 +135982,7 @@ return {mount,warm,prepare,forget,update,cross};
             if (isPlayerUnit88(unit)) {
               const cls = window.CLASSES && CLASSES[unit.classId];
               const ab = cls && cls.abilities && cls.abilities[slotIdx];
-              if (ab && ab.gcd !== false && getUnitGcdRem88(unit) > 0.03) return false;
+              if (ab && ab.gcd !== false && getUnitGcdRem88(unit) > 0.03 && !Press1701.free(unit, slotIdx)) return false;   /* PATCH_P1701 */
               const res = origStart88(unit, slotIdx, targetId, groundPos);
               if (res !== false && ab && ab.gcd !== false) {
                 const g = getTacticalGcd88(unit);
@@ -136079,7 +136300,7 @@ return {mount,warm,prepare,forget,update,cross};
             const ab = cls.abilities[slotIdx];
             const gcdEl = document.getElementById('ab-gcd-' + slotIdx);
             if (gcdEl) {
-              gcdEl.style.height = (ab && ab.gcd !== false && gcdPct > 1) ? (gcdPct.toFixed(1) + '%') : '0%';
+              gcdEl.style.height = (ab && ab.gcd !== false && gcdPct > 1 && !Press1701.free(me, slotIdx)) ? (gcdPct.toFixed(1) + '%') : '0%';
             }
           }
           return out;
@@ -138717,10 +138938,7 @@ return {mount,warm,prepare,forget,update,cross};
                 this._p90LastSurgeIdx = -1;
               }
               this._p90FightT = (this._p90FightT || 0) + dt;
-              const PULL_GRACE = 8.0;
-              const SURGE_DUR = 8.0;
-              const CALM_DUR = 18.0;
-              const CYCLE_DUR = SURGE_DUR + CALM_DUR;
+              const { GRACE: PULL_GRACE, ON: SURGE_DUR, CYCLE: CYCLE_DUR } = Press1701.SURGE;   /* PATCH_P1701: 8 s of grace, 8 s of surge, 18 s of calm */
               if (this._p90FightT >= PULL_GRACE) {
                 const postGrace = this._p90FightT - PULL_GRACE;
                 const surgeIdx = Math.floor(postGrace / CYCLE_DUR);
@@ -138750,7 +138968,7 @@ return {mount,warm,prepare,forget,update,cross};
                         noCrit: true,
                         isUnavoidable87: true,
                         isDot: true,
-                        maxHpPctCap: p.role === 'tank' ? 0.30 : 0.24
+                        maxHpPctCap: p.role === 'tank' ? 0.30 : Press1701.surgeCap()   /* PATCH_P1701 */
                       });
                     });
                   }
@@ -167738,9 +167956,11 @@ return {mount,warm,prepare,forget,update,cross};
       const ALERT = { interrupt: 'bc_interrupt_alarm', move: 'bc_danger_dodge', soak: 'bc_soak_pulse', spread: 'bc_spread_call', tether: 'bc_tether_link', lethal: 'bc_lethal_horn' };
       const ALERT_PRI = { move: 6, interrupt: 5, soak: 5, spread: 5, tether: 5, lethal: 4 }; // the banner's own order (P790), lethal = its defensive call
       const ALERT_OF = {}; Object.keys(ALERT).forEach((t) => { ALERT_OF[ALERT[t]] = t; });
+      ALERT.swing = 'bc_lethal_horn'; ALERT_PRI.swing = 3;   /* PATCH_P1701 PLACEHOLDER: the personal call of a tank's warned swing. No recording in music/ fits it; P1561 puts one in this line. After ALERT_OF, so the shared cue stays 'lethal' */
       const AL = P.alerts = { last: -1e9, type: null, pri: 0, banner: 0, cue: 0, bannerDropped: 0, cueDropped: 0, byType: {}, log: [] };
       const alertLog = (s) => { AL.log.push(Math.round(performance.now()) + ' ' + s); if (AL.log.length > 80) AL.log.shift(); };
       const alertPlay = (type, x, z) => {
+        if (type === 'swing') { AL.byType.swing = (AL.byType.swing || 0) + 1; return play(ALERT.swing, { gain: 0.5, tk: 'bc_swing', gap: 1, _alert: true }); }   /* PATCH_P1701: for one hero, under the calls for all, and none of those is held back by it */
         AL.last = performance.now(); AL.type = type; AL.pri = ALERT_PRI[type]; AL.byType[type] = (AL.byType[type] || 0) + 1;
         return play(ALERT[type], { gain: 0.9, tk: 'bc_alert', gap: 1, _alert: true }); // PATCH_P1089: centred, full level (a cue's alert was panned and up to 4 dB quieter)
       };
@@ -167765,9 +167985,9 @@ return {mount,warm,prepare,forget,update,cross};
           // PATCH_P1089: a banner is held back by any alert of its own type within 0.8 s, but by a different type only if that was another
           // banner's (equal or more urgent, within 0.35 s): a mechanic cue that spoke first no longer silences the warning on screen, at the
           // cost of the two overlapping for a moment (direct alert-key calls are cues now too)
-          if ((t - AL.last < 800 && AL.type === type) || (t - (AL.bannerAt || -1e9) < 350 && ALERT_PRI[type] <= (AL.bannerPri || 0))) { AL.bannerDropped++; alertLog('banner ' + type + ' dropped'); return 'dropped'; }
+          if ((t - AL.last < 800 && (AL.type === type || type === 'swing')) || (t - (AL.bannerAt || -1e9) < 350 && ALERT_PRI[type] <= (AL.bannerPri || 0))) { AL.bannerDropped++; alertLog('banner ' + type + ' dropped'); return 'dropped'; }
           if (type === 'interrupt') pairInterrupt(from, t);
-          AL.bannerAt = t; AL.bannerPri = ALERT_PRI[type];
+          if (type !== 'swing') { AL.bannerAt = t; AL.bannerPri = ALERT_PRI[type]; }
           AL.banner++; alertLog('banner ' + type); alertPlay(type); return true;
         }
         const ticket = type === 'interrupt' ? pairInterrupt(from, t) : null;
@@ -265662,7 +265882,7 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
     } else if(!a && !b.path.walking && swing) {
       b.struck=true;
       const u=clamp(h.ct/(h.clip?.d||.82),0,1);
-      const start=role==='ron'?[K.gather,K.foretake,K.carry,K.sweep][b.sport]:role==='baseliner'?K.uncoil:role==='striker'?K.carry:role==='golfer'?K.sweep:role==='keeper'?K.pickup:role==='referee'?K.warn:K.low;
+      const start=role==='ron'?[h.clip?.high1701?K.sling:K.gather/* PATCH_P1701: before a warned swing the cup goes up high */,K.foretake,K.carry,K.sweep][b.sport]:role==='baseliner'?K.uncoil:role==='striker'?K.carry:role==='golfer'?K.sweep:role==='keeper'?K.pickup:role==='referee'?K.warn:K.low;
       const cut=role==='ron'?[K.braceCharge,K.drive,K.drop,K.iron][b.sport]:role==='baseliner'?K.bat:role==='striker'?K.drop:role==='golfer'?K.iron:role==='keeper'?K.spread:role==='referee'?K.stopPlay:K.low;
       // A close shoulder check keeps the ball in the crook of the arm.
       // Only the planted kick uses the fully extended release.
@@ -285847,7 +286067,7 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
     // the M+10 party-pressure surge (P90: 8 s, every 26 s) never begins in the middle of a signature, or so close before one that
     // its last hits land together with the signature's. (A signature put off because the boss is away doesn't hold it for ever.)
     if (S.live) S.surge = 0;
-    if (Game._p90FightT != null && (S.live || (S.cd < 4.5 && (S.surge = (S.surge || 0) + dt) < 16))) { const f = Game._p90FightT, left = f < 8 ? 8 - f : 26 - (f - 8) % 26; if (left < 0.35) Game._p90FightT -= dt; }
+    if (Game._p90FightT != null && (S.live || (S.cd < 4.5 && (S.surge = (S.surge || 0) + dt) < 16))) { const f = Game._p90FightT, cycle = Press1701.SURGE.CYCLE, left = f < 8 ? 8 - f : cycle - (f - 8) % cycle; if (left < 0.35) Game._p90FightT -= dt; }
     if (!S.live) {
       S.cd -= dt;
       const hidden = b.sarumanInvisible || b.tagReserve || b.phaseLocked || b.aureliaDive || b.pegasusRoulette || b.tagTransition;
@@ -288794,7 +289014,7 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
     const speak = (e, t) => { try { UI.spawnSpeechBark(e, t); } catch (_e) {} };
     const pickTank = () => { const l = alive().filter(free); return l.find((p) => p.role === 'tank') || l.find((p) => S.boss && p.id === S.boss.targetId) || l[0]; };
     // the pressure surge (from keystone 3: 8 s of every 26) bites on its own: near it their party hits are softer and the mages' extra hits stop
-    const surge = () => { const F = Game._p90FightT, ph = lvl() >= 3 && F >= 8 ? (F - 8) % 26 : 15; return ph > 22 || ph < 9 ? 0.5 : 1; }; // PATCH_P1646: was 5
+    const surge = () => { const F = Game._p90FightT, cycle = Press1701.SURGE.CYCLE, ph = lvl() >= 3 && F >= 8 ? (F - 8) % cycle : 15; return ph > cycle - 4 || ph < 9 ? 0.5 : 1; }; // PATCH_P1646: was 5
     let last = null; // the last hero sniped, so it isn't the same one twice
     const pickHero = (not) => { const l = alive().filter((p) => free(p) && p.role !== 'tank' && !not.includes(p.id)), o = l.filter((p) => p.id !== last); const p = (o.length ? o : l.length ? l : alive().filter((q) => free(q) && !not.includes(q.id)))[0] && (o.length ? o : l.length ? l : alive().filter((q) => free(q) && !not.includes(q.id))); if (!p) return null; const q = p[Math.floor(rnd() * p.length)]; last = q.id; return q; };
 
@@ -291136,9 +291356,9 @@ function registerPaul({EH,hands,tailor,suit,stillsuit,knife,motion}){
         const floor = !!b.pendingSeq || !!(b.casting && b.casting.remaining > 0) || (Game.telegraphs || []).some((t) => t && !isP840(t) && /^(line|cone|circle)$/.test(t.kind) && t.sourceId === b.id);
         if (!floor) tbHeld = 0; else if (tbHeld < 10) { tbHeld += dt || 0; ['_p49bTbCd', '_p49bHeroicCd'].forEach((q) => { if (b[q] != null && b[q] < 0.5) b[q] = 0.5; }); }
         const F = Game._p90FightT; if (!(F > 0)) return;
-        const ph = F < 8 ? -1 : (F - 8) % 26;
+        const cycle = Press1701.SURGE.CYCLE, ph = F < 8 ? -1 : (F - 8) % cycle;
         if (ph >= 0 && ph < 3.2) { held = 0; if (!S.live && S.cd < 0.7) S.cd = 0.7; return; }
-        const edge = F < 8 ? 8 : F + (26 - ph);
+        const edge = F < 8 ? 8 : F + (cycle - ph);
         if (F > edge - 0.3 && held < 14 && busy(b, 4)) { held += dt || 0; Game._p90FightT = edge - 0.3; }
       };
     });
@@ -307565,8 +307785,8 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
       const A = window.Crawl85P2, T = A && A.timers; if (!T) return; const d = H.dry || (H.dry = { tether: 0, arc: 0 });
       d.tether = A.tether || !A.hasAnomaly('soul_tether') ? 0 : d.tether + dt; d.arc = A.arcCharge || !A.hasAnomaly('arc_charge') ? 0 : d.arc + dt; if (d.tether > N.dry && d.tether > d.arc && T.arc < 0.5) T.arc = 0.5;
       if (charged()) { if (!S.live && S.cd < 0.3) S.cd = 0.3; if (b._p49bTbCd < 0.5) b._p49bTbCd = 0.5; }
-      const F = Game._p90FightT, n = F >= 8 ? Math.floor((F - 8) / 26) : -1; if (d.wave !== n) { d.wave = n; d.lull = 0; }   /* the wave's clock stands still for N.lull seconds, once in each calm and early in it (a wave takes 8 of its 26 s), so whoever reads from it when the next one comes is right */
-      if (n >= 0 && (F - 8) % 26 >= 9 && d.lull < N.lull && (A.hasAnomaly('soul_tether') || A.hasAnomaly('arc_charge'))) { d.lull += dt; Game._p90FightT = F - dt; }
+      const F = Game._p90FightT, cycle = Press1701.SURGE.CYCLE, n = F >= 8 ? Math.floor((F - 8) / cycle) : -1; if (d.wave !== n) { d.wave = n; d.lull = 0; }   /* the wave's clock stands still for N.lull seconds, once in each calm and early in it (a wave takes 8 of its 26 s), so whoever reads from it when the next one comes is right */
+      if (n >= 0 && (F - 8) % cycle >= 9 && d.lull < N.lull && (A.hasAnomaly('soul_tether') || A.hasAnomaly('arc_charge'))) { d.lull += dt; Game._p90FightT = F - dt; }
     };
     const starved = () => !!H.dry && Math.max(H.dry.tether, H.dry.arc) > N.dry;
     const ordersIn = () => {
@@ -326297,11 +326517,11 @@ const kerb = (pr, sd) => { // a fire pit's kerb: a low ring of rough-cut blocks,
        the Heart's pulse waits for both. Host only (the signature core's tick). The bleed's tick is capped where it is applied (finishEnemyCast). */
     const PRS = { clear: 0, held: 0 };
     const pressure = (dt, b) => {
-      const F = Game._p90FightT, ph = F >= 8 ? (F - 8) % 26 : -1, surge = (Game.keystone || 1) >= 1 && ph >= 0 && ph < 8.3, c = b.casting; /* PATCH_P1646: from +1, was +3 */
+      const F = Game._p90FightT, cycle = Press1701.SURGE.CYCLE, ph = F >= 8 ? (F - 8) % cycle : -1, surge = (Game.keystone || 1) >= 1 && ph >= 0 && ph < 8.3, c = b.casting; /* PATCH_P1646: from +1, was +3 */
       const raid = !!(c && c.remaining > 0 && /^(kitava_blood_rain|partyWave)$/.test(c.effect)), bleed = alive().some((p) => (p.debuffs || []).some((d) => d && d.id === 'kitava_bleed'));
       PRS.clear = raid || bleed ? 1.6 : Math.max(0, PRS.clear - dt);
       if (surge) PRS.held = 0;
-      else if (F != null && PRS.clear > 0 && PRS.held < 16 && (F < 8 ? 8 - F : 26 - ph) < 0.35) { PRS.held += dt; Game._p90FightT = F - dt; }
+      else if (F != null && PRS.clear > 0 && PRS.held < 16 && (F < 8 ? 8 - F : cycle - ph) < 0.35) { PRS.held += dt; Game._p90FightT = F - dt; }
       const pats = (b.bossDef && b.bossDef.patterns) || [], next = pats[(b.patternCursor || 0) % Math.max(1, pats.length)];
       if (surge && next !== 'kitava_sweep' && b.mechTimer < 0.4) b.mechTimer = 0.4;
       const h = Game.enemies.find((e) => e && e.alive && e.isKitavaHeart);
@@ -364435,22 +364655,23 @@ const Guest1513 = window.Guest1513 = (() => {
   /* ================= the world ================= */
   const BEAT = [0, 15, 15, 15, 12, 8];   /* the steady beat, by the number of people */
   let still = null, stillAt = 0, seen = {}, marks = new WeakSet();
-  /* what a player acts on, new since the last look. 2: a marker or a cast, which never wait; 1: anything else; 0: nothing */
+  /* what a player acts on, new since the last look. 3: a tank's ring (P1701), which never waits; 2: a marker or a cast, which wait a moment at most; 1: anything else; 0: nothing */
   function news() {
     const tg = G.telegraphs || [], n = { tg: tg.length, th: (G.tethers || []).length, go: G.countdownTimer > 0, up: 0, st: 0, ph: 0 }, was = seen;
-    let first = false;
-    for (const t of tg) if (t && !marks.has(t)) { marks.add(t); first = true; }
+    let first = 0;
+    for (const t of tg) if (t && !marks.has(t)) { marks.add(t); first = 2; }
     const look = (u) => {
       if (!u) return;
       if (u.alive) n.up++;
       if (u.stunTimer > 0) n.st++;
       if (u.isBoss) n.ph += u.phaseIdx || 0;
       const c = u.alive ? u.casting || null : null;
-      if (c !== (u._cast1518 || null)) { u._cast1518 = c; first = true; }
+      if (c !== (u._cast1518 || null)) { u._cast1518 = c; first = Math.max(first, 2); }
+      const w = u.warn1701, ring = w ? w.on + (w.out || (w.up ? '+' : '')) : ''; if (ring !== (u._ring1518 || '')) { u._ring1518 = ring; first = 3; }   /* PATCH_P1701: the ring starts, is answered, ends */
     };
     G.enemies.forEach(look); G.players.forEach(look);
     seen = n;
-    return first ? 2 : n.tg !== was.tg || n.th !== was.th || n.go !== was.go || n.up !== was.up || n.st > (was.st || 0) || n.ph !== was.ph ? 1 : 0;
+    return first ? first : n.tg !== was.tg || n.th !== was.th || n.go !== was.go || n.up !== was.up || n.st > (was.st || 0) || n.ph !== was.ph ? 1 : 0;
   }
   function quiet() {   /* true when nobody and nothing has moved for a second */
     let s = 0;
@@ -364465,14 +364686,14 @@ const Guest1513 = window.Guest1513 = (() => {
     return quiet() ? 5 /* P1498 writes down every gap over 250 ms */ : Math.max(5, b * Math.min(1, 2 * l));
   };
   const tick = Net.tickHostBroadcast;
-  let first = false;   /* a new marker or cast goes with this frame; while the store is nearly empty 0.066 s after the last world at the soonest, so that it shows no later than it can with two players (117 ms on a line of 40), and anything else that is urgent (_urgent1518) after 0.1 s */
+  let first = 0;   /* a new marker or cast goes with this frame, a tank's ring too, however little is left: it runs 1.5 s and comes every 8 s at most (P1701); while the store is nearly empty 0.066 s after the last world at the soonest, so that it shows no later than it can with two players (117 ms on a line of 40), and anything else that is urgent (_urgent1518) after 0.1 s */
   Net.tickHostBroadcast = Object.assign(function (t) {
     if (!on()) return tick.apply(this, arguments);
     const gap = t - this.lastSnapshotSent, n = news();
     const slow = brake();
-    if (n > 1) first = true; else if (n > (slow ? 1 : 0)) this._urgent1518 = true;
-    if (first ? gap < (slow > 1 ? 66 : 28) : this._urgent1518 ? gap < (slow > 1 ? 100 : 28) : gap < 1000 / S.beat() - 4) return undefined;
-    this._urgent1518 = first = false;
+    if (n > 1) first = Math.max(first, n); else if (n > (slow ? 1 : 0)) this._urgent1518 = true;
+    if (first ? gap < (slow > 1 && first < 3 ? 66 : 28) : this._urgent1518 ? gap < (slow > 1 ? 100 : 28) : gap < 1000 / S.beat() - 4) return undefined;
+    this._urgent1518 = false; first = 0;
     return this.flushSnapshotNow();
   }, tick);
   const quick = Net.requestQuickFlush;
@@ -366089,5 +366310,148 @@ body.obs1442 #p78-pause-page .save1498{pointer-events:auto!important}   /* an ad
 })();
 </script>
 <!-- PATCH_P1654_RUNS_END -->
+<!-- PATCH_P1701_WARNED_SWING_START -->
+<script>
+/* PATCH_P1701_WARNED_SWING (the user, 30 Dec 13:52): how a warned swing is seen, heard and answered. The rules are Press1701's.
+   HOST       BossAI.updateEnemies: the watch, once a step, and the companions' answer.
+   RING       on the tank's own portrait, a Golem's also on its row in the party frames. It closes with the swing and stops at the frame as the swing lands. A running guard is a green wall round the frame.
+   WIND-UP    the boss holds the raised part of a strike of his own and lets go so that it lands with the blow. Clips he already has, nothing new.
+   FLOOR      Kitava's arms are above the picture where a tank stands: three red claw marks run over the floor from him to his target and arrive with the blow.
+   SOUND      the alert route's own 'swing' (P151), only for the tank the swing is for, under the calls for everybody. A placeholder until P1561 brings a recording. */
+(function () {
+  'use strict';
+  const P1 = window.Press1701, R3 = window.Renderer3D, BA = window.BossAI, NS = 'http://www.w3.org/2000/svg'; if (!P1 || !R3 || !BA || P1.shown) return;
+  const API = P1.shown = { calls: 0, poses: new Map(), error: null }, G = () => window.Game, guest = () => !!(window.Net && Net.connected && !Net.isHost), paused = () => !!(window.PauseSys78 && PauseSys78.isPaused && PauseSys78.isPaused());
+  const call = (f) => { try { return f(); } catch (e) { if (!API.error) { API.error = e; if (window.console) console.warn('[P1701]', e); } } };
+
+  /* ---- the host: the watch, and a companion's answer with its quick key, never with its ultimate ---- */
+  const cast = (u, slot, e) => { const k = Combat.canCast(u, slot, e.id, null); if (!k || !k.ok) return false; Combat.startAbility(u, slot, e.id, null); return true; };
+  const ANSWER = {
+    warrior: (u) => Combat.canSpecialQ1604(u).ok && Combat.specialQ1604(u),
+    bastion: (u, e) => cast(u, 1, e),
+    artificer: (u, e) => cast(u, 1, e),
+    equinox: (u, e) => { const st = u._p89 || {}, q = Combat.canSpecialQ1604(u).ok; if (q && (st.eqCharge >= Live1462.of(u, 'Q', 0).need || !Combat.isEquinoxNight(u))) Combat.specialQ1604(u); return P1.answered(u) || Combat.isEquinoxNight(u) && (cast(u, 1, e) || cast(u, 3, e)); },
+  };
+  function asked() {   /* the companion who still has to answer, for himself or for his Golem */
+    const e = P1.state().live, w = e && e.warn1701; if (!w || w.out || w.up) return null;
+    const t = G().findEntityById(w.on), u = t && t.isMinion ? G().players.find((p) => p.id === t.ownerId) : t; return u && u.alive && u.isAI && ANSWER[u.classId] ? { e, w, t, u } : null;
+  }
+  function help() { const a = asked(); if (!a || a.w.left > 1 || a.u.stunTimer > 0) return; ANSWER[a.u.classId](a.u, a.e); a.w.up = P1.answered(a.t); }
+  const think = CompanionAI.chooseAndCast; CompanionAI.chooseAndCast = function (p) { const a = call(asked); return a && a.u === p ? undefined : think.apply(this, arguments); };   /* he holds his next strike, or the shared cooldown would lock the key he needs */
+  const turn = BA.updateEnemies; BA.updateEnemies = function (dt) { const out = turn.apply(this, arguments); call(() => { P1.watch(Number(dt) || 0); help(); }); return out; };
+
+  /* ---- the ring, in the drawing units of the portrait: the frame's outer lip stands at LIP round (55, 58) ---- */
+  const LIP = 51, FAR = 36, n1 = (v) => Math.round(v * 10) / 10, el = (name, cls, at) => { const x = document.createElementNS(NS, name); if (cls) x.setAttribute('class', cls); at.appendChild(x); return x; };
+  /* one hooked blade, its point inwards, drawn as it lies over the frame's top: the whole blade, its dark inner bevel, its bright back */
+  const UNDER = 'L26 9L15 2.5L5 3L-3 9L-5 2.5L-21 6Z', BLADE = 'M-40 15L-22 -3L0 -10L20 -7L32 4L35 23' + UNDER, BEVEL = 'M-40 15L-19 1.5L2 -3.5L18 -1L28 7L35 23' + UNDER, BACK = 'M-20 -2L0.5 -8L19 -5.2L30 5';
+  function ring(small) {
+    const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'pr1701'); svg.setAttribute('viewBox', small ? '4 7 102 102' : '0 0 110 110'); svg.setAttribute('aria-hidden', 'true'); if (small) svg.dataset.small = '';
+    const mid = el('g', '', svg); mid.setAttribute('transform', 'translate(55 58)');
+    const wall = el('g', 'wall', mid), bands = ['edge', 'band', 'lip'].map((c) => { const x = el('circle', c, wall); x.setAttribute('r', LIP + (c === 'lip' ? 2 : 0)); return x; }), come = el('g', 'come', mid), blades = [0, 90, 180, 270].map((turn) => { const g = el('g', '', come); for (const [c, d] of [['edge', BLADE], ['blade', BLADE], ['dark', BEVEL], ['hot', BACK]]) el('path', c, g).setAttribute('d', d); return [g, turn]; });
+    return { svg, wall, bands, come, blades };
+  }
+  const seats = [{ v: null, home: null }, { v: null, home: null }];
+  function draw(seat, home, w, fade) {   /* fade: 1 while it runs, down to 0 as it ends */
+    const v = seat.v; if (!home || !w) { if (v && seat.on) { v.svg.classList.remove('on'); seat.on = false; } return; }
+    const r = w.out ? 0 : Math.min(1, w.left / P1.LEAD), one = seat.v || (seat.v = ring(seat === seats[1]));
+    if (one.svg.parentNode !== home) { home.appendChild(one.svg); if (getComputedStyle(home).position === 'static') home.style.position = 'relative'; }
+    if (!seat.on) { one.svg.classList.add('on'); seat.on = true; }
+    const gone = 1 - fade, hit = w.out === 'hit', dist = hit ? LIP + 9 - Math.min(1, gone * 3) * 24 : LIP + 9 + (seat === seats[1] ? 18 : FAR) * r, a = still() ? 45 : hit ? 45 + gone * 18 : 45 - r * 50, held = w.up;   /* they turn as they close; unanswered they cut into the picture */
+    for (const [g, at] of one.blades) g.setAttribute('transform', 'rotate(' + n1(at + a) + ') translate(0 ' + n1(-dist) + ')'); one.come.style.opacity = w.out === 'held' ? 0 : w.out ? fade : fade * Math.min(1, (1 - r) * 7 + 0.15);
+    one.wall.style.opacity = held ? fade : 0; one.wall.setAttribute('transform', w.out === 'held' && !still() ? 'scale(' + (1 + gone * 0.22).toFixed(3) + ')' : 'scale(1)');
+  }
+  const still = () => { try { return matchMedia('(prefers-reduced-motion:reduce)').matches; } catch (_e) { return false; } };
+  let mine = null, rest = 0, last = null, row = null;
+  function show(dt) {
+    const g = G(), me = g.inRun && g.getLocalUnit && g.getLocalUnit(); let w = null;
+    if (me) for (const e of g.enemies) { const k = e && e.warn1701; if (!k) continue; const t = g.findEntityById(k.on); if (t && (t === me || t.isMinion && t.ownerId === me.id)) { w = k; break; } }
+    if (w && !w.out && mine !== w.on) { mine = w.on; API.calls++; const a = window.__PATCH_P151; if (a && a.alert) a.alert('swing', 'banner'); row = null; }
+    if (w) { last = w; rest = 1; if (w.out) { API.gone = Math.min(1, (API.gone || 0) + dt / 0.5); rest = 1 - API.gone; } else API.gone = 0; }
+    else { mine = null; rest = last ? Math.max(0, rest - dt * 7) : 0; if (!rest) last = null; }   /* called off: it fades where it stands */
+    if (!last && !seats[0].on && !seats[1].on) return;
+    const unit = last && g.findEntityById(last.on);
+    draw(seats[0], me && document.querySelector('#win-player>.mm-portrait'), last, rest);
+    if (unit && unit.isMinion && (!row || !row.isConnected)) row = document.querySelector('#party-frames-list .p93-pet-unit[data-uid="' + unit.id + '"] .mm-role');
+    draw(seats[1], unit && unit.isMinion ? row : null, last, rest);
+  }
+
+  /* ---- the boss: the raised part of one of his own strikes, held until the blow is due ---- */
+  const height = (V, o) => { const x = V[o], y = V[o + 1], z = V[o + 2], a = Math.hypot(x, y, z); if (a < 1e-4) return -1; const k = y / a, c = Math.cos(a); return -(c + k * k * (1 - c)); };   /* how high an upper arm points, -1 down to 1 up */
+  function heavy(P) {   /* his strike with the highest arm before it falls. Feet stay on the floor while he holds it */
+    if (P.heavy1701) return P.heavy1701; const HM = window.HeroMotion303, C = HM.C, V = new Float32Array(HM.NCH); let best = null;
+    (P.auto || []).forEach((K, i) => { if (!K || K.loop) return; const end = K.hit > 0 ? K.hit : K.d * 0.55; for (let t = K.d * 0.12; t < end; t += K.d / 50) { HM.evalClip(K, t, V); const h = Math.max(height(V, C.uaR), height(V, C.uaL) - 0.1) + (i === 3 ? 0.12 : 0); if (!best || h > best.h) best = { K, t, h, hit: end }; } });
+    if (!best || best.h < 0.15) { const K = HM.compile({ d: 0.8, hit: 0.5, k: [{ t: 0 }, { t: 0.32, sp: [-0.16, -0.32, 0], aR: [0.32, 0.86, -0.12, 0.75, 0, 0] }, { t: 0.5, sp: [0.26, 0.3, 0], aR: [0.12, -0.1, 0.95, 0.15, 0, 0] }, { t: 0.8 }] }, P.stance); best = { K, t: 0.32, hit: 0.5, h: 1 }; }
+    const K = Object.assign({}, best.K, { V: best.K.V.slice(), M: best.K.M.slice(), recover: undefined }); for (let i = 0; i < K.n; i++) for (const c of [C.rt + 1, C.fL + 1, C.fR + 1]) K.V[i * HM.NCH + c] = K.M[i * HM.NCH + c] = 0;
+    return P.heavy1701 = { K, up: best.t, hit: Math.max(best.t + 0.06, best.hit) };
+  }
+  /* Ron's own body plays his ordinary blow from the clock of an 'auto' clip (ron/reactions.js): drawn back at .294 of it, through the ball at .556 */
+  const sport = (P) => { if (P.sport1701) return P.sport1701; const K = Object.assign({}, P.auto[0], { recover: undefined, high1701: true }); return P.sport1701 = { K, up: K.d * 0.294, hit: K.d * 0.556 }; };
+  const RISE = 0.42, CHOP = { up: 0.39, hit: 0.62, d: 0.8 };   /* of the creatures' overhead chop: shares of the clip, and its seconds */
+  /* The hook for P1701 B: a boss whose own strikes lift nothing one can see (frieren, saruman) gets a wind-up made for him. API.own[shape or boss id] = P => ({ K: compiled clip, up: s of its raised pose, hit: s of the blow }) */
+  API.own = {};
+  function hero(e, w, inst, dt) {
+    const h = inst.h3, P = inst.h3P; if (!h || !P || !window.HeroMotion303) return; let s = API.poses.get(e.id);
+    if (!s) { if (!w || w.out || w.left < 0.5 || h.kind === 'death' || h.clip && /^a(b|S)/.test(h.kind) && h.ct < h.clip.d * 0.8) return; const own = API.own[e.shape] || API.own[e.bossDef && e.bossDef.id]; s = { h: own ? own(P) : inst.stadium ? sport(P) : heavy(P), ct: 0, go: false, kind: inst.stadium ? 'auto' : 'abW' }; API.poses.set(e.id, s); h.snap.set(h.V); h.snapW = 1; h.snapT = 0.16; h.clip = s.h.K; h.ct = 0; h.kind = s.kind; }
+    if (h.clip !== s.h.K) { if (h.clip && h.kind === 'auto' && s.go) { h.clip = s.h.K; h.kind = s.kind; h.ct = Math.max(s.ct, s.h.hit); h.snapW = 0; } else { API.poses.delete(e.id); return; } }
+    if (w && w.out || w && w.left <= s.h.hit - s.h.up) s.go = true;
+    if (s.go) { h.cspd = 1; s.ct = h.ct; return; }
+    if (!w) { h.cspd = -1.1; if (h.ct <= 0.02) { h.clip = null; h.kind = ''; API.poses.delete(e.id); } return; }
+    if (h.ct < s.h.up) h.cspd = s.h.up / RISE; else { h.cspd = 0; h.ct = s.h.up + (still() ? 0 : Math.sin(w.left * 24) * 0.006); }
+  }
+  function beast(e, w, m, dt) {
+    let s = API.poses.get(e.id); const K = window.MotionNG205.ENEMY_CLIPS.A.heavy_blade[0];
+    if (!s) { if (!w || w.out || w.left < 0.5 || m.act && m.act !== 'swing') return; s = { t: 0, go: false }; API.poses.set(e.id, s); }
+    if (m.act && m.act !== 'swing' || !e.alive) { API.poses.delete(e.id); return; }
+    const up = CHOP.up * CHOP.d; if (w && (w.out || w.left <= (CHOP.hit - CHOP.up) * CHOP.d)) s.go = true;
+    s.t = s.go ? s.t + dt : !w ? s.t - dt * 1.1 : s.t < up ? Math.min(up, s.t + dt * up / RISE) : up + (still() ? 0 : Math.sin(w.left * 24) * 0.006);
+    if (s.t <= 0 || s.t >= CHOP.d) { API.poses.delete(e.id); m.act = null; m.actClip = null; return; }
+    m.act = 'swing'; m.actClip = K; m.actT = s.t; m.actDur = CHOP.d;
+  }
+  /* The older idle code in animateEntities writes both upper arms of every creature anew each frame, after the rig posed them and before they are drawn: a raised arm never showed.
+     For the length of a warned swing the arms keep what the rig gave them, eased in and out */
+  const ARMS = ['armPivotL', 'armPivotR'], beasts = (fn) => { for (const [id, s] of API.poses) { const mesh = s.h ? null : R3.meshMap && R3.meshMap.get(id), rig = mesh && mesh.userData.en206Rig; if (rig) fn(s, rig.pivots); } };
+  const keepArms = () => beasts((s, P) => { s.arms = ARMS.map((n) => { const o = P.get(n); return o ? o.rotation.x : 0; }); });
+  const putArms = () => beasts((s, P) => { if (!s.arms) return; const k = Math.max(0, Math.min(1, s.t / 0.12, (CHOP.d - s.t) / 0.16)); ARMS.forEach((n, i) => { const o = P.get(n); if (o) o.rotation.x += (s.arms[i] - o.rotation.x) * k; }); });
+  function pose(dt) {
+    const g = G(); for (const e of g.enemies) { if (!e || !e.isBoss || !e.warn1701 && !API.poses.has(e.id)) continue; const mesh = R3.meshMap && R3.meshMap.get(e.id), ud = mesh && mesh.userData; if (!ud) continue;
+      if (!e.alive) API.poses.delete(e.id); else if (ud.ng198 && ud.ng198.h3) hero(e, e.warn1701, ud.ng198, dt); else if (ud.en206Rig && ud.en206Rig.m205) beast(e, e.warn1701, ud.en206Rig.m205, dt); }
+    if (API.poses.size > 4 || API.poses.size && !g.inRun) API.poses.clear();
+  }
+  /* ---- the claw marks. One mesh, made in his room, its points set anew while a warning runs */
+  const FLOOR = new Set(['kitava']), CUT = 34, claw = { m: null, k: 0, was: null, warm: 0 };
+  /* three torn marks, the outer two bent in behind the target: [x where he stands, x at the tip, how far it reaches] */
+  const LANE = [[-1.55, -1.02, 1], [0.06, -0.04, 0.74], [1.50, 1.06, 0.96]], INK = [[0.009, 0.002, 0.001, 0.94], [0.76, 0.034, 0.014, 1], [1, 0.40, 0.13, 1]];   /* the torn stone, the red in it, the heat behind the claw */
+  const torn = (n) => { const x = Math.sin(n * 127.1 + 3.7) * 43758.5; return x - Math.floor(x); };
+  function claws() {
+    const T = window.THREE, n = LANE.length * INK.length * (CUT + 1) * 2, C = [], ix = []; let q = 0;
+    for (const ink of INK) for (let c = 0; c < LANE.length; c++) for (let i = 0; i <= CUT; i++) { C.push(...ink, ...ink); if (i) ix.push(q - 2, q, q - 1, q - 1, q, q + 1); q += 2; }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(n * 3), 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('color', new T.Float32BufferAttribute(C, 4)); g.setIndex(ix); g.setDrawRange(0, 0); g.userData.shared = true;
+    const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide, fog: false, toneMapped: false })); m.material.userData.shared = true; m.name = 'P1701 claws'; m.frustumCulled = false; m.renderOrder = 7; m.castShadow = m.receiveShadow = false; return m;
+  }
+  function tear(m, front, long) {   /* the marks as far as the claws have come: pointed at both ends, widest behind the claw, hot right after it */
+    const A = m.geometry.attributes.position, P = A.array; let q = 0;
+    for (let k = 0; k < INK.length; k++) LANE.forEach(([x0, x1, far], c) => { const end = front * far; for (let i = 0; i <= CUT; i++) {
+      const t = end * i / CUT, back = end - t, r = torn(i + c * 41), r2 = torn(i * 3 + c * 17 + 9), x = x0 + (x1 - x0) * t - Math.sign(x0) * (c === 1 ? 0 : 0.42 * t * t * t);
+      const w = 0.25 * Math.min(1, t / 0.13) * Math.pow(Math.min(1, back / 0.34), 0.7), a = k === 0 ? w * (1.42 + r * 0.5) + (i && i < CUT ? 0.03 : 0) : k === 1 ? w * (0.80 + r * 0.24) : w * 0.34 * Math.max(0, 1 - back / 0.6), b = k === 0 ? w * (1.30 + r2 * 0.6) + (i && i < CUT ? 0.03 : 0) : k === 1 ? w * (0.78 + r2 * 0.26) : a;
+      P[q++] = x - a; P[q++] = 0; P[q++] = t * long; P[q++] = x + b; P[q++] = 0; P[q++] = t * long; } }); A.needsUpdate = true;
+  }
+  function floor(dt) {
+    const g = G(), e = g.inRun && g.enemies.find((b) => b && b.isBoss && b.alive && FLOOR.has(b.shape)); if (!e) { if (claw.m) claw.m.visible = false; claw.k = 0; claw.was = null; return; }
+    if (!claw.m) { claw.m = claws(); claw.warm = 3; } if (claw.m.parent !== R3.scene) R3.scene.add(claw.m);   /* drawn empty for its first frames, so nothing is prepared in the middle of a fight */
+    const w = e.warn1701, t = w && g.findEntityById(w.on); if (w && t) { claw.was = { x: t.x, z: t.z, r: w.out ? 0 : Math.min(1, w.left / P1.LEAD), out: w.out, up: w.up }; claw.k = w.out ? Math.max(0, claw.k - dt / (w.out === 'hit' ? 0.5 : 0.22)) : 1; } else claw.k = Math.max(0, claw.k - dt * 7);
+    const s = claw.was, m = claw.m; if (!s || !claw.k) { m.geometry.setDrawRange(0, 0); m.visible = claw.warm-- > 0; claw.was = null; return; }
+    const at = R3.meshMap && R3.meshMap.get(e.id), bx = at ? at.position.x : e.x, bz = at ? at.position.z : e.z, dx = s.x - bx, dz = s.z - bz, d = Math.hypot(dx, dz) || 1, from = Math.max(0, d - 3.1), long = 4.9;   /* from the floor at his feet to well past the target */
+    m.visible = true; m.position.set(bx + dx / d * from, 0.14, bz + dz / d * from); m.rotation.y = Math.atan2(dx, dz); m.material.opacity = claw.k; m.material.color.setScalar(s.out === 'hit' ? 1.5 : s.out ? 0.45 : s.up ? 0.7 : 1);
+    if (!s.out || !claw.done) tear(m, 0.34 + 0.66 * (1 - s.r), long); claw.done = !!s.out; m.geometry.setDrawRange(0, Infinity);
+  }
+  const move = R3.animateEntities; if (typeof move === 'function') R3.animateEntities = function (dt) {
+    if (API.poses.size) call(keepArms); const out = move.apply(this, arguments), s = Math.min(0.1, Number(dt) || 0); if (API.poses.size) call(putArms);
+    if (!paused()) call(() => { if (guest()) P1.tick(s); pose(s); floor(s); show(s); });
+    return out;
+  };
+  Object.assign(API, { help, heavy, seats, claw });
+})();
+</script>
+<!-- PATCH_P1701_WARNED_SWING_END -->
 </body>
 </html>
