@@ -367323,7 +367323,7 @@ body.obs1442 #p78-pause-page .save1498{pointer-events:auto!important}   /* an ad
     if (!last && !seats[0].on && !seats[1].on) return;
     const unit = last && g.findEntityById(last.on);
     draw(seats[0], me && document.querySelector('#win-player>.mm-portrait'), last, rest);
-    if (unit && unit.isMinion && (!row || !row.isConnected)) row = document.querySelector('#party-frames-list .p93-pet-unit[data-uid="' + unit.id + '"] .mm-role');
+    if (unit && unit.isMinion && (!row || !row.isConnected || row.parentElement.dataset.uid !== String(unit.id))) row = document.querySelector('#party-frames-list .p93-pet-unit[data-uid="' + unit.id + '"] .mm-role');   /* P1711 follow-up: the list hands its rows on to other units as the order changes */
     draw(seats[1], unit && unit.isMinion ? row : null, last, rest);
   }
 
