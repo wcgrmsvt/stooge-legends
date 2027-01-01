@@ -1,4 +1,4 @@
-Stooge Legends: music and sounds of Ron Sölözer's stadium that ask for a credit
+Stooge Legends: music and sounds that ask for a credit, first those of Ron Sölözer's stadium, then the short sounds
 The game shows them under Settings, Credits.
 
 Trumpet, clarinet and cello notes by MTG (Music Technology Group, Universitat Pompeu Fabra), from the Good-sounds collection, https://freesound.org/people/MTG/
@@ -42,3 +42,26 @@ These files are made of recordings in the public domain (CC0) only: ron_back_*.m
 The breaking scoreboard in ron_victory_fx.mp3 is made of recordings in the public domain (CC0) on freesound.org: sounds 155620, 721072, 187767, 342546, 415962, 703247 and 48980.
 
 The horn that warns a tank of a heavy swing, tank_swing_horn.mp3, is no part of the stadium. It is made of a recording in the public domain (CC0): "shofar blast medium length two tone" by Sonicsheep, https://freesound.org/s/479310/; cut, slowed, and its ending shaped.
+
+Short sounds of the game (sfx_*.ogg) that ask for a credit. Where their other parts come from: demos/race_ng/qa/sounds.txt. Parts made with OpenAI Sound are edited.
+
+"dropping big heavy rocks 2.wav" by Halleck, https://freesound.org/s/121631/
+licensed under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/); cut, filtered, levelled and layered into sfx_interrupted.ogg.
+
+"Sledgehammer - using to break a block of concrete." by SoundsnapFX, https://freesound.org/s/583964/
+licensed under Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/); cut, filtered, levelled and layered into sfx_interrupted.ogg.
+
+"Smashing Rock (Version 1)" by JacquesLabuschagne242028, https://freesound.org/s/765853/
+licensed under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/); cut, filtered, levelled and layered into sfx_interrupted.ogg.
+
+"Fireball Cast 1" by LiamG_SFX, https://freesound.org/s/334234/
+licensed under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/); cut, filtered, levelled and layered into sfx_shaman_chain_heal.ogg.
+
+"Fabric Swish" by harrietniamh, https://freesound.org/s/400351/
+licensed under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/); cut, filtered, levelled and layered into sfx_shaman_chain_heal.ogg.
+
+"chamber_choir_chord_o.wav" by uair01, https://freesound.org/s/65195/
+licensed under Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/); cut, filtered, levelled and layered into sfx_priest_hymn.ogg.
+
+"Harp Glissando" by everythingsounds, https://freesound.org/s/594961/
+licensed under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/); cut, filtered, levelled and layered into sfx_priest_dawn.ogg.
